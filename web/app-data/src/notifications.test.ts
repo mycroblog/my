@@ -150,6 +150,14 @@ test("what the stream says was read on another device reads here at once: one re
   expect(read(data).count).toBe(0);
 });
 
+test("the notifications that the stream says were read together on another device read here at once", async () => {
+  const { data, id } = await server(5, 3);
+  receiveNotificationsRead(data, { last_read_id: id(2), unread_count: 1, ids: [id(3), id(5)] });
+  const now = read(data);
+  expect([5, 4, 3].map((n) => now.reads.unread(id(n)))).toEqual([false, true, false]);
+  expect(now.count).toBe(1);
+});
+
 test("reading the oldest unread one alone moves the marker to it", async () => {
   const { data, id, moves } = await server(5, 3);
   read(data).reads.read(id(3));

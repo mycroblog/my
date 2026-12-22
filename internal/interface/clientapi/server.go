@@ -289,6 +289,9 @@ type Options struct {
 	// CustomEmojis runs the custom emoji of the picker and the admin operations
 	// (admin_custom_emojis.go); nil answers an empty picker and 404 to the admin operations.
 	CustomEmojis CustomEmojis
+	// CustomEmojiMaxBytes is the largest image of a local emoji as uploaded, for GET /instance; 0
+	// leaves it out.
+	CustomEmojiMaxBytes int64
 	// CustomEmojiRequests runs the requests of the holders of create_custom_emojis and their
 	// own emoji (ADR-0070); nil answers those operations 404.
 	CustomEmojiRequests CustomEmojiRequests

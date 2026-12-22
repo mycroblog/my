@@ -97,3 +97,22 @@ func (r *Repository) SearchTerms(ctx context.Context, low, high string, limit in
 	}
 	return out, nil
 }
+
+// SearchTermsOf implements account.SearchTermRepository.
+func (r *Repository) SearchTermsOf(ctx context.Context, low, high string, accountIDs []string, limit int) ([]account.SearchTerm, error) {
+	n, err := postgres.ToInt32(limit, "search limit")
+	if err != nil {
+		return nil, err
+	}
+	rows, err := r.db.reader().SearchAccountTermsOf(ctx, accountgen.SearchAccountTermsOfParams{AccountIds: accountIDs, Low: low, High: high, Lim: n})
+	if err != nil {
+		return nil, postgres.Wrap(err, "search the terms of accounts")
+	}
+	out := make([]account.SearchTerm, len(rows))
+	for i, row := range rows {
+		out[i] = account.SearchTerm{
+			AccountID: row.AccountID, Kind: account.SearchTermKind(row.Kind), Term: row.Term, IsLocal: row.IsLocal, Domain: row.Domain,
+		}
+	}
+	return out, nil
+}

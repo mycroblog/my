@@ -102,3 +102,22 @@ func (r *Repository) SearchTerms(ctx context.Context, low, high string, limit in
 	}
 	return out, nil
 }
+
+// SearchTermsOf implements account.SearchTermRepository.
+func (r *Repository) SearchTermsOf(ctx context.Context, low, high string, accountIDs []string, limit int) ([]account.SearchTerm, error) {
+	ids, err := sqlite.JSONList(accountIDs)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := r.db.reader().SearchAccountTermsOf(ctx, accountgen.SearchAccountTermsOfParams{AccountIds: ids, Low: low, High: high, Lim: int64(limit)})
+	if err != nil {
+		return nil, sqlite.Wrap(err, "search the terms of accounts")
+	}
+	out := make([]account.SearchTerm, len(rows))
+	for i, row := range rows {
+		out[i] = account.SearchTerm{
+			AccountID: row.AccountID, Kind: account.SearchTermKind(row.Kind), Term: row.Term, IsLocal: row.IsLocal != 0, Domain: row.Domain,
+		}
+	}
+	return out, nil
+}

@@ -52,6 +52,20 @@ FROM notifications WHERE id = $1;
 INSERT INTO notification_dismissals (notification_id, dismissed_at) VALUES ($1, $2)
 ON CONFLICT (notification_id) DO NOTHING;
 
+-- ListNotificationTypesAmong returns the types of those of the notifications that a recipient has.
+-- name: ListNotificationTypesAmong :many
+SELECT id, type FROM notifications
+WHERE recipient_account_id = sqlc.arg(recipient_account_id) AND id = ANY(sqlc.arg(notification_ids)::uuid[])
+ORDER BY id;
+
+-- InsertNotificationDismissals dismisses the notifications that are not dismissed yet.
+-- name: InsertNotificationDismissals :exec
+INSERT INTO notification_dismissals (notification_id, dismissed_at)
+SELECT n.id, sqlc.arg(dismissed_at) FROM notifications n
+WHERE n.id = ANY(sqlc.arg(notification_ids)::uuid[])
+ORDER BY n.id
+ON CONFLICT (notification_id) DO NOTHING;
+
 -- DismissNotificationByDedupeKey dismisses the notification of a recipient with a dedupe key, if
 -- there is one that is not dismissed yet (a request of an interaction that was withdrawn).
 -- name: DismissNotificationByDedupeKey :execrows
@@ -184,6 +198,16 @@ INSERT INTO notification_reads (account_id, notification_id)
 SELECT sqlc.arg(account_id)::uuid, sqlc.arg(notification_id)::uuid
 WHERE NOT EXISTS (SELECT 1 FROM notification_read_markers m
   WHERE m.account_id = sqlc.arg(account_id)::uuid AND m.last_read_id >= sqlc.arg(notification_id)::uuid)
+ON CONFLICT (account_id, notification_id) DO NOTHING;
+
+-- InsertNotificationReads is InsertNotificationRead of several notifications.
+-- name: InsertNotificationReads :exec
+INSERT INTO notification_reads (account_id, notification_id)
+SELECT sqlc.arg(account_id)::uuid, n.id FROM notifications n
+WHERE n.id = ANY(sqlc.arg(notification_ids)::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM notification_read_markers m
+    WHERE m.account_id = sqlc.arg(account_id)::uuid AND m.last_read_id >= n.id)
+ORDER BY n.id
 ON CONFLICT (account_id, notification_id) DO NOTHING;
 
 -- DeleteNotificationReadsThrough deletes the reads of an account that the marker at through

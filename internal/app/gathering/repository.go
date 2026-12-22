@@ -250,6 +250,10 @@ type Repository interface {
 	// UpcomingGatherings returns at most limit events that are scheduled and have not ended at
 	// now, by the nearest start first and then by ID, after the position after unless it is nil.
 	UpcomingGatherings(ctx context.Context, tx uow.Tx, now time.Time, after *ListKey, limit int) ([]Record, error)
+	// EndedGatherings returns at most limit events that are scheduled and have ended at now, by the
+	// latest start first and then by ID, after the position after unless it is nil; only those that
+	// organizerID organizes unless it is "".
+	EndedGatherings(ctx context.Context, tx uow.Tx, now time.Time, organizerID string, after *ListKey, limit int) ([]Record, error)
 	// FindAttendee returns the current answer of an account; ErrNotFound when it has not answered.
 	FindAttendee(ctx context.Context, tx uow.Tx, gatheringID, accountID string) (Attendee, error)
 	// Attendees returns at most limit attendees of an event who answer going or maybe, in the

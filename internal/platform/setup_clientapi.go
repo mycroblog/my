@@ -111,6 +111,7 @@ func (a *App) setUpClientAPI(cfg *config.Config, version string, accountLimit ke
 		Themes: a.Instance, BrandImages: a.Instance, Closures: a.Instance, ClosureEvents: a.Instance, ThemeStylesheetPath: web.ThemeStylesheetPath,
 		// The custom emoji of the picker and their administration (ADR-0051).
 		CustomEmojis:        a.CustomEmojis,
+		CustomEmojiMaxBytes: a.CustomEmojis.MaxBytes(),
 		CustomEmojiRequests: a.CustomEmojis,
 		// The instance's webhooks (ADR-0060).
 		Webhooks:     a.Webhooks,

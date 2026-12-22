@@ -127,6 +127,9 @@ func (s *Server) GetInstance(ctx context.Context, _ GetInstanceRequestObject) (G
 		s.documentURLs(texts, &out)
 	}
 	out.Limits = InstanceLimits{MaxPostCharacters: settings.MaxStatusLength(), RequireMediaDescription: settings.RequireMediaDescription()}
+	if s.o.CustomEmojiMaxBytes > 0 {
+		out.Limits.MaxCustomEmojiBytes = &s.o.CustomEmojiMaxBytes
+	}
 	out.Limits.Drafts = &InstanceDraftLimits{
 		MaxDrafts: settings.MaxDrafts(), MaxScheduledPosts: settings.MaxScheduledPosts(),
 		MaxScheduledPostsPerDay: settings.MaxScheduledPostsPerDay(), ScheduledPostMinLeadMinutes: settings.ScheduledPostMinLeadMinutes(),

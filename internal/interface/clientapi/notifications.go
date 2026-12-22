@@ -37,6 +37,11 @@ type Notifications interface {
 	// ReadOf returns which of accountID's notifications ids are read.
 	ReadOf(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
 	Dismiss(ctx context.Context, accountID, notificationID string) error
+	// ReadSeveral and DismissSeveral are ReadOne and Dismiss of several notifications, all of them
+	// or none; ErrNotFound when one is not accountID's, or is a moderator notification
+	// withoutModerator.
+	ReadSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error
+	DismissSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error
 	// ErrorGroupOthers returns how many error groups an admin_error_group of the others folds.
 	ErrorGroupOthers(ctx context.Context, n notification.Notification) (int64, error)
 }
@@ -856,6 +861,51 @@ func (s *Server) DismissNotification(ctx context.Context, req DismissNotificatio
 		return nil, fmt.Errorf("clientapi: dismiss notification %s of %s: %w", req.Id, v.AccountID, err)
 	}
 	return DismissNotification204Response{}, nil
+}
+
+// maxNotificationIDs is the maxItems of NotificationIdsRequest.ids.
+const maxNotificationIDs = 100
+
+// ReadNotifications serves POST /api/v1/notifications/read: ReadSeveral of several notifications, all of them or none.
+// A moderator notification is a 404 to a third-party client, as for one.
+func (s *Server) ReadNotifications(ctx context.Context, req ReadNotificationsRequestObject) (ReadNotificationsResponseObject, error) {
+	v, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil || len(req.Body.Ids) == 0 || len(req.Body.Ids) > maxNotificationIDs || slices.Contains(req.Body.Ids, "") {
+		return ReadNotificationsdefaultApplicationProblemPlusJSONResponse(s.fieldProblem(ctx, "ids", s.Localizer(ctx).ServerErrorsInvalidValue())), nil
+	}
+	err = s.o.Notifications.ReadSeveral(ctx, v.AccountID, knownIDs(req.Body.Ids), !v.FirstParty)
+	if errors.Is(err, appnotification.ErrNotFound) {
+		body, headers := s.notFound(ctx)
+		return ReadNotificationsdefaultApplicationProblemPlusJSONResponse{Body: body, Headers: headers, StatusCode: http.StatusNotFound}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("clientapi: read %d notifications of %s: %w", len(req.Body.Ids), v.AccountID, err)
+	}
+	return ReadNotifications204Response{}, nil
+}
+
+// DismissNotifications serves POST /api/v1/notifications/dismiss: DismissSeveral of several notifications, all of them or none.
+// A moderator notification is a 404 to a third-party client, as for one.
+func (s *Server) DismissNotifications(ctx context.Context, req DismissNotificationsRequestObject) (DismissNotificationsResponseObject, error) {
+	v, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil || len(req.Body.Ids) == 0 || len(req.Body.Ids) > maxNotificationIDs || slices.Contains(req.Body.Ids, "") {
+		return DismissNotificationsdefaultApplicationProblemPlusJSONResponse(s.fieldProblem(ctx, "ids", s.Localizer(ctx).ServerErrorsInvalidValue())), nil
+	}
+	err = s.o.Notifications.DismissSeveral(ctx, v.AccountID, knownIDs(req.Body.Ids), !v.FirstParty)
+	if errors.Is(err, appnotification.ErrNotFound) {
+		body, headers := s.notFound(ctx)
+		return DismissNotificationsdefaultApplicationProblemPlusJSONResponse{Body: body, Headers: headers, StatusCode: http.StatusNotFound}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("clientapi: dismiss %d notifications of %s: %w", len(req.Body.Ids), v.AccountID, err)
+	}
+	return DismissNotifications204Response{}, nil
 }
 
 // ownNotification fails with appnotification.ErrNotFound when the client of v does not get the

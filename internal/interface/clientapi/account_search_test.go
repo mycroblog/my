@@ -29,6 +29,11 @@ func (f *fakeAccountSearch) Search(_ context.Context, viewerID, q string, limit 
 	return f.ids, nil
 }
 
+func (f *fakeAccountSearch) SearchFollowees(_ context.Context, viewerID, q string, limit int) ([]string, error) {
+	f.calls = append(f.calls, fmt.Sprintf("followees %s %s %d", viewerID, q, limit))
+	return f.ids, nil
+}
+
 // TestSearchAccounts checks the parameters, the token requirement, and the presentation of the
 // prefix search of accounts; the contract tests of the database adapters check the search.
 func TestSearchAccounts(t *testing.T) {

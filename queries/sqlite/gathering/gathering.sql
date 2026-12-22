@@ -75,6 +75,29 @@ WHERE h.state IN ('unscheduled', 'scheduled') AND h.ends_at > sqlc.arg(now)
 ORDER BY h.starts_at, h.gathering_id
 LIMIT sqlc.arg(row_limit);
 
+-- ListEndedGatherings returns at most row_limit events that are scheduled and have ended at now, the
+-- latest start first and then by ID, before the position (before_starts_at, before_id) unless
+-- before_id is '', and only those that organizer_id organizes unless it is ''; the columns are those
+-- of GetGathering.
+-- name: ListEndedGatherings :many
+SELECT g.id, g.organizer_account_id, g.created_at,
+  h.revision_id, CAST(COALESCE(h.confirmation_id, '') AS TEXT) AS confirmation_id, h.state, h.starts_at, h.ends_at, h.going_count,
+  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.attendee_approval, v.revised_by_account_id, v.revised_at,
+  CAST(COALESCE(c.confirmed_by_account_id, '') AS TEXT) AS confirmed_by_account_id, CAST(COALESCE(c.confirmed_at, 0) AS INTEGER) AS confirmed_at,
+  x.reason AS cancel_reason, x.canceled_by_account_id, x.note AS cancel_note, x.canceled_at,
+  (SELECT COUNT(*) FROM gathering_revisions n WHERE n.gathering_id = g.id) AS revision_count
+FROM gathering_heads h
+JOIN gatherings g ON g.id = h.gathering_id
+JOIN gathering_revisions v ON v.id = h.revision_id
+LEFT JOIN gathering_schedule_confirmations c ON c.id = h.confirmation_id
+LEFT JOIN gathering_cancellations x ON x.gathering_id = g.id
+WHERE h.state = 'scheduled' AND h.ends_at <= sqlc.arg(now)
+  AND (CAST(sqlc.arg(organizer_id) AS TEXT) = '' OR h.organizer_account_id = CAST(sqlc.arg(organizer_id) AS TEXT))
+  AND (CAST(sqlc.arg(before_id) AS TEXT) = '' OR h.starts_at < sqlc.arg(before_starts_at)
+    OR (h.starts_at = sqlc.arg(before_starts_at) AND h.gathering_id < CAST(sqlc.arg(before_id) AS TEXT)))
+ORDER BY h.starts_at DESC, h.gathering_id DESC
+LIMIT sqlc.arg(row_limit);
+
 -- ListGatheringRevisionPlaces returns the places of revision_ids, a JSON array.
 -- name: ListGatheringRevisionPlaces :many
 SELECT revision_id, position, kind, name, address, url, speakers FROM gathering_revision_places

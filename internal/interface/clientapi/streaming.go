@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
@@ -293,7 +294,7 @@ func (st *streamState) handle(ctx context.Context, e stream.Event) error {
 		}
 		return st.notificationRequests(ctx)
 	case stream.KindNotificationsRead:
-		return st.notificationsRead(ctx, e.NotificationID)
+		return st.notificationsRead(ctx, e.NotificationIDs)
 	case stream.KindConversation:
 		return st.conversation(ctx, e)
 	case stream.KindAnnouncement:
@@ -620,9 +621,9 @@ func (st *streamState) notifications(ctx context.Context) error {
 
 // notificationsRead sends that the viewer read notifications on a device (event
 // notifications_read, data a NotificationsRead): the marker and the unread count as the viewer's
-// token reads them, with id, the notification read on its own, when it is one the viewer's list
-// shows ("" when the marker moved).
-func (st *streamState) notificationsRead(ctx context.Context, id string) error {
+// token reads them, with those of ids, the notifications read past the marker joined by commas, that
+// the viewer's list shows ("" when the marker moved).
+func (st *streamState) notificationsRead(ctx context.Context, ids string) error {
 	v := st.viewer
 	m, err := st.s.o.Notifications.ReadMarker(ctx, v.AccountID)
 	if err != nil {
@@ -633,15 +634,27 @@ func (st *streamState) notificationsRead(ctx context.Context, id string) error {
 		return err
 	}
 	out := NotificationsRead{LastReadId: marker.LastReadId, UnreadCount: marker.UnreadCount}
-	if id != "" {
+	var listed []string
+	for id := range strings.SplitSeq(ids, ",") {
+		if id == "" {
+			break
+		}
 		_, err := st.s.o.Notifications.Get(ctx, v.AccountID, id, !v.FirstParty)
 		if errors.Is(err, appnotification.ErrNotFound) {
-			return nil // nothing this viewer lists changed
+			continue
 		}
 		if err != nil {
 			return fmt.Errorf("notification %s of %s: %w", id, v.AccountID, err)
 		}
-		out.Id = &id
+		listed = append(listed, id)
+	}
+	switch {
+	case ids != "" && len(listed) == 0:
+		return nil // nothing this viewer lists changed
+	case len(listed) == 1:
+		out.Id = &listed[0]
+	case len(listed) > 1:
+		out.Ids = &listed
 	}
 	return st.event("notifications_read", out)
 }

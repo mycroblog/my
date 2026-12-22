@@ -365,8 +365,8 @@ func TestStreamingNotificationsRead(t *testing.T) {
 	}
 	// Bob's signal, and one of a notification alice does not have, send nothing.
 	hub.Publish(stream.Event{Kind: stream.KindNotificationsRead, AccountID: bobAccountID})
-	hub.Publish(stream.Event{Kind: stream.KindNotificationsRead, AccountID: aliceAccountID, NotificationID: notificationID(9)})
-	hub.Publish(stream.Event{Kind: stream.KindNotificationsRead, AccountID: aliceAccountID, NotificationID: notificationID(4)})
+	hub.Publish(stream.Event{Kind: stream.KindNotificationsRead, AccountID: aliceAccountID, NotificationIDs: notificationID(9)})
+	hub.Publish(stream.Event{Kind: stream.KindNotificationsRead, AccountID: aliceAccountID, NotificationIDs: notificationID(4)})
 	read := notificationID(4)
 	expect(&read, nil, 3)
 

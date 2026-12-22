@@ -675,7 +675,7 @@ func notificationReadsOutOfOrder(t *testing.T, e *notificationEnv) {
 			t.Fatalf("ReadOne(newest) = %v", err)
 		}
 	}
-	want := stream.Event{Kind: stream.KindNotificationsRead, AccountID: alice, NotificationID: newest}
+	want := stream.Event{Kind: stream.KindNotificationsRead, AccountID: alice, NotificationIDs: newest}
 	if got := e.reads.take(); !reflect.DeepEqual(got, []stream.Event{want, want}) {
 		t.Errorf("signals of ReadOne = %+v, want two of %+v", got, want)
 	}

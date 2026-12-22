@@ -195,3 +195,62 @@ func (q *Queries) SearchAccountTerms(ctx context.Context, arg SearchAccountTerms
 	}
 	return items, nil
 }
+
+const searchAccountTermsOf = `-- name: SearchAccountTermsOf :many
+SELECT t.account_id, t.kind, t.term, t.is_local, a.domain
+FROM account_search_terms t JOIN accounts a ON a.id = t.account_id
+WHERE t.term >= CAST(?1 AS TEXT) AND t.term < CAST(?2 AS TEXT)
+  AND t.account_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT)))
+ORDER BY t.term, t.account_id
+LIMIT ?4
+`
+
+type SearchAccountTermsOfParams struct {
+	Low        string
+	High       string
+	AccountIds string
+	Lim        int64
+}
+
+type SearchAccountTermsOfRow struct {
+	AccountID string
+	Kind      string
+	Term      string
+	IsLocal   int64
+	Domain    string
+}
+
+// SearchAccountTermsOf is SearchAccountTerms among the terms of account_ids.
+func (q *Queries) SearchAccountTermsOf(ctx context.Context, arg SearchAccountTermsOfParams) ([]SearchAccountTermsOfRow, error) {
+	rows, err := q.db.QueryContext(ctx, searchAccountTermsOf,
+		arg.Low,
+		arg.High,
+		arg.AccountIds,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchAccountTermsOfRow{}
+	for rows.Next() {
+		var i SearchAccountTermsOfRow
+		if err := rows.Scan(
+			&i.AccountID,
+			&i.Kind,
+			&i.Term,
+			&i.IsLocal,
+			&i.Domain,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

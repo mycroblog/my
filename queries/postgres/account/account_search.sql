@@ -36,3 +36,12 @@ FROM account_search_terms t JOIN accounts a ON a.id = t.account_id
 WHERE t.term >= sqlc.arg(low)::text AND t.term < sqlc.arg(high)::text
 ORDER BY t.term, t.account_id
 LIMIT sqlc.arg(lim);
+
+-- SearchAccountTermsOf is SearchAccountTerms among the terms of account_ids.
+-- name: SearchAccountTermsOf :many
+SELECT t.account_id, t.kind, t.term, t.is_local, a.domain
+FROM account_search_terms t JOIN accounts a ON a.id = t.account_id
+WHERE t.term >= sqlc.arg(low)::text AND t.term < sqlc.arg(high)::text
+  AND t.account_id = ANY(sqlc.arg(account_ids)::uuid[])
+ORDER BY t.term, t.account_id
+LIMIT sqlc.arg(lim);

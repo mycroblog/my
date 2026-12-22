@@ -153,6 +153,46 @@ func (f *fakeNotifications) Dismiss(_ context.Context, accountID, id string) err
 	return nil
 }
 
+// ownAll fails unless each of ids is accountID's, and with withoutModerator no moderator
+// notification.
+func (f *fakeNotifications) ownAll(accountID string, ids []string, withoutModerator bool) error {
+	for _, id := range ids {
+		if err := f.own(accountID, id); err != nil {
+			return err
+		}
+		for _, n := range f.ns {
+			if _, moderator := notification.ModeratorPermission(n.Type); n.ID == id && moderator && withoutModerator {
+				return appnotification.ErrNotFound
+			}
+		}
+	}
+	return nil
+}
+
+func (f *fakeNotifications) ReadSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
+	if err := f.ownAll(accountID, ids, withoutModerator); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := f.ReadOne(ctx, accountID, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (f *fakeNotifications) DismissSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
+	if err := f.ownAll(accountID, ids, withoutModerator); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := f.Dismiss(ctx, accountID, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 const (
 	bobAccountID = "01890a5d-ac96-774b-bcce-b302099a8058"
 	statusID     = "01890a5d-ac96-774b-bcce-b302099a9000"

@@ -469,6 +469,25 @@ func (q *Queries) InsertNotificationDismissal(ctx context.Context, arg InsertNot
 	return result.RowsAffected(), nil
 }
 
+const insertNotificationDismissals = `-- name: InsertNotificationDismissals :exec
+INSERT INTO notification_dismissals (notification_id, dismissed_at)
+SELECT n.id, $1 FROM notifications n
+WHERE n.id = ANY($2::uuid[])
+ORDER BY n.id
+ON CONFLICT (notification_id) DO NOTHING
+`
+
+type InsertNotificationDismissalsParams struct {
+	DismissedAt     time.Time
+	NotificationIds []string
+}
+
+// InsertNotificationDismissals dismisses the notifications that are not dismissed yet.
+func (q *Queries) InsertNotificationDismissals(ctx context.Context, arg InsertNotificationDismissalsParams) error {
+	_, err := q.db.Exec(ctx, insertNotificationDismissals, arg.DismissedAt, arg.NotificationIds)
+	return err
+}
+
 const insertNotificationDomainExclusion = `-- name: InsertNotificationDomainExclusion :exec
 
 INSERT INTO notification_domain_exclusions (viewer_account_id, domain) VALUES ($1, $2)
@@ -506,6 +525,27 @@ type InsertNotificationReadParams struct {
 // marker is at or past it.
 func (q *Queries) InsertNotificationRead(ctx context.Context, arg InsertNotificationReadParams) error {
 	_, err := q.db.Exec(ctx, insertNotificationRead, arg.AccountID, arg.NotificationID)
+	return err
+}
+
+const insertNotificationReads = `-- name: InsertNotificationReads :exec
+INSERT INTO notification_reads (account_id, notification_id)
+SELECT $1::uuid, n.id FROM notifications n
+WHERE n.id = ANY($2::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM notification_read_markers m
+    WHERE m.account_id = $1::uuid AND m.last_read_id >= n.id)
+ORDER BY n.id
+ON CONFLICT (account_id, notification_id) DO NOTHING
+`
+
+type InsertNotificationReadsParams struct {
+	AccountID       string
+	NotificationIds []string
+}
+
+// InsertNotificationReads is InsertNotificationRead of several notifications.
+func (q *Queries) InsertNotificationReads(ctx context.Context, arg InsertNotificationReadsParams) error {
+	_, err := q.db.Exec(ctx, insertNotificationReads, arg.AccountID, arg.NotificationIds)
 	return err
 }
 
@@ -791,6 +831,43 @@ func (q *Queries) ListNotificationSettingsOf(ctx context.Context, accountIds []s
 			&i.Enabled,
 			&i.UpdatedAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNotificationTypesAmong = `-- name: ListNotificationTypesAmong :many
+SELECT id, type FROM notifications
+WHERE recipient_account_id = $1 AND id = ANY($2::uuid[])
+ORDER BY id
+`
+
+type ListNotificationTypesAmongParams struct {
+	RecipientAccountID string
+	NotificationIds    []string
+}
+
+type ListNotificationTypesAmongRow struct {
+	ID   string
+	Type string
+}
+
+// ListNotificationTypesAmong returns the types of those of the notifications that a recipient has.
+func (q *Queries) ListNotificationTypesAmong(ctx context.Context, arg ListNotificationTypesAmongParams) ([]ListNotificationTypesAmongRow, error) {
+	rows, err := q.db.Query(ctx, listNotificationTypesAmong, arg.RecipientAccountID, arg.NotificationIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNotificationTypesAmongRow{}
+	for rows.Next() {
+		var i ListNotificationTypesAmongRow
+		if err := rows.Scan(&i.ID, &i.Type); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

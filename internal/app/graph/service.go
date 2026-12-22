@@ -736,6 +736,11 @@ func (s *Service) Following(ctx context.Context, accountID string, p Page) ([]gr
 	return s.d.Repository.ListFollowing(ctx, accountID, graph.StateActive, p.Before, p.limit())
 }
 
+// FolloweeIDs returns every account that accountID actively follows, in ID order.
+func (s *Service) FolloweeIDs(ctx context.Context, accountID string) ([]string, error) {
+	return s.d.Repository.ListFolloweeIDs(ctx, accountID, graph.StateActive)
+}
+
 // FollowsAnyone reports whether accountID actively follows an account. The follows of a remote
 // account that this server knows are of local accounts, so for a remote account it tells a
 // follower of the instance's users.

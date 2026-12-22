@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/stream"
@@ -253,7 +254,7 @@ func (s *Service) MarkRead(ctx context.Context, accountID, lastReadID string) (n
 		return notification.ReadMarker{}, err
 	}
 	if moved {
-		s.signalRead(accountID, "")
+		s.signalRead(accountID)
 	}
 	return s.ReadMarker(ctx, accountID)
 }
@@ -275,11 +276,31 @@ func (s *Service) ReadOne(ctx context.Context, accountID, notificationID string)
 	return err
 }
 
+// ReadSeveral is ReadOne of the notifications ids, all of them or none: one that is not
+// accountID's, or that is a moderator notification withoutModerator, fails with ErrNotFound.
+func (s *Service) ReadSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
+	ids = distinct(ids)
+	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
+		if err := s.ownAll(ctx, tx, accountID, ids, withoutModerator); err != nil {
+			return err
+		}
+		return s.d.Repository.InsertReads(ctx, tx, accountID, ids)
+	})
+	if err != nil {
+		return err
+	}
+	for chunk := range slices.Chunk(ids, stream.MaxNotificationIDs) {
+		s.signalRead(accountID, chunk...)
+	}
+	return nil
+}
+
 // signalRead tells accountID's streams, on its other tabs and devices, that it read
-// notificationID on its own, or that its marker moved ("").
-func (s *Service) signalRead(accountID, notificationID string) {
+// notificationIDs, at most stream.MaxNotificationIDs, past its marker, or that its marker moved
+// (none).
+func (s *Service) signalRead(accountID string, notificationIDs ...string) {
 	if s.d.Stream != nil {
-		s.d.Stream.Publish(stream.Event{Kind: stream.KindNotificationsRead, AccountID: accountID, NotificationID: notificationID})
+		s.d.Stream.Publish(stream.Event{Kind: stream.KindNotificationsRead, AccountID: accountID, NotificationIDs: strings.Join(notificationIDs, ",")})
 	}
 }
 
@@ -294,6 +315,37 @@ func (s *Service) Dismiss(ctx context.Context, accountID, notificationID string)
 		_, err := s.d.Repository.InsertDismissal(ctx, tx, d)
 		return err
 	})
+}
+
+// DismissSeveral is Dismiss of the notifications ids, all of them or none, with the failures of
+// ReadSeveral.
+func (s *Service) DismissSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
+	ids = distinct(ids)
+	return s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
+		if err := s.ownAll(ctx, tx, accountID, ids, withoutModerator); err != nil {
+			return err
+		}
+		return s.d.Repository.InsertDismissals(ctx, tx, ids, s.d.Clock.Now())
+	})
+}
+
+// distinct returns ids once each, in order.
+func distinct(ids []string) []string { return slices.Compact(slices.Sorted(slices.Values(ids))) }
+
+// ownAll fails with ErrNotFound unless each of the distinct ids is a notification of accountID,
+// and with withoutModerator not a moderator notification.
+func (s *Service) ownAll(ctx context.Context, tx uow.Tx, accountID string, ids []string, withoutModerator bool) error {
+	types, err := s.d.Repository.TypesAmong(ctx, tx, accountID, ids)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		t, ok := types[id]
+		if _, moderator := notification.ModeratorPermission(t); !ok || moderator && withoutModerator {
+			return fmt.Errorf("notification %s of %s: %w", id, accountID, ErrNotFound)
+		}
+	}
+	return nil
 }
 
 // own returns the notification id when it belongs to accountID.

@@ -38,6 +38,8 @@ type SearchTermRepository interface {
 	// SearchTerms returns up to limit search terms in [low, high), in term and account ID order,
 	// with the domain of their accounts.
 	SearchTerms(ctx context.Context, low, high string, limit int) ([]account.SearchTerm, error)
+	// SearchTermsOf is SearchTerms among the terms of accountIDs.
+	SearchTermsOf(ctx context.Context, low, high string, accountIDs []string, limit int) ([]account.SearchTerm, error)
 }
 
 // SuspendedFunc reports inside tx whether the moderation module suspends an account (the
