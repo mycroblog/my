@@ -12,7 +12,7 @@ schema 变更需要带过去的数据（一列拆成两列，一个值移到新�
 
 `my schema apply` 只运行使数据库达到其版本 schema 所需的语句：在空数据库上会创建所有内容，在已是最新的数据库上什么也不做。它可以安全地运行任意多次，每次升级都会再次运行它。
 
-<!-- source: with-my-schema-apply df4290f9f1c4 -->
+<!-- source: with-my-schema-apply b1b091d7dac7 -->
 ### 使用 `my schema apply`
 
 `my schema apply` 读取服务器配置中的数据库设置（`database`、`database_url` 和 `database_dev_url`，来自 `-config <file>` 或环境变量；不需要其他设置），并使数据库达到二进制文件所属版本的 schema：
@@ -22,7 +22,7 @@ my schema apply -dry-run   # print the SQL statements it would run, and change n
 my schema apply            # run them
 ```
 
-- 它会打印所运行的 SQL 语句，并在一个事务中运行它们：只要有一条失败，所有语句都不会保留。已经与 schema 一致的数据库保持不变（`ok: the database matches the schema; nothing to apply`）。
+- 它会打印所运行的 SQL 语句，并在一个事务中运行它们：只要有一条失败，所有语句都不会保留。在 PostgreSQL 上，有些语句在该事务之后逐条运行，列在 `-- After the commit, one by one, without blocking writes:` 这一行之下：新的 `CHECK` 或外键会与已有的行核对，索引会以 `CONCURRENTLY` 方式构建，因此服务器在此期间仍可读写这些表。其中一条失败时，在它之前运行的内容会保留：再次运行 `my schema apply`，它会完成其余部分。等待表锁超过 10 秒的语句也会失败，以免让服务器的查询一直排在它后面；请在较空闲的时候再次运行。使用 `-allow-destructive` 时，所有语句都在这一个事务中运行。已经与 schema 一致的数据库保持不变（`ok: the database matches the schema; nothing to apply`）。
 - 删除表或列的计划会被拒绝，什么也不会运行，除非指定了 `-allow-destructive`。仅在版本说明要求时、且在备份之后才使用它。为修改 SQLite 表而重建表不算删除。
 - 在 PostgreSQL 上，它会在同一数据库的临时 schema 中构建用于比较的 schema，并在结束时删除它，失败时也一样；角色需要在该数据库中创建 schema 的权限。如果没有该权限，请把 `database_dev_url` 设置为另一个具有该权限的数据库（[`database_dev_url`](../reference/configuration.md#database_dev_url)）。针对同一数据库的多次运行会互相等待，因此同时运行两次也都会成功。
 - 它支持 `database = sqlite` 和 `database = postgres`，当因错误或拒绝删除而没有应用任何内容时以 `1` 退出。
