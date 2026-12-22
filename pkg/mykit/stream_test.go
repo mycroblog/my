@@ -135,6 +135,9 @@ func TestStreamDeliversTypedEventsAndReconnects(t *testing.T) {
 			"event: notification_requests\ndata: {\"accounts_count\":1,\"notifications_count\":3}\n\n",
 			"event: notifications_read\ndata: {\"last_read_id\":\"n0\",\"unread_count\":2,\"id\":\"n1\"}\n\n",
 			"event: poll\ndata: {\"id\":\"p1\"}\ndata: more\n\n",
+			"event: relationship\ndata: {\"id\":\"b1\",\"muting\":true,\"muting_expires_at\":\"2026-01-02T03:04:05Z\"}\n\n",
+			"event: domain_mute\ndata: {\"domain\":\"remote.example\",\"muting\":false}\n\n",
+			"event: domain_mute\ndata: {\"domain\":\"remote.example\"}\n\n",
 			"event: update\ndata: not json\n\n",
 		),
 		sse(true, ": connected\n\n"),
@@ -150,8 +153,15 @@ func TestStreamDeliversTypedEventsAndReconnects(t *testing.T) {
 	if !slices.Equal(rec.opens, []bool{false, true}) {
 		t.Errorf("opens = %v, want [false true]", rec.opens)
 	}
-	if len(rec.events) != 10 {
-		t.Fatalf("events = %#v, want 10", rec.events)
+	if len(rec.events) != 12 {
+		t.Fatalf("events = %#v, want 12", rec.events)
+	}
+	if e, ok := rec.events[10].(*RelationshipEvent); !ok || e.Relationship.Id != "b1" || e.Relationship.MutingExpiresAt == nil ||
+		!e.Relationship.MutingExpiresAt.Equal(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)) || e.EventName() != "relationship" {
+		t.Errorf("events[10] = %#v, want the timed mute of b1", rec.events[10])
+	}
+	if e, ok := rec.events[11].(*DomainMuteEvent); !ok || e.Domain != "remote.example" || e.Muting || e.EventName() != "domain_mute" {
+		t.Errorf("events[11] = %#v, want the end of the mute of remote.example", rec.events[11])
 	}
 	if e, ok := rec.events[0].(*UpdateEvent); !ok || e.Status.Id != "s1" {
 		t.Errorf("events[0] = %#v, want the update of s1", rec.events[0])
@@ -188,10 +198,10 @@ func TestStreamDeliversTypedEventsAndReconnects(t *testing.T) {
 	if e, ok := rec.events[5].(*UnknownEvent); !ok || e.Name != "poll" || e.Data != "{\"id\":\"p1\"}\nmore" || e.EventName() != "poll" {
 		t.Errorf("events[5] = %#v, want the unknown event poll", rec.events[5])
 	}
-	// The list update without a status and the update whose data is no Status are skipped and reported, and
+	// The list update without a status, the domain mute without its state, and the update whose data is no Status are skipped and reported, and
 	// the stream goes on.
-	if len(rec.errs) != 2 || !strings.Contains(rec.errs[0].Error(), `"list_update"`) || !strings.Contains(rec.errs[1].Error(), `"update"`) {
-		t.Errorf("errs = %v, want the unreadable list update and update", rec.errs)
+	if len(rec.errs) != 3 || !strings.Contains(rec.errs[0].Error(), `"list_update"`) || !strings.Contains(rec.errs[1].Error(), `"domain_mute"`) || !strings.Contains(rec.errs[2].Error(), `"update"`) {
+		t.Errorf("errs = %v, want the unreadable list update, domain mute and update", rec.errs)
 	}
 	// A stream that ended normally waits about a second before connecting again.
 	if len(*waits) != 1 || (*waits)[0] < 500*time.Millisecond || (*waits)[0] > time.Second {

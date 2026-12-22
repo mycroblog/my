@@ -17,6 +17,9 @@ func TestSignalRoundTrips(t *testing.T) {
 		{Kind: KindNotificationsRead, AccountID: "0199f0a8-0000-7000-8000-000000000002"},
 		{Kind: KindNotificationsRead, AccountID: "0199f0a8-0000-7000-8000-000000000002", NotificationIDs: "0199f0a8-0000-7000-8000-000000000007"},
 		{Kind: KindConversation, AccountID: "0199f0a8-0000-7000-8000-000000000002", ConversationID: "0199f0a8-0000-7000-8000-000000000005"},
+		{Kind: KindBlock, AccountID: "0199f0a8-0000-7000-8000-000000000002", TargetAccountID: "0199f0a8-0000-7000-8000-000000000008"},
+		{Kind: KindMute, AccountID: "0199f0a8-0000-7000-8000-000000000002", TargetAccountID: "0199f0a8-0000-7000-8000-000000000008"},
+		{Kind: KindDomainMute, AccountID: "0199f0a8-0000-7000-8000-000000000002", Domain: "remote.example"},
 		{Kind: KindAnnouncement, AnnouncementID: "0199f0a8-0000-7000-8000-000000000003"},
 		{Kind: KindPublicEntry, EntryID: "0199f0a8-0000-7000-8000-000000000004", OnLocal: true, OnFederated: true},
 		{Kind: KindPublicEntry, EntryID: "0199f0a8-0000-7000-8000-000000000004", OnLocal: true},
@@ -66,6 +69,9 @@ func TestSignalRoundTrips(t *testing.T) {
 		t.Errorf("payload = %s, want %s", b, want)
 	}
 	for e, want := range map[Event]string{
+		{Kind: KindBlock, AccountID: "a1", TargetAccountID: "a2"}:                                              `{"v":1,"o":"p1","k":"block","a":"a1","e":"a2"}`,
+		{Kind: KindMute, AccountID: "a1", TargetAccountID: "a2"}:                                               `{"v":1,"o":"p1","k":"mute","a":"a1","e":"a2"}`,
+		{Kind: KindDomainMute, AccountID: "a1", Domain: "remote.example"}:                                      `{"v":1,"o":"p1","k":"domain_mute","a":"a1","e":"remote.example"}`,
 		{Kind: KindVoiceRoom, RoomID: "r1"}:                                                                    `{"v":1,"o":"p1","k":"voice_room","r":"r1"}`,
 		{Kind: KindVoiceSignal, RoomID: "r1", MessageID: "m1", To: "s1"}:                                       `{"v":1,"o":"p1","k":"voice_signal","r":"r1","m":"m1","t":"s1"}`,
 		{Kind: KindVoiceMic, RoomID: "r1", ParticipantID: "a1"}:                                                `{"v":1,"o":"p1","k":"voice_mic","r":"r1","p":"a1","on":false}`,

@@ -301,7 +301,22 @@ describe("parseStreamEvent", () => {
     expect(() => parseStreamEvent({ event: "notification_requests", data: "{}" })).toThrow();
     expect(() => parseStreamEvent({ event: "list_update", data: '{"list_id":"l1"}' })).toThrow();
     expect(() => parseStreamEvent({ event: "list_update", data: '{"id":"s1"}' })).toThrow();
+    expect(() => parseStreamEvent({ event: "relationship", data: "{}" })).toThrow();
+    expect(() => parseStreamEvent({ event: "domain_mute", data: '{"domain":"remote.example"}' })).toThrow();
     expect(parseStreamEvent({ event: "message", data: "x" })).toEqual({ type: "unknown", event: "message", data: "x" });
+  });
+
+  test("reads a change of a block or a mute, and of a mute of a domain", () => {
+    const relationship = { id: "a1", muting: true, muting_expires_at: "2026-01-02T03:04:05Z" };
+    expect(parseStreamEvent({ event: "relationship", data: JSON.stringify(relationship) })).toEqual({
+      type: "relationship",
+      relationship,
+    });
+    expect(parseStreamEvent({ event: "domain_mute", data: '{"domain":"remote.example","muting":false}' })).toEqual({
+      type: "domain_mute",
+      domain: "remote.example",
+      muting: false,
+    });
   });
 
   test("reads an edited status as status_update, and throws for one without a string id", () => {

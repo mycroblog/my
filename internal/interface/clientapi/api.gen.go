@@ -16869,8 +16869,8 @@ type RejectCustomEmojiRequestRequest struct {
 // A token sees the fields its scopes cover, wherever the relationship comes from, and the
 // rest are absent, which tells nothing about them: `following`, `requested`, `followed_by`,
 // `requested_by`, `show_boosts`, and `notify` need `read:follows` or `write:follows`;
-// `blocking` needs `read:blocks` or `write:blocks`; `muting` and `muting_notifications` need
-// `read:mutes` or `write:mutes`; `note` needs `read:accounts` or `write:accounts`.
+// `blocking` needs `read:blocks` or `write:blocks`; `muting`, `muting_notifications`, and
+// `muting_expires_at` need `read:mutes` or `write:mutes`; `note` needs `read:accounts` or `write:accounts`.
 type Relationship struct {
 	// Blocking Whether the viewer blocks the account.
 	Blocking *bool `json:"blocking,omitempty"`
@@ -16888,6 +16888,9 @@ type Relationship struct {
 
 	// Muting Whether the viewer mutes the account (a mute that has not expired).
 	Muting *bool `json:"muting,omitempty"`
+
+	// MutingExpiresAt When the viewer's mute ends; left out without a mute, and for a mute until unmuted.
+	MutingExpiresAt *time.Time `json:"muting_expires_at,omitempty"`
 
 	// MutingNotifications Whether the viewer's mute also hides the account's notifications.
 	MutingNotifications *bool `json:"muting_notifications,omitempty"`

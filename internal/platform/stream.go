@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/mycroblog/my/internal/adapter/telemetry/sysmetrics"
+	"github.com/mycroblog/my/internal/app/graph"
 	"github.com/mycroblog/my/internal/app/instance"
 	"github.com/mycroblog/my/internal/app/notification"
 	"github.com/mycroblog/my/internal/app/stream"
@@ -22,8 +23,8 @@ import (
 // queued for the Bus and the deletion of this process's listener resources.
 const streamsCloseTimeout = 10 * time.Second
 
-// Streams is the broker of the streaming endpoint (FR-207): the timeline and notification commit
-// hooks publish to it, and each open stream subscribes (project/architecture/overview.md §3).
+// Streams is the broker of the streaming endpoint (FR-207): the commit hooks of the
+// modules publish to it, and each open stream subscribes (project/architecture/overview.md §3).
 type Streams interface {
 	stream.Publisher
 	stream.Subscriber
@@ -82,11 +83,12 @@ func (a *App) setUpStreams(ctx context.Context, cfg *config.Config, bus stream.B
 }
 
 // registerStreamCommitHooks registers the hooks that signal the streams of the timelines, the
-// notifications, and the instance after the commits; setUpStreams builds the broker they signal.
+// notifications, the instance, and the blocks and mutes after the commits; setUpStreams builds the broker they signal.
 func (a *App) registerStreamCommitHooks() {
 	timeline.RegisterCommitHooks(a.Projectors, a.Streams)
 	notification.RegisterCommitHooks(a.Projectors, a.Streams)
 	instance.RegisterCommitHooks(a.Projectors, a.Streams)
+	graph.RegisterCommitHooks(a.Projectors, a.Streams)
 }
 
 // newStreamBus returns the Bus adapter of cfg.Stream, on the process ID of this process, and

@@ -31,7 +31,7 @@ const (
 
 // StreamEvent is an event of GET /streaming: one of *UpdateEvent, *ListUpdateEvent, *NotificationEvent,
 // *ConversationEvent, *AnnouncementEvent, *AnnouncementRemovedEvent, *DeleteEvent, *NotificationRequestsEvent,
-// *NotificationsReadEvent, and *UnknownEvent.
+// *NotificationsReadEvent, *RelationshipEvent, *DomainMuteEvent, and *UnknownEvent.
 // Branch on it with a type switch.
 type StreamEvent interface {
 	// EventName is the `event` field of the event, such as "update".
@@ -74,6 +74,18 @@ type NotificationRequestsEvent struct{ Summary NotificationRequestSummary }
 // unread count now, and the notification read on its own past the marker (Read.Id), if one was.
 type NotificationsReadEvent struct{ Read NotificationsRead }
 
+// RelationshipEvent tells that the user blocked or muted an account, changed the mute, or undid either, on a
+// device: Relationship is the one with that account now, with the fields that the token's scopes cover. A token
+// without the scopes of the blocks or of the mutes receives none of their changes.
+type RelationshipEvent struct{ Relationship Relationship }
+
+// DomainMuteEvent tells that the user muted Domain, with its subdomains, or undid that mute, on a device: Muting is
+// whether the user mutes it now. A token without the scopes of the mutes receives none.
+type DomainMuteEvent struct {
+	Domain string
+	Muting bool
+}
+
 // UnknownEvent is an event that this version of the library does not know, which a newer server may send. Name
 // is its `event` field ("message" when it has none) and Data its data, unparsed.
 type UnknownEvent struct {
@@ -107,6 +119,12 @@ func (*NotificationRequestsEvent) EventName() string { return "notification_requ
 
 // EventName is "notifications_read".
 func (*NotificationsReadEvent) EventName() string { return "notifications_read" }
+
+// EventName is "relationship".
+func (*RelationshipEvent) EventName() string { return "relationship" }
+
+// EventName is "domain_mute".
+func (*DomainMuteEvent) EventName() string { return "domain_mute" }
 
 // EventName is the event's own name.
 func (e *UnknownEvent) EventName() string { return e.Name }
@@ -376,6 +394,18 @@ func parseStreamEvent(ev rawEvent) (StreamEvent, error) {
 	case "notifications_read":
 		e := &NotificationsReadEvent{}
 		typed, target = e, &e.Read
+	case "relationship":
+		e := &RelationshipEvent{}
+		typed, target = e, &e.Relationship
+	case "domain_mute":
+		var data struct {
+			Domain string `json:"domain"`
+			Muting *bool  `json:"muting"`
+		}
+		if err := json.Unmarshal([]byte(ev.data), &data); err != nil || data.Domain == "" || data.Muting == nil {
+			return nil, fmt.Errorf("mykit: the data of a stream event %q has no domain or muting", ev.name)
+		}
+		return &DomainMuteEvent{Domain: data.Domain, Muting: *data.Muting}, nil
 	default:
 		return &UnknownEvent{Name: ev.name, Data: ev.data}, nil
 	}

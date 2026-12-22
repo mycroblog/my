@@ -18,6 +18,7 @@ import (
 	appnotification "github.com/mycroblog/my/internal/app/notification"
 	"github.com/mycroblog/my/internal/app/stream"
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
+	"github.com/mycroblog/my/internal/domain/identity"
 	"github.com/mycroblog/my/internal/domain/instance"
 	"github.com/mycroblog/my/internal/domain/notification"
 	"github.com/mycroblog/my/internal/domain/timeline"
@@ -86,7 +87,9 @@ func (s *Server) registerStreaming(r Router) {
 // Conversation), announcements (event announcement, data an Announcement, and event
 // announcement_removed, data its ID), the counts of the notification requests when they
 // change (event notification_requests, data a NotificationRequestSummary), the reads of the
-// notifications on a device (event notifications_read, data a NotificationsRead), the edits of the statuses that the viewer may see
+// notifications on a device (event notifications_read, data a NotificationsRead), the changes of the
+// viewer's blocks and mutes (event relationship, data a Relationship) and of their mutes of
+// domains (event domain_mute, data the domain and whether it is muted), the edits of the statuses that the viewer may see
 // (event status_update, data a Status, or delete when a hide filter now matches it) and the changes of their
 // reactions, counts, and link cards (event status_update), and the deletions of
 // the statuses that the viewer may have seen (event delete, data the status's ID). The stream subscribes to the signals of stream.Subscriber and reads
@@ -297,6 +300,12 @@ func (st *streamState) handle(ctx context.Context, e stream.Event) error {
 		return st.notificationsRead(ctx, e.NotificationIDs)
 	case stream.KindConversation:
 		return st.conversation(ctx, e)
+	case stream.KindBlock:
+		return st.relationship(ctx, e, seesBlocks)
+	case stream.KindMute:
+		return st.relationship(ctx, e, seesMutes)
+	case stream.KindDomainMute:
+		return st.domainMute(ctx, e)
 	case stream.KindAnnouncement:
 		return st.announcement(ctx, e.AnnouncementID)
 	case stream.KindStatusDeleted:
@@ -491,6 +500,46 @@ func (st *streamState) conversation(ctx context.Context, e stream.Event) error {
 		return err
 	}
 	return st.event("conversation", items[0])
+}
+
+// relationship sends the viewer's relationship with the account that the viewer blocked, muted, or
+// no longer does (event relationship), as the token sees it; nothing to a token that sees, by
+// sees, no such change. It reads the relationship as it is now, so a signal that a cross-process
+// broker delivers twice or late sends no old state.
+func (st *streamState) relationship(ctx context.Context, e stream.Event, sees func(identity.Scope) bool) error {
+	v := st.viewer
+	if st.s.o.Graph == nil || e.AccountID != v.AccountID || !sees(v.Scope) {
+		return nil
+	}
+	r, err := st.s.o.Graph.Relationship(ctx, v.AccountID, e.TargetAccountID)
+	if err != nil {
+		return fmt.Errorf("the relationship of %s with %s: %w", v.AccountID, e.TargetAccountID, err)
+	}
+	notify, err := st.s.subscribed(ctx, v.AccountID, e.TargetAccountID)
+	if err != nil {
+		return err
+	}
+	return st.event("relationship", newRelationship(v.Scope, r, notify))
+}
+
+// domainMuteState is the data of a domain_mute event: whether the viewer mutes the domain now.
+type domainMuteState struct {
+	Domain string `json:"domain"`
+	Muting bool   `json:"muting"`
+}
+
+// domainMute sends whether the viewer mutes the domain of e now (event domain_mute); nothing to a
+// token that sees no mutes.
+func (st *streamState) domainMute(ctx context.Context, e stream.Event) error {
+	v := st.viewer
+	if st.s.o.Graph == nil || e.AccountID != v.AccountID || !seesMutes(v.Scope) {
+		return nil
+	}
+	muting, err := st.s.o.Graph.HasDomainMute(ctx, v.AccountID, e.Domain)
+	if err != nil {
+		return fmt.Errorf("the mute of %s by %s: %w", e.Domain, v.AccountID, err)
+	}
+	return st.event("domain_mute", domainMuteState{Domain: e.Domain, Muting: muting})
 }
 
 // announcementRemoved is the data of an announcement_removed event.

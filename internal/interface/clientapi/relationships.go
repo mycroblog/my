@@ -46,6 +46,7 @@ type Graph interface {
 
 	MuteDomain(ctx context.Context, accountID, domain string) (graph.DomainMute, error)
 	UnmuteDomain(ctx context.Context, accountID, domain string) error
+	HasDomainMute(ctx context.Context, accountID, domain string) (bool, error)
 	DomainMutes(ctx context.Context, accountID string, p appgraph.DomainMutePage) ([]graph.DomainMute, error)
 }
 
@@ -71,17 +72,28 @@ func newRelationship(scope identity.Scope, r appgraph.Relationship, notify bool)
 		out.ShowBoosts = new(r.ShowBoosts)
 		out.Notify = new(notify)
 	}
-	if scope.Grants(identity.ScopeReadBlocks) || scope.Grants(identity.ScopeWriteBlocks) {
+	if seesBlocks(scope) {
 		out.Blocking = new(r.Blocking)
 	}
-	if scope.Grants(identity.ScopeReadMutes) || scope.Grants(identity.ScopeWriteMutes) {
+	if seesMutes(scope) {
 		out.Muting = new(r.Muting)
 		out.MutingNotifications = new(r.MutingNotifications)
+		out.MutingExpiresAt = r.MutingExpiresAt
 	}
 	if scope.Grants(identity.ScopeReadAccounts) || scope.Grants(identity.ScopeWriteAccounts) {
 		out.Note = new(r.Note)
 	}
 	return out
+}
+
+// seesBlocks reports whether a token of scope sees whom the viewer blocks in a relationship.
+func seesBlocks(scope identity.Scope) bool {
+	return scope.Grants(identity.ScopeReadBlocks) || scope.Grants(identity.ScopeWriteBlocks)
+}
+
+// seesMutes reports whether a token of scope sees whom the viewer mutes in a relationship.
+func seesMutes(scope identity.Scope) bool {
+	return scope.Grants(identity.ScopeReadMutes) || scope.Grants(identity.ScopeWriteMutes)
 }
 
 func relationshipResponse(scope identity.Scope, r appgraph.Relationship, notify bool) RelationshipJSONResponse {

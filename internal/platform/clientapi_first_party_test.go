@@ -283,6 +283,7 @@ func TestRelationshipFieldsFollowTheScopes(t *testing.T) {
 	follows := []string{"following", "requested", "followed_by", "requested_by", "show_boosts", "notify"}
 	blocks := []string{"blocking"}
 	mutes := []string{"muting", "muting_notifications"}
+	timed := []string{"muting_expires_at"} // of a mute with an end, beside mutes
 	notes := []string{"note"}
 	wantFields := func(name string, got map[string]any, groups ...[]string) {
 		t.Helper()
@@ -314,8 +315,8 @@ func TestRelationshipFieldsFollowTheScopes(t *testing.T) {
 		}
 		return rs[0]
 	}
-	// The state is there to hide: alice blocks and mutes bob.
-	if res := c.do("alice", http.MethodPost, "/accounts/"+bob+"/mute", map[string]any{}, nil); res.StatusCode != http.StatusOK {
+	// The state is there to hide: alice blocks bob and mutes him for an hour.
+	if res := c.do("alice", http.MethodPost, "/accounts/"+bob+"/mute", map[string]any{"duration": 3600}, nil); res.StatusCode != http.StatusOK {
 		t.Fatalf("mute = %d", res.StatusCode)
 	}
 	if res := c.do("alice", http.MethodPost, "/accounts/"+bob+"/block", nil, nil); res.StatusCode != http.StatusOK {
@@ -328,14 +329,14 @@ func TestRelationshipFieldsFollowTheScopes(t *testing.T) {
 	}{
 		{"read:follows", [][]string{follows}},
 		{"read:follows read:blocks", [][]string{follows, blocks}},
-		{"read:follows read:mutes", [][]string{follows, mutes}},
+		{"read:follows read:mutes", [][]string{follows, mutes, timed}},
 		{"read:follows read:accounts", [][]string{follows, notes}},
-		{"read", [][]string{follows, blocks, mutes, notes}},
-		{"follow", [][]string{follows, blocks, mutes}},
+		{"read", [][]string{follows, blocks, mutes, timed, notes}},
+		{"follow", [][]string{follows, blocks, mutes, timed}},
 	} {
 		wantFields(tc.scope, read(c.appToken("alice", tc.scope)), tc.groups...)
 	}
-	wantFields("the first-party client", read("alice"), follows, blocks, mutes, notes)
+	wantFields("the first-party client", read("alice"), follows, blocks, mutes, timed, notes)
 	if r := read(c.appToken("alice", "read:follows read:blocks read:mutes")); r["blocking"] != true || r["muting"] != true {
 		t.Errorf("the state with every scope = %v", r)
 	}
@@ -350,7 +351,7 @@ func TestRelationshipFieldsFollowTheScopes(t *testing.T) {
 	if res := c.do(c.appToken("alice", "write:mutes"), http.MethodPost, "/accounts/"+bob+"/mute", map[string]any{}, &muted); res.StatusCode != http.StatusOK {
 		t.Fatalf("mute = %d", res.StatusCode)
 	}
-	wantFields("write:mutes", muted, mutes)
+	wantFields("write:mutes", muted, mutes) // a mute until unmuted, which replaced the timed one
 	var followed map[string]any
 	if res := c.do(c.appToken("alice", "write:follows"), http.MethodPost, "/accounts/"+bob+"/follow", nil, &followed); res.StatusCode != http.StatusOK {
 		t.Fatalf("follow = %d", res.StatusCode)

@@ -6,8 +6,8 @@ description: |
   A token sees the fields its scopes cover, wherever the relationship comes from, and the
   rest are absent, which tells nothing about them: `following`, `requested`, `followed_by`,
   `requested_by`, `show_boosts`, and `notify` need `read:follows` or `write:follows`;
-  `blocking` needs `read:blocks` or `write:blocks`; `muting` and `muting_notifications` need
-  `read:mutes` or `write:mutes`; `note` needs `read:accounts` or `write:accounts`.
+  `blocking` needs `read:blocks` or `write:blocks`; `muting`, `muting_notifications`, and
+  `muting_expires_at` need `read:mutes` or `write:mutes`; `note` needs `read:accounts` or `write:accounts`.
 type: object
 required: [id]
 properties:
@@ -43,6 +43,11 @@ properties:
   muting_notifications:
     description: Whether the viewer's mute also hides the account's notifications.
     type: boolean
+  muting_expires_at:
+    description: |
+      When the viewer's mute ends; left out without a mute, and for a mute until unmuted.
+    type: string
+    format: date-time
   note:
     description: |
       The viewer's private note on the account (`setAccountNote`), empty without one. Only the

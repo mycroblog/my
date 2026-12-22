@@ -340,10 +340,10 @@ func TestClientAPIBlocksAndMutes(t *testing.T) {
 	}
 
 	// Mutes, with and without notifications and an expiry.
-	if r := e.relate("mute", alice, carol, map[string]any{"hide_notifications": false, "duration": 3600}); !set(r.Muting) || set(r.MutingNotifications) {
+	if r := e.relate("mute", alice, carol, map[string]any{"hide_notifications": false, "duration": 3600}); !set(r.Muting) || set(r.MutingNotifications) || r.MutingExpiresAt == nil {
 		t.Errorf("mute = %+v", r)
 	}
-	if r := e.relate("mute", alice, dave, nil); !set(r.Muting) || !set(r.MutingNotifications) {
+	if r := e.relate("mute", alice, dave, nil); !set(r.Muting) || !set(r.MutingNotifications) || r.MutingExpiresAt != nil {
 		t.Errorf("mute with defaults = %+v", r)
 	}
 	e.want(e.do(http.MethodPost, "/accounts/"+dave.id+"/mute", alice.token, map[string]int{"duration": -1}, nil), http.StatusUnprocessableEntity, "negative duration")
@@ -357,8 +357,10 @@ func TestClientAPIBlocksAndMutes(t *testing.T) {
 	e.want(e.do(http.MethodGet, "/mutes?limit=1&cursor="+url.QueryEscape(cursor), alice.token, nil, &mutes), http.StatusOK, "mutes page 2")
 	if len(mutes.Items) != 1 || mutes.Items[0].Account.Id != carol.id || mutes.Items[0].HideNotifications || mutes.Items[0].ExpiresAt == nil || mutes.NextCursor != nil {
 		t.Errorf("second mutes page = %+v", mutes)
+	} else if rs := e.relationships(alice, carol.id); len(rs) != 1 || rs[0].MutingExpiresAt == nil || !rs[0].MutingExpiresAt.Equal(*mutes.Items[0].ExpiresAt) {
+		t.Errorf("alice's relationship with carol = %+v, want the end of the mute, %v", rs, mutes.Items[0].ExpiresAt)
 	}
-	if r := e.relate("unmute", alice, carol, nil); set(r.Muting) {
+	if r := e.relate("unmute", alice, carol, nil); set(r.Muting) || r.MutingExpiresAt != nil {
 		t.Errorf("unmute = %+v", r)
 	}
 	mutes = clientapi.MutePage{}

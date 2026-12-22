@@ -35,6 +35,12 @@ const (
 	// new direct post, or the account read it): it goes to the account subscriptions of
 	// AccountID, which read ConversationID again.
 	KindConversation Kind = "conversation"
+	// KindBlock and KindMute signal that AccountID made, changed, or undid its block or its mute
+	// of TargetAccountID, and KindDomainMute its mute of Domain. They go to the account
+	// subscriptions of AccountID, which read what is in force now.
+	KindBlock      Kind = "block"
+	KindMute       Kind = "mute"
+	KindDomainMute Kind = "domain_mute"
 	// KindAnnouncement signals that a server-wide announcement was published, changed while
 	// published, or withdrawn (FR-726). It goes to every subscriber, which reads whether its
 	// viewer sees the announcement now.
@@ -102,6 +108,16 @@ func (t Timeline) Valid() bool { return t == TimelineLocal || t == TimelineFeder
 // a :shortcode: (ADR-0101 §3).
 const MaxEmojiSize = 64
 
+// ofAccount reports whether k is a kind that goes to the account subscriptions of its AccountID
+// only.
+func (k Kind) ofAccount() bool {
+	switch k {
+	case KindNotifications, KindNotificationsRead, KindConversation, KindBlock, KindMute, KindDomainMute:
+		return true
+	}
+	return false
+}
+
 // IsVoice reports whether k is a kind of the voice chat rooms, which goes to the subscriptions
 // of its room only.
 func (k Kind) IsVoice() bool {
@@ -123,12 +139,17 @@ const MaxNotificationIDs = 20
 // Event is one signal.
 type Event struct {
 	Kind Kind
-	// AccountID is the account whose notifications or direct messages changed
-	// (KindNotifications, KindNotificationsRead, KindConversation), and the mentioned account
+	// AccountID is the account whose notifications, direct messages, blocks, or mutes changed
+	// (KindNotifications, KindNotificationsRead, KindConversation, KindBlock, KindMute,
+	// KindDomainMute), and the mentioned account
 	// that a KindStatusEdited signal is for ("" for every subscription).
 	AccountID string
 	// ConversationID is the conversation of KindConversation.
 	ConversationID string
+	// TargetAccountID is the blocked or muted account of KindBlock and KindMute, and Domain the
+	// muted domain of KindDomainMute.
+	TargetAccountID string
+	Domain          string
 	// NotificationIDs are the notifications read past the read marker of KindNotificationsRead,
 	// joined by commas so that events compare, at most MaxNotificationIDs; "" when the marker moved.
 	NotificationIDs string

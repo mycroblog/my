@@ -4373,7 +4373,7 @@ export interface paths {
          * Stream real-time updates
          * @description A Server-Sent Events stream (`text/event-stream`) of the authenticated user's new home
          *     and list timeline entries, notifications, conversations of the direct messages,
-         *     announcements, and the edits and deletions of the statuses it may see, from the moment it
+         *     announcements, the changes of its blocks and mutes, and the edits and deletions of the statuses it may see, from the moment it
          *     opens. Read it with `fetch` and
          *     send the access token in `Authorization`, like every other operation (`EventSource`
          *     cannot send it).
@@ -4396,6 +4396,14 @@ export interface paths {
          *       user sent or received arrived in it, or the user read it on a device. `data` is a
          *       `Conversation`, as `listConversations` shows it; nothing is sent for a conversation that it
          *       leaves out, nor without the `read:direct` scope.
+         *     - `relationship`: the user blocked or muted an account, changed the mute, or undid either, on
+         *       a device. `data` is the `Relationship` with that account as it is now, with the fields
+         *       that the token's scopes cover. A block is sent only with `read:blocks` or `write:blocks`, a
+         *       mute only with `read:mutes` or `write:mutes`. A mute with an end stops applying at its
+         *       `muting_expires_at`; the event of that end may come up to hours later.
+         *     - `domain_mute`: the user muted a domain, or undid it, on a device. `data` is
+         *       `{"domain": "<domain>", "muting": <whether the user mutes it now>}`; sent only with
+         *       `read:mutes` or `write:mutes`.
          *     - `announcement`: an announcement that the users see was published or changed. `data`
          *       is an `Announcement`.
          *     - `announcement_removed`: an announcement no longer shows (it was withdrawn, or its
@@ -4421,7 +4429,7 @@ export interface paths {
          *     A comment line (`: heartbeat`) arrives every 30 seconds. The server ends the stream when
          *     the access token stops being valid, when the client does not keep up, and when it shuts
          *     down; nothing is replayed, so after reconnecting read the home timeline, the open list
-         *     timelines, the notifications, and the conversations again for what was missed. Announcements whose window starts later
+         *     timelines, the notifications, the conversations, the blocks, and the mutes again for what was missed. Announcements whose window starts later
          *     arrive with no event: list the announcements again from time to time. A user may hold a limited number of streams
          *     open at once; a new one past it ends the user's oldest. Past the server's own limit the
          *     answer is 429 with type `/api/v1/problems/too-many-streams`. While the server cannot receive updates (its
@@ -18969,8 +18977,8 @@ export interface components {
          *     A token sees the fields its scopes cover, wherever the relationship comes from, and the
          *     rest are absent, which tells nothing about them: `following`, `requested`, `followed_by`,
          *     `requested_by`, `show_boosts`, and `notify` need `read:follows` or `write:follows`;
-         *     `blocking` needs `read:blocks` or `write:blocks`; `muting` and `muting_notifications` need
-         *     `read:mutes` or `write:mutes`; `note` needs `read:accounts` or `write:accounts`.
+         *     `blocking` needs `read:blocks` or `write:blocks`; `muting`, `muting_notifications`, and
+         *     `muting_expires_at` need `read:mutes` or `write:mutes`; `note` needs `read:accounts` or `write:accounts`.
          */
         Relationship: {
             id: components["schemas"]["Id"];
@@ -18996,6 +19004,11 @@ export interface components {
             muting?: boolean;
             /** @description Whether the viewer's mute also hides the account's notifications. */
             muting_notifications?: boolean;
+            /**
+             * Format: date-time
+             * @description When the viewer's mute ends; left out without a mute, and for a mute until unmuted.
+             */
+            muting_expires_at?: string;
             /**
              * @description The viewer's private note on the account (`setAccountNote`), empty without one. Only the
              *     viewer reads it.

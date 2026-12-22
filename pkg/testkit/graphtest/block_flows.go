@@ -445,6 +445,9 @@ func muteExpires(t *testing.T, e *followEnv) {
 		t.Fatalf("Mute = %+v, %v; want muting with notifications, still following", rel, err)
 	}
 	checkMute(t, e, bob, alice, false, false)
+	if rel.MutingExpiresAt != nil {
+		t.Errorf("the mute until unmuted ends at %v, want no end", rel.MutingExpiresAt)
+	}
 	e.Clock.Advance(365 * 24 * time.Hour)
 	checkMute(t, e, alice, bob, true, true)
 
@@ -458,10 +461,16 @@ func muteExpires(t *testing.T, e *followEnv) {
 		!mutes[0].ExpiresAt.Equal(mutes[0].CreatedAt.Add(time.Hour)) {
 		t.Fatalf("Mutes = %+v, %v; want bob expiring in an hour", mutes, err)
 	}
+	if rel.MutingExpiresAt == nil || !rel.MutingExpiresAt.Equal(*mutes[0].ExpiresAt) {
+		t.Errorf("the relationship's mute ends at %v, want %v", rel.MutingExpiresAt, mutes[0].ExpiresAt)
+	}
 	e.Clock.Advance(time.Hour - time.Second)
 	checkMute(t, e, alice, bob, true, false)
 	e.Clock.Advance(time.Second)
 	checkMute(t, e, alice, bob, false, false)
+	if rel, err := e.graph.Relationship(ctx, alice, bob); err != nil || rel.MutingExpiresAt != nil {
+		t.Errorf("Relationship after expiry = %+v, %v; want no end of a mute", rel, err)
+	}
 	if mutes, err := e.graph.Mutes(ctx, alice, appgraph.MutePage{}); err != nil || len(mutes) != 0 {
 		t.Errorf("Mutes after expiry = %+v, %v; want none", mutes, err)
 	}

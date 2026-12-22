@@ -790,6 +790,10 @@ function wire(event: FakeStreamEvent): [string, unknown] {
       return ["notification_requests", event.summary];
     case "notifications_read":
       return ["notifications_read", event.read];
+    case "relationship":
+      return ["relationship", event.relationship];
+    case "domain_mute":
+      return ["domain_mute", { domain: event.domain, muting: event.muting }];
     default:
       return [event.type, { id: event.id }];
   }

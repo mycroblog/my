@@ -16,6 +16,7 @@ type Conversation = components["schemas"]["Conversation"];
 type Announcement = components["schemas"]["Announcement"];
 type NotificationRequestSummary = components["schemas"]["NotificationRequestSummary"];
 type NotificationsRead = components["schemas"]["NotificationsRead"];
+type Relationship = components["schemas"]["Relationship"];
 
 /** A timeline whose new posts GET /streaming/timelines/{timeline} streams. */
 export type StreamTimeline = "local" | "federated";
@@ -35,6 +36,8 @@ export type StreamEvent =
   | { type: "delete"; id: string }
   | { type: "notification_requests"; summary: NotificationRequestSummary }
   | { type: "notifications_read"; read: NotificationsRead }
+  | { type: "relationship"; relationship: Relationship }
+  | { type: "domain_mute"; domain: string; muting: boolean }
   | { type: "unknown"; event: string; data: string };
 
 /** How long a stream may stay silent before the client drops it: two of the server's heartbeats, 30 seconds apart. */
@@ -288,8 +291,8 @@ function dispatch(events: ServerSentEvent[], options: StreamOptions): void {
 }
 
 /**
- * The events of the spec, whose data is an object with an `id`, but `list_update`'s, `notification_requests`'s and
- * `notifications_read`'s.
+ * The events of the spec, whose data is an object with an `id`, but `list_update`'s, `notification_requests`'s,
+ * `notifications_read`'s, and `domain_mute`'s.
  */
 const knownEvents: ReadonlySet<string> = new Set([
   "update",
@@ -302,6 +305,8 @@ const knownEvents: ReadonlySet<string> = new Set([
   "delete",
   "notification_requests",
   "notifications_read",
+  "relationship",
+  "domain_mute",
 ]);
 
 /**
@@ -312,9 +317,11 @@ const knownEvents: ReadonlySet<string> = new Set([
  * `update`), that of `announcement_removed` the announcement's ID, that of `delete` the ID of a deleted status that
  * the user may have seen (remove it and its boosts wherever they show), and that of `notification_requests` the counts
  * of the notification requests, and that of `notifications_read` the read marker and the unread count after the user
- * read notifications on a device. An unknown name is an `unknown` event. It throws for a known event whose data is no
+ * read notifications on a device. That of `relationship` is the Relationship, as it is now, with an account that the
+ * user blocked, muted, or no longer does, and that of `domain_mute` a domain and whether the user mutes it now. An unknown name is an `unknown` event. It throws for a known event whose data is no
  * JSON object with an `id` (for `list_update`, with a `list_id` and a `status` that has an `id`; for
- * `notification_requests`, with the two counts; for `notifications_read`, with its `unread_count`).
+ * `notification_requests`, with the two counts; for `notifications_read`, with its `unread_count`; for `domain_mute`, with its `domain` and
+ * `muting`).
  */
 export function parseStreamEvent({ event, data }: ServerSentEvent): StreamEvent {
   if (!knownEvents.has(event)) return { type: "unknown", event, data };
@@ -350,6 +357,13 @@ export function parseStreamEvent({ event, data }: ServerSentEvent): StreamEvent 
     }
     return { type: "notifications_read", read: read as NotificationsRead };
   }
+  if (event === "domain_mute") {
+    const { domain, muting } = (value ?? {}) as { domain?: unknown; muting?: unknown };
+    if (typeof domain !== "string" || typeof muting !== "boolean") {
+      throw new Error(`mykit: the data of a stream event "${event}" has no domain or muting`);
+    }
+    return { type: "domain_mute", domain, muting };
+  }
   if (typeof value !== "object" || value === null || typeof (value as Record<string, unknown>)["id"] !== "string") {
     throw new Error(`mykit: the data of a stream event "${event}" has no id`);
   }
@@ -364,6 +378,8 @@ export function parseStreamEvent({ event, data }: ServerSentEvent): StreamEvent 
       return { type: "conversation", conversation: value as Conversation };
     case "announcement":
       return { type: "announcement", announcement: value as Announcement };
+    case "relationship":
+      return { type: "relationship", relationship: value as Relationship };
     case "delete":
       return { type: "delete", id: (value as { id: string }).id };
     default:
