@@ -132,6 +132,8 @@ export const idempotencyKeyOperations: readonly { readonly method: string; reado
   { method: "POST", path: "/notifications/{id}/read" },
   { method: "POST", path: "/notifications/requests/{id}/accept" },
   { method: "POST", path: "/notifications/requests/{id}/dismiss" },
+  { method: "POST", path: "/notifications/dismiss" },
+  { method: "POST", path: "/notifications/read" },
   { method: "PUT", path: "/push/subscription" },
   { method: "DELETE", path: "/push/subscription" },
   { method: "POST", path: "/statuses" },
