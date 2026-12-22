@@ -27,6 +27,12 @@ import (
 // lookup.
 const quoteRequestSegment = "quote_request"
 
+// QuoteRequestDelay is how long the QuoteRequest of a new quote waits, so that the quoted author's
+// server has processed the Create of the quoting status. Mastodon drops without an answer a
+// QuoteRequest that it processes after it stored that status and before it resolved its quote,
+// and the quote would stay pending.
+const QuoteRequestDelay = 5 * time.Second
+
 // QuoteApprovals is the part of the content module's public API that gives the approvals of
 // quotes of local statuses; *appcontent.Interactions implements it.
 type QuoteApprovals interface {
@@ -177,7 +183,8 @@ func (h *QuoteHandlers) recordUpdate(ctx context.Context, tx uow.Tx, st appconte
 }
 
 // recordQuoteRequest records the QuoteRequest of the local status st's quote q of a remote
-// status, to its author's inbox: object is the quoted status, instrument the quoting one.
+// status, to its author's inbox after QuoteRequestDelay: object is the quoted status, instrument
+// the quoting one.
 func (h *QuoteHandlers) recordQuoteRequest(ctx context.Context, tx uow.Tx, st appcontent.StatusRef, q appcontent.Quote) error {
 	quoted, err := h.d.Statuses.FindStatusByURITx(ctx, tx, q.QuotedURI)
 	if err != nil {
@@ -197,7 +204,7 @@ func (h *QuoteHandlers) recordQuoteRequest(ctx context.Context, tx uow.Tx, st ap
 	}
 	doc := federation.NewActivityDocument(act.ActivityURI, act.Type, actor, act.CreatedAt, federation.Audience{To: []federation.IRI{author}}, federation.IRI(quoted.URI))
 	doc.Instrument = federation.IRI(st.URI)
-	return h.store(ctx, tx, act, doc, inbox)
+	return h.storeAt(ctx, tx, act, doc, fanOutPayload{Inbox: string(inbox)}, act.CreatedAt.Add(QuoteRequestDelay))
 }
 
 // recordRevocation records the Delete of a revoked QuoteAuthorization to the quoting author's
@@ -289,6 +296,11 @@ func (h *QuoteHandlers) store(ctx context.Context, tx uow.Tx, act federation.Out
 
 // storeTo stores the document of act in tx and enqueues its fan-out with the payload p.
 func (h *QuoteHandlers) storeTo(ctx context.Context, tx uow.Tx, act federation.OutboundActivity, doc federation.ActivityDocument, p fanOutPayload) error {
+	return h.storeAt(ctx, tx, act, doc, p, time.Time{})
+}
+
+// storeAt is storeTo with a fan-out that runs at runAt at the earliest, at once for the zero time.
+func (h *QuoteHandlers) storeAt(ctx context.Context, tx uow.Tx, act federation.OutboundActivity, doc federation.ActivityDocument, p fanOutPayload, runAt time.Time) error {
 	b, err := doc.Marshal()
 	if err != nil {
 		return err
@@ -296,7 +308,7 @@ func (h *QuoteHandlers) storeTo(ctx context.Context, tx uow.Tx, act federation.O
 	if _, err := h.d.Recorder.Repository.InsertOutboundDocument(ctx, tx, act.ID, b, act.CreatedAt); err != nil {
 		return err
 	}
-	return h.rec.enqueue(ctx, tx, act, p)
+	return h.rec.enqueueAt(ctx, tx, act, p, runAt)
 }
 
 // answer decides a remote QuoteRequest of the local status quoted by the post quoting: the

@@ -22,6 +22,7 @@ Base: <https://github.com/mastodon/mastodon/blob/v4.7.3/> (read 2026-11-10; v4.7
 
 - Verifies a quote like `VerifyQuoteService`: the authorization's host and attributedTo are the quoted author, interactingObject the quoting post, interactionTarget the quoted post -> my checks the same [app/services/activitypub/verify_quote_service.rb; ft: FetchesQuotedPostsAndVerifiesApprovals]
 - Quotes round-trip both ways with `QuoteRequest`; approve and reject become the quote's state [live: TestInteractionApproval, 4.7.3, 2026-11-10]
+- Drops without an answer a `QuoteRequest` processed between storing the quoting post and resolving its quote -> my sends it 5 s after the `Create` [mastodon@v4.7.3:app/lib/activitypub/activity/quote_request.rb:28; app/lib/activitypub/activity/create.rb:70-82]
 - Sends a `<p class="quote-inline">RE: …</p>` fallback before the body -> my keeps it on receive and sends the same
 - Reads neither `canReply` nor `canAnnounce` and sends no `ReplyRequest`: its replies and boosts to a post that needs approval wait for the author, enter on approval, can be withdrawn by `Delete`/`Undo` [live: TestInteractionApprovalWithoutRequests]
 - Poll vote: a `Create` of a `Note` with `name` = the option and `inReplyTo` = the `Question`; Mastodon, Misskey, Akkoma, GoToSocial count it -> my sends and reads that shape [ft: RemoteStatusContract]
