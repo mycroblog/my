@@ -25,8 +25,9 @@ import (
 // that read the same; the dismissals, exclusions in force, domain exclusions of a domain and its
 // subdomains, and deleted statuses that hide notifications; the read marker, which only moves
 // forward; the notifications read on their own past it, which the count and the unread statuses
-// leave out and the marker deletes as it passes them; the settings, replaced per group and channel; the error group notices of an hour, also
-// added concurrently, and their prune; the projections emptied for a rebuild with the statuses
+// leave out and the marker deletes as it passes them; several notifications read or dismissed
+// together, and the types of those of an account; the settings, replaced per group and channel;
+// the error group notices of an hour, also added concurrently, and their prune; the projections emptied for a rebuild with the statuses
 // notified of; the subscriptions to new posts and the requests for them; the thread mutes,
 // inserted once, read by conversation and account, and moved by a merge; and the notification
 // policy: its choices, the filtered notifications out of the list and in their source's request,
@@ -45,6 +46,7 @@ func NotificationContract(t *testing.T, newHarness NotificationFactory) {
 		{"HidesDismissedExcludedAndDeleted", notificationRepoHides},
 		{"AdvancesTheReadMarker", notificationRepoReadMarker},
 		{"KeepsReadsPastTheMarker", notificationRepoReads},
+		{"ReadsAndDismissesSeveral", notificationRepoSeveral},
 		{"ReplacesSettings", notificationRepoSettings},
 		{"InsertsForManyRecipients", notificationRepoInsertsFor},
 		{"CountsErrorGroupNotices", notificationRepoErrorGroupNotices},
@@ -555,6 +557,76 @@ func notificationRepoReads(t *testing.T, r *notificationRepo) {
 	}
 	if got := among(bob, other.ID); !slices.Equal(got, []string{other.ID}) {
 		t.Errorf("bob's reads after alice's marker moved = %v, want his", got)
+	}
+}
+
+func notificationRepoSeveral(t *testing.T, r *notificationRepo) {
+	ctx := t.Context()
+	alice, bob, carol := r.ids.NewID(), r.ids.NewID(), r.ids.NewID()
+	a := r.notify(t, alice, notification.TypeFollow, carol)
+	b := r.notify(t, alice, notification.TypeFavourite, carol)
+	c := r.notify(t, alice, notification.TypeAdminReport, "")
+	d := r.notify(t, alice, notification.TypeFollow, bob)
+	other := r.notify(t, bob, notification.TypeFollow, carol)
+	all := []string{a.ID, b.ID, c.ID, d.ID, other.ID}
+
+	// Only the account's own notifications have a type; bob's and a missing one have none.
+	typesAmong := func(account string, ids ...string) map[string]notification.Type {
+		t.Helper()
+		var got map[string]notification.Type
+		r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+			var err error
+			got, err = r.repo.TypesAmong(ctx, tx, account, ids)
+			return err
+		})
+		return got
+	}
+	want := map[string]notification.Type{a.ID: a.Type, c.ID: c.Type}
+	if got := typesAmong(alice, a.ID, c.ID, other.ID, r.ids.NewID()); !maps.Equal(got, want) {
+		t.Errorf("TypesAmong(alice) = %v, want %v", got, want)
+	}
+
+	// The marker at a: reading a again writes nothing, and the others are read, once.
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		_, err := r.repo.AdvanceReadMarker(ctx, tx, notification.ReadMarker{AccountID: alice, LastReadID: a.ID})
+		return err
+	})
+	readAmong := func(account string, want ...string) {
+		t.Helper()
+		if got, err := r.repo.ReadAmong(ctx, account, all); err != nil || !slices.Equal(got, want) {
+			t.Errorf("ReadAmong(%s) = %v, %v; want %v", account, got, err, want)
+		}
+	}
+	for _, ids := range [][]string{{a.ID, b.ID}, {a.ID, b.ID}, {b.ID, c.ID}} {
+		r.tx(t, func(ctx context.Context, tx uow.Tx) error { return r.repo.InsertReads(ctx, tx, alice, ids) })
+	}
+	readAmong(alice, b.ID, c.ID)
+	readAmong(bob)
+	if got, err := r.repo.CountNotificationsAfter(ctx, alice, a.ID, appnotification.Hidden{}, r.clock.Now()); err != nil || got != 1 {
+		t.Errorf("CountNotificationsAfter with b and c read = %d, %v; want 1 (d)", got, err)
+	}
+
+	// Dismissing several, also with ones that are dismissed already.
+	for _, ids := range [][]string{{a.ID, b.ID}, {a.ID, b.ID}, {b.ID, c.ID}} {
+		r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+			return r.repo.InsertDismissals(ctx, tx, ids, r.clock.Now())
+		})
+	}
+	if got := r.list(t, alice, nil, appnotification.Hidden{}, "", 10); !slices.Equal(got, []string{d.ID}) {
+		t.Errorf("alice's notifications after dismissing a, b and c = %v, want d", got)
+	}
+	if got := r.list(t, bob, nil, appnotification.Hidden{}, "", 10); !slices.Equal(got, []string{other.ID}) {
+		t.Errorf("bob's notifications = %v, want his", got)
+	}
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		if again, err := r.repo.InsertDismissal(ctx, tx, notification.Dismissal{NotificationID: a.ID, DismissedAt: r.clock.Now()}); err != nil || again {
+			t.Errorf("InsertDismissal of one dismissed with others = %v, %v; want false", again, err)
+		}
+		return nil
+	})
+	// A dismissed notification is still the account's.
+	if got := typesAmong(alice, a.ID); !maps.Equal(got, map[string]notification.Type{a.ID: a.Type}) {
+		t.Errorf("TypesAmong of a dismissed notification = %v, want its type", got)
 	}
 }
 

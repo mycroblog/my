@@ -187,6 +187,28 @@ func TestClientAPIInstanceSettings(t *testing.T) {
 	}
 }
 
+// TestClientAPIInstanceCustomEmojiLimit checks that GET /api/v1/instance carries the configured
+// custom_emoji_max_bytes.
+func TestClientAPIInstanceCustomEmojiLimit(t *testing.T) {
+	t.Parallel()
+	cfg := loadConfig(t, map[string]string{
+		"MY_DATABASE_URL": newDatabase(t, true), "MY_WEB_ORIGIN": webOrigin, "MY_CUSTOM_EMOJI_MAX_BYTES": "123456",
+	})
+	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler)})
+	if err != nil {
+		t.Fatalf("NewApp: %v", err)
+	}
+	t.Cleanup(func() { _ = app.Close() })
+	res := apitest.Load(t).Serve(t, app.Handler(), httptest.NewRequest(http.MethodGet, "/api/v1/instance", nil))
+	var got clientapi.Instance
+	if err := json.NewDecoder(res.Body).Decode(&got); err != nil {
+		t.Fatal(err)
+	}
+	if limit := got.Limits.MaxCustomEmojiBytes; limit == nil || *limit != 123456 {
+		t.Errorf("limits = %+v, want max_custom_emoji_bytes 123456", got.Limits)
+	}
+}
+
 // TestClientAPIInstanceRules checks that GET /api/v1/instance lists the rules in effect from
 // the database, without the retired ones.
 func TestClientAPIInstanceRules(t *testing.T) {

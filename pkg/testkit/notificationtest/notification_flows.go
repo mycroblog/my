@@ -7,6 +7,7 @@ import (
 	"errors"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -56,7 +57,8 @@ type NotificationFactory func(t *testing.T, opts uow.Options) NotificationHarnes
 // mute shows again; notifying of a source with unsolicited_reach only the accounts that follow
 // it; leaving out notifications about deleted statuses; listing with a type filter and keyset paging; the read marker,
 // unread count, and dismissals; the notifications read on their own past the marker, which
-// stay read until the marker passes them; and the moderator notifications of the first open report of an
+// stay read until the marker passes them; several read or dismissed together, all or none, and
+// signaled in parts; and the moderator notifications of the first open report of an
 // account, of a pending registration, and of an appeal, to the holders of the permission they
 // need, emailed by a job to those who get them by email, and left out once the permission is
 // gone; the decision on an appeal to the account that appealed; the notification settings, their
@@ -87,6 +89,8 @@ func NotificationFlows(t *testing.T, newHarness NotificationFactory) {
 		{"ListsWithTypesAndPages", notificationLists},
 		{"TracksReadMarkersAndDismissals", notificationReads},
 		{"ReadsNotificationsOutOfOrder", notificationReadsOutOfOrder},
+		{"ReadsAndDismissesSeveral", notificationSeveral},
+		{"SignalsSeveralReadsInParts", notificationSeveralSignals},
 		{"NotifiesModerators", notificationModerators},
 		{"NotifiesModeratorsOfLimitedMoves", notificationLimitedMoves},
 		{"NotifiesAppeals", notificationAppeals},
@@ -718,6 +722,156 @@ func notificationReadsOutOfOrder(t *testing.T, e *notificationEnv) {
 		t.Fatalf("MarkRead(newest) = %v", err)
 	}
 	checkRead(map[string]bool{newest: true, middle: true, oldest: true})
+	e.checkUnread(t, alice, 0)
+}
+
+// notificationSeveral checks that several notifications are read and dismissed together, all or
+// none: one that is another account's, missing, or a moderator notification withoutModerator
+// refuses the whole list, and repeating a list, or an ID in it, changes nothing.
+func notificationSeveral(t *testing.T, e *notificationEnv) {
+	ctx := t.Context()
+	alice, bob, carol, dave := e.user(t, "alice"), e.user(t, "bob"), e.user(t, "carol"), e.user(t, "dave")
+	e.staff.set(alice, notification.PermissionManageReports)
+	e.follow(t, bob, alice)
+	e.follow(t, carol, alice)
+	e.follow(t, dave, alice)
+	e.follow(t, alice, bob)
+	e.Clock.Advance(time.Second)
+	filed := appmoderation.ReportFiled{FirstOpen: true, Report: moderation.Report{
+		ID: e.IDs.NewID(), ReporterAccountID: bob, TargetAccountID: carol, Category: moderation.CategorySpam, FiledAt: e.Clock.Now(),
+	}}
+	if err := e.nh.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return tx.Emit(ctx, filed) }); err != nil {
+		t.Fatalf("emit = %v", err)
+	}
+	ns := e.list(t, alice) // the report, dave, carol, bob: newest first
+	if len(ns) != 4 || ns[0].Type != notification.TypeAdminReport {
+		t.Fatalf("alice's notifications = %+v, want the admin_report and three follows", ns)
+	}
+	report, newest, middle, oldest := ns[0].ID, ns[1].ID, ns[2].ID, ns[3].ID
+	other := e.list(t, bob)[0].ID
+
+	type several struct {
+		name string
+		run  func(ctx context.Context, accountID string, ids []string, withoutModerator bool) error
+	}
+	read, dismiss := several{"ReadSeveral", e.svc.ReadSeveral}, several{"DismissSeveral", e.svc.DismissSeveral}
+	checkRead := func(want map[string]bool) {
+		t.Helper()
+		if got, err := e.svc.ReadOf(ctx, alice, []string{report, newest, middle, oldest}); err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("ReadOf = %v, %v; want %v", got, err, want)
+		}
+	}
+	e.reads.take()
+
+	for _, op := range []several{read, dismiss} {
+		for name, ids := range map[string][]string{
+			"with bob's": {newest, middle, other}, "with bob's first": {other, newest}, "with a missing one": {newest, e.IDs.NewID(), middle},
+		} {
+			if err := op.run(ctx, alice, ids, false); !errors.Is(err, appnotification.ErrNotFound) {
+				t.Errorf("%s %s = %v, want ErrNotFound", op.name, name, err)
+			}
+		}
+		if err := op.run(ctx, alice, []string{newest, report}, true); !errors.Is(err, appnotification.ErrNotFound) {
+			t.Errorf("%s of a moderator notification without them = %v, want ErrNotFound", op.name, err)
+		}
+	}
+	checkRead(map[string]bool{report: false, newest: false, middle: false, oldest: false})
+	e.checkUnread(t, alice, 4)
+	e.checkUnread(t, bob, 1)
+	if got := e.list(t, alice); !reflect.DeepEqual(got, ns) {
+		t.Errorf("notifications after refused lists = %+v, want %+v", got, ns)
+	}
+	if got := e.reads.take(); len(got) != 0 {
+		t.Errorf("signals of refused reads = %+v, want none", got)
+	}
+
+	// Reading two, one of them twice, and again.
+	for range 2 {
+		if err := read.run(ctx, alice, []string{newest, report, newest}, false); err != nil {
+			t.Fatalf("ReadSeveral = %v", err)
+		}
+		checkRead(map[string]bool{report: true, newest: true, middle: false, oldest: false})
+		e.checkUnread(t, alice, 2)
+	}
+	if m, err := e.svc.ReadMarker(ctx, alice); err != nil || m.LastReadID != "" {
+		t.Errorf("ReadMarker after ReadSeveral = %+v, %v; want it not to move", m, err)
+	}
+	// One that the marker passed changes nothing and does not keep the others from being read.
+	if _, err := e.svc.MarkRead(ctx, alice, oldest); err != nil {
+		t.Fatalf("MarkRead = %v", err)
+	}
+	if err := read.run(ctx, alice, []string{oldest}, true); err != nil {
+		t.Errorf("ReadSeveral of one the marker passed = %v", err)
+	}
+	e.checkUnread(t, alice, 1)
+	if err := read.run(ctx, alice, []string{oldest, middle}, true); err != nil {
+		t.Errorf("ReadSeveral with one the marker passed = %v", err)
+	}
+	checkRead(map[string]bool{report: true, newest: true, middle: true, oldest: true})
+	e.checkUnread(t, alice, 0)
+
+	for range 2 {
+		if err := dismiss.run(ctx, alice, []string{report, oldest, oldest}, false); err != nil {
+			t.Fatalf("DismissSeveral = %v", err)
+		}
+		if got := e.list(t, alice); !reflect.DeepEqual(got, ns[1:3]) {
+			t.Errorf("notifications after dismissing the report and the oldest = %+v, want %+v", got, ns[1:3])
+		}
+	}
+	// One dismissed before goes with one that is not.
+	if err := dismiss.run(ctx, alice, []string{oldest, middle}, true); err != nil {
+		t.Errorf("DismissSeveral with a dismissed one = %v", err)
+	}
+	if got := e.list(t, alice); !reflect.DeepEqual(got, ns[1:2]) {
+		t.Errorf("notifications after dismissing the middle one too = %+v, want %+v", got, ns[1:2])
+	}
+}
+
+// notificationSeveralSignals checks that the read of more notifications than a signal names
+// reaches the streams in signals of at most stream.MaxNotificationIDs, which name each once.
+func notificationSeveralSignals(t *testing.T, e *notificationEnv) {
+	alice, bob := e.user(t, "alice"), e.user(t, "bob")
+	for range 2*stream.MaxNotificationIDs + 1 {
+		e.favourite(t, bob, e.post(t, alice, "hello").Status.ID)
+	}
+	var ids []string
+	before := ""
+	for {
+		ns, err := e.svc.List(t.Context(), alice, appnotification.Query{Before: before, Limit: appnotification.MaxPageLimit})
+		if err != nil {
+			t.Fatalf("List = %v", err)
+		}
+		if len(ns) == 0 {
+			break
+		}
+		ids = append(ids, notificationIDs(ns)...)
+		before = ns[len(ns)-1].ID
+	}
+	if want := 2*stream.MaxNotificationIDs + 1; len(ids) != want {
+		t.Fatalf("%d notifications, want %d", len(ids), want)
+	}
+
+	for _, tc := range []struct{ read, signals int }{
+		{2, 1}, {stream.MaxNotificationIDs, 1}, {stream.MaxNotificationIDs + 1, 2}, {len(ids), 3},
+	} {
+		e.reads.take()
+		if err := e.svc.ReadSeveral(t.Context(), alice, ids[:tc.read], false); err != nil {
+			t.Fatalf("ReadSeveral of %d = %v", tc.read, err)
+		}
+		signals := e.reads.take()
+		var named []string
+		for _, s := range signals {
+			part := strings.Split(s.NotificationIDs, ",")
+			if s.AccountID != alice || len(part) > stream.MaxNotificationIDs {
+				t.Errorf("signal of %d reads = %+v, want one to alice of at most %d IDs", tc.read, s, stream.MaxNotificationIDs)
+			}
+			named = append(named, part...)
+		}
+		want := slices.Sorted(slices.Values(ids[:tc.read]))
+		if slices.Sort(named); len(signals) != tc.signals || !slices.Equal(named, want) {
+			t.Errorf("%d signals of %d reads naming %v, want %d naming %v", len(signals), tc.read, named, tc.signals, want)
+		}
+	}
 	e.checkUnread(t, alice, 0)
 }
 

@@ -347,17 +347,20 @@ func TestStreamingNotificationsRead(t *testing.T) {
 	if line := readLine(t, r); line != ": connected" {
 		t.Fatalf("first line = %q, want the connected comment", line)
 	}
-	expect := func(id *string, last *string, unread int64) {
+	expect := func(id *string, ids *[]string, last *string, unread int64) {
 		t.Helper()
 		if line := readLine(t, r); line != "event: notifications_read" {
 			t.Fatalf("line = %q, want notifications_read", line)
 		}
+		data := []byte(strings.TrimPrefix(readLine(t, r), "data: "))
+		e.spec.ValidateSchema(t, "NotificationsRead", data)
 		var got clientapi.NotificationsRead
-		if err := json.Unmarshal([]byte(strings.TrimPrefix(readLine(t, r), "data: ")), &got); err != nil {
+		if err := json.Unmarshal(data, &got); err != nil {
 			t.Fatal(err)
 		}
-		if !reflect.DeepEqual(got.Id, id) || !reflect.DeepEqual(got.LastReadId, last) || got.UnreadCount != unread {
-			t.Errorf("notifications_read = %+v, want id %v, marker %v, %d unread", got, id, last, unread)
+		if want := (clientapi.NotificationsRead{Id: id, Ids: ids, LastReadId: last, UnreadCount: unread}); !reflect.DeepEqual(got, want) {
+			wanted, _ := json.Marshal(want)
+			t.Errorf("notifications_read = %s, want %s", data, wanted)
 		}
 	}
 	if err := f.ReadOne(t.Context(), aliceAccountID, notificationID(4)); err != nil {
@@ -368,10 +371,21 @@ func TestStreamingNotificationsRead(t *testing.T) {
 	hub.Publish(stream.Event{Kind: stream.KindNotificationsRead, AccountID: aliceAccountID, NotificationIDs: notificationID(9)})
 	hub.Publish(stream.Event{Kind: stream.KindNotificationsRead, AccountID: aliceAccountID, NotificationIDs: notificationID(4)})
 	read := notificationID(4)
-	expect(&read, nil, 3)
+	expect(&read, nil, nil, 3)
 
-	f.markers[aliceAccountID] = notificationID(2)
+	f.markers[aliceAccountID] = notificationID(1)
 	hub.Publish(stream.Event{Kind: stream.KindNotificationsRead, AccountID: aliceAccountID})
-	last := notificationID(2)
-	expect(nil, &last, 1)
+	last := notificationID(1)
+	expect(nil, nil, &last, 2)
+
+	// Several read together are told by ids, without the one that alice does not have.
+	several := []string{notificationID(2), notificationID(3)}
+	if err := f.ReadSeveral(t.Context(), aliceAccountID, several, false); err != nil {
+		t.Fatal(err)
+	}
+	hub.Publish(stream.Event{
+		Kind: stream.KindNotificationsRead, AccountID: aliceAccountID,
+		NotificationIDs: strings.Join(append(several, notificationID(9)), ","),
+	})
+	expect(nil, &several, &last, 0)
 }

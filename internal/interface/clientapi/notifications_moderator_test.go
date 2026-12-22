@@ -42,12 +42,28 @@ func TestThirdPartyClientsDoNotReadModeratorNotifications(t *testing.T) {
 			t.Errorf("POST %s by a third-party client = %d, want 404", action, res.StatusCode)
 		}
 	}
+	// Nor in a list with one that it does get, which stays as it was too.
+	f.ns = append(f.ns, notification.Notification{
+		ID: notificationID(2), RecipientAccountID: aliceAccountID, Type: notification.TypeFollow, SourceAccountID: bobAccountID, CreatedAt: at,
+	})
+	several := idsBody(t, notificationID(2), notificationID(1))
+	for _, action := range []string{"/read", "/dismiss"} {
+		if res := e.send(t, http.MethodPost, "/notifications"+action, "third-party", several); res.StatusCode != http.StatusNotFound {
+			t.Errorf("POST /notifications%s by a third-party client = %d, want 404", action, res.StatusCode)
+		}
+	}
+	if !f.unread(aliceAccountID, notificationID(2)) || f.dismissed[notificationID(2)] {
+		t.Error("the follow in the list with the moderator notification changed")
+	}
 	if !f.unread(aliceAccountID, notificationID(1)) || f.dismissed[notificationID(1)] {
 		t.Errorf("the moderator notification changed: read %v, dismissed %v", !f.unread(aliceAccountID, notificationID(1)), f.dismissed[notificationID(1)])
 	}
 	for _, action := range []string{"/read", "/dismiss"} {
 		if res := e.send(t, http.MethodPost, path+action, "write", ""); res.StatusCode != http.StatusNoContent {
 			t.Errorf("POST %s by the first-party client = %d, want 204", action, res.StatusCode)
+		}
+		if res := e.send(t, http.MethodPost, "/notifications"+action, "write", several); res.StatusCode != http.StatusNoContent {
+			t.Errorf("POST /notifications%s by the first-party client = %d, want 204", action, res.StatusCode)
 		}
 	}
 }
