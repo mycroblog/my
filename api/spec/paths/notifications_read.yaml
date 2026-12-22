@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+post:
+  operationId: readNotifications
+  summary: Mark several notifications read
+  description: |
+    Marks the notifications read, all of them or none, wherever they are in the list, for every
+    client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+    that the marker already passed, changes nothing. When any of the IDs is not a notification of
+    the user, or is a moderator notification and the client is not the server's own, the answer is
+    a 404 and nothing is marked read.
+  tags: [notifications]
+  security:
+    - oauth2: ["write:notifications"]
+  parameters:
+    - $ref: ../components/parameters/IdempotencyKey.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/NotificationIdsRequest.yaml
+  responses:
+    "204":
+      description: The notifications are read.
+    default:
+      $ref: ../components/responses/Problem.yaml

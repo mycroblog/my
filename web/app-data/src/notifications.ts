@@ -410,7 +410,7 @@ export function watchNotifications(data: AppData, listener: (notification: Notif
 
 /**
  * Puts what the stream says the reader read on a device, this one or another, into the cache: the marker and the
- * count, unless the cache holds a marker further on, and the notification read on its own as read.
+ * count, unless the cache holds a marker further on, and the notifications read past the marker as read.
  */
 export function receiveNotificationsRead(data: AppData, read: NotificationsRead): void {
   const store = storeOf(data);
@@ -422,9 +422,10 @@ export function receiveNotificationsRead(data: AppData, read: NotificationsRead)
           unread_count: read.unread_count,
         },
   );
-  if (read.id !== undefined) cacheRead(data, read.id);
+  const told = new Set([...(read.id === undefined ? [] : [read.id]), ...(read.ids ?? [])]);
+  for (const id of told) cacheRead(data, id);
   const last = markerOf(data)?.last_read_id;
-  const seen = new Set([...store.seen].filter((id) => newer(id, last) && id !== read.id));
+  const seen = new Set([...store.seen].filter((id) => newer(id, last) && !told.has(id)));
   if (seen.size !== store.seen.size) setSeen(store, seen);
 }
 

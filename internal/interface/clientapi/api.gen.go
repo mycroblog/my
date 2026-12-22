@@ -13914,6 +13914,11 @@ type InstanceLimits struct {
 	// schedule.
 	Drafts *InstanceDraftLimits `json:"drafts,omitempty"`
 
+	// MaxCustomEmojiBytes The largest image file, in bytes, that a custom emoji of this server may have as uploaded
+	// (the server setting `custom_emoji_max_bytes`). A larger one is a 422 with the reason
+	// `too_large`.
+	MaxCustomEmojiBytes *int64 `json:"max_custom_emoji_bytes,omitempty"`
+
 	// MaxPostCharacters The maximum number of characters in the text and content warning of a post.
 	MaxPostCharacters int `json:"max_post_characters"`
 
@@ -15392,6 +15397,12 @@ type NotificationErrorGroupChange string
 // no `email` channel.
 type NotificationGroup string
 
+// NotificationIdsRequest The notifications that one request dismisses or marks read.
+type NotificationIdsRequest struct {
+	// Ids The IDs of the notifications; an ID given twice counts once.
+	Ids []Id `json:"ids"`
+}
+
 // NotificationMarker How far the authenticated user has read the notifications, across all clients.
 type NotificationMarker struct {
 	// LastReadId The newest notification read; omitted when the user has read none.
@@ -15757,11 +15768,15 @@ type NotificationType string
 // and the read marker and the unread count are now these.
 type NotificationsRead struct {
 	// Id The notification read on its own past the marker (`POST /notifications/{id}/read`);
-	// omitted when the marker moved.
+	// omitted when the marker moved, or when `ids` tells several.
 	//
 	//
 	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
 	Id *Id `json:"id,omitempty"`
+
+	// Ids The notifications read together past the marker (`POST /notifications/read`); omitted
+	// otherwise.
+	Ids *[]Id `json:"ids,omitempty"`
 
 	// LastReadId The newest notification read up to the marker; omitted when the user has read none.
 	//
@@ -19875,6 +19890,10 @@ type SearchAccountsParams struct {
 	// characters after a leading `@`, which is ignored. Anything else is a 400.
 	Q string `form:"q" json:"q"`
 
+	// Following Search only the accounts that the viewer follows, for example to pick the members of a
+	// list. A follow that waits for its approval does not count.
+	Following *bool `form:"following,omitempty" json:"following,omitempty"`
+
 	// Limit The maximum number of results of a prefix search for the autocomplete.
 	Limit *SearchLimit `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -22628,6 +22647,10 @@ type ListEventsParams struct {
 	// OrganizerId An account whose organized events to list, such as for its profile.
 	OrganizerId *Id `form:"organizer_id,omitempty" json:"organizer_id,omitempty"`
 
+	// Ended List the events that have ended in place of those that have not. An event whose date was
+	// never confirmed is in neither list once its last candidate date is over.
+	Ended *bool `form:"ended,omitempty" json:"ended,omitempty"`
+
 	// Cursor The `next_cursor` of the previous page; omitted for the first page.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 
@@ -23364,8 +23387,36 @@ type ListNotificationsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// DismissNotificationsParams defines parameters for DismissNotifications.
+type DismissNotificationsParams struct {
+	// IdempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
+	// 24 hours, a request with a key that the same sign-in of the user in the same client (an
+	// anonymous client: the same address) already sent to the operation gets the first answer
+	// again instead of being carried out again. The same key with another request (another
+	// path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+	// while the first request is still being carried out is a 409
+	// `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+	// or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+	// 256 characters, or one that is not UTF-8 without U+0000, is a 422.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // UpdateNotificationMarkerParams defines parameters for UpdateNotificationMarker.
 type UpdateNotificationMarkerParams struct {
+	// IdempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
+	// 24 hours, a request with a key that the same sign-in of the user in the same client (an
+	// anonymous client: the same address) already sent to the operation gets the first answer
+	// again instead of being carried out again. The same key with another request (another
+	// path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+	// while the first request is still being carried out is a 409
+	// `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+	// or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+	// 256 characters, or one that is not UTF-8 without U+0000, is a 422.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// ReadNotificationsParams defines parameters for ReadNotifications.
+type ReadNotificationsParams struct {
 	// IdempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
 	// 24 hours, a request with a key that the same sign-in of the user in the same client (an
 	// anonymous client: the same address) already sent to the operation gets the first answer
@@ -24820,8 +24871,14 @@ type UpdateMediaJSONRequestBody = MediaUpdate
 // AppealModerationActionJSONRequestBody defines body for AppealModerationAction for application/json ContentType.
 type AppealModerationActionJSONRequestBody = AppealModerationActionRequest
 
+// DismissNotificationsJSONRequestBody defines body for DismissNotifications for application/json ContentType.
+type DismissNotificationsJSONRequestBody = NotificationIdsRequest
+
 // UpdateNotificationMarkerJSONRequestBody defines body for UpdateNotificationMarker for application/json ContentType.
 type UpdateNotificationMarkerJSONRequestBody = NotificationMarkerUpdate
+
+// ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
+type ReadNotificationsJSONRequestBody = NotificationIdsRequest
 
 // CreateOAuthAppJSONRequestBody defines body for CreateOAuthApp for application/json ContentType.
 type CreateOAuthAppJSONRequestBody = CreateOAuthAppRequest
@@ -26110,7 +26167,7 @@ type ServerInterface interface {
 	// ScheduleDraft Schedule a draft, or move its schedule
 	// (PUT /drafts/{id}/schedule)
 	ScheduleDraft(w http.ResponseWriter, r *http.Request, id DraftId, params ScheduleDraftParams)
-	// ListEvents List the upcoming events
+	// ListEvents List the upcoming or the ended events
 	// (GET /events)
 	ListEvents(w http.ResponseWriter, r *http.Request, params ListEventsParams)
 	// CreateEvent Create an event
@@ -26356,12 +26413,18 @@ type ServerInterface interface {
 	// ListNotifications List the authenticated user's notifications
 	// (GET /notifications)
 	ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams)
+	// DismissNotifications Dismiss several notifications
+	// (POST /notifications/dismiss)
+	DismissNotifications(w http.ResponseWriter, r *http.Request, params DismissNotificationsParams)
 	// GetNotificationMarker Get the read marker and the unread count
 	// (GET /notifications/marker)
 	GetNotificationMarker(w http.ResponseWriter, r *http.Request)
 	// UpdateNotificationMarker Mark notifications read
 	// (PUT /notifications/marker)
 	UpdateNotificationMarker(w http.ResponseWriter, r *http.Request, params UpdateNotificationMarkerParams)
+	// ReadNotifications Mark several notifications read
+	// (POST /notifications/read)
+	ReadNotifications(w http.ResponseWriter, r *http.Request, params ReadNotificationsParams)
 	// ListNotificationRequests List the notification requests
 	// (GET /notifications/requests)
 	ListNotificationRequests(w http.ResponseWriter, r *http.Request, params ListNotificationRequestsParams)
@@ -27269,6 +27332,19 @@ func (siw *ServerInterfaceWrapper) SearchAccounts(w http.ResponseWriter, r *http
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "following" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "following", r.URL.Query(), &params.Following, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "following"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "following", Err: err})
 		}
 		return
 	}
@@ -38947,6 +39023,19 @@ func (siw *ServerInterfaceWrapper) ListEvents(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// ------------- Optional query parameter "ended" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "ended", r.URL.Query(), &params.Ended, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "ended"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ended", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "cursor" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -42402,6 +42491,47 @@ func (siw *ServerInterfaceWrapper) ListNotifications(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// DismissNotifications operation middleware
+func (siw *ServerInterfaceWrapper) DismissNotifications(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DismissNotificationsParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DismissNotifications(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetNotificationMarker operation middleware
 func (siw *ServerInterfaceWrapper) GetNotificationMarker(w http.ResponseWriter, r *http.Request) {
 
@@ -42448,6 +42578,47 @@ func (siw *ServerInterfaceWrapper) UpdateNotificationMarker(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateNotificationMarker(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReadNotifications operation middleware
+func (siw *ServerInterfaceWrapper) ReadNotifications(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReadNotificationsParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReadNotifications(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -47703,6 +47874,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/notifications/requests/{id}/notifications", wrapper.ListNotificationRequestNotifications)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/notifications/requests/{id}/accept", wrapper.AcceptNotificationRequest)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/notifications/requests/{id}/dismiss", wrapper.DismissNotificationRequest)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/notifications/dismiss", wrapper.DismissNotifications)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/notifications/read", wrapper.ReadNotifications)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/push/subscription", wrapper.DeletePushSubscription)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/push/subscription", wrapper.GetPushSubscription)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/push/subscription", wrapper.PutPushSubscription)
@@ -81458,6 +81631,77 @@ func (response ListNotificationsdefaultApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type DismissNotificationsRequestObject struct {
+	Params DismissNotificationsParams
+	Body   *DismissNotificationsJSONRequestBody
+}
+
+type DismissNotificationsResponseObject interface {
+	VisitDismissNotificationsResponse(w http.ResponseWriter) error
+}
+
+type DismissNotifications204Response struct {
+}
+
+func (response DismissNotifications204Response) VisitDismissNotificationsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DismissNotificationsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response DismissNotificationsdefaultApplicationProblemPlusJSONResponse) VisitDismissNotificationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentLanguage != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Language", *response.Headers.ContentLanguage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Language: %w", err)
+			}
+			w.Header().Set("Content-Language", v)
+		}
+	}
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetNotificationMarkerRequestObject struct {
 }
 
@@ -81595,6 +81839,77 @@ type UpdateNotificationMarkerdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response UpdateNotificationMarkerdefaultApplicationProblemPlusJSONResponse) VisitUpdateNotificationMarkerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentLanguage != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Language", *response.Headers.ContentLanguage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Language: %w", err)
+			}
+			w.Header().Set("Content-Language", v)
+		}
+	}
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReadNotificationsRequestObject struct {
+	Params ReadNotificationsParams
+	Body   *ReadNotificationsJSONRequestBody
+}
+
+type ReadNotificationsResponseObject interface {
+	VisitReadNotificationsResponse(w http.ResponseWriter) error
+}
+
+type ReadNotifications204Response struct {
+}
+
+func (response ReadNotifications204Response) VisitReadNotificationsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ReadNotificationsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response ReadNotificationsdefaultApplicationProblemPlusJSONResponse) VisitReadNotificationsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -93479,7 +93794,7 @@ type StrictServerInterface interface {
 	// ScheduleDraft Schedule a draft, or move its schedule
 	// (PUT /drafts/{id}/schedule)
 	ScheduleDraft(ctx context.Context, request ScheduleDraftRequestObject) (ScheduleDraftResponseObject, error)
-	// ListEvents List the upcoming events
+	// ListEvents List the upcoming or the ended events
 	// (GET /events)
 	ListEvents(ctx context.Context, request ListEventsRequestObject) (ListEventsResponseObject, error)
 	// CreateEvent Create an event
@@ -93725,12 +94040,18 @@ type StrictServerInterface interface {
 	// ListNotifications List the authenticated user's notifications
 	// (GET /notifications)
 	ListNotifications(ctx context.Context, request ListNotificationsRequestObject) (ListNotificationsResponseObject, error)
+	// DismissNotifications Dismiss several notifications
+	// (POST /notifications/dismiss)
+	DismissNotifications(ctx context.Context, request DismissNotificationsRequestObject) (DismissNotificationsResponseObject, error)
 	// GetNotificationMarker Get the read marker and the unread count
 	// (GET /notifications/marker)
 	GetNotificationMarker(ctx context.Context, request GetNotificationMarkerRequestObject) (GetNotificationMarkerResponseObject, error)
 	// UpdateNotificationMarker Mark notifications read
 	// (PUT /notifications/marker)
 	UpdateNotificationMarker(ctx context.Context, request UpdateNotificationMarkerRequestObject) (UpdateNotificationMarkerResponseObject, error)
+	// ReadNotifications Mark several notifications read
+	// (POST /notifications/read)
+	ReadNotifications(ctx context.Context, request ReadNotificationsRequestObject) (ReadNotificationsResponseObject, error)
 	// ListNotificationRequests List the notification requests
 	// (GET /notifications/requests)
 	ListNotificationRequests(ctx context.Context, request ListNotificationRequestsRequestObject) (ListNotificationRequestsResponseObject, error)
@@ -104327,6 +104648,39 @@ func (sh *strictHandler) ListNotifications(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// DismissNotifications operation middleware
+func (sh *strictHandler) DismissNotifications(w http.ResponseWriter, r *http.Request, params DismissNotificationsParams) {
+	var request DismissNotificationsRequestObject
+
+	request.Params = params
+
+	var body DismissNotificationsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DismissNotifications(ctx, request.(DismissNotificationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DismissNotifications")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DismissNotificationsResponseObject); ok {
+		if err := validResponse.VisitDismissNotificationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetNotificationMarker operation middleware
 func (sh *strictHandler) GetNotificationMarker(w http.ResponseWriter, r *http.Request) {
 	var request GetNotificationMarkerRequestObject
@@ -104377,6 +104731,39 @@ func (sh *strictHandler) UpdateNotificationMarker(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateNotificationMarkerResponseObject); ok {
 		if err := validResponse.VisitUpdateNotificationMarkerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReadNotifications operation middleware
+func (sh *strictHandler) ReadNotifications(w http.ResponseWriter, r *http.Request, params ReadNotificationsParams) {
+	var request ReadNotificationsRequestObject
+
+	request.Params = params
+
+	var body ReadNotificationsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReadNotifications(ctx, request.(ReadNotificationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReadNotifications")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReadNotificationsResponseObject); ok {
+		if err := validResponse.VisitReadNotificationsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

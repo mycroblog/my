@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+post:
+  operationId: dismissNotifications
+  summary: Dismiss several notifications
+  description: |
+    Removes the notifications from the list and the unread count, all of them or none, as
+    `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+    any of the IDs is not a notification of the user, or is a moderator notification and the
+    client is not the server's own, the answer is a 404 and nothing is dismissed.
+  tags: [notifications]
+  security:
+    - oauth2: ["write:notifications"]
+  parameters:
+    - $ref: ../components/parameters/IdempotencyKey.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/NotificationIdsRequest.yaml
+  responses:
+    "204":
+      description: The notifications are dismissed.
+    default:
+      $ref: ../components/responses/Problem.yaml
