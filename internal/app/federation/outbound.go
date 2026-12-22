@@ -494,11 +494,17 @@ func (r recorder) firstAnswer(ctx context.Context, tx uow.Tx, activityURI federa
 
 // enqueue enqueues the first fan-out batch of a in tx, with the payload p of a.
 func (r recorder) enqueue(ctx context.Context, tx uow.Tx, a federation.OutboundActivity, p fanOutPayload) error {
+	return r.enqueueAt(ctx, tx, a, p, time.Time{})
+}
+
+// enqueueAt is enqueue of a batch that runs at runAt at the earliest, at once for the zero time.
+func (r recorder) enqueueAt(ctx context.Context, tx uow.Tx, a federation.OutboundActivity, p fanOutPayload, runAt time.Time) error {
 	p.OutboundActivityID = a.ID
 	job, err := p.job(a)
 	if err != nil {
 		return err
 	}
+	job.RunAt = runAt
 	return r.d.Outbox.EnqueueTx(ctx, tx, job)
 }
 
