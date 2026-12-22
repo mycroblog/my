@@ -10,15 +10,16 @@ Only the decider publishes a release. What each job does is in the comments of t
 
 ## Before
 
-1. The latest full Nightly on `main` passed: the newest run titled exactly `Nightly`
-   (`gh run list -R mycroblog/my --workflow nightly.yml --branch main --limit 10`). If it failed, fix `main` first.
-2. Pick the version: `vX.Y.Z` from `main`, or a prerelease `vX.Y.Z-<id>`, the only kind a branch can make. A patch
+Never run or wait for a Nightly for a release: `release.yml` runs the same slow suite on the commit it tags, or reuses a
+run that passed on it.
+
+1. Pick the version: `vX.Y.Z` from `main`, or a prerelease `vX.Y.Z-<id>`, the only kind a branch can make. A patch
    only adds to the schema; removing data waits for the next minor version.
-3. For a stable version, `scripts/tofu-examples.sh bump vX.Y.Z` and merge it first. For `vX.Y.0`, in the same change,
+2. For a stable version, `scripts/tofu-examples.sh bump vX.Y.Z` and merge it first. For `vX.Y.0`, in the same change,
    add the minor version to the top of `web/docs/versions.json` and set any minor version whose support ends to `ended`.
-4. Bring the translations up to date, so that the tag carries them: `/translate-docs` for the documents, and the
+3. Bring the translations up to date, so that the tag carries them: `/translate-docs` for the documents, and the
    untranslated keys of the UI catalogs (`scripts/i18n.sh`). Neither blocks the release.
-5. `scripts/release-notes.sh draft vX.Y.Z` prints the notes as the release would make them. Fix what it refuses, and
+4. `scripts/release-notes.sh draft vX.Y.Z` prints the notes as the release would make them. Fix what it refuses, and
    what reads badly, in the descriptions of the pull requests.
 
 ## Run
