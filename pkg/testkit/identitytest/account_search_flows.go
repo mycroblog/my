@@ -4,6 +4,8 @@ package identitytest
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -45,7 +47,9 @@ type AccountSearchFactory func(t *testing.T, opts uow.Options) AccountSearchHarn
 // username, or a viewer that follows it; the results come exact match first, then matches from
 // the start of a name, then followed, then local, then by followers; blocks in both directions, mutes in effect, deactivated,
 // deleted, and suspended accounts, and accounts of a suspended domain are left out, but not
-// accounts that are not indexable; profile revisions, handle checks, and a suspension and its
+// accounts that are not indexable; the search among the accounts that the viewer follows finds
+// only these, by the same rules, also those that the terms of others push out of the plain search;
+// profile revisions, handle checks, and a suspension and its
 // lift update the projection; and a rebuild derives the same rows.
 func AccountSearchFlows(t *testing.T, newHarness AccountSearchFactory) {
 	t.Helper()
@@ -56,6 +60,8 @@ func AccountSearchFlows(t *testing.T, newHarness AccountSearchFactory) {
 		{"MatchesUsernamesHandlesAndDisplayNames", accountSearchMatches},
 		{"OrdersExactFollowedLocalFollowers", accountSearchOrders},
 		{"MatchesInfixesAndDiscoverability", accountSearchInfixes},
+		{"SearchesTheFollowedAccounts", accountSearchFollowees},
+		{"FindsAFolloweePastTheFirstTerms", accountSearchFolloweePastTerms},
 		{"LeavesOutHiddenAccounts", accountSearchLeavesOut},
 		{"FollowsProfilesHandlesAndSuspensions", accountSearchFollowsChanges},
 		{"RebuildEqualsIncremental", accountSearchRebuilds},
@@ -112,6 +118,7 @@ func newAccountSearchEnv(t *testing.T, newHarness AccountSearchFactory) *account
 			}
 			return out, err
 		},
+		Followees:       e.graph.FolloweeIDs,
 		DomainSuspended: domains.FederationSuspended,
 	})
 	if _, err := base.Accounts.EnsureInstanceActor(t.Context()); err != nil {
@@ -192,6 +199,27 @@ func (e *accountSearchEnv) want(t *testing.T, q string, limit int, want ...strin
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("Search(%q, %d) = %v, want %v", q, limit, got, want)
+	}
+}
+
+// wantFollowees is want of the viewer's search among the accounts that it follows.
+func (e *accountSearchEnv) wantFollowees(t *testing.T, q string, limit int, want ...string) {
+	t.Helper()
+	got, err := e.search.SearchFollowees(t.Context(), e.viewer, q, limit)
+	if err != nil {
+		t.Fatalf("SearchFollowees(%q) = %v", q, err)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("SearchFollowees(%q, %d) = %v, want %v", q, limit, got, want)
+	}
+}
+
+// followRemote makes the viewer follow a remote account, whose server accepts the follow.
+func (e *accountSearchEnv) followRemote(t *testing.T, followee string) {
+	t.Helper()
+	e.follow(t, e.viewer, followee)
+	if err := e.graph.AcceptRemote(t.Context(), appgraph.RemoteResponse{FolloweeID: followee, FollowerID: e.viewer}); err != nil {
+		t.Fatalf("AcceptRemote(%s) = %v", followee, err)
 	}
 }
 
@@ -282,6 +310,94 @@ func accountSearchInfixes(t *testing.T, e *accountSearchEnv) {
 	e.follow(t, e.viewer, hidden)
 	e.want(t, "hid", 20, hidden)
 	e.want(t, "one", 20)
+}
+
+// accountSearchFollowees checks the search among the accounts that the viewer follows (#4173): only
+// the active follows, by the matching rules and in the order of the plain search, which stays as it
+// is, and without the accounts that the viewer blocks or mutes.
+func accountSearchFollowees(t *testing.T, e *accountSearchEnv) {
+	ctx := t.Context()
+	alice := e.local(t, "alice", "Alice Liddell")
+	alicia := e.local(t, "alicia", "Alicia")
+	alma := e.local(t, "alma", "Alma")
+	al := e.remoteActor(t, "https://other.example/users/al", "other.example", "al", "Someone", account.HandleVerified)
+	alfred := e.remoteActor(t, "https://remote.example/users/alfred", "remote.example", "alfred", "Alfred Pennyworth", account.HandleVerified)
+	alone := e.remoteActor(t, "https://remote.example/users/alone", "remote.example", "alone", "Alone", account.HandleVerified)
+	locked := e.local(t, "allocked", "Locked")
+	e.revise(t, locked, appaccount.ProfileInput{DisplayName: "Locked", Locked: true, Discoverable: true})
+	hidden := e.local(t, "alhidden", "Hidden One")
+	e.revise(t, hidden, appaccount.ProfileInput{DisplayName: "Hidden One"})
+	muted := e.local(t, "almuted", "Muted")
+	blocked := e.local(t, "alblocked", "Blocked")
+	bob := e.local(t, "bob", "Bob")
+
+	// A viewer who follows nobody finds nothing, not even an exact match or a follower.
+	e.follow(t, alice, e.viewer)
+	for _, q := range []string{"al", "alice", "alhidden"} {
+		e.wantFollowees(t, q, 20)
+	}
+
+	// The follows of alone and locked wait for their approval, and the viewer does not follow alma.
+	for _, id := range []string{alice, alicia, hidden, muted, blocked, locked, alone} {
+		e.follow(t, e.viewer, id)
+	}
+	e.followRemote(t, al)
+	e.followRemote(t, alfred)
+	e.follow(t, bob, alicia)
+	e.follow(t, bob, alma)
+	if _, err := e.graph.Mute(ctx, e.viewer, muted, appgraph.MuteInput{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.graph.Block(ctx, e.viewer, blocked); err != nil {
+		t.Fatal(err)
+	}
+
+	// The exact match, the local accounts with alicia's two followers first, and then the remote.
+	e.wantFollowees(t, "al", 20, al, alicia, hidden, alice, alfred)
+	e.wantFollowees(t, "al", 2, al, alicia)
+	e.wantFollowees(t, "@AL", 20, al, alicia, hidden, alice, alfred)
+	e.wantFollowees(t, "alma", 20)
+	e.wantFollowees(t, "alone", 20)
+	e.wantFollowees(t, "allocked", 20)
+	e.wantFollowees(t, "almuted", 20)
+	e.wantFollowees(t, "alblocked", 20)
+	// The other matching rules: a word of the display name, the handle, the middle of a local name
+	// but not of a remote one, and the display name of an account that is not discoverable.
+	e.wantFollowees(t, "liddell", 20, alice)
+	e.wantFollowees(t, "alfred@remote", 20, alfred)
+	e.wantFollowees(t, "iddel", 20, alice)
+	e.wantFollowees(t, "lfred", 20)
+	e.wantFollowees(t, "alhid", 20, hidden)
+	e.wantFollowees(t, "one", 20)
+	for _, q := range []string{"", "@", "   ", string(make([]rune, appaccount.MaxSearchQueryLength+1))} {
+		if _, err := e.search.SearchFollowees(ctx, e.viewer, q, 8); !errors.Is(err, appaccount.ErrInvalidSearchQuery) {
+			t.Errorf("SearchFollowees(%q) = %v, want ErrInvalidSearchQuery", q, err)
+		}
+	}
+	// The plain search still finds the accounts that the viewer does not follow, or not yet.
+	e.want(t, "al", 20, al, alicia, hidden, alice, alfred, alma, locked, alone)
+
+	// The end of a follow takes the account out.
+	if _, err := e.graph.Unfollow(ctx, e.viewer, alicia); err != nil {
+		t.Fatal(err)
+	}
+	e.wantFollowees(t, "al", 20, al, hidden, alice, alfred)
+}
+
+// accountSearchFolloweePastTerms checks that the search among the followed accounts finds one
+// whose terms come after more terms of others than the plain search reads (#4173).
+func accountSearchFolloweePastTerms(t *testing.T, e *accountSearchEnv) {
+	followed := e.local(t, "azure", "Azure")
+	for i := range 101 {
+		name := fmt.Sprintf("aa%03d", i)
+		e.remoteActor(t, "https://remote.example/users/"+name, "remote.example", name, name, account.HandleVerified)
+	}
+	e.follow(t, e.viewer, followed)
+	got, err := e.search.Search(t.Context(), e.viewer, "a", appaccount.MaxSearchLimit)
+	if err != nil || len(got) != appaccount.MaxSearchLimit || slices.Contains(got, followed) {
+		t.Fatalf("Search(a) = %v, %v; want a full page without the followed account, which the terms of others push out", got, err)
+	}
+	e.wantFollowees(t, "a", 20, followed)
 }
 
 func accountSearchLeavesOut(t *testing.T, e *accountSearchEnv) {

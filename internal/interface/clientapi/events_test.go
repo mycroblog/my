@@ -216,6 +216,42 @@ func TestEvents(t *testing.T) {
 	}
 }
 
+// TestEndedEvents checks that ended=true, and only it, asks for the events that have ended, with
+// the cursor and organizer_id of the list (#4170).
+func TestEndedEvents(t *testing.T) {
+	f := &fakeEvents{}
+	e := newEventsEnv(t, f)
+
+	page := decode[clientapi.EventPage](t, e.send(t, http.MethodGet, "/events?ended=true&limit=1", "read-events", ""))
+	if len(page.Items) != 1 || page.Items[0].Id != eventID || page.NextCursor == nil {
+		t.Fatalf("list = %+v, want the event and a cursor", page)
+	}
+	for _, tc := range []struct {
+		query string
+		want  appgathering.ListQuery
+	}{
+		{"", appgathering.ListQuery{}},
+		{"?ended=false", appgathering.ListQuery{}},
+		{"?ended=true", appgathering.ListQuery{Ended: true}},
+		{"?ended=true&organizer_id=" + aliceAccountID, appgathering.ListQuery{Ended: true, OrganizerID: aliceAccountID}},
+		{"?ended=true&cursor=" + *page.NextCursor, appgathering.ListQuery{Ended: true, After: &appgathering.ListKey{StartsAt: eventStart, GatheringID: eventID}}},
+	} {
+		f.queries = nil
+		if res := e.send(t, http.MethodGet, "/events"+tc.query, "read-events", ""); res.StatusCode != http.StatusOK || len(f.queries) != 1 {
+			t.Errorf("list %q = %d after %d queries, want 200 after one", tc.query, res.StatusCode, len(f.queries))
+			continue
+		}
+		q := f.queries[0]
+		if q.Ended != tc.want.Ended || q.OrganizerID != tc.want.OrganizerID || (q.After == nil) != (tc.want.After == nil) ||
+			q.After != nil && (q.After.GatheringID != tc.want.After.GatheringID || !q.After.StartsAt.Equal(tc.want.After.StartsAt)) {
+			t.Errorf("list %q asks for %+v, want %+v", tc.query, q, tc.want)
+		}
+	}
+	if res := e.send(t, http.MethodGet, "/events?ended=maybe", "read-events", ""); res.StatusCode != http.StatusBadRequest {
+		t.Errorf("ended=maybe = %d, want 400", res.StatusCode)
+	}
+}
+
 func TestEventProblems(t *testing.T) {
 	f := &fakeEvents{}
 	e := newEventsEnv(t, f)

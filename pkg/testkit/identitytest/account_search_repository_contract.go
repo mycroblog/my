@@ -6,17 +6,19 @@ import (
 	"context"
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/account"
+	"github.com/mycroblog/my/pkg/testkit"
 )
 
 // AccountSearchContract verifies the account_search_terms projection of a database adapter's
 // account repository (ADR-0092 §1, FR-307) by its methods alone, the port contract of ADR-0153
 // §1: the terms of an account are replaced as a whole and deleted with an empty set; the terms in
 // a range come in term and account ID order with the domain of their account, at most limit of
-// them; the accounts of a username term and the accounts with a handle come in ID order; and the
+// them, also among the terms of some accounts; the accounts of a username term and the accounts with a handle come in ID order; and the
 // table is emptied for its rebuild. The search on top of it, with the graph and moderation
 // modules, is AccountSearchFlows, which internal/flowtest/identity runs once on SQLite.
 func AccountSearchContract(t *testing.T, newHarness AccountSearchFactory) {
@@ -101,6 +103,32 @@ func accountSearchRepoRange(t *testing.T, r *identityRepo) {
 	}
 	if got, err := r.h.Accounts.SearchTerms(ctx, "anna", "annb", 10); err != nil || !reflect.DeepEqual(got, want[2:]) {
 		t.Errorf("SearchTerms([anna, annb)) = %+v, %v; want anna", got, err)
+	}
+
+	// SearchTermsOf reads the same range among the terms of some accounts, whatever their order and
+	// however many they are.
+	many := []string{a2, a3}
+	for i := range 40000 {
+		many = append(many, testkit.NamedID("search-stranger-"+strconv.Itoa(i)))
+	}
+	for _, tc := range []struct {
+		name      string
+		low, high string
+		accounts  []string
+		limit     int
+		want      []account.SearchTerm
+	}{
+		{"every account", "ann", "ann\U0010FFFF", []string{a3, a2, a1}, 10, want},
+		{"two accounts", "ann", "ann\U0010FFFF", []string{a2, a3}, 10, want[1:]},
+		{"two accounts, one term", "ann", "ann\U0010FFFF", []string{a2, a3}, 1, want[1:2]},
+		{"a narrower range", "anna", "annb", []string{a1, a2, a3}, 10, want[2:]},
+		{"an account without a term in the range", "anna", "annb", []string{a1}, 10, nil},
+		{"no account", "ann", "ann\U0010FFFF", nil, 10, nil},
+		{"many accounts", "ann", "ann\U0010FFFF", many, 10, want[1:]},
+	} {
+		if got, err := r.h.Accounts.SearchTermsOf(ctx, tc.low, tc.high, tc.accounts, tc.limit); err != nil || !slices.Equal(got, tc.want) {
+			t.Errorf("SearchTermsOf(%s) = %+v, %v; want %+v", tc.name, got, err, tc.want)
+		}
 	}
 }
 

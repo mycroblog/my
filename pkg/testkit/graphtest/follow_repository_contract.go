@@ -22,7 +22,8 @@ import (
 // taken URI refused; acceptances, rejections, and terminations each recorded once; the resends of
 // a Follow, recorded once by URI; preferences replaced by an upsert; the follow_edges projection,
 // one edge per pair, updated and deleted only from the state and follow it names, and paged
-// newest follow first into and out of an account by state; the counters, added from zero and
+// newest follow first into and out of an account by state; the followees of an account in ID order
+// by state; the counters, added from zero and
 // gone at zero, upserted, and found; the histories that rebuild them, in follow order; and one
 // edge per pair when transactions insert it concurrently (ADR-0153 §5). LockPair, which
 // serializes the commands of one pair, is in BlockRepositoryContract. The follow use cases on top
@@ -39,6 +40,7 @@ func FollowRepositoryContract(t *testing.T, newHarness FollowFactory) {
 		{"UpsertsPreferences", graphFollowRepoPreferences},
 		{"KeepsOneEdgePerPair", graphFollowRepoEdges},
 		{"PagesFollowersAndFollowing", graphFollowRepoPages},
+		{"ListsFolloweeIDs", graphFollowRepoFolloweeIDs},
 		{"KeepsCounters", graphFollowRepoCounters},
 		{"EndsManyFollows", graphFollowRepoEndMany},
 		{"StartsManyFollows", graphFollowRepoStartMany},
@@ -362,6 +364,37 @@ func graphFollowRepoPages(t *testing.T, r *graphFollowRepo) {
 	}
 	if got, err := r.repo.ListFollowEdgesFromAmong(ctx, star, nil); err != nil || len(got) != 0 {
 		t.Errorf("ListFollowEdgesFromAmong(none) = %v, %v; want none", got, err)
+	}
+}
+
+// graphFollowRepoFolloweeIDs checks the followees of an account in ID order, whatever the order of
+// the follows: only those in the state asked for, and neither its followers nor the followees of
+// others.
+func graphFollowRepoFolloweeIDs(t *testing.T, r *graphFollowRepo) {
+	ids := r.accounts(6)
+	star, other := ids[0], ids[5]
+	for _, f := range []struct {
+		from, to string
+		state    graph.State
+	}{
+		{star, ids[3], graph.StateActive}, {star, ids[1], graph.StateActive}, {star, ids[2], graph.StatePending},
+		{ids[4], star, graph.StateActive}, {other, ids[4], graph.StateActive},
+	} {
+		r.follow(t, f.from, f.to, f.state)
+	}
+	for _, tc := range []struct {
+		account string
+		state   graph.State
+		want    []string
+	}{
+		{star, graph.StateActive, []string{ids[1], ids[3]}},
+		{star, graph.StatePending, []string{ids[2]}},
+		{other, graph.StatePending, nil},
+		{ids[1], graph.StateActive, nil},
+	} {
+		if got, err := r.repo.ListFolloweeIDs(t.Context(), tc.account, tc.state); err != nil || !slices.Equal(got, tc.want) {
+			t.Errorf("ListFolloweeIDs(%s, %s) = %v, %v; want %v", tc.account, tc.state, got, err, tc.want)
+		}
 	}
 }
 
