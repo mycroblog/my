@@ -17,7 +17,7 @@ Los datos que un cambio de esquema tiene que trasladar (una columna dividida en 
 `my schema apply` ejecuta solo las sentencias que llevan la base de datos al esquema de su versión: en una base de datos vacía lo crea todo,
 y en una al día no hace nada. Es seguro ejecutarlo cualquier número de veces, y cada actualización lo ejecuta de nuevo.
 
-<!-- source: with-my-schema-apply df4290f9f1c4 -->
+<!-- source: with-my-schema-apply b1b091d7dac7 -->
 ### Con `my schema apply`
 
 `my schema apply` lee la configuración de base de datos de la configuración del servidor (`database`, `database_url` y `database_dev_url`,
@@ -29,6 +29,12 @@ my schema apply            # run them
 ```
 
 - Muestra las sentencias SQL que ejecuta y las ejecuta en una sola transacción: cuando una falla, no queda ninguna.
+  En PostgreSQL, algunas se ejecutan después de esa transacción, una por una, bajo la línea `-- After the commit, one by one, without blocking writes:`:
+  un `CHECK` o una clave foránea nuevos se comprueban con las filas existentes y los índices se construyen con `CONCURRENTLY`, de modo que el
+  servidor sigue leyendo y escribiendo las tablas mientras tanto. Cuando una de ellas falla, lo que se ejecutó antes permanece: ejecuta
+  `my schema apply` de nuevo y terminará el resto. Una sentencia que espera más de 10 segundos el bloqueo de su
+  tabla también falla, en lugar de retener detrás de ella las consultas del servidor; ejecútalo de nuevo en un momento más tranquilo. Con
+  `-allow-destructive`, todo se ejecuta en esa única transacción.
   Una base de datos que ya coincide con el esquema no se modifica (`ok: the database matches the schema; nothing to apply`).
 - Un plan que elimina una tabla o una columna se rechaza y no se ejecuta nada, salvo que se indique `-allow-destructive`. Indícalo solo
   cuando las notas de la versión lo pidan, después de una copia de seguridad. Reconstruir una tabla de SQLite para cambiarla no cuenta como eliminación.

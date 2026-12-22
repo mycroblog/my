@@ -12,7 +12,7 @@
 
 `my schema apply` 只會執行讓資料庫符合其版本結構描述所需的陳述式：在空的資料庫上會建立所有內容，在已是最新狀態的資料庫上則什麼也不做。執行幾次都是安全的，每次升級也都會再執行它。
 
-<!-- source: with-my-schema-apply df4290f9f1c4 -->
+<!-- source: with-my-schema-apply b1b091d7dac7 -->
 ### 使用 `my schema apply`
 
 `my schema apply` 會讀取伺服器設定中的資料庫設定（`database`、`database_url` 與 `database_dev_url`，來自 `-config <file>` 或環境變數；不需要其他設定），並讓資料庫符合該執行檔版本的結構描述：
@@ -22,7 +22,7 @@ my schema apply -dry-run   # print the SQL statements it would run, and change n
 my schema apply            # run them
 ```
 
-- 它會印出所執行的 SQL 陳述式，並在一個交易中執行：只要有一個失敗，就不會留下任何變更。已符合結構描述的資料庫不會被變更（`ok: the database matches the schema; nothing to apply`）。
+- 它會印出所執行的 SQL 陳述式，並在一個交易中執行：只要有一個失敗，就不會留下任何變更。在 PostgreSQL 上，有些陳述式會在該交易之後逐一執行，列在 `-- After the commit, one by one, without blocking writes:` 這一行之下：新的 `CHECK` 或外部索引鍵會與既有的資料列核對，索引會以 `CONCURRENTLY` 方式建立，因此伺服器在這段期間仍可讀寫這些資料表。其中一個失敗時，在它之前執行的內容會保留：再次執行 `my schema apply`，它就會完成其餘部分。等待資料表鎖定超過 10 秒的陳述式也會失敗，以免讓伺服器的查詢一直排在它後面；請在較空閒的時候再次執行。指定 `-allow-destructive` 時，所有陳述式都在這一個交易中執行。已符合結構描述的資料庫不會被變更（`ok: the database matches the schema; nothing to apply`）。
 - 會刪除資料表或欄位的計畫會被拒絕，什麼都不會執行，除非指定了 `-allow-destructive`。只有在版本說明要求時、並在備份之後才指定它。為了變更 SQLite 資料表而重建該資料表，不算是刪除。
 - 在 PostgreSQL 上，它會在同一個資料庫的暫時 schema 中建立用來比較的結構描述，並在結束時（包括失敗時）刪除它；角色需要在那裡建立 schema 的權限。若沒有這個權限，請把 `database_dev_url` 設為另一個有權限的資料庫（[`database_dev_url`](../reference/configuration.md#database_dev_url)）。對同一個資料庫的多次執行會互相等待，因此同時執行兩次也都會成功。
 - 它支援 `database = sqlite` 與 `database = postgres`，當因錯誤或拒絕刪除而沒有套用任何內容時，會以 `1` 結束。

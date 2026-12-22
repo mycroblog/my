@@ -17,7 +17,7 @@ próprio `my db upgrade` da imagem do servidor, que roda uma vez por versão dep
 `my schema apply` executa somente as instruções que levam o banco de dados ao esquema da sua versão: em um banco vazio, cria tudo;
 em um banco já atualizado, não faz nada. É seguro executá-lo quantas vezes for preciso, e toda atualização o executa de novo.
 
-<!-- source: with-my-schema-apply df4290f9f1c4 -->
+<!-- source: with-my-schema-apply b1b091d7dac7 -->
 ### Com `my schema apply`
 
 `my schema apply` lê as configurações de banco de dados da configuração do servidor (`database`, `database_url` e `database_dev_url`,
@@ -29,6 +29,12 @@ my schema apply            # run them
 ```
 
 - Ele imprime as instruções SQL que executa e as executa em uma única transação: quando uma falha, nenhuma permanece.
+  No PostgreSQL, algumas são executadas depois dessa transação, uma a uma, sob a linha `-- After the commit, one by one, without blocking writes:`:
+  um novo `CHECK` ou uma nova chave estrangeira é verificado contra as linhas existentes, e os índices são construídos com `CONCURRENTLY`, para que o
+  servidor continue lendo e gravando as tabelas enquanto isso. Quando uma delas falha, o que foi executado antes permanece: execute
+  `my schema apply` de novo, e ele termina o restante. Uma instrução que espera mais de 10 segundos pelo bloqueio da sua
+  tabela também falha, em vez de segurar as consultas do servidor atrás dela; execute de novo em um horário mais tranquilo. Com
+  `-allow-destructive`, tudo é executado em uma única transação.
   Um banco de dados que já corresponde ao esquema fica inalterado (`ok: the database matches the schema; nothing to apply`).
 - Um plano que remove uma tabela ou uma coluna é recusado, e nada é executado, a menos que `-allow-destructive` seja informado. Use-o somente
   quando as notas de versão pedirem, depois de um backup. Reconstruir uma tabela do SQLite para alterá-la não conta como remoção.

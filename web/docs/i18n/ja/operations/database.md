@@ -17,7 +17,7 @@
 `my schema apply` は、データベースをそのリリースのスキーマにするために必要な文だけを実行します。空のデータベースではすべてを作成し、
 最新のデータベースでは何もしません。何度実行しても安全で、アップグレードのたびに再び実行します。
 
-<!-- source: with-my-schema-apply df4290f9f1c4 -->
+<!-- source: with-my-schema-apply b1b091d7dac7 -->
 ### `my schema apply` で適用する
 
 `my schema apply` は、サーバーの設定のうちデータベースの設定（`database`、`database_url`、`database_dev_url`。
@@ -29,6 +29,11 @@ my schema apply            # run them
 ```
 
 - 実行する SQL 文を出力し、それらを 1 つのトランザクションで実行します。1 つが失敗すると、どの文も残りません。
+  PostgreSQL では、一部の文をそのトランザクションのあとに、`-- After the commit, one by one, without blocking writes:` の行の下に示して 1 つずつ実行します。
+  新しい `CHECK` や外部キーを既存の行と照合する文と、インデックスを `CONCURRENTLY` で作る文で、その間もサーバーはテーブルを読み書きできます。
+  そのうちの 1 つが失敗しても、それより前に実行したものは残ります。`my schema apply` をもう一度実行すると、残りを終わらせます。
+  テーブルのロックを 10 秒より長く待った文も、後ろに並ぶサーバーのクエリを止め続けないように失敗します。負荷の低い時間にもう一度実行してください。
+  `-allow-destructive` を指定すると、すべてを 1 つのトランザクションで実行します。
   すでにスキーマと一致しているデータベースは変更しません（`ok: the database matches the schema; nothing to apply`）。
 - テーブルや列を削除する計画は、`-allow-destructive` を指定しない限り拒否され、何も実行されません。このオプションは、
   リリースノートで求められたときに限り、バックアップのあとで指定してください。SQLite のテーブルを変更のために作り直すことは、削除とはみなしません。

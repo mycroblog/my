@@ -16,7 +16,7 @@ Daten, die eine Schemaänderung übernehmen muss (eine Spalte, die in zwei aufge
 `my schema apply` führt nur die Anweisungen aus, die die Datenbank auf das Schema ihres Releases bringen: Auf einer leeren Datenbank legt es alles an,
 auf einer aktuellen tut es nichts. Es kann beliebig oft gefahrlos ausgeführt werden, und jedes Upgrade führt es erneut aus.
 
-<!-- source: with-my-schema-apply df4290f9f1c4 -->
+<!-- source: with-my-schema-apply b1b091d7dac7 -->
 ### Mit `my schema apply`
 
 `my schema apply` liest die Datenbankeinstellungen der Konfiguration des Servers (`database`, `database_url` und `database_dev_url`,
@@ -28,6 +28,12 @@ my schema apply            # run them
 ```
 
 - Es gibt die SQL-Anweisungen aus, die es ausführt, und führt sie in einer Transaktion aus: Schlägt eine fehl, bleibt keine davon bestehen.
+  Bei PostgreSQL laufen einige nach dieser Transaktion, eine nach der anderen, unter der Zeile `-- After the commit, one by one, without blocking writes:`:
+  Ein neuer `CHECK` oder Fremdschlüssel wird gegen die vorhandenen Zeilen geprüft, und Indizes werden mit `CONCURRENTLY` gebaut, sodass der
+  Server die Tabellen währenddessen weiter liest und schreibt. Schlägt eine davon fehl, bleibt bestehen, was vor ihr lief: Führe
+  `my schema apply` erneut aus, und es erledigt den Rest. Auch eine Anweisung, die länger als 10 Sekunden auf die Sperre ihrer
+  Tabelle wartet, schlägt fehl, statt die Abfragen des Servers hinter sich aufzuhalten; führe es zu einer ruhigeren Zeit erneut aus. Mit
+  `-allow-destructive` läuft alles in der einen Transaktion.
   Eine Datenbank, die bereits zum Schema passt, bleibt unverändert (`ok: the database matches the schema; nothing to apply`).
 - Ein Plan, der eine Tabelle oder Spalte löscht, wird abgelehnt, und nichts läuft, es sei denn, `-allow-destructive` ist angegeben. Gib es nur an,
   wenn die Release Notes es verlangen, und nach einem Backup. Eine SQLite-Tabelle zur Änderung neu aufzubauen, zählt nicht als Löschen.

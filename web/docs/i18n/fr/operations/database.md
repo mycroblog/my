@@ -17,7 +17,7 @@ Les données qu’une modification du schéma doit reprendre (une colonne scind�
 `my schema apply` n’exécute que les instructions qui amènent la base de données au schéma de sa version : sur une base vide, il crée tout,
 sur une base à jour, il ne fait rien. Il peut être exécuté sans risque autant de fois que nécessaire, et chaque mise à niveau l’exécute de nouveau.
 
-<!-- source: with-my-schema-apply df4290f9f1c4 -->
+<!-- source: with-my-schema-apply b1b091d7dac7 -->
 ### Avec `my schema apply`
 
 `my schema apply` lit les paramètres de base de données de la configuration du serveur (`database`, `database_url` et `database_dev_url`,
@@ -29,6 +29,12 @@ my schema apply            # run them
 ```
 
 - Il affiche les instructions SQL qu’il exécute, et les exécute dans une seule transaction : si l’une échoue, aucune ne subsiste.
+  Sur PostgreSQL, certaines s’exécutent après cette transaction, une par une, sous la ligne `-- After the commit, one by one, without blocking writes:` :
+  un nouveau `CHECK` ou une nouvelle clé étrangère est vérifié sur les lignes existantes, et les index sont construits avec `CONCURRENTLY`, si bien que le
+  serveur continue pendant ce temps de lire et d’écrire les tables. Si l’une d’elles échoue, ce qui s’est exécuté avant elle subsiste : relancez
+  `my schema apply`, qui termine le reste. Une instruction qui attend plus de 10 secondes le verrou de sa
+  table échoue aussi, plutôt que de retenir derrière elle les requêtes du serveur ; relancez-le à un moment plus calme. Avec
+  `-allow-destructive`, tout s’exécute dans la seule transaction.
   Une base de données qui correspond déjà au schéma est laissée inchangée (`ok: the database matches the schema; nothing to apply`).
 - Un plan qui supprime une table ou une colonne est refusé, et rien ne s’exécute, sauf si `-allow-destructive` est indiqué. Ne le passez que
   lorsque les notes de version l’exigent, après une sauvegarde. Reconstruire une table SQLite pour la modifier ne compte pas comme une suppression.
