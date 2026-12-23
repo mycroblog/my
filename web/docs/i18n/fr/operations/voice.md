@@ -60,12 +60,12 @@ docker compose up -d
 - Par défaut, seul le rôle `admin` peut ouvrir des salons vocaux. Connectez-vous avec l’administrateur que vous avez créé, ou définissez `voice_room_starters` sur `everyone`
   dans la page « Chat vocal » des paramètres du serveur pour que tous les utilisateurs puissent ouvrir des salons vocaux.
 
-<!-- source: size-and-bandwidth e54157c29322 -->
+<!-- source: size-and-bandwidth 34b1f7d08c65 -->
 ### Taille et bande passante
 
 Deux navigateurs se connectent l’un à l’autre quand au moins l’un d’eux parle ; deux personnes qui ne font qu’écouter ne se connectent pas.
-Une personne qui parle envoie donc une copie distincte de son audio à chaque autre participant. La parole en Opus prend environ 30 à 50 kbit/s avec la surcharge : une personne qui parle dans un salon vocal de 10 envoie donc environ 9 copies, quelques centaines de kbit/s,
-et une personne qui parle dans un salon vocal de 50 envoie 49 copies, soit environ 2 Mbit/s, ce qu’un téléphone en données mobiles ou une connexion domestique peut ne pas soutenir. Le nombre de connexions dans un salon vocal de N personnes est au plus N(N-1)/2 : 45 pour 10 et 1 225 pour 50.
+Une personne qui parle envoie donc une copie distincte de son audio à chaque autre participant. Le client web envoie de l’Opus à 64 kbit/s au maximum, environ 90 avec la surcharge : une personne qui parle dans un salon vocal de 10 envoie donc 9 copies, jusqu’à environ 0,8 Mbit/s,
+et une personne qui parle dans un salon vocal de 50 envoie 49 copies, soit plus de 4 Mbit/s, ce qu’un téléphone en données mobiles ou une connexion domestique peut ne pas soutenir. Le nombre de connexions dans un salon vocal de N personnes est au plus N(N-1)/2 : 45 pour 10 et 1 225 pour 50.
 C’est pourquoi la valeur par défaut est 10. N’augmentez `voice_max_participants` que si vos utilisateurs disposent de la bande passante montante nécessaire ; utilisez `sfu` pour les grands salons vocaux.
 
 <!-- source: stun-and-turn 51e427976a77 -->
@@ -184,7 +184,7 @@ Un salon réserve son maximum (le maximum de l’hôte pour le salon, ou `voice_
 
 Définissez `voice_sfu_node_capacity` d’après ce que la machine peut transmettre ([Coût mesuré](#measured-cost)), et ne laissez pas `voice_max_participants` dépasser ce dont vos salons ont besoin : un salon de 500 réserve 500 places même avec 3 personnes dedans.
 
-<!-- source: measured-cost 2d6571f6e923 -->
+<!-- source: measured-cost 16991914b57b -->
 ### Coût mesuré
 
 Mesuré avec des clients simulés envoyant de l’audio Opus à 50 paquets par seconde, sur un AMD Ryzen 9 7900 (12 cœurs) sous Linux avec WSL2 et Go 1.27, le tout en boucle locale. Le CPU est exprimé en cœurs de cette machine ; la mémoire est le tas du nœud et les piles des goroutines, en plus du reste du processus.
@@ -199,7 +199,7 @@ Mesuré avec des clients simulés envoyant de l’audio Opus à 50 paquets par s
 
 Une machine plus rapide ou plus lente fait varier ces chiffres ; les métriques propres à un nœud ([Métriques à surveiller](#metrics-to-watch)) montrent ce qu’il porte.
 
-Le coût de la transmission suit les paquets que le nœud envoie : l’audio de chaque intervenant va à chaque autre participant, si bien qu’un salon de N participants avec K intervenants envoie environ K × (N − 1) flux de 30 à 50 kbit/s. Un salon avec beaucoup d’auditeurs et peu d’intervenants coûte peu ; un salon où tout le monde parle en même temps coûte le plus. Prévoyez de la même façon la bande passante sortante du nœud.
+Le coût de la transmission suit les paquets que le nœud envoie : l’audio de chaque intervenant va à chaque autre participant, si bien qu’un salon de N participants avec K intervenants envoie environ K × (N − 1) flux. Le nœud demande aux intervenants de l’Opus à 128 kbit/s : un flux prend jusqu’à environ 155 kbit/s avec la surcharge pendant que son intervenant parle, et peu pendant les silences. Un salon avec beaucoup d’auditeurs et peu d’intervenants coûte peu ; un salon où tout le monde parle en même temps coûte le plus. Prévoyez de la même façon la bande passante sortante du nœud.
 
 <!-- source: drain-a-node-for-a-deploy 249929addcae -->
 ### Drainer un nœud avant un déploiement
