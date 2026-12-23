@@ -256,6 +256,7 @@ function Line({
                   html={excerptHtml(n.status)}
                   emojis={n.status.emojis}
                   mentions={n.status.mentions}
+                  tags={n.status.tags}
                   lang={undefined}
                 />
               )}

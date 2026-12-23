@@ -85,6 +85,10 @@ type (
 		MediaID     string  `json:"media_id"`
 		Description *string `json:"description"`
 	}
+	tagPart struct {
+		TagID string   `json:"tag_id"`
+		Links []string `json:"links"`
+	}
 	pollPart struct {
 		ID         string           `json:"id"`
 		Multiple   int64            `json:"multiple"`
@@ -121,15 +125,16 @@ type (
 // revisionOf builds a revision from its row with its parts; a part without rows stays nil.
 func revisionOf(row contentgen.GetStatusRevisionRow) (content.Revision, error) {
 	var (
-		bodies                 []bodyPart
-		sources                []sourcePart
-		attachments            []attachmentPart
-		mentions, tags, emojis []string
-		polls                  []pollPart
-		remotes                []remotePart
-		articles               []articlePart
-		covers                 []articleCoverPart
-		images                 []articleImagePart
+		bodies           []bodyPart
+		sources          []sourcePart
+		attachments      []attachmentPart
+		mentions, emojis []string
+		tags             []tagPart
+		polls            []pollPart
+		remotes          []remotePart
+		articles         []articlePart
+		covers           []articleCoverPart
+		images           []articleImagePart
 	)
 	for _, part := range []struct {
 		name string
@@ -161,7 +166,12 @@ func revisionOf(row contentgen.GetStatusRevisionRow) (content.Revision, error) {
 		})
 	}
 	rev.MentionedAccountIDs, _ = nonEmpty(mentions, nil)
-	rev.TagIDs, _ = nonEmpty(tags, nil)
+	for _, t := range tags {
+		rev.TagIDs = append(rev.TagIDs, t.TagID)
+		for _, url := range t.Links {
+			rev.TagLinks = append(rev.TagLinks, content.TagLink{TagID: t.TagID, URL: url})
+		}
+	}
 	rev.EmojiIDs, _ = nonEmpty(emojis, nil)
 	for _, p := range polls {
 		poll := &content.Poll{ID: p.ID, Multiple: p.Multiple != 0, HideTotals: p.HideTotals != 0}

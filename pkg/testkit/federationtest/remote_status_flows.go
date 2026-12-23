@@ -90,6 +90,7 @@ func RemoteStatusFlows(t *testing.T, newHarness RemoteStatusFactory) {
 		{"TakesTheAddressingOfTheActivityOnlyFromTheAuthor", remoteTakesAddressingFromTheAuthor},
 		{"RevisesOnlyWithNewerUpdates", remoteRevises},
 		{"AddsTheAttachedLinkToTheBody", remoteAddsAttachedLink},
+		{"RecordsTheLinksOfTheHashtags", remoteRecordsTagLinks},
 		{"TakesARecentUpdateAsItsCreate", remoteUpdateAsCreate},
 		{"DeletesIntoATombstone", remoteDeletes},
 		{"FeedsTimelinesAndNotifications", remoteFeeds},
@@ -955,6 +956,80 @@ func remoteTakesAddressingFromTheAuthor(t *testing.T, e *remoteStatusEnv) {
 		if p := e.post(t, relayed); p.Status.Visibility != content.VisibilityDirect {
 			t.Errorf("post of a relayed Create = %s, want direct: no addressing of its author", p.Status.Visibility)
 		}
+	}
+}
+
+// remoteRecordsTagLinks checks which links of the text of a post are recorded as its hashtags: those
+// whose text is a hashtag that the post declares, however the server that wrote it marks the link and
+// whatever address the declared hashtag has. The text stays as it was received, and an Update
+// records its own links.
+func remoteRecordsTagLinks(t *testing.T, e *remoteStatusEnv) {
+	const alice = "https://remote.example/users/alice"
+	e.follower(t, alice)
+	published := remoteNow.Add(-2 * time.Hour)
+	tag := func(name, href string) map[string]any {
+		h := map[string]any{"type": "Hashtag", "name": name}
+		if href != "" {
+			h["href"] = href
+		}
+		return h
+	}
+	// links returns the addresses of the current revision of a post, by the normalized name of their hashtag.
+	links := func(id string) map[string][]string {
+		t.Helper()
+		rev := e.post(t, id).Revision
+		tags, err := e.h.Statuses.FindTags(t.Context(), rev.TagIDs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string][]string{}
+		for _, l := range rev.TagLinks {
+			out[tags[l.TagID].NameNormalized] = append(out[tags[l.TagID].NameNormalized], l.URL)
+		}
+		return out
+	}
+	const mastodon = `<p><a href="https://remote.example/tags/LinuxAudio" class="mention hashtag" rel="tag">#<span>LinuxAudio</span></a></p>`
+	for n, c := range []struct {
+		name, content string
+		tags          []any
+		want          map[string][]string
+	}{
+		{"Mastodon links the hashtag as typed and declares it in lowercase", mastodon,
+			[]any{tag("#linuxaudio", "https://remote.example/tags/linuxaudio")},
+			map[string][]string{"linuxaudio": {"https://remote.example/tags/LinuxAudio"}}},
+		{"Misskey gives the link no class", `<p><a href="https://remote.example/tags/%E7%8C%AB" rel="tag">#猫</a></p>`,
+			[]any{tag("#猫", "https://remote.example/tags/%E7%8C%AB")},
+			map[string][]string{"猫": {"https://remote.example/tags/%E7%8C%AB"}}},
+		{"Akkoma declares no address", `<p><a class="hashtag" data-tag="cats" href="https://remote.example/tag/cats" rel="tag ugc">#Cats</a></p>`,
+			[]any{tag("#cats", "")},
+			map[string][]string{"cats": {"https://remote.example/tag/cats"}}},
+		{"two spellings of a hashtag, and one twice", `<p><a href="https://remote.example/tags/Go">#Go</a> <a href="https://remote.example/tags/GO">#GO</a> <a href="https://remote.example/tags/Go">#Go</a></p>`,
+			[]any{tag("#go", "")},
+			map[string][]string{"go": {"https://remote.example/tags/Go", "https://remote.example/tags/GO"}}},
+		{"a hashtag that is not declared", mastodon, []any{tag("#other", "")}, map[string][]string{}},
+		{"no hashtag declared", mastodon, nil, map[string][]string{}},
+		{"a link with another text", `<p><a href="https://remote.example/tags/cats">cats</a> <a href="https://remote.example/x">see #cats</a></p>`,
+			[]any{tag("#cats", "https://remote.example/tags/cats")}, map[string][]string{}},
+	} {
+		id := fmt.Sprintf("%s/notes/tag-links-%d", alice, n)
+		e.expect(t, remoteActivity(t, "Create", id+"/activity", alice, remoteNote(id, alice, published, map[string]any{
+			"content": c.content, "tag": c.tags,
+		})), appfederation.InboxHandled)
+		if got := links(id); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: links = %v, want %v", c.name, got, c.want)
+		}
+	}
+
+	id := alice + "/notes/tag-links-0"
+	if got := e.post(t, id).Revision.Bodies[0].ContentHTML; !strings.Contains(got, `href="https://remote.example/tags/LinuxAudio"`) {
+		t.Errorf("body = %s, want the address its author's server wrote", got)
+	}
+	e.expect(t, remoteActivity(t, "Update", id+"#update", alice, remoteNote(id, alice, published, map[string]any{
+		"content": `<p><a href="https://remote.example/tags/Synth">#Synth</a></p>`, "tag": []any{tag("#synth", "")},
+		"updated": published.Add(time.Minute).Format(time.RFC3339),
+	})), appfederation.InboxHandled)
+	if got, want := links(id), map[string][]string{"synth": {"https://remote.example/tags/Synth"}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("links after an Update = %v, want %v", got, want)
 	}
 }
 

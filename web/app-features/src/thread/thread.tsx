@@ -148,7 +148,7 @@ export function Thread({
   // under it do not say whom they reply to, which the page shows already.
   const article = status.article !== undefined;
   const reading = article ? (
-    <PostContent html={status.content} emojis={status.emojis} lang={undefined} article />
+    <PostContent html={status.content} emojis={status.emojis} tags={status.tags} lang={undefined} article />
   ) : undefined;
   return (
     <ScreenStack>

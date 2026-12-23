@@ -19706,6 +19706,14 @@ export interface components {
              * @description The hashtag's page.
              */
             url: string;
+            /**
+             * @description The addresses of the links in the `content` of a status from another server that are this
+             *     hashtag, each exactly as its `href` there, which leads to the hashtag on that server. A client
+             *     opens a link with one of them as the hashtag's page here (`url`). Omitted when there are none,
+             *     as for a status of this server, whose links are `url`, and for one the server
+             *     received before it kept them.
+             */
+            links?: string[];
         };
         /**
          * @description The plain text; the server links mentions, hashtags, and URLs. It may be empty or blank only when

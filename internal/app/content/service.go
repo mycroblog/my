@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -1229,6 +1230,16 @@ func (p preparedText) tags(ids kernel.IDGenerator, at time.Time) []content.Tag {
 
 // ensureTags stores the tags that do not exist yet and returns the IDs of all of them, sorted.
 func ensureTags(ctx context.Context, tx uow.Tx, repo Repository, tags []content.Tag) ([]string, error) {
+	stored, err := ensureTagsByName(ctx, tx, repo, tags)
+	if err != nil {
+		return nil, err
+	}
+	return tagIDs(stored), nil
+}
+
+// ensureTagsByName stores the tags that do not exist yet and returns the ID of each of them by its
+// normalized name, nil for no tags.
+func ensureTagsByName(ctx context.Context, tx uow.Tx, repo Repository, tags []content.Tag) (map[string]string, error) {
 	if len(tags) == 0 {
 		return nil, nil
 	}
@@ -1236,16 +1247,20 @@ func ensureTags(ctx context.Context, tx uow.Tx, repo Repository, tags []content.
 	if err != nil {
 		return nil, err
 	}
-	ids := make([]string, 0, len(tags))
+	ids := make(map[string]string, len(tags))
 	for _, t := range tags {
 		st, ok := stored[t.NameNormalized]
 		if !ok {
 			return nil, fmt.Errorf("tag %q after ensuring it: %w", t.NameNormalized, ErrNotFound)
 		}
-		ids = append(ids, st.ID)
+		ids[t.NameNormalized] = st.ID
 	}
-	slices.Sort(ids)
 	return ids, nil
+}
+
+// tagIDs returns the IDs of tags by name, sorted, nil for no tags.
+func tagIDs(byName map[string]string) []string {
+	return slices.Sorted(maps.Values(byName))
 }
 
 // profileURL returns the HTML profile page of a local account on host (ADR-0018).

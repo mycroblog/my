@@ -118,6 +118,28 @@ func (q *Queries) InsertStatusRevisionMentions(ctx context.Context, arg InsertSt
 	return err
 }
 
+const insertStatusRevisionTagLink = `-- name: InsertStatusRevisionTagLink :exec
+INSERT INTO status_revision_tag_links (revision_id, position, tag_id, url)
+VALUES (?1, ?2, ?3, ?4)
+`
+
+type InsertStatusRevisionTagLinkParams struct {
+	RevisionID string
+	Position   int64
+	TagID      string
+	Url        string
+}
+
+func (q *Queries) InsertStatusRevisionTagLink(ctx context.Context, arg InsertStatusRevisionTagLinkParams) error {
+	_, err := q.db.ExecContext(ctx, insertStatusRevisionTagLink,
+		arg.RevisionID,
+		arg.Position,
+		arg.TagID,
+		arg.Url,
+	)
+	return err
+}
+
 const insertStatusRevisionTags = `-- name: InsertStatusRevisionTags :exec
 
 INSERT INTO status_revision_tags (revision_id, tag_id)

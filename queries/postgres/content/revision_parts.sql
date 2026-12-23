@@ -16,7 +16,9 @@ SELECT r.id, r.status_id, r.seq, r.spoiler_text, r.sensitive, r.language, r.revi
     FROM status_revision_attachments a WHERE a.revision_id = r.id)::json AS attachments,
   (SELECT coalesce(json_agg(m.account_id ORDER BY m.account_id), '[]'::json)
     FROM status_revision_mentions m WHERE m.revision_id = r.id)::json AS mentions,
-  (SELECT coalesce(json_agg(t.tag_id ORDER BY t.tag_id), '[]'::json)
+  (SELECT coalesce(json_agg(json_build_object('tag_id', t.tag_id, 'links',
+      (SELECT coalesce(json_agg(l.url ORDER BY l.position), '[]'::json)
+        FROM status_revision_tag_links l WHERE l.revision_id = r.id AND l.tag_id = t.tag_id)) ORDER BY t.tag_id), '[]'::json)
     FROM status_revision_tags t WHERE t.revision_id = r.id)::json AS tags,
   (SELECT coalesce(json_agg(e.emoji_id ORDER BY e.emoji_id), '[]'::json)
     FROM status_revision_emojis e WHERE e.revision_id = r.id)::json AS emojis,
@@ -45,7 +47,9 @@ SELECT r.id, r.status_id, r.seq, r.spoiler_text, r.sensitive, r.language, r.revi
     FROM status_revision_attachments a WHERE a.revision_id = r.id)::json AS attachments,
   (SELECT coalesce(json_agg(m.account_id ORDER BY m.account_id), '[]'::json)
     FROM status_revision_mentions m WHERE m.revision_id = r.id)::json AS mentions,
-  (SELECT coalesce(json_agg(t.tag_id ORDER BY t.tag_id), '[]'::json)
+  (SELECT coalesce(json_agg(json_build_object('tag_id', t.tag_id, 'links',
+      (SELECT coalesce(json_agg(l.url ORDER BY l.position), '[]'::json)
+        FROM status_revision_tag_links l WHERE l.revision_id = r.id AND l.tag_id = t.tag_id)) ORDER BY t.tag_id), '[]'::json)
     FROM status_revision_tags t WHERE t.revision_id = r.id)::json AS tags,
   (SELECT coalesce(json_agg(e.emoji_id ORDER BY e.emoji_id), '[]'::json)
     FROM status_revision_emojis e WHERE e.revision_id = r.id)::json AS emojis,

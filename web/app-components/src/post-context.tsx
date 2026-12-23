@@ -35,6 +35,7 @@ export function ReplyContext({ status, note }: { status: PostStatus; note: strin
         html={excerptHtml(shown)}
         emojis={shown.emojis}
         mentions={shown.mentions}
+        tags={shown.tags}
         lang={known(shown.language)}
       />
     </ComposerReply>
@@ -68,6 +69,7 @@ export function QuoteContext({
           html={excerptHtml(shown)}
           emojis={shown.emojis}
           mentions={shown.mentions}
+          tags={shown.tags}
           lang={known(shown.language)}
         />
         <MediaGrid items={media} size="preview" sensitive={shown.sensitive ?? false} />

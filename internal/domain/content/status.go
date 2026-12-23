@@ -73,6 +73,9 @@ type Revision struct {
 	MentionedAccountIDs []string
 	TagIDs              []string
 	EmojiIDs            []string
+	// TagLinks are the links of the text of a remote status that are one of its hashtags, ordered
+	// by TagID and then as the text has them.
+	TagLinks []TagLink
 	// Poll is the poll of the revision, nil for none (FR-112).
 	Poll *Poll
 	// Remote is the remote subtype of a remote status's revision, nil for local statuses.
@@ -80,6 +83,13 @@ type Revision struct {
 	// Article is the title, summary, cover, and body images of a revision of an article, nil for a
 	// revision of a post (ADR-0160 §2). Every revision of an article has it.
 	Article *ArticleRevision
+}
+
+// TagLink is a link of the text of a remote status that is the hashtag TagID: URL is its href, as
+// ContentHTML has it.
+type TagLink struct {
+	TagID string
+	URL   string
 }
 
 // Body is the content of a revision in one language.

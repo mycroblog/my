@@ -426,10 +426,12 @@ func (s *Service) remoteRevision(ctx context.Context, tx uow.Tx, in RemoteStatus
 		}
 		tags = append(tags, content.Tag{ID: s.d.IDs.NewID(), Name: name, NameNormalized: NormalizeTag(name), CreatedAt: at})
 	}
-	var err error
-	if rev.TagIDs, err = ensureTags(ctx, tx, s.d.Repository, tags); err != nil {
+	stored, err := ensureTagsByName(ctx, tx, s.d.Repository, tags)
+	if err != nil {
 		return content.Revision{}, err
 	}
+	rev.TagIDs = tagIDs(stored)
+	rev.TagLinks = tagLinks(rev.Bodies, stored)
 	if rev.EmojiIDs, err = s.RecordRemoteEmojis(ctx, tx, in.AuthorAccountID, in.AuthorDomain, in.Emojis); err != nil {
 		return content.Revision{}, err
 	}

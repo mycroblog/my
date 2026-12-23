@@ -462,6 +462,16 @@ func (q *Queries) PurgeStatusRevisionSources(ctx context.Context, ids string) er
 	return err
 }
 
+const purgeStatusRevisionTagLinks = `-- name: PurgeStatusRevisionTagLinks :exec
+DELETE FROM status_revision_tag_links WHERE revision_id IN (
+  SELECT r.id FROM status_revisions r WHERE r.status_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT))))
+`
+
+func (q *Queries) PurgeStatusRevisionTagLinks(ctx context.Context, ids string) error {
+	_, err := q.db.ExecContext(ctx, purgeStatusRevisionTagLinks, ids)
+	return err
+}
+
 const purgeStatusRevisionTags = `-- name: PurgeStatusRevisionTags :exec
 DELETE FROM status_revision_tags WHERE revision_id IN (
   SELECT r.id FROM status_revisions r WHERE r.status_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT))))

@@ -137,6 +137,12 @@ func (r *StatusRepository) InsertRevision(ctx context.Context, tx uow.Tx, rev co
 			return sqlite.Wrap(err, "insert status revision tags")
 		}
 	}
+	for i, l := range rev.TagLinks {
+		err := q.InsertStatusRevisionTagLink(ctx, contentgen.InsertStatusRevisionTagLinkParams{RevisionID: rev.ID, Position: int64(i), TagID: l.TagID, Url: l.URL})
+		if err != nil {
+			return sqlite.Wrap(err, "insert status revision hashtag link")
+		}
+	}
 	if len(rev.EmojiIDs) > 0 {
 		list, err := sqlite.JSONList(rev.EmojiIDs)
 		if err != nil {

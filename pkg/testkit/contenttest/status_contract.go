@@ -1356,6 +1356,9 @@ func statusReadsCurrentRevisions(t *testing.T, e *StatusEnv) {
 	rev.Poll = &content.Poll{ID: e.IDs.NewID(), Multiple: true, ClosesAt: &closes,
 		Options: []content.PollOption{{Position: 0, Title: "yes"}, {Position: 1, Title: "no"}}}
 	rev.Remote = &content.RemoteRevisionSource{ActivityURI: "https://remote.example/activities/1", HTMLPolicyVersion: 2, OmittedAttachments: 1, AttachedLink: "https://news.example/a"}
+	// Two hashtags, one with two links in the order of the text (not of the alphabet), one with none.
+	rev.TagIDs = []string{e.IDs.NewID(), e.IDs.NewID()}
+	rev.TagLinks = []content.TagLink{{TagID: rev.TagIDs[1], URL: "https://remote.example/tags/Go"}, {TagID: rev.TagIDs[1], URL: "https://remote.example/a?x=1&y=2"}}
 	if err := e.Create(t, polled, nil, rev); err != nil {
 		t.Fatalf("create the remote status = %v", err)
 	}
