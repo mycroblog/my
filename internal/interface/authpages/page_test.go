@@ -97,7 +97,7 @@ var entry = authpages.Entry{
 // and no markup of the screen itself, which the entry renders.
 func TestScreenIsADocumentOfTheEntry(t *testing.T) {
 	h := newEntryServer(t, authpages.Options{
-		Entry: entry, InstanceName: func(context.Context) string { return "例の<サーバー>" },
+		Entry: entry, Host: "social.example:8443", InstanceName: func(context.Context) string { return "例の<サーバー>" },
 		ThemeStylesheet: func(context.Context) string { return "/theme/1.css" },
 	})
 	w := newBrowser(t, h).do(http.MethodGet, authpages.PathSignIn, nil, map[string]string{"Accept-Language": "ar-XB"})
@@ -126,7 +126,7 @@ func TestScreenIsADocumentOfTheEntry(t *testing.T) {
 		}
 	}
 	data := screenData(t, w)
-	if text(data, "screen") != "sign_in" || text(data, "server.name") != "例の<サーバー>" {
+	if text(data, "screen") != "sign_in" || text(data, "server.name") != "例の<サーバー>" || text(data, "server.host") != "social.example:8443" {
 		t.Errorf("data = %v, want the sign-in screen of the server", data)
 	}
 	if csrf := text(data, "csrfToken"); csrf == "" || csrf != newBrowserCookie(w, authpages.CookieCSRF) {

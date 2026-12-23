@@ -162,6 +162,9 @@ type Options struct {
 	// MediaOrigin is the origin of the media files' URLs when they are served from a CDN
 	// (media_origin), from which the server's banner may come; empty when they are on this site.
 	MediaOrigin string
+	// Host is the host of this server, with its port where it has one, which the sign-in screen gives
+	// the mobile app in a QR code; empty shows none.
+	Host string
 	// InstanceName returns the name of the instance: its display name, or its domain when it has
 	// none. The screens show it beside the server's logo and in their title; nil leaves it out.
 	InstanceName func(ctx context.Context) string
