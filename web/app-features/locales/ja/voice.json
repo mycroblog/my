@@ -183,6 +183,34 @@
     "defaultMessage": "マイク {number}",
     "description": "A choice of the microphone in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
   },
+  "voice.processing": {
+    "defaultMessage": "マイクの調整",
+    "description": "Heading over the switches of what the browser does to the reader's microphone in a voice chat"
+  },
+  "voice.noise_suppression": {
+    "defaultMessage": "周りの雑音を抑える",
+    "description": "Switch: the browser's noise suppression of the microphone"
+  },
+  "voice.noise_suppression_about": {
+    "defaultMessage": "声がこもって聞こえるときは、オフにしてください。",
+    "description": "Line under the switch voice.noise_suppression"
+  },
+  "voice.auto_gain": {
+    "defaultMessage": "音量を自動で調整する",
+    "description": "Switch: the browser's automatic gain control of the microphone"
+  },
+  "voice.echo_cancellation": {
+    "defaultMessage": "エコーを抑える",
+    "description": "Switch: the browser's echo cancellation of the microphone"
+  },
+  "voice.echo_cancellation_about": {
+    "defaultMessage": "オフにするときは、イヤホンを使ってください。スピーカーだと、ほかの人に自分の声が返って聞こえることがあります。",
+    "description": "Line under the switch voice.echo_cancellation: what happens without it"
+  },
+  "voice.processing_failed": {
+    "defaultMessage": "マイクの調整を変更できませんでした。もう一度試してください。",
+    "description": "Said and shown under voice.processing when the browser refused the change; the choice went back"
+  },
   "voice.output": {
     "defaultMessage": "音声の出力先",
     "description": "The name of the choice, in a voice chat room, of the speakers or headphones the room's sound plays on."

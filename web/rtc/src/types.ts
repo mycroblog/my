@@ -183,6 +183,12 @@ export interface RoomSession {
    * so (`inputDevice`).
    */
   setInputDevice(deviceId: string): Promise<void>;
+  /**
+   * Takes the microphone with `processing`, all of it on until this is called: at once, replacing the sent track as
+   * `setInputDevice` does, if the session holds it; else when it takes it. It rejects, keeping the microphone in use,
+   * when the browser does not give it.
+   */
+  setProcessing(processing: MicrophoneProcessing): Promise<void>;
   /** Plays the audio on the output device `deviceId` (`""` for the default); rejects without `outputSelection`. */
   setOutputDevice(deviceId: string): Promise<void>;
   /**
@@ -205,6 +211,20 @@ export interface RoomSession {
    */
   close(): void;
 }
+
+/** What the browser does to the microphone before it is sent (ADR-0101 §7). */
+export type MicrophoneProcessing = {
+  readonly noiseSuppression: boolean;
+  readonly autoGainControl: boolean;
+  readonly echoCancellation: boolean;
+};
+
+/** Everything on: how a session takes the microphone until `setProcessing` says otherwise. */
+export const fullProcessing: MicrophoneProcessing = {
+  noiseSuppression: true,
+  autoGainControl: true,
+  echoCancellation: true,
+};
 
 /** The audio of one remote participant. */
 export type RemoteAudio = {
@@ -231,11 +251,11 @@ export type LevelMeter = {
 export type RoomEnvironment = {
   createPeerConnection: (configuration: RTCConfiguration) => RTCPeerConnection;
   /**
-   * The microphone of the input `deviceId` (`""` for the default): echo cancellation, noise suppression and automatic
-   * gain control, audio only (ADR-0101 §7). It rejects with an `OverconstrainedError` or a `NotFoundError` when the
+   * The microphone of the input `deviceId` (`""` for the default), with `processing`, audio only (ADR-0101 §7). It
+   * rejects with an `OverconstrainedError` or a `NotFoundError` when the
    * input is not there.
    */
-  getMicrophone: (deviceId: string) => Promise<MediaStream>;
+  getMicrophone: (deviceId: string, processing: MicrophoneProcessing) => Promise<MediaStream>;
   /** A stream of `tracks` (a remote track that came without its stream). */
   createStream: (tracks: readonly MediaStreamTrack[]) => MediaStream;
   createRemoteAudio: () => RemoteAudio;

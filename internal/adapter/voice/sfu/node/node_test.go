@@ -207,6 +207,9 @@ func (c *client) signal() {
 			for _, tr := range m.Tracks {
 				c.mids.Store(tr.Mid, tr.Participant)
 			}
+			if !strings.Contains(m.SDP, "maxaveragebitrate=128000") {
+				c.t.Errorf("the offer does not ask for Opus at 128 kbit/s:\n%s", m.SDP)
+			}
 			if err := c.pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeOffer, SDP: m.SDP}); err != nil {
 				c.t.Logf("SetRemoteDescription: %v", err)
 				return

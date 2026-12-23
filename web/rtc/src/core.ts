@@ -5,14 +5,16 @@
 // after a `devicechange`), from the default when the chosen input is the one that went away.
 import { qualityInterval as defaultQualityInterval, type LossCounters, qualityOf } from "./quality";
 import { sameSessions } from "./talking";
-import type {
-  ConnectionQuality,
-  ParticipantLink,
-  RoomConnection,
-  RoomEnvironment,
-  RoomSessionEvents,
-  RoomSessionFailure,
-  RoomSessionSnapshot,
+import {
+  fullProcessing,
+  type ConnectionQuality,
+  type MicrophoneProcessing,
+  type ParticipantLink,
+  type RoomConnection,
+  type RoomEnvironment,
+  type RoomSessionEvents,
+  type RoomSessionFailure,
+  type RoomSessionSnapshot,
 } from "./types";
 
 export function warn(message: string, error: unknown): void {
@@ -208,6 +210,7 @@ export class Microphone {
   readonly #onDevice: (deviceId: string) => void;
   #stream: MediaStream | null = null;
   #device = "";
+  #processing: MicrophoneProcessing = fullProcessing;
   #changes: Promise<void> = Promise.resolve();
   /** The recovery queued and not yet started, which a later call joins. */
   #recovering: Promise<void> | null = null;
@@ -257,11 +260,11 @@ export class Microphone {
   async #take(): Promise<MediaStream> {
     if (await this.#chosenGone()) this.#setDevice("");
     try {
-      return await this.#environment.getMicrophone(this.#device);
+      return await this.#environment.getMicrophone(this.#device, this.#processing);
     } catch (error) {
       if (this.#device === "" || !isMissingDevice(error)) throw error;
       this.#setDevice("");
-      return this.#environment.getMicrophone("");
+      return this.#environment.getMicrophone("", this.#processing);
     }
   }
 
@@ -319,15 +322,34 @@ export class Microphone {
         this.#setDevice(deviceId);
         return;
       }
-      const stream = await this.#environment.getMicrophone(deviceId);
+      const stream = await this.#environment.getMicrophone(deviceId, this.#processing);
       this.#setDevice(deviceId);
-      // Stopped while the browser asked: the choice applies when the microphone is taken again.
-      if (this.#stream !== held) {
-        for (const t of stream.getTracks()) t.stop();
+      await this.#swap(held, stream);
+    });
+  }
+
+  /**
+   * Takes the microphone with `processing` now if it holds one, else when it takes it. It rejects, keeping the
+   * microphone in use and its processing, when the browser does not give it.
+   */
+  process(processing: MicrophoneProcessing): Promise<void> {
+    return this.#serial(async () => {
+      const held = this.#stream;
+      if (held === null) {
+        this.#processing = processing;
         return;
       }
-      await this.#replace(held, stream);
+      const stream = await this.#environment.getMicrophone(this.#device, processing);
+      this.#processing = processing;
+      await this.#swap(held, stream);
     });
+  }
+
+  /** Sends `stream`, just taken, in place of `held`, unless the microphone stopped while the browser asked. */
+  async #swap(held: MediaStream, stream: MediaStream): Promise<void> {
+    if (this.#stream === held) await this.#replace(held, stream);
+    // What was chosen applies when the microphone is taken again.
+    else for (const t of stream.getTracks()) t.stop();
   }
 
   /**
@@ -361,11 +383,7 @@ export class Microphone {
       warn("could not take the microphone again", error);
       return;
     }
-    if (this.#stream !== held) {
-      for (const t of stream.getTracks()) t.stop();
-      return;
-    }
-    await this.#replace(held, stream);
+    await this.#swap(held, stream);
   }
 
   stop(): void {

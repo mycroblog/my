@@ -20,6 +20,12 @@ In a room, people are "Speakers" or "Listeners", and the roles are Host, Co-host
 microphone on" and "Turn microphone off" to talk, "Raise hand" to ask to speak when the room does not let everyone speak,
 and "Leave" to go.
 
+Under the participants you choose the microphone. "Microphone adjustments" are what the browser does to your voice before
+others hear it: "Reduce background noise", "Adjust volume automatically" and "Reduce echo". If your voice sounds muffled,
+turn "Reduce background noise" off. Use headphones when "Reduce echo" is off, or others may hear their own voices. Your
+choices are kept on this device. A Bluetooth headset can also sound muffled while its microphone is in use; try another
+microphone.
+
 If your connection drops, the call shows "Reconnecting...". A call also ends when you join the same room from another
 device, when a host removes you, or when you and the host or a co-host block each other.
 

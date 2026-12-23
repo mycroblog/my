@@ -69,8 +69,8 @@ docker compose up -d
 ### Size and bandwidth
 
 Two browsers connect to each other when at least one of them is speaking; two people who only listen do not connect.
-A speaker therefore sends a separate copy of their audio to every other participant. Speech in Opus takes roughly 30 to 50 kbit/s with overhead, so a speaker in a room of 10 uploads about 9 copies, a few hundred kbit/s,
-and a speaker in a room of 50 uploads 49 copies, around 2 Mbit/s, which a phone on mobile data or a home connection may not sustain. The number of connections in a room of N people is at most N(N-1)/2: 45 for 10 and 1,225 for 50.
+A speaker therefore sends a separate copy of their audio to every other participant. The web client sends Opus at up to 64 kbit/s, about 90 with overhead, so a speaker in a room of 10 uploads 9 copies,
+up to about 0.8 Mbit/s, and a speaker in a room of 50 uploads 49 copies, more than 4 Mbit/s, which a phone on mobile data or a home connection may not sustain. The number of connections in a room of N people is at most N(N-1)/2: 45 for 10 and 1,225 for 50.
 That is why the default is 10. Raise `voice_max_participants` only when your users have the upload bandwidth; use `sfu` for large rooms.
 
 ### STUN and TURN
@@ -212,7 +212,9 @@ A faster or slower machine scales these figures; a node's own metrics ([Metrics 
 what it carries.
 
 The cost of forwarding follows the packets the node sends: the audio of every speaker goes to every other
-participant, so a room of N participants with K speakers sends about K × (N − 1) streams of 30 to 50 kbit/s. A room of
+participant, so a room of N participants with K speakers sends about K × (N − 1) streams. The node
+asks the speakers for Opus at 128 kbit/s: a stream takes up to about 155 kbit/s with overhead while its speaker talks,
+and little in silence. A room of
 many listeners and few speakers is cheap; a room where everyone speaks at once costs the most. Plan the node's
 outbound bandwidth the same way.
 

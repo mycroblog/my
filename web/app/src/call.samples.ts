@@ -63,6 +63,7 @@ function storySession(session: string): StorySession {
       return Promise.resolve();
     },
     setInputDevice: () => Promise.resolve(),
+    setProcessing: () => Promise.resolve(),
     setOutputDevice: () => Promise.reject(new Error("story: no output selection")),
     renew: () => undefined,
     reconnect: () => undefined,
