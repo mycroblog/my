@@ -32,7 +32,7 @@ func (a *App) setUpAuthPages(cfg *config.Config, entry web.Entry) {
 		// The server's introduction beside the form: its summary and its thumbnail as the banner.
 		InstanceDescription: a.instanceSummary,
 		Banner:              a.instanceBanner,
-		MediaOrigin:         cfg.MediaOrigin,
+		MediaOrigin:         cfg.MediaOrigin, Host: cfg.Host,
 		// The consent names the account that grants the application.
 		Accounts: signedInAccounts{a}, AccountDomain: cfg.AccountDomain,
 		HumanCheck:      a.HumanCheckWidget,

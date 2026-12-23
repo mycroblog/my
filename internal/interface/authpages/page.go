@@ -117,10 +117,11 @@ type page struct {
 	External []externalButton `json:"external,omitempty"`
 }
 
-// server is what a screen shows of the server it belongs to: its name, its own logo (or the
+// server is what a screen shows of the server it belongs to: its name, its host (Options.Host), its own logo (or the
 // built-in wordmark, when Logo is ""), and its introduction.
 type server struct {
 	Name        string `json:"name"`
+	Host        string `json:"host,omitempty"`
 	Logo        string `json:"logo,omitempty"`
 	LogoDark    string `json:"logoDark,omitempty"`
 	Description string `json:"description,omitempty"`
@@ -247,7 +248,7 @@ func writeLinks(w http.ResponseWriter, r *http.Request, links []string, early bo
 
 // server reads what the screens show of the server.
 func (h *Handler) server(ctx context.Context) server {
-	var s server
+	s := server{Host: h.o.Host}
 	if h.o.InstanceName != nil {
 		s.Name = h.o.InstanceName(ctx)
 	}

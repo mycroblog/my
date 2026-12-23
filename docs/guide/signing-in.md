@@ -43,6 +43,9 @@ in. On that page you can:
   [linked an account](security.md#linking-an-account-of-a-login-provider) of that provider.
 - Choose "Forgot your password?" to get a link that sets a new password. Setting a new password signs you out everywhere. A server that sends no email cannot send the link: ask its administrators.
 
+The QR code at the foot of the page is for the mobile app: scan it with the app, and the app opens the sign-in of this
+server without your typing its address. The code names only the server.
+
 If you turned on two-factor authentication, the page then asks for a code (
 [Signing in with a code](security.md#signing-in-with-a-code)). After too many failed attempts the page makes you wait a few minutes and
 says how long.

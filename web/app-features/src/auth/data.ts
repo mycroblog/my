@@ -24,6 +24,8 @@ export type ScreenName =
 
 type Server = {
   name: string;
+  /** The host that serves it, with its port where it has one: what the mobile app takes to sign in to it. */
+  host?: string;
   logo?: string;
   logoDark?: string;
   description?: string;

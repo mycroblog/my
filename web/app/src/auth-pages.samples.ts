@@ -192,8 +192,8 @@ export type AuthScreenStates = { id: string; name: string; states: Specimen[] };
 /** Every auth screen and its states, in the order of the flow, with what the server words in `lang`. */
 export function authScreens(lang: Lang): AuthScreenStates[] {
   const w = (k: keyof typeof words) => words[k][lang];
-  const server = { name: plain.name, description: plain.description[lang] };
-  const own = { ...branded, description: branded.description[lang] };
+  const server = { name: plain.name, host: fakeHost, description: plain.description[lang] };
+  const own = { ...branded, host: fakeHost, description: branded.description[lang] };
   const base = {
     server,
     csrfToken: "sample",

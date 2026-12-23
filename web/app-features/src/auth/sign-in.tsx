@@ -2,7 +2,7 @@
 
 // The sign-in screen and the code step of two-factor authentication. The password form posts to the server, with the
 // CAPTCHA when the server has one; a passkey and the login providers are the other ways in. While only the login
-// providers sign in, the screen offers them alone.
+// providers sign in, the screen offers them alone. At its foot, the QR code of the server for the mobile app.
 
 import {
   Button,
@@ -22,6 +22,7 @@ import { oneTimeCodeField, passkeyUsernameField } from "@my/platform";
 import type { AuthPage, ExternalButton } from "./data";
 import { AuthFrame, FormState, paths, Refused, useAuthStrings, useHistoryAt, withReturnTo } from "./frame";
 import { HumanCheck } from "./human-check";
+import { MobileAppCode } from "./mobile-app";
 import { PasskeySignIn } from "./passkey";
 
 /** The mark of a login provider of a kind the design system has a glyph for. */
@@ -56,6 +57,7 @@ export function SignIn({ page }: { page: AuthPage }) {
             <ProviderButtons external={external} />
           </FormOthers>
         )}
+        <MobileAppCode host={page.server.host} />
       </AuthFrame>
     );
   return (
@@ -106,6 +108,7 @@ export function SignIn({ page }: { page: AuthPage }) {
           <FormLink href={paths.signUp}>{t("auth.sign_in.sign_up_link")}</FormLink>
         </FormLinks>
       )}
+      <MobileAppCode host={page.server.host} />
     </AuthFrame>
   );
 }

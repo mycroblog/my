@@ -521,3 +521,22 @@ test("the unsubscribe posts to its token's address, and a reader signed in conti
   const signedIn = shown({ ...base, screen: "signed_in", returnTo: "/login" });
   expect(signedIn.main.getByRole("link", { name: /Continue/ }).getAttribute("href")).toBe("/login");
 });
+
+test("the sign-in screen ends with the QR code of the server for the mobile app, where the server says its host", async () => {
+  for (const loginProvidersOnly of [false, true]) {
+    const { main } = shown({
+      ...base,
+      server: { name: "my.example", host: "my.example:8443" },
+      screen: "sign_in",
+      canSignUp: true,
+      loginProvidersOnly,
+    });
+    const section = await main.findByRole("region", { name: "Sign in on the mobile app" });
+    expect(within(section).getByRole("img", { name: "QR code to sign in on the mobile app" })).toBeDefined();
+    if (!loginProvidersOnly) expect(follows(main.getByRole("link", { name: "Create an account" }), section)).toBe(true);
+  }
+
+  const { main } = shown({ ...base, screen: "sign_in" });
+  await Promise.resolve();
+  expect(main.queryByRole("region", { name: "Sign in on the mobile app" })).toBeNull();
+});

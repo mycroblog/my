@@ -24,7 +24,7 @@ import {
 import { atRest, dayOf, hourOf, inOrder, row, rows, section, sections, words } from "../../test/security";
 import { settingsOn, type Access, type Given } from "../../test/settings";
 import { SettingsEntryScreen } from "../screen";
-import { mobileSignIn } from "./mobile";
+import { mobileSignIn } from "../../mobile-sign-in";
 
 /** Apps drawn on a server whose account stands as `access` says, before its reads answered. */
 const drawn = (access: Access = {}, given: Given = {}) =>
@@ -161,6 +161,7 @@ describe("mobile sign-in", () => {
 
   test("the authority and user cannot add a password, redirect or a different account", () => {
     expect(mobileSignIn("Example.social:8443", "Alice_23")).toBe("mycroblog://Alice_23@example.social:8443/login");
+    expect(mobileSignIn("Example.social:8443")).toBe("mycroblog://example.social:8443/login");
     for (const host of ["example.social?state=123", "a@other.org", "a.b:65536", "domain.local/", "a..test"]) {
       expect(mobileSignIn(host, "alice")).toBeUndefined();
     }
