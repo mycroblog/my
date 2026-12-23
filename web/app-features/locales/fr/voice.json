@@ -183,6 +183,34 @@
     "defaultMessage": "Microphone {number}",
     "description": "A choice of the microphone in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
   },
+  "voice.processing": {
+    "defaultMessage": "Optimisation du microphone",
+    "description": "Heading over the switches of what the browser does to the reader's microphone in a voice chat"
+  },
+  "voice.noise_suppression": {
+    "defaultMessage": "Réduire le bruit de fond",
+    "description": "Switch: the browser's noise suppression of the microphone"
+  },
+  "voice.noise_suppression_about": {
+    "defaultMessage": "Désactivez cette option si votre voix semble étouffée.",
+    "description": "Line under the switch voice.noise_suppression"
+  },
+  "voice.auto_gain": {
+    "defaultMessage": "Ajuster le volume automatiquement",
+    "description": "Switch: the browser's automatic gain control of the microphone"
+  },
+  "voice.echo_cancellation": {
+    "defaultMessage": "Réduire l’écho",
+    "description": "Switch: the browser's echo cancellation of the microphone"
+  },
+  "voice.echo_cancellation_about": {
+    "defaultMessage": "Si vous désactivez cette option, utilisez un casque. Sinon, les autres pourraient entendre leur propre voix.",
+    "description": "Line under the switch voice.echo_cancellation: what happens without it"
+  },
+  "voice.processing_failed": {
+    "defaultMessage": "Le microphone n’a pas pu être modifié. Réessayez.",
+    "description": "Said and shown under voice.processing when the browser refused the change; the choice went back"
+  },
   "voice.output": {
     "defaultMessage": "Sortie audio",
     "description": "The name of the choice, in a voice chat room, of the speakers or headphones the room's sound plays on."
