@@ -169,8 +169,8 @@ ADR-0100 §14 の形に、接続のための次の操作を加える（細部は
   画面のロックや電話の着信を越えて続く通話は、iOS では CallKit、Android では foreground service と Jetpack の Telecom が持つ（Android の文書、2026-11-12 に確認）。
 - 通話の安定（回線が替わったときの ICE の再起動、つなぎ直し、デバイスの切り替え）は `RoomSession` の実装が持つ。`app-features` の通話は、ホスト・挙手・発話の許可などルームの状態だけを持つ。通話は、シェルが残すスロットに出て、画面を移っても続く。
 - 実装は通信の品質（RTT・ジッタ・パケットロス）を ADR-0167 の計測に送る。
-- マイクの `echoCancellation`・`noiseSuppression`・`autoGainControl` は、オンで始めて利用者が 1 つずつ切り替え（声がこもることがある）、端末ごとに保つ。映像は求めない。HTTPS（secure context）が要る。
-- P2P の Opus は 64 kbit/s（`maxaveragebitrate`）。Chrome と Safari の既定は 32 以下で声がこもり、話者は人数分を送るので SFU（§12）より低くする。
+- マイクの `echoCancellation`・`noiseSuppression`・`autoGainControl` は既定でオン。声がこもりうるので、端末ごとに切り替えられる。映像は求めない。HTTPS（secure context）が要る。
+- P2P の Opus は 64 kbit/s（`maxaveragebitrate`）。Chrome と Safari の既定（32 以下）は声がこもる。人数分を送るので SFU より低い。
 - 参加の操作（ボタンを押す）を利用者の操作として、その中で音声の再生を始める（ブラウザの自動再生の制限）。
 - 対応するブラウザは Web クライアントの対応範囲のまま。iOS のホーム画面の Web アプリ（PWA）を背面にしたとき音声の再生が止まる不具合は、iOS 15.4 で直っている
   （確認日 2026-10-26: [WebKit bug 198277](https://bugs.webkit.org/show_bug.cgi?id=198277) は [232909](https://bugs.webkit.org/show_bug.cgi?id=232909) の重複として閉じられ、修正は iOS 15.4 に入ったとコメントされている）。
@@ -212,7 +212,7 @@ ADR-0100 §14 の形に、接続のための次の操作を加える（細部は
 
 ### 12. SFU: 転送と強制
 
-- Opus をそのまま転送する。変換・ミキシング・帯域の推定・NACK はしない。サーバーの offer で DTX と帯域内の FEC を有効にし、128 kbit/s（`maxaveragebitrate`）を求める。
+- Opus をそのまま転送する。変換・ミキシング・帯域の推定・NACK はしない。サーバーの offer で DTX と帯域内の FEC を有効にし、128 kbit/s を求める。
 - **強制は転送の段で行う**。話せない（ADR-0100 §4 で話者でない）セッションと、ミュートさせられたセッションの RTP は、SDP が何であっても捨てる。退出・退出させられたセッションは接続を切る。P2P の結託の限界（§4）はない。
 - **無音を捨てる**: クライアントが付ける音量の拡張ヘッダー（RFC 6464）で無音のパケットを捨て、音を出している話者はすべて転送する。捨てた分の欠けは、受け手には DTX と同じに見えるよう連番を詰める。
   転送の量は「音を出している話者 × 参加者」で、上限はルームの人数の上限（ADR-0100 §3）が抑える。
