@@ -42,7 +42,8 @@ test("Join takes the focus to the room's controls; the room's page shows no call
 
 test("the first call on a phone warns that it ends in the background, once per device; a computer's never does", async () => {
   const key = "my:call-background-told";
-  const agent = Object.getOwnPropertyDescriptor(navigator, "userAgent");
+  const device = Reflect.get(window, "navigator") as object;
+  const agent = Object.getOwnPropertyDescriptor(device, "userAgent");
   const calls = callsOnFakes();
   const on = fakeApp();
   const app = await renderApp(`/voice/${on.fake.voice.roomId(0)}`, { on });
@@ -61,14 +62,14 @@ test("the first call on a phone warns that it ends in the background, once per d
   expect(warning()).toBeNull();
   await leave();
 
-  Object.defineProperty(navigator, "userAgent", {
+  Object.defineProperty(device, "userAgent", {
     configurable: true,
     value:
       "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36",
   });
   onTestFinished(() => {
-    if (agent === undefined) Reflect.deleteProperty(navigator, "userAgent");
-    else Object.defineProperty(navigator, "userAgent", agent);
+    if (agent === undefined) Reflect.deleteProperty(device, "userAgent");
+    else Object.defineProperty(device, "userAgent", agent);
     localStorage.removeItem(key);
   });
   await join();
