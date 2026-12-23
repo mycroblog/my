@@ -2407,7 +2407,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       ...(o.search?.posts === true ? ["full_text_search"] : []),
       ...(supporting.instance.supporters_enabled ? ["supporters"] : []),
       ...(supporting.instance.tips_enabled ? ["tips"] : []),
-      ...(o.push === true ? ["web_push"] : []),
+      ...(o.push === true ? ["web_push", "web_push_notifications_read"] : []),
       ...(o.translation?.provider !== undefined ? ["translation"] : []),
     ],
     // The server's default order of the navigation: the options', else the built-in one (ADR-0110 §11).
@@ -3043,7 +3043,13 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
   /** The reader's Web Push subscription, once they registered one (`push`). */
   let pushSubscription: Schema<"PushSubscription"> | undefined =
     o.pushState === "subscribed"
-      ? { id: idAt(0, 70_000), endpoint: "https://push.example/s/held", alerts: ["mention"], server_key: pushServerKey }
+      ? {
+          id: idAt(0, 70_000),
+          endpoint: "https://push.example/s/held",
+          alerts: ["mention"],
+          notifications_read: false,
+          server_key: pushServerKey,
+        }
       : undefined;
 
   // ---- The stream ---------------------------------------------------------------------------------------------------
@@ -4167,6 +4173,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
         id: idAt(Date.now(), 70_000),
         endpoint: body.endpoint,
         alerts: body.alerts,
+        notifications_read: body.notifications_read ?? false,
         server_key: pushServerKey,
       };
       return { status: 200, body: pushSubscription };

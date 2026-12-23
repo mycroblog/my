@@ -13461,6 +13461,8 @@ type Instance struct {
 	// - `tips`: one-time tips to the server's operation (`GET /instance/tip_amounts`).
 	// - `web_push`: Web Push subscriptions (`push_server_key`).
 	// - `translation`: the translation of statuses through this server (`translateStatus`).
+	// - `web_push_notifications_read`: a Web Push subscription can ask to be told when the user reads
+	//   notifications on another device (`PushSubscriptionRequest.notifications_read`).
 	Features []string `json:"features"`
 
 	// Federation How the instance federates with other servers, so that clients offer only the
@@ -16755,6 +16757,9 @@ type PushSubscription struct {
 	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
 	Id Id `json:"id"`
 
+	// NotificationsRead Whether a message is pushed when the user reads notifications on another device.
+	NotificationsRead bool `json:"notifications_read"`
+
 	// ServerKey The instance's VAPID public key now. When it differs from the key the browser
 	// subscribed with, the subscription receives nothing; subscribe again.
 	ServerKey string `json:"server_key"`
@@ -16780,6 +16785,13 @@ type PushSubscriptionRequest struct {
 
 	// Keys The keys of a browser's push subscription (RFC 8291 §3), in base64url.
 	Keys PushSubscriptionKeys `json:"keys"`
+
+	// NotificationsRead Whether to push a message when the user reads notifications on another device, whatever
+	// `alerts` names; false when omitted, also when the subscription had it. The message tells the
+	// state that the stream event `notifications_read` tells, once for the reads of a few seconds
+	// and with `Urgency: low`; the reads of this grant are not told. Offered while
+	// `Instance.features` lists `web_push_notifications_read`.
+	NotificationsRead *bool `json:"notifications_read,omitempty"`
 }
 
 // QrCode A QR code as an SVG path: draw `path` filled in a `size` × `size` view box (the quiet

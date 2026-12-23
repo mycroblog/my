@@ -14,19 +14,19 @@ DELETE FROM push_subscriptions
 WHERE oauth_token_family_id = sqlc.arg(oauth_token_family_id) OR endpoint = sqlc.arg(endpoint);
 
 -- name: InsertPushSubscription :exec
-INSERT INTO push_subscriptions (id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO push_subscriptions (id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: InsertPushSubscriptionAlert :exec
 INSERT INTO push_subscription_alerts (subscription_id, notification_type) VALUES (?, ?)
 ON CONFLICT (subscription_id, notification_type) DO NOTHING;
 
 -- name: GetPushSubscription :one
-SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at
+SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read
 FROM push_subscriptions WHERE id = ?;
 
 -- name: GetPushSubscriptionOfTokenFamily :one
-SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at
+SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read
 FROM push_subscriptions WHERE oauth_token_family_id = ?;
 
 -- name: ListPushSubscriptionAlerts :many
@@ -47,6 +47,13 @@ SELECT s.account_id, s.id FROM push_subscriptions s
 JOIN push_subscription_alerts a ON a.subscription_id = s.id
 WHERE s.account_id IN (SELECT value FROM json_each(CAST(sqlc.arg(account_ids) AS TEXT))) AND a.notification_type = sqlc.arg(notification_type)
 ORDER BY s.account_id, s.id;
+
+-- ListPushSubscriptionsOfReads returns the subscriptions of an account that are told of its reads,
+-- with the grant of each.
+-- name: ListPushSubscriptionsOfReads :many
+SELECT id, oauth_token_family_id FROM push_subscriptions
+WHERE account_id = sqlc.arg(account_id) AND notifications_read = 1
+ORDER BY id;
 
 -- name: DeletePushSubscriptionAlerts :exec
 DELETE FROM push_subscription_alerts WHERE subscription_id = ?;

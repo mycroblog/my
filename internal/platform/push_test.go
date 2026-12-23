@@ -19,6 +19,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/identity"
@@ -28,6 +29,7 @@ import (
 	"github.com/mycroblog/my/internal/interface/clientapi"
 	"github.com/mycroblog/my/internal/interface/clientapi/apitest"
 	"github.com/mycroblog/my/internal/platform"
+	"github.com/mycroblog/my/pkg/testkit"
 )
 
 // pushService records the messages posted to it and answers them with status.
@@ -50,8 +52,19 @@ func (p *pushService) sent() []*kernel.HTTPRequest {
 	return append([]*kernel.HTTPRequest(nil), p.reqs...)
 }
 
-// openPushMessage decrypts a message body for the browser's key (RFC 8291 §3.4).
+// openPushMessage is the message of a notification that openPush decrypts.
 func openPushMessage(t *testing.T, body []byte, ua *ecdh.PrivateKey, auth []byte) appnotification.PushPayload {
+	t.Helper()
+	plain := openPush(t, body, ua, auth)
+	var p appnotification.PushPayload
+	if err := json.Unmarshal(plain, &p); err != nil {
+		t.Fatalf("payload %q: %v", plain, err)
+	}
+	return p
+}
+
+// openPush decrypts a message body for the browser's key (RFC 8291 §3.4) and returns its payload.
+func openPush(t *testing.T, body []byte, ua *ecdh.PrivateKey, auth []byte) []byte {
 	t.Helper()
 	salt, idLen := body[:16], int(body[20])
 	as, err := ecdh.P256().NewPublicKey(body[21 : 21+idLen])
@@ -72,11 +85,7 @@ func openPushMessage(t *testing.T, body []byte, ua *ecdh.PrivateKey, auth []byte
 	if err != nil {
 		t.Fatalf("decrypt: %v", err)
 	}
-	var p appnotification.PushPayload
-	if err := json.Unmarshal(plain[:len(plain)-1], &p); err != nil {
-		t.Fatalf("payload %q: %v", plain, err)
-	}
-	return p
+	return plain[:len(plain)-1]
 }
 
 // TestWebPush drives Web Push end to end on the real database with the inline queue: the
@@ -205,7 +214,8 @@ func TestWebPush(t *testing.T) {
 		t.Errorf("message to %s with Authorization %q", reqs[0].URL, reqs[0].Header.Get("Authorization"))
 	}
 	msg := openPushMessage(t, reqs[0].Body, ua, auth)
-	if msg.Type != "mention" || msg.Path != "/notifications/"+msg.NotificationID || msg.Lang != "ja" || msg.Title != "Bobさんがあなたをメンションしました" || msg.NotificationID == "" {
+	if msg.Type != "mention" || msg.Path != "/notifications/"+msg.NotificationID || msg.Lang != "ja" || msg.Title != "Bobさんがあなたをメンションしました" || msg.NotificationID == "" ||
+		msg.UnreadCount == nil || *msg.UnreadCount != 1 {
 		t.Errorf("message = %+v", msg)
 	}
 
@@ -353,5 +363,105 @@ func TestWebPushQueuedBeforeDeactivation(t *testing.T) {
 	drain()
 	if n := len(service.sent()); n != 1 {
 		t.Errorf("%d messages after the deactivation, want the 1 from before", n)
+	}
+}
+
+// TestWebPushOfReads drives the messages about reads end to end on the queue of the database: the
+// feature that tells of them, a phone that asks for them, and the marker moved on a computer whose
+// own subscription, which asks too, is not told.
+func TestWebPushOfReads(t *testing.T) {
+	t.Parallel()
+	const vapidKey = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"
+	service, clock := &pushService{status: http.StatusCreated}, testkit.NewClock(time.Now())
+	cfg := loadConfig(t, map[string]string{
+		"MY_DATABASE_URL": newDatabase(t, true), "MY_WEB_ORIGIN": webOrigin, "MY_VAPID_PRIVATE_KEY": vapidKey,
+	})
+	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), HTTPClient: service, Clock: clock})
+	if err != nil {
+		t.Fatalf("NewApp: %v", err)
+	}
+	t.Cleanup(func() { _ = app.Close() })
+	h, spec, ctx := app.Handler(), apitest.Load(t), t.Context()
+	const password = "correct horse battery staple"
+	alice, err := app.Identity.CreateAdmin(ctx, identity.CreateAdminInput{Username: "alice", Email: "alice@example.com", Password: password})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := app.Identity.RegisterLocalUser(ctx, identity.RegisterInput{Username: "bob", Password: password, Locale: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	send := func(token, method, path, body string, out any) {
+		t.Helper()
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+token)
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		res := spec.Serve(t, h, req)
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("%s %s = %d", method, path, res.StatusCode)
+		}
+		if err := json.NewDecoder(res.Body).Decode(out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	drain := func() []*kernel.HTTPRequest {
+		t.Helper()
+		before := len(service.sent())
+		for {
+			ran, err := app.Runner.RunOnce(ctx)
+			if err != nil {
+				t.Fatalf("RunOnce: %v", err)
+			}
+			if !ran {
+				return service.sent()[before:]
+			}
+		}
+	}
+	phone, computer := issueAccessToken(t, app, alice.User.ID, ""), issueAccessToken(t, app, alice.User.ID, "")
+	var inst clientapi.Instance
+	send(phone, http.MethodGet, "/api/v1/instance", "", &inst)
+	if !slices.Contains(inst.Features, "web_push_notifications_read") {
+		t.Errorf("features = %v, want web_push_notifications_read", inst.Features)
+	}
+	ua, err := ecdh.P256().GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	auth := []byte("0123456789abcdef")
+	for name, token := range map[string]string{"phone": phone, "computer": computer} {
+		var sub clientapi.PushSubscription
+		send(token, http.MethodPut, "/api/v1/push/subscription", `{"endpoint":"https://push.example.net/`+name+`","keys":{"p256dh":"`+
+			base64.RawURLEncoding.EncodeToString(ua.PublicKey().Bytes())+`","auth":"`+base64.RawURLEncoding.EncodeToString(auth)+
+			`"},"alerts":[],"notifications_read":true}`, &sub)
+		if !sub.NotificationsRead {
+			t.Errorf("subscription = %+v, want notifications_read", sub)
+		}
+	}
+	for range 2 {
+		if _, err := app.Content.Create(ctx, appcontent.CreateInput{
+			AuthorAccountID: bob.AccountID, TextInput: appcontent.TextInput{Text: "@alice hello"}, Visibility: domcontent.VisibilityPublic,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	drain()
+	ns, err := app.Notifications.List(ctx, alice.AccountID, appnotification.Query{})
+	if err != nil || len(ns) != 2 {
+		t.Fatalf("List = %d, %v; want 2", len(ns), err)
+	}
+	var marker clientapi.NotificationMarker
+	send(computer, http.MethodPut, "/api/v1/notifications/marker", `{"last_read_id":"`+ns[1].ID+`"}`, &marker)
+	if got := drain(); len(got) != 0 {
+		t.Errorf("%d messages before the window ends, want none", len(got))
+	}
+	clock.Advance(10 * time.Second)
+	reqs := drain()
+	if len(reqs) != 1 || reqs[0].URL != "https://push.example.net/phone" || reqs[0].Header.Get("Urgency") != "low" {
+		t.Fatalf("messages = %+v, want one of low urgency to the phone", reqs)
+	}
+	if got, want := string(openPush(t, reqs[0].Body, ua, auth)), `{"type":"notifications_read","last_read_id":"`+ns[1].ID+`","unread_count":1}`; got != want {
+		t.Errorf("message = %s, want %s", got, want)
 	}
 }

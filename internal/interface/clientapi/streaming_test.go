@@ -363,7 +363,7 @@ func TestStreamingNotificationsRead(t *testing.T) {
 			t.Errorf("notifications_read = %s, want %s", data, wanted)
 		}
 	}
-	if err := f.ReadOne(t.Context(), aliceAccountID, notificationID(4)); err != nil {
+	if err := f.ReadOne(t.Context(), appnotification.Reader{AccountID: aliceAccountID}, notificationID(4)); err != nil {
 		t.Fatal(err)
 	}
 	// Bob's signal, and one of a notification alice does not have, send nothing.
@@ -380,7 +380,7 @@ func TestStreamingNotificationsRead(t *testing.T) {
 
 	// Several read together are told by ids, without the one that alice does not have.
 	several := []string{notificationID(2), notificationID(3)}
-	if err := f.ReadSeveral(t.Context(), aliceAccountID, several, false); err != nil {
+	if err := f.ReadSeveral(t.Context(), appnotification.Reader{AccountID: aliceAccountID}, several, false); err != nil {
 		t.Fatal(err)
 	}
 	hub.Publish(stream.Event{

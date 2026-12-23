@@ -41,12 +41,30 @@ type PushRepository interface {
 	// PushSubscriptionIDsOf returns inside tx the subscriptions of each of accountIDs that take
 	// notifications of type t, by account, in order, with one query.
 	PushSubscriptionIDsOf(ctx context.Context, tx uow.Tx, accountIDs []string, t notification.Type) (map[string][]string, error)
+	// PushSubscriptionsOfReads returns inside tx the subscriptions of the account that are told of
+	// its reads (PushSubscription.NotificationsRead), in order.
+	PushSubscriptionsOfReads(ctx context.Context, tx uow.Tx, accountID string) ([]GrantSubscription, error)
 	// FindPushSubscription returns a subscription by ID, and FindPushSubscriptionOfFamily the
 	// subscription of a token family. They fail with an error wrapping ErrNotFound when there is
 	// none.
 	FindPushSubscription(ctx context.Context, id string) (notification.PushSubscription, error)
 	FindPushSubscriptionOfFamily(ctx context.Context, tokenFamilyID string) (notification.PushSubscription, error)
 }
+
+// GrantSubscription is a subscription with the grant that registered it.
+type GrantSubscription struct {
+	ID            string
+	TokenFamilyID string
+}
+
+// PushUrgency is how soon a message is worth waking a device for (RFC 8030 §5.3).
+type PushUrgency string
+
+// Urgencies.
+const (
+	PushUrgencyNormal PushUrgency = "normal"
+	PushUrgencyLow    PushUrgency = "low"
+)
 
 // PushMessage is one message to a push service.
 type PushMessage struct {
@@ -57,6 +75,8 @@ type PushMessage struct {
 	// Topic replaces an undelivered message of the same topic (RFC 8030 §5.4): at most 32
 	// characters of the base64url alphabet.
 	Topic string
+	// Urgency is the message's urgency; "" means PushUrgencyNormal.
+	Urgency PushUrgency
 }
 
 // PushOutcome is how the push service answered a message.
@@ -115,6 +135,9 @@ type PushAudience interface {
 	// it is neither revoked nor expired (counting its refresh token), so that signing out of an
 	// app, or a revocation by a moderator or a password change, ends its subscription.
 	GrantActive(ctx context.Context, tokenFamilyID string) (bool, error)
+	// FirstParty reports whether the client of a grant is this server's own, which alone is told
+	// of the moderator notifications (ADR-0090).
+	FirstParty(ctx context.Context, tokenFamilyID string) (bool, error)
 	// Deactivated reports whether the owner of a local account deactivated it: nothing reaches it
 	// until it comes back (ADR-0089 §16). An unknown account is not deactivated.
 	Deactivated(ctx context.Context, accountID string) (bool, error)
@@ -133,7 +156,8 @@ type PushNotifications interface {
 	Listed(ctx context.Context, accountID, id string) (bool, error)
 }
 
-// JobPush is the job that sends one notification to one Web Push subscription.
+// JobPush is the job that sends one notification, or the state of the reads (push_read.go), to one
+// Web Push subscription.
 const JobPush = "notification.push"
 
 // pushJob is the payload of JobPush: the subscription, and the notification as far as the
@@ -171,6 +195,9 @@ type pushJob struct {
 	// notification.
 	GatheringID string     `json:"gathering_id,omitempty"`
 	Event       *EventMail `json:"event,omitempty"`
+	// Reads tells of the account's reads instead of a notification; the job has only the
+	// subscription and the account then.
+	Reads bool `json:"reads,omitempty"`
 }
 
 // jobOf returns the payload of a job about n: JobPush to the subscription subscriptionID, or
@@ -276,6 +303,9 @@ type PushDeps struct {
 	// a block, a mute, a domain mute, a dismissal, or a deleted status since the notification
 	// was created drops the message. nil skips the check.
 	Notifications PushNotifications
+	// Reads is what a message about the reads tells, and the unread count of every message; nil
+	// sends no message about the reads, and the others without the count.
+	Reads PushReads
 	// Messages words the messages; nil means the embedded catalogs (i18n.Load).
 	Messages *i18n.Bundle
 	// Host names the instance in a message whose source is the instance, when InstanceName
@@ -326,6 +356,8 @@ type SubscribeInput struct {
 	KeyP256DH     string
 	KeyAuth       string
 	Alerts        []notification.Type
+	// NotificationsRead asks for a message when the account reads notifications on another device.
+	NotificationsRead bool
 }
 
 // Subscribe registers the subscription of the grant tokenFamilyID, replacing the grant's
@@ -344,13 +376,13 @@ func (s *PushService) Subscribe(ctx context.Context, in SubscribeInput) (notific
 	now := s.d.Clock.Now()
 	sub := notification.PushSubscription{
 		ID: s.d.IDs.NewID(), AccountID: in.AccountID, TokenFamilyID: in.TokenFamilyID, Endpoint: in.Endpoint,
-		KeyP256DH: p256dh, KeyAuth: auth, Alerts: alerts, CreatedAt: now, UpdatedAt: now,
+		KeyP256DH: p256dh, KeyAuth: auth, Alerts: alerts, NotificationsRead: in.NotificationsRead, CreatedAt: now, UpdatedAt: now,
 	}
 	if err := sub.Validate(); err != nil {
 		return notification.PushSubscription{}, err
 	}
 	if prev, err := s.d.Repository.FindPushSubscriptionOfFamily(ctx, in.TokenFamilyID); err == nil && prev.Endpoint == sub.Endpoint {
-		sub.ID, sub.CreatedAt = prev.ID, prev.CreatedAt // the same browser changes its alerts
+		sub.ID, sub.CreatedAt = prev.ID, prev.CreatedAt // the same browser changes what it is told of
 	} else if err != nil && !errors.Is(err, ErrNotFound) {
 		return notification.PushSubscription{}, err
 	}
@@ -418,7 +450,7 @@ func (s *PushService) push(ctx context.Context, job pushJob) queue.Result {
 	if err != nil {
 		return queue.Retry(0, err)
 	}
-	if sub.AccountID != job.AccountID || !sub.Alerted(job.Type) {
+	if takes := sub.Alerted(job.Type) || job.Reads && sub.NotificationsRead; sub.AccountID != job.AccountID || !takes {
 		return queue.Done()
 	}
 	active, err := s.d.Audience.GrantActive(ctx, sub.TokenFamilyID)
@@ -427,6 +459,9 @@ func (s *PushService) push(ctx context.Context, job pushJob) queue.Result {
 	}
 	if !active {
 		return s.retire(ctx, sub.ID)
+	}
+	if job.Reads {
+		return s.pushReads(ctx, sub)
 	}
 	switch shown, err := stillShown(ctx, s.d.Notifications, s.d.Audience, job); {
 	case err != nil:
@@ -441,16 +476,21 @@ func (s *PushService) push(ctx context.Context, job pushJob) queue.Result {
 	case verdict.Hidden:
 		return queue.Done() // a keyword filter of the recipient hides its status
 	}
-	payload, err := s.message(ctx, job, verdict)
+	payload, err := s.message(ctx, sub, job, verdict)
 	if errors.Is(err, ErrNotFound) {
 		return queue.Done() // the account the message names is gone
 	}
 	if err != nil {
 		return queue.Retry(0, err)
 	}
-	res, err := s.d.Sender.Send(ctx, sub, PushMessage{Payload: payload, TTL: PushTTL, Topic: pushTopic(job.NotificationID)})
+	return s.send(ctx, sub, job.NotificationID, PushMessage{Payload: payload, TTL: PushTTL, Topic: pushTopic(job.NotificationID)})
+}
+
+// send sends m, which tells of what, to sub, and returns what becomes of its job.
+func (s *PushService) send(ctx context.Context, sub notification.PushSubscription, what string, m PushMessage) queue.Result {
+	res, err := s.d.Sender.Send(ctx, sub, m)
 	if err != nil {
-		return queue.Fail(fmt.Errorf("notification: push %s to %s: %w", job.NotificationID, sub.ID, err))
+		return queue.Fail(fmt.Errorf("notification: push %s to %s: %w", what, sub.ID, err))
 	}
 	switch res.Outcome {
 	case PushDelivered:
@@ -458,9 +498,9 @@ func (s *PushService) push(ctx context.Context, job pushJob) queue.Result {
 	case PushGone:
 		return s.retire(ctx, sub.ID)
 	case PushRejected:
-		return queue.Fail(fmt.Errorf("notification: the push service refused %s with %d", job.NotificationID, res.StatusCode))
+		return queue.Fail(fmt.Errorf("notification: the push service refused %s with %d", what, res.StatusCode))
 	}
-	return queue.Retry(res.RetryAfter, fmt.Errorf("notification: the push service answered %s with %d", job.NotificationID, res.StatusCode))
+	return queue.Retry(res.RetryAfter, fmt.Errorf("notification: the push service answered %s with %d", what, res.StatusCode))
 }
 
 // stillShown reports whether job's notification may still reach its recipient at the time of
@@ -513,21 +553,32 @@ type PushPayload struct {
 	Lang string `json:"lang"`
 	// Path is the page of the web client that tapping the notification opens.
 	Path string `json:"path"`
+	// UnreadCount is Service.UnreadCount when the message is sent, as the subscription's client
+	// reads it; an email has none.
+	UnreadCount *int64 `json:"unread_count,omitempty"`
 	// Details are the paragraphs that the notification's email adds below its subject, such as
 	// the start and the hosts of an event; the Web Push message carries none.
 	Details []string `json:"-"`
 }
 
-// message returns the payload of job's message, worded in the recipient's locale, and by the
+// message returns the payload of job's message to sub, worded in the recipient's locale, and by the
 // filters of verdict when warn filters matched its status.
-func (s *PushService) message(ctx context.Context, job pushJob, verdict StatusVerdict) ([]byte, error) {
+func (s *PushService) message(ctx context.Context, sub notification.PushSubscription, job pushJob, verdict StatusVerdict) ([]byte, error) {
 	p, l, err := describer{
 		audience: s.d.Audience, messages: s.d.Messages, host: s.d.Host, instanceName: s.d.InstanceName,
 	}.describe(ctx, job)
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(warned(l, p, verdict))
+	p = warned(l, p, verdict)
+	if s.d.Reads != nil {
+		n, _, err := s.unread(ctx, sub)
+		if err != nil {
+			return nil, err
+		}
+		p.UnreadCount = &n
+	}
+	return json.Marshal(p)
 }
 
 // describer words a notification for its recipient: the title and the page of a Web Push

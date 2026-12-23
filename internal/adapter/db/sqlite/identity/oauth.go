@@ -152,6 +152,12 @@ func (r *Repository) TokenFamilyActive(ctx context.Context, familyID string, now
 	return active, sqlite.Wrap(err, "check token family")
 }
 
+// TokenFamilyFirstParty implements identity.Repository.
+func (r *Repository) TokenFamilyFirstParty(ctx context.Context, familyID string) (bool, error) {
+	first, err := r.db.reader().TokenFamilyFirstParty(ctx, familyID)
+	return first, sqlite.Wrap(err, "token family first party")
+}
+
 // ListUnusedDynamicOAuthClients implements identity.Repository.
 func (r *Repository) ListUnusedDynamicOAuthClients(ctx context.Context, unredeemedBefore, recordsKeptSince, idleBefore, now time.Time, limit int) ([]string, error) {
 	ids, err := r.db.reader().ListUnusedDynamicOAuthClients(ctx, identitygen.ListUnusedDynamicOAuthClientsParams{

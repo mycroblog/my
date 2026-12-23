@@ -155,6 +155,12 @@ func (r *Repository) TokenFamilyActive(ctx context.Context, familyID string, now
 	return active, postgres.Wrap(err, "check token family")
 }
 
+// TokenFamilyFirstParty implements identity.Repository.
+func (r *Repository) TokenFamilyFirstParty(ctx context.Context, familyID string) (bool, error) {
+	first, err := r.db.reader().TokenFamilyFirstParty(ctx, familyID)
+	return first, postgres.Wrap(err, "token family first party")
+}
+
 // ListUnusedDynamicOAuthClients implements identity.Repository.
 func (r *Repository) ListUnusedDynamicOAuthClients(ctx context.Context, unredeemedBefore, recordsKeptSince, idleBefore, now time.Time, limit int) ([]string, error) {
 	n, err := postgres.ToInt32(limit, "limit")

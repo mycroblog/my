@@ -54,11 +54,12 @@ var featureProvider = translation.Provider{ID: "deepl", Name: "DeepL", URL: "htt
 
 // featureOptions turns on the condition of each identifier of Instance.features.
 var featureOptions = map[string]func(*clientapi.Options){
-	"voice_rooms":      func(o *clientapi.Options) { o.Voice = &fakeVoiceRooms{} },
-	"full_text_search": func(o *clientapi.Options) { o.FullTextSearch = fakeFullTextSearch{search.VisibilityPublic} },
-	"supporters":       func(o *clientapi.Options) { o.Supporters = featureSupporters{on: true} },
-	"tips":             func(o *clientapi.Options) { o.Tips = &fakeTips{} },
-	"web_push":         func(o *clientapi.Options) { o.Push = featurePush{key: "BPublicKey"} },
+	"voice_rooms":                 func(o *clientapi.Options) { o.Voice = &fakeVoiceRooms{} },
+	"full_text_search":            func(o *clientapi.Options) { o.FullTextSearch = fakeFullTextSearch{search.VisibilityPublic} },
+	"supporters":                  func(o *clientapi.Options) { o.Supporters = featureSupporters{on: true} },
+	"tips":                        func(o *clientapi.Options) { o.Tips = &fakeTips{} },
+	"web_push":                    func(o *clientapi.Options) { o.Push = featurePush{key: "BPublicKey"} },
+	"web_push_notifications_read": func(o *clientapi.Options) { o.Push = featurePush{key: "BPublicKey"} },
 	"translation": func(o *clientapi.Options) {
 		o.Translations = featureTranslations{providers: []translation.Provider{featureProvider}}
 	},
@@ -142,7 +143,7 @@ func TestInstanceFeatures(t *testing.T) {
 		{"supporters disabled", []func(*clientapi.Options){func(o *clientapi.Options) { o.Supporters = featureSupporters{on: false} }}, nil},
 		{"tips enabled", []func(*clientapi.Options){featureOptions["tips"]}, []string{"tips"}},
 		{"tips disabled", []func(*clientapi.Options){func(o *clientapi.Options) { o.Tips = &fakeTips{disabled: true} }}, nil},
-		{"web push with a key", []func(*clientapi.Options){featureOptions["web_push"]}, []string{"web_push"}},
+		{"web push with a key", []func(*clientapi.Options){featureOptions["web_push"]}, []string{"web_push", "web_push_notifications_read"}},
 		{"web push without a key", []func(*clientapi.Options){func(o *clientapi.Options) { o.Push = featurePush{} }}, nil},
 		{"a translation provider", []func(*clientapi.Options){featureOptions["translation"]}, []string{"translation"}},
 		{"no translation provider", []func(*clientapi.Options){func(o *clientapi.Options) {
@@ -163,12 +164,13 @@ func TestInstanceFeatures(t *testing.T) {
 // when the dedicated field of the same answer says that its feature is on (#3024).
 func TestInstanceFeaturesAgreeWithTheirFields(t *testing.T) {
 	fields := map[string]func(clientapi.Instance) bool{
-		"voice_rooms":      func(i clientapi.Instance) bool { return i.VoiceEnabled },
-		"full_text_search": func(i clientapi.Instance) bool { return i.FullTextSearch.Available },
-		"supporters":       func(i clientapi.Instance) bool { return i.SupportersEnabled },
-		"tips":             func(i clientapi.Instance) bool { return i.TipsEnabled },
-		"web_push":         func(i clientapi.Instance) bool { return i.PushServerKey != nil && *i.PushServerKey != "" },
-		"translation":      func(i clientapi.Instance) bool { return len(i.Translation.Providers) > 0 },
+		"voice_rooms":                 func(i clientapi.Instance) bool { return i.VoiceEnabled },
+		"full_text_search":            func(i clientapi.Instance) bool { return i.FullTextSearch.Available },
+		"supporters":                  func(i clientapi.Instance) bool { return i.SupportersEnabled },
+		"tips":                        func(i clientapi.Instance) bool { return i.TipsEnabled },
+		"web_push":                    func(i clientapi.Instance) bool { return i.PushServerKey != nil && *i.PushServerKey != "" },
+		"web_push_notifications_read": func(i clientapi.Instance) bool { return i.PushServerKey != nil && *i.PushServerKey != "" },
+		"translation":                 func(i clientapi.Instance) bool { return len(i.Translation.Providers) > 0 },
 	}
 	for _, f := range clientapi.Features() {
 		if fields[f.ID] == nil {

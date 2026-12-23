@@ -28,7 +28,8 @@ put:
     Registers the browser's push subscription (`PushSubscription.toJSON()`, subscribed with
     the instance's `push_server_key`) for the user's notifications of the `alerts` types,
     replacing the grant's earlier subscription and any subscription with the same endpoint.
-    Sending it again with other `alerts` changes the types. The endpoint must be an
+    Sending it again with other `alerts` changes the types. With `notifications_read`, the
+    subscription is also told when the user reads notifications on another device. The endpoint must be an
     `https` URL; an invalid endpoint, key, or type is a 422 that names the property. A 404
     means that the instance sends no Web Push (`Instance.push_server_key` is omitted).
   tags: [push]

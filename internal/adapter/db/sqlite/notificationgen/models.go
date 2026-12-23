@@ -97,4 +97,5 @@ type PushSubscription struct {
 	KeyAuth            string
 	CreatedAt          int64
 	UpdatedAt          int64
+	NotificationsRead  int64
 }

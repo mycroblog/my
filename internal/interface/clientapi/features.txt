@@ -6,3 +6,4 @@ supporters
 tips
 web_push
 translation
+web_push_notifications_read

@@ -141,6 +141,9 @@ func oauthRepoClients(t *testing.T, r *identityRepo) {
 	if active, err := r.h.Identity.TokenFamilyActive(ctx, tok.FamilyID, r.clock.Now()); err != nil || !active {
 		t.Errorf("TokenFamilyActive = %t, %v; want true", active, err)
 	}
+	if first, err := r.h.Identity.TokenFamilyFirstParty(ctx, tok.FamilyID); err != nil || first {
+		t.Errorf("TokenFamilyFirstParty of a user's client = %t, %v; want false", first, err)
+	}
 	if apps, err := r.h.Identity.ListAuthorizedAppTokens(ctx, alice, r.clock.Now()); err != nil || len(apps) != 1 {
 		t.Errorf("ListAuthorizedAppTokens = %+v, %v; want one", apps, err)
 	}

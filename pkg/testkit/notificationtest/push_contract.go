@@ -152,6 +152,20 @@ func pushSubscriptions(t *testing.T, e *pushEnv) {
 		t.Errorf("endpoint = %s", got.Endpoint)
 	}
 
+	// Being told of the reads is asked for, kept, and taken back by registering without it.
+	for _, want := range []bool{true, false} {
+		in := appnotification.SubscribeInput{
+			AccountID: contractPushAcct, TokenFamilyID: testkit.NamedID("family-2"), Endpoint: "https://push.example.net/2",
+			KeyP256DH: contractPushP256DH, KeyAuth: contractPushAuth, NotificationsRead: want,
+		}
+		if _, err := e.svc.Subscribe(t.Context(), in); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := e.ofFamily(t, testkit.NamedID("family-2")); got.NotificationsRead != want {
+			t.Errorf("NotificationsRead = %v, want %v", got.NotificationsRead, want)
+		}
+	}
+
 	if err := e.svc.Unsubscribe(t.Context(), testkit.NamedID("family-2")); err != nil {
 		t.Fatal(err)
 	}
@@ -341,6 +355,8 @@ func (s *stubPushSender) Send(_ context.Context, _ notification.PushSubscription
 type stubPushAudience struct {
 	mu    sync.Mutex
 	ended map[string]bool
+	// thirdParty holds the grants of other clients than the server's own.
+	thirdParty map[string]bool
 }
 
 func (a *stubPushAudience) end(family string) {
@@ -353,6 +369,12 @@ func (a *stubPushAudience) GrantActive(_ context.Context, family string) (bool, 
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return !a.ended[family], nil
+}
+
+func (a *stubPushAudience) FirstParty(_ context.Context, family string) (bool, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return !a.thirdParty[family], nil
 }
 
 func (a *stubPushAudience) Deactivated(context.Context, string) (bool, error) { return false, nil }

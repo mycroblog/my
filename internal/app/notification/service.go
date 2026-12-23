@@ -39,6 +39,16 @@ type Deps struct {
 	// Stream signals the account's streams once a read commits (stream.KindNotificationsRead);
 	// nil signals none.
 	Stream stream.Publisher
+	// Push tells the account's subscriptions that ask for it of a read; nil tells none.
+	Push *Pusher
+}
+
+// Reader is who reads notifications: a local account, on the device of a grant.
+type Reader struct {
+	AccountID string
+	// TokenFamilyID is the grant that reads, whose own subscription is not told of the read; ""
+	// tells every subscription.
+	TokenFamilyID string
 }
 
 // ShownAnnouncements tells which server-wide announcements the users see now: published and
@@ -236,11 +246,12 @@ func (s *Service) hidden(ctx context.Context, accountID string, withoutModerator
 	return h, nil
 }
 
-// MarkRead marks accountID's notifications up to and including lastReadID as read, and
+// MarkRead marks the reader's notifications up to and including lastReadID as read, and
 // returns the marker; the records of ReadOne that it passes are deleted. The marker only moves forward: marking an older notification changes
 // nothing, so clients that report their positions concurrently never move it back.
 // lastReadID must be one of the account's notifications (ErrNotFound otherwise).
-func (s *Service) MarkRead(ctx context.Context, accountID, lastReadID string) (notification.ReadMarker, error) {
+func (s *Service) MarkRead(ctx context.Context, by Reader, lastReadID string) (notification.ReadMarker, error) {
+	accountID := by.AccountID
 	var moved bool
 	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 		if _, err := s.own(ctx, tx, accountID, lastReadID); err != nil {
@@ -248,7 +259,10 @@ func (s *Service) MarkRead(ctx context.Context, accountID, lastReadID string) (n
 		}
 		var err error
 		moved, err = s.d.Repository.AdvanceReadMarker(ctx, tx, notification.ReadMarker{AccountID: accountID, LastReadID: lastReadID})
-		return err
+		if err != nil || !moved {
+			return err
+		}
+		return s.d.Push.enqueueRead(ctx, tx, by, s.d.Clock.Now())
 	})
 	if err != nil {
 		return notification.ReadMarker{}, err
@@ -259,16 +273,21 @@ func (s *Service) MarkRead(ctx context.Context, accountID, lastReadID string) (n
 	return s.ReadMarker(ctx, accountID)
 }
 
-// ReadOne marks one of accountID's notifications read wherever it is, for every client: it
+// ReadOne marks one of the reader's notifications read wherever it is, for every client: it
 // leaves the unread count. Marking it again, or one that the read marker already passed, changes
 // nothing; a notification of another account fails with ErrNotFound. The marker deletes the
 // record once it passes the notification (MarkRead).
-func (s *Service) ReadOne(ctx context.Context, accountID, notificationID string) error {
+func (s *Service) ReadOne(ctx context.Context, by Reader, notificationID string) error {
+	accountID := by.AccountID
 	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 		if _, err := s.own(ctx, tx, accountID, notificationID); err != nil {
 			return err
 		}
-		return s.d.Repository.InsertRead(ctx, tx, accountID, notificationID)
+		read, err := s.d.Repository.InsertRead(ctx, tx, accountID, notificationID)
+		if err != nil || !read {
+			return err
+		}
+		return s.d.Push.enqueueRead(ctx, tx, by, s.d.Clock.Now())
 	})
 	if err == nil {
 		s.signalRead(accountID, notificationID)
@@ -277,14 +296,19 @@ func (s *Service) ReadOne(ctx context.Context, accountID, notificationID string)
 }
 
 // ReadSeveral is ReadOne of the notifications ids, all of them or none: one that is not
-// accountID's, or that is a moderator notification withoutModerator, fails with ErrNotFound.
-func (s *Service) ReadSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
+// the reader's, or that is a moderator notification withoutModerator, fails with ErrNotFound.
+func (s *Service) ReadSeveral(ctx context.Context, by Reader, ids []string, withoutModerator bool) error {
+	accountID := by.AccountID
 	ids = distinct(ids)
 	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 		if err := s.ownAll(ctx, tx, accountID, ids, withoutModerator); err != nil {
 			return err
 		}
-		return s.d.Repository.InsertReads(ctx, tx, accountID, ids)
+		read, err := s.d.Repository.InsertReads(ctx, tx, accountID, ids)
+		if err != nil || !read {
+			return err
+		}
+		return s.d.Push.enqueueRead(ctx, tx, by, s.d.Clock.Now())
 	})
 	if err != nil {
 		return err

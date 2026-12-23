@@ -1436,6 +1436,22 @@ func (q *Queries) TokenFamilyActive(ctx context.Context, arg TokenFamilyActivePa
 	return active, err
 }
 
+const tokenFamilyFirstParty = `-- name: TokenFamilyFirstParty :one
+SELECT EXISTS (
+  SELECT 1 FROM oauth_access_tokens t
+  JOIN oauth_clients c ON c.id = t.oauth_client_id
+  WHERE t.family_id = ?1 AND c.registration = 'first_party'
+) AS first_party
+`
+
+// TokenFamilyFirstParty reports whether the client of a token family is this server's own.
+func (q *Queries) TokenFamilyFirstParty(ctx context.Context, familyID string) (bool, error) {
+	row := q.db.QueryRowContext(ctx, tokenFamilyFirstParty, familyID)
+	var first_party bool
+	err := row.Scan(&first_party)
+	return first_party, err
+}
+
 const upsertOAuthClientMetadataDocument = `-- name: UpsertOAuthClientMetadataDocument :exec
 INSERT INTO oauth_client_metadata_documents (oauth_client_id, client_name, client_uri, logo_uri, scope, fetched_at, expires_at)
 VALUES (?, ?, ?, ?, ?, ?, ?)

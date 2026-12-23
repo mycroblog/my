@@ -28,6 +28,8 @@ says what each identifier means.
 ## Web Push messages
 
 The plaintext of a [Web Push message](web-push.md) follows the same rules as `/api/v1`: fields can be added at any time.
-`notification_id` and `type` are not removed and keep their meaning while `/api/v1` lasts. Nothing is promised about
+`type`, the `notification_id` of a new notification, and the fields of a `notifications_read` message are not removed and
+keep their meaning while `/api/v1` lasts. A subscription gets a message of another kind than new notifications only when it asks for it. Nothing is promised about
 the text of `title` or the format of `path`, which follows the pages of the web client; nor about the values of the
-`TTL`, `Urgency` and `Topic` headers.
+`TTL`, `Urgency` and `Topic` headers, except that `Urgency` is `low` for a `notifications_read` message and never for a
+new notification.

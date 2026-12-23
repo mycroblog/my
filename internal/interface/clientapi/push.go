@@ -41,7 +41,7 @@ func (s *Server) newPushSubscription(sub notification.PushSubscription) PushSubs
 	for i, t := range sub.Alerts {
 		alerts[i] = NotificationType(t)
 	}
-	return PushSubscription{Id: sub.ID, Endpoint: sub.Endpoint, Alerts: alerts, ServerKey: s.pushServerKey()}
+	return PushSubscription{Id: sub.ID, Endpoint: sub.Endpoint, Alerts: alerts, NotificationsRead: sub.NotificationsRead, ServerKey: s.pushServerKey()}
 }
 
 // GetPushSubscription serves GET /api/v1/push/subscription.
@@ -76,6 +76,7 @@ func (s *Server) PutPushSubscription(ctx context.Context, req PutPushSubscriptio
 	b := req.Body
 	in := appnotification.SubscribeInput{
 		AccountID: v.AccountID, TokenFamilyID: v.FamilyID, Endpoint: b.Endpoint, KeyP256DH: b.Keys.P256dh, KeyAuth: b.Keys.Auth,
+		NotificationsRead: b.NotificationsRead != nil && *b.NotificationsRead,
 	}
 	for _, t := range b.Alerts {
 		// The moderator notifications stay with the first-party clients, as in the list.

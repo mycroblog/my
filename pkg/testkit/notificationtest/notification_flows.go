@@ -58,7 +58,7 @@ type NotificationFactory func(t *testing.T, opts uow.Options) NotificationHarnes
 // it; leaving out notifications about deleted statuses; listing with a type filter and keyset paging; the read marker,
 // unread count, and dismissals; the notifications read on their own past the marker, which
 // stay read until the marker passes them; several read or dismissed together, all or none, and
-// signaled in parts; and the moderator notifications of the first open report of an
+// signaled in parts, and pushed to the other devices that ask; and the moderator notifications of the first open report of an
 // account, of a pending registration, and of an appeal, to the holders of the permission they
 // need, emailed by a job to those who get them by email, and left out once the permission is
 // gone; the decision on an appeal to the account that appealed; the notification settings, their
@@ -91,6 +91,7 @@ func NotificationFlows(t *testing.T, newHarness NotificationFactory) {
 		{"ReadsNotificationsOutOfOrder", notificationReadsOutOfOrder},
 		{"ReadsAndDismissesSeveral", notificationSeveral},
 		{"SignalsSeveralReadsInParts", notificationSeveralSignals},
+		{"TellsOtherDevicesOfReads", notificationPushReads},
 		{"NotifiesModerators", notificationModerators},
 		{"NotifiesModeratorsOfLimitedMoves", notificationLimitedMoves},
 		{"NotifiesAppeals", notificationAppeals},
@@ -607,18 +608,18 @@ func notificationReads(t *testing.T, e *notificationEnv) {
 	}
 	checkUnread(3)
 
-	m, err := e.svc.MarkRead(ctx, alice, ns[1].ID)
+	m, err := e.svc.MarkRead(ctx, appnotification.Reader{AccountID: alice}, ns[1].ID)
 	if err != nil || m != (notification.ReadMarker{AccountID: alice, LastReadID: ns[1].ID}) {
 		t.Errorf("MarkRead = %+v, %v", m, err)
 	}
 	checkUnread(1)
-	if m, err := e.svc.MarkRead(ctx, alice, ns[2].ID); err != nil || m.LastReadID != ns[1].ID {
+	if m, err := e.svc.MarkRead(ctx, appnotification.Reader{AccountID: alice}, ns[2].ID); err != nil || m.LastReadID != ns[1].ID {
 		t.Errorf("MarkRead(older) = %+v, %v; want the marker to stay", m, err)
 	}
-	if _, err := e.svc.MarkRead(ctx, alice, other.ID); !errors.Is(err, appnotification.ErrNotFound) {
+	if _, err := e.svc.MarkRead(ctx, appnotification.Reader{AccountID: alice}, other.ID); !errors.Is(err, appnotification.ErrNotFound) {
 		t.Errorf("MarkRead(bob's) = %v, want ErrNotFound", err)
 	}
-	if _, err := e.svc.MarkRead(ctx, alice, e.IDs.NewID()); !errors.Is(err, appnotification.ErrNotFound) {
+	if _, err := e.svc.MarkRead(ctx, appnotification.Reader{AccountID: alice}, e.IDs.NewID()); !errors.Is(err, appnotification.ErrNotFound) {
 		t.Errorf("MarkRead(missing) = %v, want ErrNotFound", err)
 	}
 	checkUnread(1)
@@ -675,7 +676,7 @@ func notificationReadsOutOfOrder(t *testing.T, e *notificationEnv) {
 	// The newest, read while the older ones are unread, stays read; once is enough. Each read
 	// reaches alice's streams.
 	for range 2 {
-		if err := e.svc.ReadOne(ctx, alice, newest); err != nil {
+		if err := e.svc.ReadOne(ctx, appnotification.Reader{AccountID: alice}, newest); err != nil {
 			t.Fatalf("ReadOne(newest) = %v", err)
 		}
 	}
@@ -688,10 +689,10 @@ func notificationReadsOutOfOrder(t *testing.T, e *notificationEnv) {
 	if m, err := e.svc.ReadMarker(ctx, alice); err != nil || m.LastReadID != "" {
 		t.Errorf("ReadMarker after ReadOne = %+v, %v; want it not to move", m, err)
 	}
-	if err := e.svc.ReadOne(ctx, alice, other.ID); !errors.Is(err, appnotification.ErrNotFound) {
+	if err := e.svc.ReadOne(ctx, appnotification.Reader{AccountID: alice}, other.ID); !errors.Is(err, appnotification.ErrNotFound) {
 		t.Errorf("ReadOne(bob's) = %v, want ErrNotFound", err)
 	}
-	if err := e.svc.ReadOne(ctx, alice, e.IDs.NewID()); !errors.Is(err, appnotification.ErrNotFound) {
+	if err := e.svc.ReadOne(ctx, appnotification.Reader{AccountID: alice}, e.IDs.NewID()); !errors.Is(err, appnotification.ErrNotFound) {
 		t.Errorf("ReadOne(missing) = %v, want ErrNotFound", err)
 	}
 	if got := e.reads.take(); len(got) != 0 {
@@ -701,10 +702,10 @@ func notificationReadsOutOfOrder(t *testing.T, e *notificationEnv) {
 
 	// The marker passes the oldest: the newest stays read, the middle unread. The marker that
 	// moved reaches alice's streams; one that does not move, nothing.
-	if _, err := e.svc.MarkRead(ctx, alice, oldest); err != nil {
+	if _, err := e.svc.MarkRead(ctx, appnotification.Reader{AccountID: alice}, oldest); err != nil {
 		t.Fatalf("MarkRead(oldest) = %v", err)
 	}
-	if _, err := e.svc.MarkRead(ctx, alice, oldest); err != nil {
+	if _, err := e.svc.MarkRead(ctx, appnotification.Reader{AccountID: alice}, oldest); err != nil {
 		t.Fatalf("MarkRead(oldest) again = %v", err)
 	}
 	if got, want := e.reads.take(), []stream.Event{{Kind: stream.KindNotificationsRead, AccountID: alice}}; !reflect.DeepEqual(got, want) {
@@ -713,12 +714,12 @@ func notificationReadsOutOfOrder(t *testing.T, e *notificationEnv) {
 	checkRead(map[string]bool{newest: true, middle: false, oldest: true})
 	e.checkUnread(t, alice, 1)
 	// Reading one the marker passed changes nothing.
-	if err := e.svc.ReadOne(ctx, alice, oldest); err != nil {
+	if err := e.svc.ReadOne(ctx, appnotification.Reader{AccountID: alice}, oldest); err != nil {
 		t.Errorf("ReadOne(behind the marker) = %v", err)
 	}
 	e.checkUnread(t, alice, 1)
 	// The marker at the newest passes all of them, and the newest stays read.
-	if _, err := e.svc.MarkRead(ctx, alice, newest); err != nil {
+	if _, err := e.svc.MarkRead(ctx, appnotification.Reader{AccountID: alice}, newest); err != nil {
 		t.Fatalf("MarkRead(newest) = %v", err)
 	}
 	checkRead(map[string]bool{newest: true, middle: true, oldest: true})
@@ -754,7 +755,9 @@ func notificationSeveral(t *testing.T, e *notificationEnv) {
 		name string
 		run  func(ctx context.Context, accountID string, ids []string, withoutModerator bool) error
 	}
-	read, dismiss := several{"ReadSeveral", e.svc.ReadSeveral}, several{"DismissSeveral", e.svc.DismissSeveral}
+	read, dismiss := several{"ReadSeveral", func(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
+		return e.svc.ReadSeveral(ctx, appnotification.Reader{AccountID: accountID}, ids, withoutModerator)
+	}}, several{"DismissSeveral", e.svc.DismissSeveral}
 	checkRead := func(want map[string]bool) {
 		t.Helper()
 		if got, err := e.svc.ReadOf(ctx, alice, []string{report, newest, middle, oldest}); err != nil || !reflect.DeepEqual(got, want) {
@@ -797,7 +800,7 @@ func notificationSeveral(t *testing.T, e *notificationEnv) {
 		t.Errorf("ReadMarker after ReadSeveral = %+v, %v; want it not to move", m, err)
 	}
 	// One that the marker passed changes nothing and does not keep the others from being read.
-	if _, err := e.svc.MarkRead(ctx, alice, oldest); err != nil {
+	if _, err := e.svc.MarkRead(ctx, appnotification.Reader{AccountID: alice}, oldest); err != nil {
 		t.Fatalf("MarkRead = %v", err)
 	}
 	if err := read.run(ctx, alice, []string{oldest}, true); err != nil {
@@ -855,7 +858,7 @@ func notificationSeveralSignals(t *testing.T, e *notificationEnv) {
 		{2, 1}, {stream.MaxNotificationIDs, 1}, {stream.MaxNotificationIDs + 1, 2}, {len(ids), 3},
 	} {
 		e.reads.take()
-		if err := e.svc.ReadSeveral(t.Context(), alice, ids[:tc.read], false); err != nil {
+		if err := e.svc.ReadSeveral(t.Context(), appnotification.Reader{AccountID: alice}, ids[:tc.read], false); err != nil {
 			t.Fatalf("ReadSeveral of %d = %v", tc.read, err)
 		}
 		signals := e.reads.take()

@@ -32,7 +32,11 @@ type PushSubscription struct {
 	KeyP256DH string
 	KeyAuth   string
 	// Alerts are the notification types pushed to the subscription, in the order of Types.
-	Alerts    []Type
+	Alerts []Type
+	// NotificationsRead asks for a message when the account reads notifications on another
+	// device.
+	NotificationsRead bool
+
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }

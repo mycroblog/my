@@ -150,7 +150,8 @@ CREATE TABLE notification_deleted_statuses (
 -- Current value: where the Web Push notifications of a local account go (FR-206). One per OAuth
 -- grant (the token family that registered it) and per push service endpoint; registering
 -- either again replaces the row. key_p256dh and key_auth are the browser's keys in unpadded
--- base64url (RFC 8291 §3).
+-- base64url (RFC 8291 §3). notifications_read asks for a message when the account reads
+-- notifications on another device.
 CREATE TABLE push_subscriptions (
   id TEXT NOT NULL PRIMARY KEY,
   account_id TEXT NOT NULL,
@@ -159,7 +160,8 @@ CREATE TABLE push_subscriptions (
   key_p256dh TEXT NOT NULL,
   key_auth TEXT NOT NULL,
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  notifications_read INTEGER NOT NULL DEFAULT 0 CHECK (notifications_read IN (0, 1))
 ) STRICT;
 CREATE UNIQUE INDEX push_subscriptions_endpoint ON push_subscriptions (endpoint);
 CREATE UNIQUE INDEX push_subscriptions_oauth_token_family_id ON push_subscriptions (oauth_token_family_id);
