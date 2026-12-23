@@ -8,16 +8,17 @@
 // (`dir="auto"`), so that a post keeps its punctuation at the right end whatever the page's direction, and a list
 // puts its indent on the side its markers stand, where a list in the page's direction would leave them hanging out.
 // A hashtag of this server (its page on the serving domain that ServerDomain gives, or on the page's own host, which
-// serves the app and holds before the instance is read) opens the app's hashtag screen in place, and so does a mention
-// of an account the post mentions (its profile's URL among the post's mentions) open that account's profile; every
+// serves the app and holds before the instance is read) opens the app's hashtag screen in place; so does a hashtag of
+// another server that the server found in the text (the `links` of the post's tags, compared as they are); and a mention
+// of an account the post mentions (its profile's URL among the post's mentions) opens that account's profile; every
 // other link opens in a new tab. An article's text (ADR-0160 §4) is drawn the same way with the article's allowlist, as the blocks
 // of ArticleText: its headings, rules and images, and its tables each in an ArticleTable.
 
 import { ArticleTable, ContentBody, ContentLink, CustomEmoji, UrlPart, type ContentLinkKind } from "@my/design-system";
 import { createContext, createElement, Fragment, use, type ReactNode } from "react";
 import { articleBlockTags, blockTags, parseContent, type ContentElement, type ContentNode } from "./html";
-import { accountPath, hashtagPath } from "./paths";
-import type { PostMention } from "./status";
+import { accountPath, hashtagPath, tagPath } from "./paths";
+import type { PostMention, PostTag } from "./status";
 
 /**
  * The serving domain of this server (the instance's `domain`), which the app places around its screens: a hashtag
@@ -27,12 +28,14 @@ export const ServerDomain = createContext<string | undefined>(undefined);
 
 /**
  * What drawing a text needs besides its nodes: its custom emoji by shortcode, the hosts whose hashtag pages are the
- * app's (the server's domain, and the page's own host), and the profiles of the accounts it mentions by their URL.
+ * app's (the server's domain, and the page's own host), the profiles of the accounts it mentions by their URL, and
+ * the app's addresses of its hashtags by the links to them on another server.
  */
 type Drawing = {
   readonly emojis: ReadonlyMap<string, ContentEmoji>;
   readonly hosts: readonly (string | undefined)[];
   readonly mentions: ReadonlyMap<string, string>;
+  readonly tags: ReadonlyMap<string, string>;
 };
 
 /** The host of the page the app runs on; undefined outside a browser. */
@@ -50,6 +53,8 @@ export type PostContentProps = {
   lang?: string | undefined;
   /** The accounts the text mentions (the status's `mentions`): a mention of one opens its profile in place. */
   mentions?: readonly PostMention[] | undefined;
+  /** The hashtags of the text (the status's `tags`): a link to one on another server opens its timeline in place. */
+  tags?: readonly PostTag[] | undefined;
   /**
    * The text is an article's (ADR-0160 §4): read with the article's allowlist (headings, rules, images, tables), and
    * drawn as the blocks that ArticleText of @my/design-system holds, with no body of a post around them (`lang` is
@@ -141,13 +146,16 @@ function draw(node: ContentNode, key: number, drawing: Drawing, code: boolean): 
     case "br":
       return <br key={key} />;
     case "a": {
-      const kind = linkKind(node);
+      const tag = drawing.tags.get(href ?? "");
+      // Misskey marks its hashtags with no class.
+      const kind = tag === undefined ? linkKind(node) : "hashtag";
       const inApp =
-        kind === "hashtag"
+        tag ??
+        (kind === "hashtag"
           ? drawing.hosts.map((host) => hashtagPath(href ?? "", host)).find((path) => path !== undefined)
           : kind === "mention"
             ? drawing.mentions.get(href ?? "")
-            : undefined;
+            : undefined);
       return (
         <ContentLink
           key={key}
@@ -326,6 +334,7 @@ export function PostContent({
   emojis = [],
   lang,
   mentions = [],
+  tags = [],
   article = false,
   cardLink,
   cardRoom,
@@ -336,6 +345,7 @@ export function PostContent({
     emojis: new Map(emojis.map((emoji) => [emoji.shortcode, emoji])),
     hosts: [use(ServerDomain), pageHost()],
     mentions: new Map(mentions.map((mention) => [mention.url, accountPath({ ...mention, domain: "" })])),
+    tags: new Map(tags.flatMap(({ name, links = [] }) => links.map((link) => [link, tagPath(name)] as const))),
   };
   const all = blocksOf(parseContent(html, article ? "article" : "post"), article ? articleBlockTags : blockTags);
   const ends =

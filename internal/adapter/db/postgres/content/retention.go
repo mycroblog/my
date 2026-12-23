@@ -98,7 +98,7 @@ func (r *StatusRepository) PurgeStatuses(ctx context.Context, tx uow.Tx, statusI
 	// quotes, the purge of a deleted status, and the statuses.
 	steps := []func(context.Context, []string) error{
 		q.PurgeStatusSensitivityOverrides, q.PurgeStatusRevisionBodies, q.PurgeStatusRevisionSources, q.PurgeStatusRevisionAttachments,
-		q.PurgeStatusRevisionMentions, q.PurgeStatusRevisionTags, q.PurgeStatusRevisionEmojis,
+		q.PurgeStatusRevisionMentions, q.PurgeStatusRevisionTags, q.PurgeStatusRevisionTagLinks, q.PurgeStatusRevisionEmojis,
 		q.PurgeStatusRevisionArticles, q.PurgeStatusRevisionArticleCovers, q.PurgeStatusRevisionArticleImages, q.PurgeStatusArticles,
 		q.PurgeStatusGatheringBoards,
 		q.PurgeRemoteStatusRevisions, q.PurgePollTallyObservationCounts, q.PurgePollTallyObservations,

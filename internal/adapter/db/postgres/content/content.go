@@ -136,6 +136,16 @@ func (r *StatusRepository) InsertRevision(ctx context.Context, tx uow.Tx, rev co
 			return postgres.Wrap(err, "insert status revision tags")
 		}
 	}
+	for i, l := range rev.TagLinks {
+		pos, err := postgres.ToInt32(i, "hashtag link position")
+		if err != nil {
+			return err
+		}
+		err = q.InsertStatusRevisionTagLink(ctx, contentgen.InsertStatusRevisionTagLinkParams{RevisionID: rev.ID, Position: pos, TagID: l.TagID, Url: l.URL})
+		if err != nil {
+			return postgres.Wrap(err, "insert status revision hashtag link")
+		}
+	}
 	if len(rev.EmojiIDs) > 0 {
 		if err := q.InsertStatusRevisionEmojis(ctx, contentgen.InsertStatusRevisionEmojisParams{RevisionID: rev.ID, EmojiIds: rev.EmojiIDs}); err != nil {
 			return postgres.Wrap(err, "insert status revision emoji")

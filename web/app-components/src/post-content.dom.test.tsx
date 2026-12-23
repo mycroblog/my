@@ -7,6 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { PostContent, ServerDomain, type ContentEmoji } from "./post-content";
+import type { PostTag } from "./status";
 
 const blobcat: ContentEmoji = {
   shortcode: "blobcat",
@@ -165,6 +166,34 @@ describe("a hashtag in a post", () => {
     const { fediverse } = hashtags(undefined);
 
     expect([fediverse.getAttribute("href"), fediverse.target]).toEqual(["https://my.example/tags/fediverse", "_blank"]);
+  });
+
+  /** The address and the target of the link named `name` in `text`, where the status's hashtags are `tags`. */
+  function linkIn(text: string, name: string, tags: readonly PostTag[]) {
+    cleanup();
+    render(<PostContent html={text} lang="en" tags={tags} />);
+    const link = screen.getByRole<HTMLAnchorElement>("link", { name });
+    return [link.getAttribute("href"), link.target];
+  }
+
+  test("of another server opens the app's hashtag screen where the status names its address, with a class or not", () => {
+    const misskey = '<p><a href="https://other.example/tags/%E7%8C%AB" rel="tag">#猫</a></p>';
+    const tags = [{ name: "猫", links: ["https://other.example/tags/%E7%8C%AB"] }];
+    expect(linkIn(misskey, "#猫", tags)).toEqual(["/tags/%E7%8C%AB", ""]);
+
+    const akkoma = '<p><a href="https://other.example/tag/Cats" class="hashtag" rel="tag">#Cats</a></p>';
+    expect(linkIn(akkoma, "#Cats", [{ name: "cats", links: ["https://other.example/tag/Cats"] }])).toEqual([
+      "/tags/cats",
+      "",
+    ]);
+  });
+
+  test("of another server opens in a new tab where the status names no address, or another one", () => {
+    const text = '<p><a href="https://other.example/tags/Cats" class="hashtag" rel="tag">#Cats</a></p>';
+    const there = ["https://other.example/tags/Cats", "_blank"];
+
+    expect(linkIn(text, "#Cats", [{ name: "cats" }])).toEqual(there);
+    expect(linkIn(text, "#Cats", [{ name: "cats", links: ["https://other.example/tags/cats"] }])).toEqual(there);
   });
 });
 

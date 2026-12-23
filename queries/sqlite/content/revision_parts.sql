@@ -16,7 +16,9 @@ SELECT r.id, r.status_id, r.seq, r.spoiler_text, r.sensitive, r.language, r.revi
     FROM (SELECT position, media_id, description FROM status_revision_attachments WHERE revision_id = r.id ORDER BY position) a) AS TEXT) AS attachments,
   CAST((SELECT json_group_array(m.account_id)
     FROM (SELECT account_id FROM status_revision_mentions WHERE revision_id = r.id ORDER BY account_id) m) AS TEXT) AS mentions,
-  CAST((SELECT json_group_array(t.tag_id)
+  CAST((SELECT json_group_array(json_object('tag_id', t.tag_id, 'links',
+      json((SELECT json_group_array(l.url)
+        FROM (SELECT url FROM status_revision_tag_links WHERE revision_id = r.id AND tag_id = t.tag_id ORDER BY position) l))))
     FROM (SELECT tag_id FROM status_revision_tags WHERE revision_id = r.id ORDER BY tag_id) t) AS TEXT) AS tags,
   CAST((SELECT json_group_array(e.emoji_id)
     FROM (SELECT emoji_id FROM status_revision_emojis WHERE revision_id = r.id ORDER BY emoji_id) e) AS TEXT) AS emojis,
@@ -45,7 +47,9 @@ SELECT r.id, r.status_id, r.seq, r.spoiler_text, r.sensitive, r.language, r.revi
     FROM (SELECT position, media_id, description FROM status_revision_attachments WHERE revision_id = r.id ORDER BY position) a) AS TEXT) AS attachments,
   CAST((SELECT json_group_array(m.account_id)
     FROM (SELECT account_id FROM status_revision_mentions WHERE revision_id = r.id ORDER BY account_id) m) AS TEXT) AS mentions,
-  CAST((SELECT json_group_array(t.tag_id)
+  CAST((SELECT json_group_array(json_object('tag_id', t.tag_id, 'links',
+      json((SELECT json_group_array(l.url)
+        FROM (SELECT url FROM status_revision_tag_links WHERE revision_id = r.id AND tag_id = t.tag_id ORDER BY position) l))))
     FROM (SELECT tag_id FROM status_revision_tags WHERE revision_id = r.id ORDER BY tag_id) t) AS TEXT) AS tags,
   CAST((SELECT json_group_array(e.emoji_id)
     FROM (SELECT emoji_id FROM status_revision_emojis WHERE revision_id = r.id ORDER BY emoji_id) e) AS TEXT) AS emojis,

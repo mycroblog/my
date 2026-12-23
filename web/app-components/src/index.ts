@@ -167,6 +167,7 @@ export type {
   PostFiltered,
   PostMedia,
   PostMention,
+  PostTag,
   PostReaction,
   PostStatus,
   PostTranslation,

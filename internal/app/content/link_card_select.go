@@ -3,6 +3,7 @@
 package content
 
 import (
+	"iter"
 	"slices"
 	"strings"
 
@@ -69,58 +70,120 @@ func TextLinks(rev content.Revision) []string {
 // hashtag, in document order.
 func htmlLinks(fragment string) []string {
 	var out []string
-	z := html.NewTokenizer(strings.NewReader(fragment))
-	var href string
-	var inLink, skip bool
-	var text strings.Builder
-	finish := func() {
-		if inLink && !skip {
-			t := strings.TrimSpace(text.String())
-			if !strings.HasPrefix(t, "@") && !strings.HasPrefix(t, "#") {
-				out = append(out, href)
-			}
+	for l := range linksOf(fragment) {
+		if !l.marked && !strings.HasPrefix(l.text, "@") && !strings.HasPrefix(l.text, "#") {
+			out = append(out, l.href)
 		}
-		inLink, skip = false, false
-		text.Reset()
 	}
-	for {
-		switch z.Next() {
-		case html.ErrorToken:
-			finish()
-			return out
-		case html.StartTagToken:
-			name, hasAttr := z.TagName()
-			if atom.Lookup(name) != atom.A {
+	return out
+}
+
+// maxTagLinks bounds the links of a revision that tagLinks returns: far more than a text has
+// spellings of its hashtags.
+const maxTagLinks = 100
+
+// tagLinks returns the links of bodies that are a hashtag of tags, the IDs of the hashtags the post
+// declares by their normalized names: those whose text is "#" and such a name, whatever their class
+// (Misskey gives none) and address. The Hashtag object's own href does not find them: Mastodon and
+// Misskey write it in lowercase, the link of the text as its author typed it, and Akkoma gives none.
+// Each address comes once, by tag and then in the order of the text.
+func tagLinks(bodies []content.Body, tags map[string]string) []content.TagLink {
+	if len(tags) == 0 {
+		return nil
+	}
+	var out []content.TagLink
+	seen := map[string]bool{}
+	for _, b := range bodies {
+		for l := range linksOf(b.ContentHTML) {
+			name, ok := strings.CutPrefix(l.text, "#")
+			if !ok || l.href == "" || seen[l.href] {
 				continue
 			}
-			finish()
-			inLink, href = true, ""
-			for hasAttr {
-				var k, v []byte
-				k, v, hasAttr = z.TagAttr()
-				switch string(k) {
-				case "href":
-					href = string(v)
-				case "class":
-					for _, c := range strings.Fields(string(v)) {
-						if c == "mention" || c == "hashtag" || c == "u-url" {
-							skip = true
-						}
-					}
-				case "rel":
-					if slices.Contains(strings.Fields(strings.ToLower(string(v))), "tag") {
-						skip = true
-					}
+			id, ok := tags[NormalizeTag(name)]
+			if !ok {
+				continue
+			}
+			if len(out) == maxTagLinks {
+				break
+			}
+			seen[l.href] = true
+			out = append(out, content.TagLink{TagID: id, URL: l.href})
+		}
+	}
+	slices.SortStableFunc(out, func(a, b content.TagLink) int { return strings.Compare(a.TagID, b.TagID) })
+	return out
+}
+
+// textLink is a link of an HTML fragment: its href, its text without the space around it, and
+// whether a class or rel marks it as a mention or a hashtag.
+type textLink struct {
+	href, text string
+	marked     bool
+}
+
+// linksOf returns the links of an HTML fragment, in document order.
+func linksOf(fragment string) iter.Seq[textLink] {
+	return func(yield func(textLink) bool) {
+		z := html.NewTokenizer(strings.NewReader(fragment))
+		var link textLink
+		var inLink bool
+		var text strings.Builder
+		// finish yields the open link, if any, and reports whether to go on.
+		finish := func() bool {
+			if !inLink {
+				return true
+			}
+			inLink = false
+			link.text = strings.TrimSpace(text.String())
+			text.Reset()
+			return yield(link)
+		}
+		for {
+			switch z.Next() {
+			case html.ErrorToken:
+				finish()
+				return
+			case html.StartTagToken:
+				name, hasAttr := z.TagName()
+				if atom.Lookup(name) != atom.A {
+					continue
+				}
+				if !finish() {
+					return
+				}
+				inLink, link = true, textLink{}
+				for hasAttr {
+					var k, v []byte
+					k, v, hasAttr = z.TagAttr()
+					link.read(string(k), string(v))
+				}
+			case html.TextToken:
+				if inLink {
+					text.Write(z.Text())
+				}
+			case html.EndTagToken:
+				if name, _ := z.TagName(); atom.Lookup(name) == atom.A && !finish() {
+					return
 				}
 			}
-		case html.TextToken:
-			if inLink {
-				text.Write(z.Text())
+		}
+	}
+}
+
+// read takes an attribute of the link.
+func (l *textLink) read(key, value string) {
+	switch key {
+	case "href":
+		l.href = value
+	case "class":
+		for _, c := range strings.Fields(value) {
+			if c == "mention" || c == "hashtag" || c == "u-url" {
+				l.marked = true
 			}
-		case html.EndTagToken:
-			if name, _ := z.TagName(); atom.Lookup(name) == atom.A {
-				finish()
-			}
+		}
+	case "rel":
+		if slices.Contains(strings.Fields(strings.ToLower(value)), "tag") {
+			l.marked = true
 		}
 	}
 }

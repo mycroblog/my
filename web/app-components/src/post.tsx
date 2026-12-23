@@ -461,6 +461,7 @@ function Quote({ status }: { status: PostStatus }) {
         html={excerptHtml(status)}
         emojis={status.emojis}
         mentions={status.mentions}
+        tags={status.tags}
         reached
         lang={known(status.language)}
       />
@@ -1141,6 +1142,7 @@ export function Post({
           html={translation?.content ?? shown.content}
           emojis={shown.emojis}
           mentions={shown.mentions}
+          tags={shown.tags}
           lang={textLang}
           cardLink={cardLink}
           cardRoom={room?.id}

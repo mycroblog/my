@@ -160,6 +160,16 @@ CREATE TABLE status_revision_tags (
   PRIMARY KEY (revision_id, tag_id)
 );
 
+-- Event (child of a revision of a remote status): the links of its text that are one of its hashtags,
+-- as they are written there, by hashtag and then in the order of the text.
+CREATE TABLE status_revision_tag_links (
+  revision_id uuid NOT NULL,
+  position integer NOT NULL CHECK (position >= 0),
+  tag_id uuid NOT NULL,
+  url text NOT NULL,
+  PRIMARY KEY (revision_id, position)
+);
+
 -- Event (child of a revision): the custom emoji.
 CREATE TABLE status_revision_emojis (
   revision_id uuid NOT NULL,

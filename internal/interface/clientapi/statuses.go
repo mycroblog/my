@@ -381,6 +381,17 @@ func (s *Server) statusParts(ctx context.Context, views []appcontent.StatusView,
 	return parts, nil
 }
 
+// tagLinksOf returns the addresses of the links of rev's text that are the hashtag tagID.
+func tagLinksOf(rev content.Revision, tagID string) []string {
+	var out []string
+	for _, l := range rev.TagLinks {
+		if l.TagID == tagID {
+			out = append(out, l.URL)
+		}
+	}
+	return out
+}
+
 // newStatus presents a status as the Status schema; parts holds its author's images and the
 // profile pages of its author and mentions (statusParts).
 func (s *Server) newStatus(v appcontent.StatusView, parts accountParts) Status {
@@ -436,7 +447,11 @@ func (s *Server) newStatus(v appcontent.StatusView, parts accountParts) Status {
 		out.Mentions = append(out.Mentions, StatusMention{Id: a.Id, Username: a.Username, Acct: a.Acct, Url: a.Url})
 	}
 	for _, t := range v.Tags {
-		out.Tags = append(out.Tags, StatusTag{Name: t.Name, Url: s.origin() + "/tags/" + url.PathEscape(t.NameNormalized)})
+		tag := StatusTag{Name: t.Name, Url: s.origin() + "/tags/" + url.PathEscape(t.NameNormalized)}
+		if links := tagLinksOf(rev, t.ID); len(links) > 0 {
+			tag.Links = &links
+		}
+		out.Tags = append(out.Tags, tag)
 	}
 	if r := v.Relation; r != nil {
 		out.Favourited, out.Boosted, out.Bookmarked = &r.Favourited, &r.Boosted, &r.Bookmarked

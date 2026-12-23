@@ -33,6 +33,14 @@ export type PostAccount = {
   unavailable?: boolean | undefined;
 };
 
+/** A hashtag of a status (the API's StatusTag). */
+export type PostTag = {
+  /** The hashtag as written, without `#`. */
+  name: string;
+  /** The links of the text that are this hashtag on the server it came from, as the text has them. */
+  links?: readonly string[] | undefined;
+};
+
 /** An attached media file (the API's MediaAttachment). */
 export type PostMedia = {
   id: string;
@@ -157,6 +165,8 @@ export type PostStatus = {
   boost?: PostStatus | undefined;
   media_attachments: readonly PostMedia[];
   mentions: readonly PostMention[];
+  /** The hashtags of the text; absent for a status that does not come from the API. */
+  tags?: readonly PostTag[] | undefined;
   /**
    * The reader's keyword filters that it matched where it is shown, which fold it (ADR-0157 §10); a boost carries
    * those of the status it boosts, and a quoted status its own.

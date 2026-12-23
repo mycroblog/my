@@ -61,6 +61,10 @@ ON CONFLICT (status_id, source_kind, source_id) DO NOTHING;
 INSERT INTO status_revision_tags (revision_id, tag_id)
 SELECT CAST(sqlc.arg(revision_id) AS TEXT), value FROM json_each(CAST(sqlc.arg(tag_ids) AS TEXT));
 
+-- name: InsertStatusRevisionTagLink :exec
+INSERT INTO status_revision_tag_links (revision_id, position, tag_id, url)
+VALUES (sqlc.arg(revision_id), sqlc.arg(position), sqlc.arg(tag_id), sqlc.arg(url));
+
 -- name: InsertStatusRevisionEmojis :exec
 INSERT INTO status_revision_emojis (revision_id, emoji_id)
 SELECT CAST(sqlc.arg(revision_id) AS TEXT), value FROM json_each(CAST(sqlc.arg(emoji_ids) AS TEXT));

@@ -31,7 +31,7 @@ import (
 // local subtype, and its head.
 func (r *retentionRepo) contentPost(t *testing.T, author string) (content.Status, content.Revision) {
 	t.Helper()
-	id := r.ids.NewID()
+	id, tag := r.ids.NewID(), r.ids.NewID()
 	s := content.Status{
 		ID: id, URI: "https://" + testkit.ContractHost + "/statuses/" + id, AuthorAccountID: author, IsLocal: true,
 		Visibility: content.VisibilityPublic, PublishedAt: r.clock.Now(),
@@ -42,7 +42,8 @@ func (r *retentionRepo) contentPost(t *testing.T, author string) (content.Status
 		Source:              &content.Source{Text: "hello #purge", Format: content.SourceTextPlain},
 		Attachments:         []content.Attachment{{Position: 0, MediaID: r.ids.NewID(), Description: "a cat"}},
 		MentionedAccountIDs: []string{r.ids.NewID()},
-		TagIDs:              []string{r.ids.NewID()},
+		TagIDs:              []string{tag},
+		TagLinks:            []content.TagLink{{TagID: tag, URL: "https://remote.example/tags/purge"}},
 		EmojiIDs:            []string{r.ids.NewID()},
 		Poll:                &content.Poll{ID: r.ids.NewID(), Options: []content.PollOption{{Position: 0, Title: "yes"}, {Position: 1, Title: "no"}}},
 	}
@@ -69,7 +70,7 @@ func (r *retentionRepo) contentRows(t *testing.T, s content.Status, rev content.
 	}
 	for _, table := range []string{
 		"status_revision_bodies", "status_revision_sources", "status_revision_attachments",
-		"status_revision_mentions", "status_revision_tags", "status_revision_emojis", "polls",
+		"status_revision_mentions", "status_revision_tags", "status_revision_tag_links", "status_revision_emojis", "polls",
 	} {
 		rows[table] = r.h.Rows(t, table, "revision_id", rev.ID)
 	}

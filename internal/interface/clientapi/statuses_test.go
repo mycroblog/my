@@ -11,6 +11,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -215,6 +216,9 @@ func (f *fakeStatuses) VotePoll(_ context.Context, a, id, pollID string, choices
 	return nil, f.do(fmt.Sprintf("vote:%s:%v", pollID, choices), a, id)
 }
 
+// sampleTagID is the hashtag of sampleView that its text links to on another server.
+const sampleTagID = "01890a5d-ac96-774b-bcce-b302099a80f1"
+
 // sampleView is a status of alice with every optional part: a reply, an edit, media, a
 // mention, a tag, and the viewer's relation.
 func sampleView(viewer appcontent.Viewer) appcontent.StatusView {
@@ -230,8 +234,9 @@ func sampleView(viewer appcontent.Viewer) appcontent.StatusView {
 		},
 		Revision: content.Revision{
 			ID: testkit.NamedID("rev-2"), StatusID: sampleStatusID, Seq: 2, SpoilerText: "cw", Sensitive: true, Language: "en", RevisedAt: published.Add(time.Hour),
-			Bodies: []content.Body{{Language: "en", ContentHTML: "<p>hi</p>"}},
-			Source: &content.Source{Text: "hi", Format: content.SourceTextPlain},
+			Bodies:   []content.Body{{Language: "en", ContentHTML: "<p>hi</p>"}},
+			Source:   &content.Source{Text: "hi", Format: content.SourceTextPlain},
+			TagLinks: []content.TagLink{{TagID: sampleTagID, URL: "https://remote.example/tags/GoLang"}},
 		},
 		Author:    alice,
 		InReplyTo: &content.Status{ID: "01890a5d-ac96-774b-bcce-b302099a9000", AuthorAccountID: aliceAccountID},
@@ -251,7 +256,7 @@ func sampleView(viewer appcontent.Viewer) appcontent.StatusView {
 			}},
 		}},
 		Mentions: []appaccount.Actor{alice},
-		Tags:     []content.Tag{{Name: "GoLang", NameNormalized: "golang"}},
+		Tags:     []content.Tag{{ID: sampleTagID, Name: "GoLang", NameNormalized: "golang"}, {ID: "01890a5d-ac96-774b-bcce-b302099a80f2", Name: "rust", NameNormalized: "rust"}},
 		Counters: content.Counters{StatusID: sampleStatusID, RepliesCount: 1, BoostsCount: 2, FavouritesCount: 3},
 		Reactions: []appcontent.ReactionView{
 			{EmojiView: appcontent.EmojiView{Emoji: content.ReactionEmoji{Unicode: "👍"}}, Count: 4},
@@ -316,7 +321,8 @@ func TestGetStatus(t *testing.T) {
 		deref(s.MediaAttachments[0].PreviewUrl) != "https://social.example/media/r/small.webp" {
 		t.Errorf("media = %+v", s.MediaAttachments)
 	}
-	if len(s.Tags) != 1 || s.Tags[0].Url != "https://social.example/tags/golang" || len(s.Mentions) != 1 || s.Mentions[0].Acct != "alice" {
+	if len(s.Tags) != 2 || s.Tags[0].Url != "https://social.example/tags/golang" ||
+		!slices.Equal(deref(s.Tags[0].Links), []string{"https://remote.example/tags/GoLang"}) || s.Tags[1].Links != nil || len(s.Mentions) != 1 || s.Mentions[0].Acct != "alice" {
 		t.Errorf("tags = %+v, mentions = %+v", s.Tags, s.Mentions)
 	}
 

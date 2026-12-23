@@ -60,6 +60,10 @@ DELETE FROM status_revision_mentions WHERE revision_id IN (
 DELETE FROM status_revision_tags WHERE revision_id IN (
   SELECT r.id FROM status_revisions r WHERE r.status_id IN (SELECT value FROM json_each(CAST(sqlc.arg(ids) AS TEXT))));
 
+-- name: PurgeStatusRevisionTagLinks :exec
+DELETE FROM status_revision_tag_links WHERE revision_id IN (
+  SELECT r.id FROM status_revisions r WHERE r.status_id IN (SELECT value FROM json_each(CAST(sqlc.arg(ids) AS TEXT))));
+
 -- name: PurgeStatusRevisionEmojis :exec
 DELETE FROM status_revision_emojis WHERE revision_id IN (
   SELECT r.id FROM status_revisions r WHERE r.status_id IN (SELECT value FROM json_each(CAST(sqlc.arg(ids) AS TEXT))));
