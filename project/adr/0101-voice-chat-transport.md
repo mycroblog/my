@@ -169,8 +169,8 @@ ADR-0100 §14 の形に、接続のための次の操作を加える（細部は
   画面のロックや電話の着信を越えて続く通話は、iOS では CallKit、Android では foreground service と Jetpack の Telecom が持つ（Android の文書、2026-11-12 に確認）。
 - 通話の安定（回線が替わったときの ICE の再起動、つなぎ直し、デバイスの切り替え）は `RoomSession` の実装が持つ。`app-features` の通話は、ホスト・挙手・発話の許可などルームの状態だけを持つ。通話は、シェルが残すスロットに出て、画面を移っても続く。
 - 実装は通信の品質（RTT・ジッタ・パケットロス）を ADR-0167 の計測に送る。
-- マイクは `getUserMedia` の `echoCancellation`・`noiseSuppression`・`autoGainControl` をすべてオンで始め、利用者が通話の画面で 1 つずつ切り替える。加工は声をこもらせることがあり、要るかどうかはマイクとスピーカーで変わるので、選択は端末に置く。映像は求めない。HTTPS（secure context）が要る。
-- P2P の話者は Opus を参加者ごとに 64 kbit/s で送る（受けた記述の `maxaveragebitrate`、RFC 7587 §6.1）。指定がないと Chrome と Safari は約 32 kbit/s 以下で送り、声がこもる（2026-12-23 に実測）。話者は人数分を送るので、SFU（§12）より低くする。
+- マイクの `echoCancellation`・`noiseSuppression`・`autoGainControl` は、オンで始めて利用者が 1 つずつ切り替え（声がこもることがある）、端末ごとに保つ。映像は求めない。HTTPS（secure context）が要る。
+- P2P の Opus は 64 kbit/s（`maxaveragebitrate`）。Chrome と Safari の既定は 32 以下で声がこもり、話者は人数分を送るので SFU（§12）より低くする。
 - 参加の操作（ボタンを押す）を利用者の操作として、その中で音声の再生を始める（ブラウザの自動再生の制限）。
 - 対応するブラウザは Web クライアントの対応範囲のまま。iOS のホーム画面の Web アプリ（PWA）を背面にしたとき音声の再生が止まる不具合は、iOS 15.4 で直っている
   （確認日 2026-10-26: [WebKit bug 198277](https://bugs.webkit.org/show_bug.cgi?id=198277) は [232909](https://bugs.webkit.org/show_bug.cgi?id=232909) の重複として閉じられ、修正は iOS 15.4 に入ったとコメントされている）。
