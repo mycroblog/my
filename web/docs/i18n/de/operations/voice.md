@@ -70,12 +70,12 @@ docker compose up -d
 - Standardmäßig darf nur die Rolle `admin` Räume öffnen. Melde dich als der Administrator an, den du angelegt hast, oder setze `voice_room_starters` auf `everyone`
   auf der Seite „Sprachchat“ der Servereinstellungen, damit jeder Nutzer Räume öffnen darf.
 
-<!-- source: size-and-bandwidth e54157c29322 -->
+<!-- source: size-and-bandwidth 34b1f7d08c65 -->
 ### Größe und Bandbreite
 
 Zwei Browser verbinden sich miteinander, wenn mindestens einer von ihnen spricht; zwei Personen, die nur zuhören, verbinden sich nicht.
-Ein Sprecher sendet daher an jeden anderen Teilnehmer eine eigene Kopie seines Audios. Sprache in Opus braucht mit Overhead etwa 30 bis 50 kbit/s, ein Sprecher in einem Raum mit 10 lädt also etwa 9 Kopien hoch, einige hundert kbit/s,
-und ein Sprecher in einem Raum mit 50 lädt 49 Kopien hoch, rund 2 Mbit/s, was ein Handy mit mobilen Daten oder ein Heimanschluss möglicherweise nicht schafft. Die Zahl der Verbindungen in einem Raum mit N Personen ist höchstens N(N-1)/2: 45 bei 10 und 1.225 bei 50.
+Ein Sprecher sendet daher an jeden anderen Teilnehmer eine eigene Kopie seines Audios. Der Webclient sendet Opus mit bis zu 64 kbit/s, mit Overhead etwa 90, ein Sprecher in einem Raum mit 10 lädt also 9 Kopien hoch, bis zu etwa 0,8 Mbit/s,
+und ein Sprecher in einem Raum mit 50 lädt 49 Kopien hoch, mehr als 4 Mbit/s, was ein Handy mit mobilen Daten oder ein Heimanschluss möglicherweise nicht schafft. Die Zahl der Verbindungen in einem Raum mit N Personen ist höchstens N(N-1)/2: 45 bei 10 und 1.225 bei 50.
 Deshalb ist der Standard 10. Erhöhe `voice_max_participants` nur, wenn deine Nutzer die Upload-Bandbreite haben; nutze `sfu` für große Räume.
 
 <!-- source: stun-and-turn 51e427976a77 -->
@@ -208,7 +208,7 @@ Maximum eines Raums, antwortet das Öffnen des Raums oder der erste Beitritt mit
 Setze `voice_sfu_node_capacity` danach, was die Maschine weiterleiten kann ([Gemessene Kosten](#measured-cost)), und halte
 `voice_max_participants` nicht größer, als deine Räume brauchen: Ein Raum mit 500 reserviert 500 Plätze, auch wenn nur 3 Personen darin sind.
 
-<!-- source: measured-cost 2d6571f6e923 -->
+<!-- source: measured-cost 16991914b57b -->
 ### Gemessene Kosten
 
 Gemessen mit simulierten Clients, die Opus-Audio mit 50 Paketen pro Sekunde senden, auf einem AMD Ryzen 9 7900 (12 Kerne) mit
@@ -227,7 +227,7 @@ Eine schnellere oder langsamere Maschine skaliert diese Werte; die eigenen Metri
 was er trägt.
 
 Die Kosten der Weiterleitung folgen den Paketen, die der Knoten sendet: Das Audio jedes Sprechers geht an jeden anderen
-Teilnehmer, sodass ein Raum mit N Teilnehmern und K Sprechern etwa K × (N − 1) Streams mit 30 bis 50 kbit/s sendet. Ein Raum mit
+Teilnehmer, sodass ein Raum mit N Teilnehmern und K Sprechern etwa K × (N − 1) Streams sendet. Der Knoten fordert von den Sprechern Opus mit 128 kbit/s an: Ein Stream braucht mit Overhead bis zu etwa 155 kbit/s, während sein Sprecher spricht, und bei Stille wenig. Ein Raum mit
 vielen Zuhörern und wenigen Sprechern ist günstig; ein Raum, in dem alle gleichzeitig sprechen, kostet am meisten. Plane die
 ausgehende Bandbreite des Knotens auf dieselbe Weise.
 

@@ -183,6 +183,34 @@
     "defaultMessage": "麥克風 {number}",
     "description": "A choice of the microphone in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
   },
+  "voice.processing": {
+    "defaultMessage": "麥克風調整",
+    "description": "Heading over the switches of what the browser does to the reader's microphone in a voice chat"
+  },
+  "voice.noise_suppression": {
+    "defaultMessage": "降低背景噪音",
+    "description": "Switch: the browser's noise suppression of the microphone"
+  },
+  "voice.noise_suppression_about": {
+    "defaultMessage": "如果你的聲音聽起來悶悶的，請關閉此項。",
+    "description": "Line under the switch voice.noise_suppression"
+  },
+  "voice.auto_gain": {
+    "defaultMessage": "自動調整音量",
+    "description": "Switch: the browser's automatic gain control of the microphone"
+  },
+  "voice.echo_cancellation": {
+    "defaultMessage": "減少回音",
+    "description": "Switch: the browser's echo cancellation of the microphone"
+  },
+  "voice.echo_cancellation_about": {
+    "defaultMessage": "關閉此項時請使用耳機，否則其他人可能會聽到自己的聲音。",
+    "description": "Line under the switch voice.echo_cancellation: what happens without it"
+  },
+  "voice.processing_failed": {
+    "defaultMessage": "無法變更麥克風。請重試。",
+    "description": "Said and shown under voice.processing when the browser refused the change; the choice went back"
+  },
   "voice.output": {
     "defaultMessage": "聲音輸出",
     "description": "The name of the choice, in a voice chat room, of the speakers or headphones the room's sound plays on."

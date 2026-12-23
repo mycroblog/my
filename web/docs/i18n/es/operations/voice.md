@@ -70,12 +70,12 @@ docker compose up -d
 - Por defecto solo el rol `admin` puede abrir salas. Inicia sesión como el administrador que creaste, o define `voice_room_starters` como `everyone`
   en la página «Chat de voz» de la configuración del servidor para que todos los usuarios puedan abrir salas.
 
-<!-- source: size-and-bandwidth e54157c29322 -->
+<!-- source: size-and-bandwidth 34b1f7d08c65 -->
 ### Tamaño y ancho de banda
 
 Dos navegadores se conectan entre sí cuando al menos uno de ellos habla; dos personas que solo escuchan no se conectan.
-Por tanto, quien habla envía una copia independiente de su audio a cada uno de los demás participantes. La voz en Opus ocupa aproximadamente de 30 a 50 kbit/s con la sobrecarga, así que quien habla en una sala de 10 sube unas 9 copias, unos cientos de kbit/s,
-y quien habla en una sala de 50 sube 49 copias, alrededor de 2 Mbit/s, que un dispositivo móvil con datos móviles o una conexión doméstica puede no sostener. El número de conexiones en una sala de N personas es como máximo N(N-1)/2: 45 para 10 y 1225 para 50.
+Por tanto, quien habla envía una copia independiente de su audio a cada uno de los demás participantes. El cliente web envía Opus a un máximo de 64 kbit/s, unos 90 con la sobrecarga, así que quien habla en una sala de 10 sube 9 copias, hasta unos 0,8 Mbit/s,
+y quien habla en una sala de 50 sube 49 copias, más de 4 Mbit/s, que un dispositivo móvil con datos móviles o una conexión doméstica puede no sostener. El número de conexiones en una sala de N personas es como máximo N(N-1)/2: 45 para 10 y 1225 para 50.
 Por eso el valor predeterminado es 10. Aumenta `voice_max_participants` solo cuando tus usuarios tengan ancho de banda de subida; usa `sfu` para salas grandes.
 
 <!-- source: stun-and-turn 51e427976a77 -->
@@ -209,7 +209,7 @@ intentarlo más tarde.
 Define `voice_sfu_node_capacity` según lo que la máquina pueda reenviar ([Costo medido](#measured-cost)), y mantén
 `voice_max_participants` no mayor de lo que necesiten tus salas: una sala de 500 reserva 500 plazas aunque haya 3 personas.
 
-<!-- source: measured-cost 2d6571f6e923 -->
+<!-- source: measured-cost 16991914b57b -->
 ### Costo medido
 
 Medido con clientes simulados que envían audio Opus a 50 paquetes por segundo, en un AMD Ryzen 9 7900 (12 núcleos) con
@@ -228,7 +228,7 @@ Una máquina más rápida o más lenta escala estas cifras; las métricas del pr
 lo que soporta.
 
 El costo de reenviar sigue a los paquetes que envía el nodo: el audio de cada persona que habla va a todos los demás
-participantes, así que una sala de N participantes con K personas hablando envía unos K × (N − 1) flujos de 30 a 50 kbit/s. Una sala con
+participantes, así que una sala de N participantes con K personas hablando envía unos K × (N − 1) flujos. El nodo pide a quienes hablan Opus a 128 kbit/s: un flujo ocupa hasta unos 155 kbit/s con la sobrecarga mientras la persona habla, y poco en silencio. Una sala con
 muchos oyentes y pocas personas hablando es barata; una sala donde todos hablan a la vez es la que más cuesta. Planifica el
 ancho de banda de salida del nodo del mismo modo.
 
