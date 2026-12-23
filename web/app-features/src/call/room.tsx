@@ -14,7 +14,7 @@
 //   the browser lets the page choose it, kept with the call. What the call goes
 //   through is said under the host: more people in the room than its maximum, which was lowered; connecting, the connection lost, a host who muted the reader, a microphone the
 //   browser refused, the sound the browser holds back (with the press that plays it), a press that did not finish, a
-//   leave the server refused to a host. The shell shows no call bar on this page: the room's controls are its own.
+//   leave the server refused to a host. The first call on a phone opens with the warning of background.tsx. The shell shows no call bar on this page: the room's controls are its own.
 // - For its host and co-hosts (host.tsx): a participant's tile opens what they may do with them, the room's menu in
 //   its head leads to its settings and invitations and ends it, and the host's Leave asks who hosts next or to end it
 //   while others are in the room.
@@ -86,6 +86,7 @@ import { usePickerData, rememberReaction } from "../emoji/picker";
 import { emojiStrings } from "../emoji/strings";
 import { stringsIn } from "../locale";
 import { ReportDialog } from "../report";
+import { BackgroundWarning, warnsOfBackground } from "./background";
 import { CallUnavailableError, useVoiceCall, useVoiceCallState } from "./calls";
 import {
   EndRoomDialog,
@@ -732,6 +733,7 @@ function InRoom({
   // call's bar of another screen asks for the first as it leads here (leave-ask.ts).
   const [asking, setAsking] = useState<Asking | null>(null);
   const askedFromBar = useLeaveAsk(room.id);
+  const [warning, setWarning] = useState(warnsOfBackground);
   const report = useRoomReport(room);
   const leaving = asking?.kind === "leave" || (askedFromBar && asking === null);
   const controls = useRef<HTMLDivElement>(null);
@@ -910,6 +912,14 @@ function InRoom({
         </div>
       </FrameFoot>
       <ModalPresence onExited={focusControls}>
+        {warning && !leaving && asking === null && (
+          <BackgroundWarning
+            key="background"
+            onClose={() => {
+              setWarning(false);
+            }}
+          />
+        )}
         {leaving && self !== undefined && (
           <LeaveDialog
             key="leave"

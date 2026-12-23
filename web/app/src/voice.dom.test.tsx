@@ -4,9 +4,9 @@
 // room's controls and the page shows no call bar of its own, which the other screens show without a microphone for a
 // listener; a room that ends while the reader is elsewhere is told by a toast once, and its page then says it ended,
 // with no Join and no lists, the column beside the timeline listing it no more; the list says the voice chat is off
-// while it is; and a visitor reads the summary of a room the server shows, with the sign-in that leads into it.
+// while it is; the first call on a phone warns that it ends in the background; and a visitor reads the summary of a room the server shows, with the sign-in that leads into it.
 
-import { expect, test } from "bun:test";
+import { expect, onTestFinished, test } from "bun:test";
 import { screen, waitFor, within } from "@testing-library/react";
 import { main, renderApp } from "./test/app";
 import { callsOnFakes } from "./test/call";
@@ -38,6 +38,48 @@ test("Join takes the focus to the room's controls; the room's page shows no call
     expect(within(bar).queryAllByRole("button", { name: /^(Mute|Unmute)$/ })).toHaveLength(0);
     expect(within(bar).getByRole("button", { name: "Leave" })).toBeDefined();
   }
+});
+
+test("the first call on a phone warns that it ends in the background, once per device; a computer's never does", async () => {
+  const key = "my:call-background-told";
+  const device = Reflect.get(window, "navigator") as object;
+  const agent = Object.getOwnPropertyDescriptor(device, "userAgent");
+  const calls = callsOnFakes();
+  const on = fakeApp();
+  const app = await renderApp(`/voice/${on.fake.voice.roomId(0)}`, { on });
+  const join = async () => {
+    await app.user.click(await main().findByRole("button", { name: "Join" }));
+    await calls.clock.advance(0);
+    await main().findByRole("toolbar", { name: "Room controls", hidden: true });
+  };
+  const leave = async () => {
+    await app.user.click(main().getByRole("button", { name: "Leave" }));
+    await calls.clock.advance(0);
+  };
+  const warning = () => screen.queryByRole("alertdialog", { name: /ends in the background/ });
+
+  await join();
+  expect(warning()).toBeNull();
+  await leave();
+
+  Object.defineProperty(device, "userAgent", {
+    configurable: true,
+    value:
+      "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36",
+  });
+  onTestFinished(() => {
+    if (agent === undefined) Reflect.deleteProperty(device, "userAgent");
+    else Object.defineProperty(device, "userAgent", agent);
+    localStorage.removeItem(key);
+  });
+  await join();
+  await app.user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "OK" }));
+  await waitFor(() => {
+    expect(warning()).toBeNull();
+  });
+  await leave();
+  await join();
+  expect(warning()).toBeNull();
 });
 
 test("what the browser does to the microphone is chosen in the room, kept for the next call, and undone when refused", async () => {

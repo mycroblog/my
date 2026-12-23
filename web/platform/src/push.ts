@@ -6,6 +6,7 @@
 // the app's Service Worker. The app's badge shows a count where the platform has one (the Badging API), and nothing
 // elsewhere. A browser that has none of them answers so, and does nothing.
 
+import { runsOnAppleMobile } from "./device";
 import { skipWaitingMessage } from "./sw-protocol";
 
 /** What the reader said to this site's notifications, or that the browser has none. */
@@ -30,15 +31,8 @@ export function supportsPush(): boolean {
  */
 export function pushNeedsInstall(): boolean {
   if (supportsPush()) return false;
-  const browser = globalThis as unknown as {
-    navigator?: { platform?: string; maxTouchPoints?: number; standalone?: boolean };
-  };
-  const device = browser.navigator;
-  if (device === undefined) return false;
-  const platform = device.platform ?? "";
-  // An iPad says it is a Mac, with a touch screen that no Mac has.
-  const apple = /iphone|ipad|ipod/i.test(platform) || (/mac/i.test(platform) && (device.maxTouchPoints ?? 0) > 1);
-  return apple && device.standalone !== true;
+  const browser = globalThis as unknown as { navigator?: { standalone?: boolean } };
+  return runsOnAppleMobile() && browser.navigator?.standalone !== true;
 }
 
 /** What the reader said to this site's notifications. */

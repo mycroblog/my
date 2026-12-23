@@ -64,6 +64,22 @@ export const BeforeJoinInAnother: Story = {
 
 /** In the room as a listener who may not speak without asking: Raise hand, React, Leave; the call's bar. */
 export const Listening: Story = { parameters: screen({ at: "/voice/{room:0}", joined: { room: 0 } }) };
+/** The first call on a phone: the warning, over the room, that the call ends in the background. */
+export const FirstCallOnPhone: Story = {
+  parameters: screen({ at: "/voice/{room:0}", joined: { room: 0 } }),
+  beforeEach: () => {
+    const device = Reflect.get(window, "navigator") as object;
+    Object.defineProperty(device, "userAgent", {
+      configurable: true,
+      value: "Mozilla/5.0 (Linux; Android 15; Pixel 8)",
+    });
+    localStorage.removeItem("my:call-background-told");
+    return () => {
+      Reflect.deleteProperty(device, "userAgent");
+      localStorage.removeItem("my:call-background-told");
+    };
+  },
+};
 /** A hand raised: Lower hand, knocked out, and the reader's tile marked. */
 export const HandRaised: Story = {
   parameters: screen({ at: "/voice/{room:0}", joined: { room: 0, steps: ["hand"] } }),

@@ -606,5 +606,17 @@
   "voice.invite.refused": {
     "defaultMessage": "{kind, select, already_invited {{name} ya fue invitada a esta sala. Una persona solo puede ser invitada una vez.} invalid_invitee {No se puede invitar a {name} a esta sala.} rate_limited {Esta sala ha enviado todas las invitaciones que puede por ahora. Inténtalo más tarde.} other {No se pudo invitar a {name}. Inténtalo de nuevo.}}",
     "description": "Said on the invitations screen of a voice chat room when an invitation was refused: kind is already_invited (once per room, also after a revocation), invalid_invitee (a block between them and a host, removed from the room, not an active local account), rate_limited, or other; name is the account's."
+  },
+  "voice.background.title": {
+    "defaultMessage": "La llamada se corta en segundo plano o al bloquear la pantalla",
+    "description": "Title of the warning on the first voice call on a phone or tablet, in the web client: the system ends the call when the page is in the background or the screen locks."
+  },
+  "voice.background.text": {
+    "defaultMessage": "Mantén esta página abierta durante la llamada: no cambies de app ni bloquees la pantalla.",
+    "description": "Under the title of the warning on the first voice call on a phone or tablet: what to do."
+  },
+  "voice.background.confirm": {
+    "defaultMessage": "Aceptar",
+    "description": "The one button of the warning on the first voice call on a phone or tablet: closes it for good on this device."
   }
 }
