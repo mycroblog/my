@@ -606,5 +606,17 @@
   "voice.invite.refused": {
     "defaultMessage": "{kind, select, already_invited {{name} 先前已受邀加入此聊天室。每個人對同一個聊天室只能被邀請一次。} invalid_invitee {{name} 無法受邀加入此聊天室。} rate_limited {此聊天室目前已送出到數量上限的邀請。請稍後再試。} other {無法邀請 {name}。請重試。}}",
     "description": "Said on the invitations screen of a voice chat room when an invitation was refused: kind is already_invited (once per room, also after a revocation), invalid_invitee (a block between them and a host, removed from the room, not an active local account), rate_limited, or other; name is the account's."
+  },
+  "voice.background.title": {
+    "defaultMessage": "切換到背景或鎖定螢幕時，通話會中斷",
+    "description": "Title of the warning on the first voice call on a phone or tablet, in the web client: the system ends the call when the page is in the background or the screen locks."
+  },
+  "voice.background.text": {
+    "defaultMessage": "通話期間請保持此頁面開啟，不要切換到其他應用程式或鎖定螢幕。",
+    "description": "Under the title of the warning on the first voice call on a phone or tablet: what to do."
+  },
+  "voice.background.confirm": {
+    "defaultMessage": "知道了",
+    "description": "The one button of the warning on the first voice call on a phone or tablet: closes it for good on this device."
   }
 }

@@ -26,6 +26,9 @@ turn "Reduce background noise" off. Use headphones when "Reduce echo" is off, or
 choices are kept on this device. A Bluetooth headset can also sound muffled while its microphone is in use; try another
 microphone.
 
+On a phone or a tablet, a call in the browser or the installed web app ends when you switch to another app or lock the
+screen. Keep the page open during the call. The first call on the device tells you so.
+
 If your connection drops, the call shows "Reconnecting...". A call also ends when you join the same room from another
 device, when a host removes you, or when you and the host or a co-host block each other.
 
