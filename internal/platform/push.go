@@ -17,42 +17,50 @@ import (
 
 // setUpPush builds the Web Push of the notifications (FR-206) when vapid_private_key is set:
 // the sender on the SSRF-guarded HTTP client, the use cases of the client API, and the job
-// that sends the messages. It returns the Pusher that the notification projectors enqueue the
-// jobs with, nil when Web Push is off; the client API still answers the subscription
-// operations then, and Instance.push_server_key is omitted.
-func (a *App) setUpPush(cfg *config.Config, repo notification.PushRepository) (*notification.Pusher, error) {
+// that sends the messages. When Web Push is off, the client API still answers the subscription
+// operations, and Instance.push_server_key is omitted.
+func (a *App) setUpPush(cfg *config.Config, repo notification.PushRepository) error {
 	deps := notification.PushDeps{
 		UnitOfWork: a.UnitOfWork, Repository: repo, Clock: a.Clock, IDs: a.IDs, Audience: pushAudience{a},
 		// A message goes out only while the recipient still sees its notification (built by
 		// setUpNotification before this).
-		Notifications: a.Notifications,
-		Messages:      a.Messages, Host: cfg.Host, InstanceName: a.instanceName,
+		Notifications: a.Notifications, Reads: a.Notifications,
+		Messages: a.Messages, Host: cfg.Host, InstanceName: a.instanceName,
 		// The closure of the service stops Web Push (ADR-0088 §2).
 		Stopped: func(ctx context.Context) (bool, error) { return a.Instance.PushStopped(ctx) },
 		Filters: notificationFilters{a},
 	}
 	if cfg.VAPIDPrivateKey == "" {
 		a.Push = notification.NewPushService(deps)
-		return nil, nil
+		return nil
 	}
 	key, err := webpush.ParsePrivateKey(cfg.VAPIDPrivateKey)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	// The contact of RFC 8292 §2.1: the instance's own pages.
 	sender, err := webpush.New(webpush.Options{PrivateKey: key, Subject: cfg.ServerOrigin(), HTTP: a.HTTPClient, Clock: a.Clock})
 	if err != nil {
-		return nil, err
+		return err
 	}
 	deps.Sender = sender
 	a.Push = notification.NewPushService(deps)
 	a.Push.RegisterPushJobs(a.Handlers)
+	return nil
+}
+
+// newPusher returns what enqueues the Web Push jobs of the notifications and of their reads, nil
+// when Web Push is off.
+func (a *App) newPusher(cfg *config.Config, repo notification.PushRepository) *notification.Pusher {
+	if cfg.VAPIDPrivateKey == "" {
+		return nil
+	}
 	outbox := a.Outbox
 	if outbox == nil {
 		// The inline queue has no transactional enqueue.
 		outbox = queue.AfterCommit(a.Projectors, a.Jobs, a.Logger)
 	}
-	return &notification.Pusher{Repository: repo, Outbox: outbox}, nil
+	return &notification.Pusher{Repository: repo, Outbox: outbox}
 }
 
 // pushAudience implements notification.PushAudience on the identity and account modules.
@@ -61,6 +69,11 @@ type pushAudience struct{ a *App }
 // GrantActive implements notification.PushAudience.
 func (p pushAudience) GrantActive(ctx context.Context, tokenFamilyID string) (bool, error) {
 	return p.a.Identity.TokenFamilyActive(ctx, tokenFamilyID)
+}
+
+// FirstParty implements notification.PushAudience.
+func (p pushAudience) FirstParty(ctx context.Context, tokenFamilyID string) (bool, error) {
+	return p.a.Identity.TokenFamilyFirstParty(ctx, tokenFamilyID)
 }
 
 // Deactivated implements notification.PushAudience.

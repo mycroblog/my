@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 description: The Web Push subscription of a grant.
 type: object
-required: [id, endpoint, alerts, server_key]
+required: [id, endpoint, alerts, notifications_read, server_key]
 properties:
   id:
     $ref: ./Id.yaml
@@ -14,6 +14,9 @@ properties:
     type: array
     items:
       $ref: ./NotificationType.yaml
+  notifications_read:
+    description: Whether a message is pushed when the user reads notifications on another device.
+    type: boolean
   server_key:
     description: |
       The instance's VAPID public key now. When it differs from the key the browser

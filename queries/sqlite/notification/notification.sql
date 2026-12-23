@@ -197,7 +197,7 @@ WHERE excluded.last_read_id > notification_read_markers.last_read_id;
 
 -- InsertNotificationRead inserts nothing when the notification is already read, or the account's
 -- marker is at or past it.
--- name: InsertNotificationRead :exec
+-- name: InsertNotificationRead :execrows
 INSERT INTO notification_reads (account_id, notification_id)
 SELECT sqlc.arg(account_id), sqlc.arg(notification_id)
 WHERE NOT EXISTS (SELECT 1 FROM notification_read_markers m
@@ -205,7 +205,7 @@ WHERE NOT EXISTS (SELECT 1 FROM notification_read_markers m
 ON CONFLICT (account_id, notification_id) DO NOTHING;
 
 -- InsertNotificationReads is InsertNotificationRead of several notifications.
--- name: InsertNotificationReads :exec
+-- name: InsertNotificationReads :execrows
 INSERT INTO notification_reads (account_id, notification_id)
 SELECT CAST(sqlc.arg(account_id) AS TEXT), n.id FROM notifications n
 WHERE n.id IN (SELECT value FROM json_each(CAST(sqlc.arg(notification_ids) AS TEXT)))
@@ -226,6 +226,15 @@ SELECT notification_id FROM notification_reads
 WHERE account_id = sqlc.arg(account_id)
   AND notification_id IN (SELECT value FROM json_each(CAST(sqlc.arg(notification_ids) AS TEXT)))
 ORDER BY notification_id;
+
+-- ListNotificationReads returns the newest notifications that the account read on its own past its
+-- marker, with their types, newest first.
+-- name: ListNotificationReads :many
+SELECT n.id, n.type FROM notification_reads r
+JOIN notifications n ON n.id = r.notification_id
+WHERE r.account_id = sqlc.arg(account_id)
+ORDER BY r.notification_id DESC
+LIMIT sqlc.arg(lim);
 
 -- Exclusions (projection of the graph events).
 

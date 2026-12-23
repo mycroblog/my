@@ -97,4 +97,5 @@ type PushSubscription struct {
 	KeyAuth            string
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	NotificationsRead  bool
 }

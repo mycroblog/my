@@ -42,6 +42,7 @@ type stubAudience struct {
 }
 
 func (stubAudience) GrantActive(context.Context, string) (bool, error) { return true, nil }
+func (stubAudience) FirstParty(context.Context, string) (bool, error)  { return true, nil }
 func (a stubAudience) Deactivated(context.Context, string) (bool, error) {
 	return a.deactivated, nil
 }

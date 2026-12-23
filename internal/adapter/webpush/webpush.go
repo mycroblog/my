@@ -9,6 +9,7 @@ package webpush
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
@@ -159,7 +160,7 @@ func (s *Sender) Send(ctx context.Context, sub notification.PushSubscription, m 
 	h.Set("Content-Encoding", "aes128gcm")
 	h.Set("Content-Type", "application/octet-stream")
 	h.Set("TTL", strconv.Itoa(int(m.TTL/time.Second)))
-	h.Set("Urgency", "normal")
+	h.Set("Urgency", string(cmp.Or(m.Urgency, appnotification.PushUrgencyNormal)))
 	if m.Topic != "" {
 		h.Set("Topic", m.Topic)
 	}

@@ -205,7 +205,7 @@ func notificationEmails(t *testing.T, e *notificationEnv) {
 
 	// Read, dismissed, its row's email turned off, or without a usable address, it is not.
 	n, j = mention()
-	if _, err := e.svc.MarkRead(ctx, alice, n.ID); err != nil {
+	if _, err := e.svc.MarkRead(ctx, appnotification.Reader{AccountID: alice}, n.ID); err != nil {
 		t.Fatal(err)
 	}
 	run(j, 1, "of a read mention")
@@ -236,7 +236,7 @@ func notificationEmails(t *testing.T, e *notificationEnv) {
 	// Read on its own while an older one is unread, it is not; the older one still is.
 	_, older := mention()
 	n, j = mention()
-	if err := e.svc.ReadOne(ctx, alice, n.ID); err != nil {
+	if err := e.svc.ReadOne(ctx, appnotification.Reader{AccountID: alice}, n.ID); err != nil {
 		t.Fatal(err)
 	}
 	run(j, 1, "of a mention read on its own")

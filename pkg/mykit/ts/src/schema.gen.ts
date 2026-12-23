@@ -2944,7 +2944,8 @@ export interface paths {
          * @description Registers the browser's push subscription (`PushSubscription.toJSON()`, subscribed with
          *     the instance's `push_server_key`) for the user's notifications of the `alerts` types,
          *     replacing the grant's earlier subscription and any subscription with the same endpoint.
-         *     Sending it again with other `alerts` changes the types. The endpoint must be an
+         *     Sending it again with other `alerts` changes the types. With `notifications_read`, the
+         *     subscription is also told when the user reads notifications on another device. The endpoint must be an
          *     `https` URL; an invalid endpoint, key, or type is a 422 that names the property. A 404
          *     means that the instance sends no Web Push (`Instance.push_server_key` is omitted).
          */
@@ -16320,6 +16321,8 @@ export interface components {
              *     - `tips`: one-time tips to the server's operation (`GET /instance/tip_amounts`).
              *     - `web_push`: Web Push subscriptions (`push_server_key`).
              *     - `translation`: the translation of statuses through this server (`translateStatus`).
+             *     - `web_push_notifications_read`: a Web Push subscription can ask to be told when the user reads
+             *       notifications on another device (`PushSubscriptionRequest.notifications_read`).
              */
             features: string[];
             /**
@@ -18762,6 +18765,8 @@ export interface components {
             endpoint: string;
             /** @description The notification types that are pushed, in a stable order. */
             alerts: components["schemas"]["NotificationType"][];
+            /** @description Whether a message is pushed when the user reads notifications on another device. */
+            notifications_read: boolean;
             /**
              * @description The instance's VAPID public key now. When it differs from the key the browser
              *     subscribed with, the subscription receives nothing; subscribe again.
@@ -18785,6 +18790,14 @@ export interface components {
              *     client's subscription leaves out the moderator notification types.
              */
             alerts: components["schemas"]["NotificationType"][];
+            /**
+             * @description Whether to push a message when the user reads notifications on another device, whatever
+             *     `alerts` names; false when omitted, also when the subscription had it. The message tells the
+             *     state that the stream event `notifications_read` tells, once for the reads of a few seconds
+             *     and with `Urgency: low`; the reads of this grant are not told. Offered while
+             *     `Instance.features` lists `web_push_notifications_read`.
+             */
+            notifications_read?: boolean;
         };
         /**
          * @description A QR code as an SVG path: draw `path` filled in a `size` × `size` view box (the quiet

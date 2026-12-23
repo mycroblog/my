@@ -97,7 +97,8 @@ func (f *fakeNotifications) unread(accountID, id string) bool {
 	return notification.ReadMarker{LastReadID: f.markers[accountID]}.Unread(id, f.reads[id])
 }
 
-func (f *fakeNotifications) ReadOne(_ context.Context, accountID, id string) error {
+func (f *fakeNotifications) ReadOne(_ context.Context, by appnotification.Reader, id string) error {
+	accountID := by.AccountID
 	if err := f.own(accountID, id); err != nil {
 		return err
 	}
@@ -127,7 +128,8 @@ func (f *fakeNotifications) own(accountID, id string) error {
 	return appnotification.ErrNotFound
 }
 
-func (f *fakeNotifications) MarkRead(ctx context.Context, accountID, lastReadID string) (notification.ReadMarker, error) {
+func (f *fakeNotifications) MarkRead(ctx context.Context, by appnotification.Reader, lastReadID string) (notification.ReadMarker, error) {
+	accountID := by.AccountID
 	if err := f.own(accountID, lastReadID); err != nil {
 		return notification.ReadMarker{}, err
 	}
@@ -169,12 +171,12 @@ func (f *fakeNotifications) ownAll(accountID string, ids []string, withoutModera
 	return nil
 }
 
-func (f *fakeNotifications) ReadSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
-	if err := f.ownAll(accountID, ids, withoutModerator); err != nil {
+func (f *fakeNotifications) ReadSeveral(ctx context.Context, by appnotification.Reader, ids []string, withoutModerator bool) error {
+	if err := f.ownAll(by.AccountID, ids, withoutModerator); err != nil {
 		return err
 	}
 	for _, id := range ids {
-		if err := f.ReadOne(ctx, accountID, id); err != nil {
+		if err := f.ReadOne(ctx, by, id); err != nil {
 			return err
 		}
 	}

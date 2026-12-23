@@ -133,13 +133,13 @@ func (r *Repository) AdvanceReadMarker(ctx context.Context, tx uow.Tx, m notific
 }
 
 // InsertRead implements notification.Repository.
-func (r *Repository) InsertRead(ctx context.Context, tx uow.Tx, accountID, notificationID string) error {
+func (r *Repository) InsertRead(ctx context.Context, tx uow.Tx, accountID, notificationID string) (bool, error) {
 	q, err := r.db.queries(tx)
 	if err != nil {
-		return err
+		return false, err
 	}
-	err = q.InsertNotificationRead(ctx, notificationgen.InsertNotificationReadParams{AccountID: accountID, NotificationID: notificationID})
-	return postgres.Wrap(err, "insert notification read")
+	rows, err := q.InsertNotificationRead(ctx, notificationgen.InsertNotificationReadParams{AccountID: accountID, NotificationID: notificationID})
+	return rows > 0, postgres.Wrap(err, "insert notification read")
 }
 
 // TypesAmong implements notification.Repository.
@@ -170,13 +170,13 @@ func (r *Repository) InsertDismissals(ctx context.Context, tx uow.Tx, ids []stri
 }
 
 // InsertReads implements notification.Repository.
-func (r *Repository) InsertReads(ctx context.Context, tx uow.Tx, accountID string, ids []string) error {
+func (r *Repository) InsertReads(ctx context.Context, tx uow.Tx, accountID string, ids []string) (bool, error) {
 	q, err := r.db.queries(tx)
 	if err != nil {
-		return err
+		return false, err
 	}
-	err = q.InsertNotificationReads(ctx, notificationgen.InsertNotificationReadsParams{AccountID: accountID, NotificationIds: ids})
-	return postgres.Wrap(err, "insert notification reads")
+	rows, err := q.InsertNotificationReads(ctx, notificationgen.InsertNotificationReadsParams{AccountID: accountID, NotificationIds: ids})
+	return rows > 0, postgres.Wrap(err, "insert notification reads")
 }
 
 // ReadAmong implements notification.Repository.
@@ -186,6 +186,19 @@ func (r *Repository) ReadAmong(ctx context.Context, accountID string, ids []stri
 	}
 	read, err := r.db.reader().ListNotificationReadsAmong(ctx, notificationgen.ListNotificationReadsAmongParams{AccountID: accountID, NotificationIds: ids})
 	return read, postgres.Wrap(err, "list notification reads")
+}
+
+// NewestReads implements notification.Repository.
+func (r *Repository) NewestReads(ctx context.Context, accountID string, limit int) ([]appnotification.ReadNotification, error) {
+	rows, err := r.db.reader().ListNotificationReads(ctx, notificationgen.ListNotificationReadsParams{AccountID: accountID, Lim: postgres.BatchLimit(limit)})
+	if err != nil {
+		return nil, postgres.Wrap(err, "list the newest notification reads")
+	}
+	out := make([]appnotification.ReadNotification, len(rows))
+	for i, row := range rows {
+		out[i] = appnotification.ReadNotification{ID: row.ID, Type: notification.Type(row.Type)}
+	}
+	return out, nil
 }
 
 // UpsertExclusion implements notification.Repository.

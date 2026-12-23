@@ -90,7 +90,7 @@ func (q *Queries) ErasePushSubscriptionsOf(ctx context.Context, accountID string
 }
 
 const getPushSubscription = `-- name: GetPushSubscription :one
-SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at
+SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read
 FROM push_subscriptions WHERE id = $1
 `
 
@@ -106,12 +106,13 @@ func (q *Queries) GetPushSubscription(ctx context.Context, id string) (PushSubsc
 		&i.KeyAuth,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.NotificationsRead,
 	)
 	return i, err
 }
 
 const getPushSubscriptionOfTokenFamily = `-- name: GetPushSubscriptionOfTokenFamily :one
-SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at
+SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read
 FROM push_subscriptions WHERE oauth_token_family_id = $1
 `
 
@@ -127,13 +128,14 @@ func (q *Queries) GetPushSubscriptionOfTokenFamily(ctx context.Context, oauthTok
 		&i.KeyAuth,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.NotificationsRead,
 	)
 	return i, err
 }
 
 const insertPushSubscription = `-- name: InsertPushSubscription :exec
-INSERT INTO push_subscriptions (id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO push_subscriptions (id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 `
 
 type InsertPushSubscriptionParams struct {
@@ -145,6 +147,7 @@ type InsertPushSubscriptionParams struct {
 	KeyAuth            string
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	NotificationsRead  bool
 }
 
 func (q *Queries) InsertPushSubscription(ctx context.Context, arg InsertPushSubscriptionParams) error {
@@ -157,6 +160,7 @@ func (q *Queries) InsertPushSubscription(ctx context.Context, arg InsertPushSubs
 		arg.KeyAuth,
 		arg.CreatedAt,
 		arg.UpdatedAt,
+		arg.NotificationsRead,
 	)
 	return err
 }
@@ -263,6 +267,39 @@ func (q *Queries) ListPushSubscriptionIDsForAlertOf(ctx context.Context, arg Lis
 	for rows.Next() {
 		var i ListPushSubscriptionIDsForAlertOfRow
 		if err := rows.Scan(&i.AccountID, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPushSubscriptionsOfReads = `-- name: ListPushSubscriptionsOfReads :many
+SELECT id, oauth_token_family_id FROM push_subscriptions
+WHERE account_id = $1 AND notifications_read = true
+ORDER BY id
+`
+
+type ListPushSubscriptionsOfReadsRow struct {
+	ID                 string
+	OauthTokenFamilyID string
+}
+
+// ListPushSubscriptionsOfReads returns the subscriptions of an account that are told of its reads,
+// with the grant of each.
+func (q *Queries) ListPushSubscriptionsOfReads(ctx context.Context, accountID string) ([]ListPushSubscriptionsOfReadsRow, error) {
+	rows, err := q.db.Query(ctx, listPushSubscriptionsOfReads, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPushSubscriptionsOfReadsRow{}
+	for rows.Next() {
+		var i ListPushSubscriptionsOfReadsRow
+		if err := rows.Scan(&i.ID, &i.OauthTokenFamilyID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

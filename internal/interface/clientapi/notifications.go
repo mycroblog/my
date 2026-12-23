@@ -30,20 +30,25 @@ type Notifications interface {
 	Get(ctx context.Context, accountID, id string, withoutModerator bool) (notification.Notification, error)
 	ReadMarker(ctx context.Context, accountID string) (notification.ReadMarker, error)
 	UnreadCount(ctx context.Context, accountID string, withoutModerator bool) (int64, error)
-	MarkRead(ctx context.Context, accountID, lastReadID string) (notification.ReadMarker, error)
-	// ReadOne marks one of accountID's notifications read on its own; ErrNotFound when it is not
-	// accountID's.
-	ReadOne(ctx context.Context, accountID, notificationID string) error
+	MarkRead(ctx context.Context, by appnotification.Reader, lastReadID string) (notification.ReadMarker, error)
+	// ReadOne marks one of the reader's notifications read on its own; ErrNotFound when it is not
+	// the reader's.
+	ReadOne(ctx context.Context, by appnotification.Reader, notificationID string) error
 	// ReadOf returns which of accountID's notifications ids are read.
 	ReadOf(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
 	Dismiss(ctx context.Context, accountID, notificationID string) error
 	// ReadSeveral and DismissSeveral are ReadOne and Dismiss of several notifications, all of them
-	// or none; ErrNotFound when one is not accountID's, or is a moderator notification
+	// or none; ErrNotFound when one is not the account's, or is a moderator notification
 	// withoutModerator.
-	ReadSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error
+	ReadSeveral(ctx context.Context, by appnotification.Reader, ids []string, withoutModerator bool) error
 	DismissSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error
 	// ErrorGroupOthers returns how many error groups an admin_error_group of the others folds.
 	ErrorGroupOthers(ctx context.Context, n notification.Notification) (int64, error)
+}
+
+// reader is the viewer as the reader of its notifications.
+func (v Viewer) reader() appnotification.Reader {
+	return appnotification.Reader{AccountID: v.AccountID, TokenFamilyID: v.FamilyID}
 }
 
 // Severances reads the follows that a local account lost to a suspension (FR-717).
@@ -762,7 +767,7 @@ func (s *Server) UpdateNotificationMarker(ctx context.Context, req UpdateNotific
 		body, headers := s.invalidParameter(ctx, "last_read_id")
 		return UpdateNotificationMarkerdefaultApplicationProblemPlusJSONResponse{Body: body, Headers: headers, StatusCode: http.StatusBadRequest}, nil
 	}
-	m, err := s.o.Notifications.MarkRead(ctx, v.AccountID, knownID(req.Body.LastReadId))
+	m, err := s.o.Notifications.MarkRead(ctx, v.reader(), knownID(req.Body.LastReadId))
 	if errors.Is(err, appnotification.ErrNotFound) {
 		body, headers := s.notFound(ctx)
 		return UpdateNotificationMarkerdefaultApplicationProblemPlusJSONResponse{Body: body, Headers: headers, StatusCode: http.StatusNotFound}, nil
@@ -830,7 +835,7 @@ func (s *Server) ReadNotification(ctx context.Context, req ReadNotificationReque
 	}
 	err = s.ownNotification(ctx, v, req.Id)
 	if err == nil {
-		err = s.o.Notifications.ReadOne(ctx, v.AccountID, req.Id)
+		err = s.o.Notifications.ReadOne(ctx, v.reader(), req.Id)
 	}
 	if errors.Is(err, appnotification.ErrNotFound) {
 		body, headers := s.notFound(ctx)
@@ -876,7 +881,7 @@ func (s *Server) ReadNotifications(ctx context.Context, req ReadNotificationsReq
 	if req.Body == nil || len(req.Body.Ids) == 0 || len(req.Body.Ids) > maxNotificationIDs || slices.Contains(req.Body.Ids, "") {
 		return ReadNotificationsdefaultApplicationProblemPlusJSONResponse(s.fieldProblem(ctx, "ids", s.Localizer(ctx).ServerErrorsInvalidValue())), nil
 	}
-	err = s.o.Notifications.ReadSeveral(ctx, v.AccountID, knownIDs(req.Body.Ids), !v.FirstParty)
+	err = s.o.Notifications.ReadSeveral(ctx, v.reader(), knownIDs(req.Body.Ids), !v.FirstParty)
 	if errors.Is(err, appnotification.ErrNotFound) {
 		body, headers := s.notFound(ctx)
 		return ReadNotificationsdefaultApplicationProblemPlusJSONResponse{Body: body, Headers: headers, StatusCode: http.StatusNotFound}, nil

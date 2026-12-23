@@ -55,7 +55,7 @@ const pushMaxPlaintext = 3993
 // a fake browser, without the network. It checks that the server key is an uncompressed
 // P-256 point in unpadded base64url; that Send posts one request to the subscription's
 // endpoint with the Web Push purpose, the aes128gcm coding of RFC 8291 that the browser
-// decrypts to the payload, a fresh salt and ephemeral key per message, the TTL and the Topic
+// decrypts to the payload, a fresh salt and ephemeral key per message, the TTL, the Urgency and the Topic
 // of RFC 8030, and a VAPID authorization of RFC 8292 (an ES256 JWT for the endpoint's origin
 // that the server key verifies, valid for at most 24 hours, with a contact); that it accepts
 // payloads up to 3993 bytes and refuses larger ones and invalid subscription keys with an
@@ -262,7 +262,7 @@ func pushPostsAnEncryptedMessage(t *testing.T, e *pushSenderEnv) {
 	if r.Method != http.MethodPost || r.URL != pushServiceEndpoint || r.Purpose != kernel.HTTPPurposeWebPush {
 		t.Errorf("request %s %s for purpose %v, want POST %s for HTTPPurposeWebPush", r.Method, r.URL, r.Purpose, pushServiceEndpoint)
 	}
-	for k, want := range map[string]string{"Content-Encoding": "aes128gcm", "TTL": "172800", "Topic": "abc"} {
+	for k, want := range map[string]string{"Content-Encoding": "aes128gcm", "TTL": "172800", "Topic": "abc", "Urgency": "normal"} {
 		if got := r.Header.Get(k); got != want {
 			t.Errorf("%s = %q, want %q", k, got, want)
 		}
@@ -359,6 +359,10 @@ func pushOmitsAnEmptyTopic(t *testing.T, e *pushSenderEnv) {
 	}
 	if got := r.Header.Get("TTL"); got != "90" {
 		t.Errorf("TTL = %q, want 90", got)
+	}
+	_, r = e.send(appnotification.PushMessage{Payload: []byte("{}"), TTL: time.Hour, Urgency: appnotification.PushUrgencyLow})
+	if got := r.Header.Get("Urgency"); got != "low" {
+		t.Errorf("Urgency = %q, want low", got)
 	}
 }
 

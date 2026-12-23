@@ -508,7 +508,7 @@ func (q *Queries) InsertNotificationDomainExclusion(ctx context.Context, arg Ins
 	return err
 }
 
-const insertNotificationRead = `-- name: InsertNotificationRead :exec
+const insertNotificationRead = `-- name: InsertNotificationRead :execrows
 
 INSERT INTO notification_reads (account_id, notification_id)
 SELECT ?1, ?2
@@ -526,12 +526,15 @@ type InsertNotificationReadParams struct {
 // own.
 // InsertNotificationRead inserts nothing when the notification is already read, or the account's
 // marker is at or past it.
-func (q *Queries) InsertNotificationRead(ctx context.Context, arg InsertNotificationReadParams) error {
-	_, err := q.db.ExecContext(ctx, insertNotificationRead, arg.AccountID, arg.NotificationID)
-	return err
+func (q *Queries) InsertNotificationRead(ctx context.Context, arg InsertNotificationReadParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, insertNotificationRead, arg.AccountID, arg.NotificationID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
-const insertNotificationReads = `-- name: InsertNotificationReads :exec
+const insertNotificationReads = `-- name: InsertNotificationReads :execrows
 INSERT INTO notification_reads (account_id, notification_id)
 SELECT CAST(?1 AS TEXT), n.id FROM notifications n
 WHERE n.id IN (SELECT value FROM json_each(CAST(?2 AS TEXT)))
@@ -547,9 +550,12 @@ type InsertNotificationReadsParams struct {
 }
 
 // InsertNotificationReads is InsertNotificationRead of several notifications.
-func (q *Queries) InsertNotificationReads(ctx context.Context, arg InsertNotificationReadsParams) error {
-	_, err := q.db.ExecContext(ctx, insertNotificationReads, arg.AccountID, arg.NotificationIds)
-	return err
+func (q *Queries) InsertNotificationReads(ctx context.Context, arg InsertNotificationReadsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, insertNotificationReads, arg.AccountID, arg.NotificationIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const insertNotificationsFor = `-- name: InsertNotificationsFor :many
@@ -733,6 +739,49 @@ func (q *Queries) InsertNotificationsForEach(ctx context.Context, arg InsertNoti
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNotificationReads = `-- name: ListNotificationReads :many
+SELECT n.id, n.type FROM notification_reads r
+JOIN notifications n ON n.id = r.notification_id
+WHERE r.account_id = ?1
+ORDER BY r.notification_id DESC
+LIMIT ?2
+`
+
+type ListNotificationReadsParams struct {
+	AccountID string
+	Lim       int64
+}
+
+type ListNotificationReadsRow struct {
+	ID   string
+	Type string
+}
+
+// ListNotificationReads returns the newest notifications that the account read on its own past its
+// marker, with their types, newest first.
+func (q *Queries) ListNotificationReads(ctx context.Context, arg ListNotificationReadsParams) ([]ListNotificationReadsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listNotificationReads, arg.AccountID, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNotificationReadsRow{}
+	for rows.Next() {
+		var i ListNotificationReadsRow
+		if err := rows.Scan(&i.ID, &i.Type); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

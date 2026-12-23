@@ -25,6 +25,7 @@ var features = []Feature{
 	{ID: "tips", Meaning: "the server takes one-time tips to its operation", offered: func(in *Instance) bool { return in.TipsEnabled }},
 	{ID: "web_push", Meaning: "Web Push subscriptions deliver notifications, with push_server_key", offered: func(in *Instance) bool { return in.PushServerKey != nil }},
 	{ID: "translation", Meaning: "translateStatus translates through a provider of this server", offered: func(in *Instance) bool { return len(in.Translation.Providers) > 0 }},
+	{ID: "web_push_notifications_read", Meaning: "a Web Push subscription can ask, with notifications_read, to be told of reads on other devices", offered: func(in *Instance) bool { return in.PushServerKey != nil }},
 }
 
 // Features returns every identifier that Instance.features can list, in the order it lists them,

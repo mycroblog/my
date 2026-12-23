@@ -15,6 +15,12 @@ import (
 // the account acting on it.
 var ErrNotFound = kernel.NotFound("notification: not found")
 
+// ReadNotification is a notification that its recipient read on its own.
+type ReadNotification struct {
+	ID   string
+	Type notification.Type
+}
+
 // Repository is the persistence port of the notification module: notifications, their
 // dismissals, read markers, the exclusions projected from the graph module's blocks, mutes, and
 // domain mutes, and the statuses that the content module deleted. The database
@@ -63,15 +69,19 @@ type Repository interface {
 	// and including m.LastReadID either way, which the marker now covers.
 	AdvanceReadMarker(ctx context.Context, tx uow.Tx, m notification.ReadMarker) (bool, error)
 	// InsertRead records that the account read its notification notificationID on its own;
-	// recording it again, or one that the account's marker is at or past, writes nothing.
-	InsertRead(ctx context.Context, tx uow.Tx, accountID, notificationID string) error
+	// recording it again, or one that the account's marker is at or past, writes nothing and
+	// reports false.
+	InsertRead(ctx context.Context, tx uow.Tx, accountID, notificationID string) (bool, error)
 	// TypesAmong returns inside tx the types of those of ids that are notifications of accountID,
 	// by ID.
 	TypesAmong(ctx context.Context, tx uow.Tx, accountID string, ids []string) (map[string]notification.Type, error)
 	// InsertDismissals is InsertDismissal of several notifications, dismissed at at.
 	InsertDismissals(ctx context.Context, tx uow.Tx, ids []string, at time.Time) error
-	// InsertReads is InsertRead of several notifications.
-	InsertReads(ctx context.Context, tx uow.Tx, accountID string, ids []string) error
+	// InsertReads is InsertRead of several notifications; it reports whether it wrote any.
+	InsertReads(ctx context.Context, tx uow.Tx, accountID string, ids []string) (bool, error)
+	// NewestReads returns up to limit of the notifications that the account read on its own
+	// (InsertRead) and its marker has not passed, newest first.
+	NewestReads(ctx context.Context, accountID string, limit int) ([]ReadNotification, error)
 	// SaveNotificationSettings stores the account's choices of settings (FR-210), replacing an
 	// earlier choice of the same group and channel, as chosen at at.
 	SaveNotificationSettings(ctx context.Context, tx uow.Tx, settings []notification.Setting, at time.Time) error

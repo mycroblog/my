@@ -493,8 +493,26 @@ func notificationRepoReads(t *testing.T, r *notificationRepo) {
 	}
 	a, b, c := insertWithStatus(alice), insertWithStatus(alice), insertWithStatus(alice)
 	other := insertWithStatus(bob)
-	read := func(account, id string) {
-		r.tx(t, func(ctx context.Context, tx uow.Tx) error { return r.repo.InsertRead(ctx, tx, account, id) })
+	read := func(account, id string, want bool) {
+		t.Helper()
+		r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+			wrote, err := r.repo.InsertRead(ctx, tx, account, id)
+			if err == nil && wrote != want {
+				t.Errorf("InsertRead(%s) = %v, want %v", id, wrote, want)
+			}
+			return err
+		})
+	}
+	newest := func(account string, limit int, want ...notification.Notification) {
+		t.Helper()
+		got, err := r.repo.NewestReads(ctx, account, limit)
+		wanted := make([]appnotification.ReadNotification, len(want))
+		for i, n := range want {
+			wanted[i] = appnotification.ReadNotification{ID: n.ID, Type: n.Type}
+		}
+		if err != nil || !slices.Equal(got, wanted) {
+			t.Errorf("NewestReads(%s, %d) = %v, %v; want %v", account, limit, got, err, wanted)
+		}
 	}
 	among := func(account string, ids ...string) []string {
 		t.Helper()
@@ -510,10 +528,13 @@ func notificationRepoReads(t *testing.T, r *notificationRepo) {
 	if got := among(alice); len(got) != 0 {
 		t.Errorf("ReadAmong of no IDs = %v, want none", got)
 	}
-	read(alice, c.ID)
-	read(alice, c.ID) // again: writes nothing
-	read(alice, a.ID)
-	read(bob, other.ID)
+	newest(alice, 10)
+	read(alice, c.ID, true)
+	read(alice, c.ID, false) // again: writes nothing
+	read(alice, a.ID, true)
+	read(bob, other.ID, true)
+	newest(alice, 10, c, a)
+	newest(alice, 1, c)
 	if got, want := among(alice, c.ID, b.ID, a.ID, other.ID), []string{a.ID, c.ID}; !slices.Equal(got, want) {
 		t.Errorf("ReadAmong(alice) = %v, want %v in order of ID", got, want)
 	}
@@ -532,8 +553,9 @@ func notificationRepoReads(t *testing.T, r *notificationRepo) {
 		t.Errorf("ReadAmong after the marker passed a = %v, want %v", got, want)
 	}
 	// A read of one the marker is at or past writes nothing.
-	read(alice, a.ID)
-	read(alice, b.ID)
+	read(alice, a.ID, false)
+	read(alice, b.ID, false)
+	newest(alice, 10, c)
 	if got, want := among(alice, a.ID, b.ID, c.ID), []string{c.ID}; !slices.Equal(got, want) {
 		t.Errorf("ReadAmong after reading behind the marker = %v, want %v", got, want)
 	}
@@ -597,8 +619,14 @@ func notificationRepoSeveral(t *testing.T, r *notificationRepo) {
 			t.Errorf("ReadAmong(%s) = %v, %v; want %v", account, got, err, want)
 		}
 	}
-	for _, ids := range [][]string{{a.ID, b.ID}, {a.ID, b.ID}, {b.ID, c.ID}} {
-		r.tx(t, func(ctx context.Context, tx uow.Tx) error { return r.repo.InsertReads(ctx, tx, alice, ids) })
+	for i, ids := range [][]string{{a.ID, b.ID}, {a.ID, b.ID}, {b.ID, c.ID}} {
+		r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+			wrote, err := r.repo.InsertReads(ctx, tx, alice, ids)
+			if want := i != 1; err == nil && wrote != want {
+				t.Errorf("InsertReads #%d = %v, want %v", i, wrote, want)
+			}
+			return err
+		})
 	}
 	readAmong(alice, b.ID, c.ID)
 	readAmong(bob)

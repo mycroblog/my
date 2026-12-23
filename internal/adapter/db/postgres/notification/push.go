@@ -30,6 +30,7 @@ func (r *Repository) SavePushSubscription(ctx context.Context, tx uow.Tx, s noti
 	err = q.InsertPushSubscription(ctx, notificationgen.InsertPushSubscriptionParams{
 		ID: s.ID, AccountID: s.AccountID, OauthTokenFamilyID: s.TokenFamilyID, Endpoint: s.Endpoint,
 		KeyP256dh: s.KeyP256DH, KeyAuth: s.KeyAuth, CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
+		NotificationsRead: s.NotificationsRead,
 	})
 	if err != nil {
 		return postgres.Wrap(err, "insert push subscription")
@@ -100,7 +101,8 @@ func (r *Repository) pushSubscription(ctx context.Context, row notificationgen.P
 	alerts, _ = notification.NormalizeAlerts(alerts)
 	return notification.PushSubscription{
 		ID: row.ID, AccountID: row.AccountID, TokenFamilyID: row.OauthTokenFamilyID, Endpoint: row.Endpoint,
-		KeyP256DH: row.KeyP256dh, KeyAuth: row.KeyAuth, Alerts: alerts, CreatedAt: postgres.UTC(row.CreatedAt), UpdatedAt: postgres.UTC(row.UpdatedAt),
+		KeyP256DH: row.KeyP256dh, KeyAuth: row.KeyAuth, Alerts: alerts, NotificationsRead: row.NotificationsRead,
+		CreatedAt: postgres.UTC(row.CreatedAt), UpdatedAt: postgres.UTC(row.UpdatedAt),
 	}, nil
 }
 
@@ -120,6 +122,23 @@ func (r *Repository) PushSubscriptionIDsOf(ctx context.Context, tx uow.Tx, accou
 	}
 	for _, row := range rows {
 		out[row.AccountID] = append(out[row.AccountID], row.ID)
+	}
+	return out, nil
+}
+
+// PushSubscriptionsOfReads implements notification.PushRepository.
+func (r *Repository) PushSubscriptionsOfReads(ctx context.Context, tx uow.Tx, accountID string) ([]appnotification.GrantSubscription, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.ListPushSubscriptionsOfReads(ctx, accountID)
+	if err != nil {
+		return nil, postgres.Wrap(err, "list the push subscriptions of reads")
+	}
+	out := make([]appnotification.GrantSubscription, len(rows))
+	for i, row := range rows {
+		out[i] = appnotification.GrantSubscription{ID: row.ID, TokenFamilyID: row.OauthTokenFamilyID}
 	}
 	return out, nil
 }

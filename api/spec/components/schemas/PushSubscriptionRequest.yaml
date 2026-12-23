@@ -17,3 +17,11 @@ properties:
     maxItems: 128
     items:
       $ref: ./NotificationType.yaml
+  notifications_read:
+    description: |
+      Whether to push a message when the user reads notifications on another device, whatever
+      `alerts` names; false when omitted, also when the subscription had it. The message tells the
+      state that the stream event `notifications_read` tells, once for the reads of a few seconds
+      and with `Urgency: low`; the reads of this grant are not told. Offered while
+      `Instance.features` lists `web_push_notifications_read`.
+    type: boolean

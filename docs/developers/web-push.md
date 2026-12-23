@@ -14,7 +14,7 @@ the `aes128gcm` content coding ([RFC 8291](https://www.rfc-editor.org/rfc/rfc829
 plaintext is a JSON object of at most 3993 bytes:
 
 ```json
-{"notification_id": "0193b0c2-…", "type": "mention", "title": "Alice mentioned you", "lang": "en", "path": "/notifications/0193b0c2-…"}
+{"notification_id": "0193b0c2-…", "type": "mention", "title": "Alice mentioned you", "lang": "en", "path": "/notifications/0193b0c2-…", "unread_count": 3}
 ```
 
 | Field | Meaning |
@@ -24,8 +24,32 @@ plaintext is a JSON object of at most 3993 bytes:
 | `title` | The notification worded for the user, in the user's language, ready to show. |
 | `lang` | The language tag of `title`. |
 | `path` | The page of the web client that opens the notification. Other clients should not rely on it; use `notification_id`. |
+| `unread_count` | How many notifications are unread now, this one included, as `GET /api/v1/notifications/marker` counts them for your app. Older servers send none. |
 
 Fields can be added; ignore the ones you do not know.
+
+## When notifications are read elsewhere
+
+A subscription registered with `"notifications_read": true` is also told when the user reads notifications on another
+device, so that an app without a stream can take them off the screen and correct its badge. The server can do it
+while `features` lists `web_push_notifications_read`. It is off unless you ask, and registering the subscription again
+without the member turns it off. Browsers expect every push to show a notification, and this one shows none: ask for it in
+an app whose push service or relay allows that.
+
+```json
+{"type": "notifications_read", "last_read_id": "0193b0c2-…", "unread_count": 2, "ids": ["0193b0c5-…"]}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `type` | `notifications_read`, which is never a notification's type. The message has no `notification_id`. |
+| `last_read_id` | The read marker: this notification and all older ones are read. Omitted when the user has moved no marker. |
+| `unread_count` | How many notifications are unread now, as in the message of a new notification. |
+| `ids` | The notifications newer than the marker that were read on their own, newest first, at most 90. Omitted when there are none. |
+
+Each message is the whole state when it was sent, not one change, so only the last one matters. The reads of about 5
+seconds share a message, which arrives a few seconds after them. The grant that did the reading is not told, nor does a
+request that changes nothing send a message. Delivery is not certain: compare with `GET /api/v1/notifications` when your app opens.
 
 ## Headers
 
@@ -33,7 +57,7 @@ Fields can be added; ignore the ones you do not know.
 | --- | --- |
 | `Content-Encoding` | `aes128gcm` |
 | `TTL` | `172800`: the push service keeps the message for 48 hours for an offline device. |
-| `Urgency` | `normal` |
-| `Topic` | The notification's ID without its hyphens (32 hexadecimal digits), so that a message sent again replaces an undelivered one. |
+| `Urgency` | `normal`; `low` for `notifications_read`, so that a relay that cannot read the body knows that the message shows nothing. |
+| `Topic` | The notification's ID without its hyphens (32 hexadecimal digits), so that a message sent again replaces an undelivered one; `notifications_read` for those messages, so that a device that was off gets only the last. |
 
 The [stability](stability.md#web-push-messages) page says which parts of the message stay.

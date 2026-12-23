@@ -206,6 +206,14 @@ SELECT EXISTS (
     AND NOT EXISTS (SELECT 1 FROM oauth_token_revocations r WHERE r.token_id = t.id)
 ) AS active;
 
+-- TokenFamilyFirstParty reports whether the client of a token family is this server's own.
+-- name: TokenFamilyFirstParty :one
+SELECT EXISTS (
+  SELECT 1 FROM oauth_access_tokens t
+  JOIN oauth_clients c ON c.id = t.oauth_client_id
+  WHERE t.family_id = sqlc.arg(family_id) AND c.registration = 'first_party'
+) AS first_party;
+
 -- RevokeTokensOfClient revokes every token of a client whose access or refresh token has not
 -- expired at revoked_at and that has no revocation yet.
 -- name: RevokeTokensOfClient :exec
