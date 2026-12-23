@@ -62,6 +62,7 @@ import {
   type RoomSession,
   type RoomSessionOptions,
 } from "@my/rtc";
+import { keptProcessing } from "./processing";
 
 /** How often the session sends its heartbeat (ADR-0100 §6). */
 export const heartbeatInterval = 15_000;
@@ -300,6 +301,8 @@ export class VoiceCall {
         },
       },
     });
+    // It holds no microphone yet: the choice applies when it takes one.
+    void this.#audio.setProcessing(keptProcessing());
   }
 
   get roomId(): string {

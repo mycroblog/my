@@ -6,7 +6,7 @@
 // microphone whose tracks end and change device; the remote audio and the level meters; the WebSocket to a media node,
 // on which the test plays the node; and an environment of them all. Nothing sends media: a remote description that
 // sends audio fires `track` with a fake stream. A remote offer's `a=mid:` lines name the transceivers it makes.
-import type { RoomEnvironment } from "../types";
+import type { MicrophoneProcessing, RoomEnvironment } from "../types";
 
 type Direction = RTCRtpTransceiverDirection;
 
@@ -467,6 +467,8 @@ export const microphone = {
   streams: [] as FakeStream[],
   /** The input each request asked for (`""` for the default). */
   asked: [] as string[],
+  /** The processing each request asked for. */
+  processings: [] as MicrophoneProcessing[],
   /** The default device: a request for `""` takes it. */
   device: "mic-1",
   /** The audio inputs there are. */
@@ -501,8 +503,9 @@ export const browser = {
 export function fakeEnvironment(overrides: Partial<RoomEnvironment> = {}): RoomEnvironment {
   return {
     createPeerConnection: (configuration) => new FakePeerConnection(configuration) as unknown as RTCPeerConnection,
-    getMicrophone: (deviceId) => {
+    getMicrophone: (deviceId, processing) => {
       microphone.asked.push(deviceId);
+      microphone.processings.push(processing);
       if (microphone.refused) return Promise.reject(new DOMException("denied", "NotAllowedError"));
       if (deviceId !== "" && !microphone.inputs.includes(deviceId))
         return Promise.reject(new DOMException("no such input", "OverconstrainedError"));
@@ -548,6 +551,7 @@ export function resetFakes(): void {
   FakeSocket.all = [];
   microphone.streams = [];
   microphone.asked = [];
+  microphone.processings = [];
   microphone.device = "mic-1";
   microphone.inputs = ["mic-1"];
   microphone.refused = false;

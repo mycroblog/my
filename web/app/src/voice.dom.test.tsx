@@ -40,6 +40,45 @@ test("Join takes the focus to the room's controls; the room's page shows no call
   }
 });
 
+test("what the browser does to the microphone is chosen in the room, kept for the next call, and undone when refused", async () => {
+  const calls = callsOnFakes();
+  const on = fakeApp();
+  const id = on.fake.voice.roomId(0);
+  const app = await renderApp(`/voice/${id}`, { on });
+  const join = async () => {
+    await app.user.click(await main().findByRole("button", { name: "Join" }));
+    await calls.clock.advance(0);
+    await screen.findByRole("toolbar", { name: "Room controls" });
+  };
+  const noise = () => main().findByRole("checkbox", { name: "Reduce background noise" });
+  const all = { noiseSuppression: true, autoGainControl: true, echoCancellation: true };
+  const isOn = async () => (await noise()).matches(":checked");
+
+  await join();
+  expect(calls.sessions.at(-1)?.processings).toEqual([all]);
+  expect(await isOn()).toBe(true);
+  await app.user.click(await noise());
+  expect(calls.sessions.at(-1)?.processings.at(-1)).toEqual({ ...all, noiseSuppression: false });
+  expect(await isOn()).toBe(false);
+
+  await app.user.click(main().getByRole("button", { name: "Leave" }));
+  await calls.clock.advance(0);
+  await join();
+  expect(calls.sessions).toHaveLength(2);
+  expect(calls.sessions.at(-1)?.processings).toEqual([{ ...all, noiseSuppression: false }]);
+  expect(await isOn()).toBe(false);
+
+  calls.sessions.at(-1)?.refuseProcessing();
+  await app.user.click(await noise());
+  await waitFor(() => {
+    expect(main().getByRole("status").textContent).toContain("The microphone could not be changed. Try again.");
+  });
+  expect(await isOn()).toBe(false);
+  // The device keeps what it had.
+  expect(localStorage.getItem("my:microphone-processing-off")).toBe("noiseSuppression");
+  localStorage.removeItem("my:microphone-processing-off");
+});
+
 test("a reaction with a custom emoji that the picker does not list shows its image over the stage", async () => {
   const calls = callsOnFakes();
   const on = fakeApp();

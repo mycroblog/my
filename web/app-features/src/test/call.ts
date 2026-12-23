@@ -80,6 +80,7 @@ function fakeRoomSession(options: RoomSessionOptions, refuseMicrophone?: Error):
       inputs.push(deviceId);
       return Promise.resolve();
     },
+    setProcessing: () => Promise.resolve(),
     setOutputDevice: () => Promise.reject(new Error("fake: no output selection")),
     renew: (grant) => {
       renewed.push(grant);

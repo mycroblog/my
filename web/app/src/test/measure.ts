@@ -92,6 +92,7 @@ export function handMadeCall(kind: RoomKind): { session: RoomSession; say: (qual
     update: () => undefined,
     setMicrophone: () => Promise.resolve(),
     setInputDevice: () => Promise.resolve(),
+    setProcessing: () => Promise.resolve(),
     setOutputDevice: () => Promise.resolve(),
     renew: () => undefined,
     reconnect: () => undefined,

@@ -27,10 +27,12 @@
 // and its new track replaces the old on every pair.
 //
 // Who is talking comes from the level of each remote stream that is heard, and of the microphone while it sends.
+import { askBitrate, p2pBitrate } from "./bitrate";
 import { Microphone, SessionCore, warn } from "./core";
 import { TalkingDetector } from "./talking";
 import {
   type IncomingSignal,
+  type MicrophoneProcessing,
   type ParticipantLink,
   rtcConfiguration,
   type RoomGrant,
@@ -438,7 +440,10 @@ class Peer {
     switch (signal.kind) {
       case "offer":
       case "answer": {
-        const description: RTCSessionDescriptionInit = { type: signal.kind, sdp: signal.sdp ?? "" };
+        const description: RTCSessionDescriptionInit = {
+          type: signal.kind,
+          sdp: askBitrate(signal.sdp ?? "", p2pBitrate),
+        };
         const readyForOffer = !this.#makingOffer && (pc.signalingState === "stable" || this.#settingRemoteAnswer);
         const offerCollision = description.type === "offer" && !readyForOffer;
         this.#ignoreOffer = !this.#polite && offerCollision;
@@ -691,6 +696,11 @@ class P2PSession implements RoomSession {
   setInputDevice(deviceId: string): Promise<void> {
     if (this.#core.closed()) return Promise.resolve();
     return this.#microphone.choose(deviceId);
+  }
+
+  setProcessing(processing: MicrophoneProcessing): Promise<void> {
+    if (this.#core.closed()) return Promise.resolve();
+    return this.#microphone.process(processing);
   }
 
   setOutputDevice(deviceId: string): Promise<void> {

@@ -20,6 +20,10 @@ type FakeRoomSession = RoomSession & {
   /** The grants given to it without connecting again, in their order. */
   readonly renewed: Parameters<RoomSession["renew"]>[0][];
   /** The grants it was asked to connect again with, in their order. */
+  /** Each processing of the microphone it took. */
+  readonly processings: readonly Parameters<RoomSession["setProcessing"]>[0][];
+  /** Has it refuse the next ones, as a browser that does not give the microphone. */
+  readonly refuseProcessing: () => void;
   readonly reconnected: Parameters<RoomSession["reconnect"]>[0][];
   readonly closed: () => boolean;
 };
@@ -28,6 +32,8 @@ function fakeRoomSession(options: RoomSessionOptions): FakeRoomSession {
   const renewed: Parameters<RoomSession["renew"]>[0][] = [];
   const reconnected: Parameters<RoomSession["reconnect"]>[0][] = [];
   const microphones: boolean[] = [];
+  const processings: Parameters<RoomSession["setProcessing"]>[0][] = [];
+  let refusesProcessing = false;
   let closed = false;
   let state: Snapshot["connection"]["state"] = "connecting";
   return {
@@ -37,6 +43,10 @@ function fakeRoomSession(options: RoomSessionOptions): FakeRoomSession {
     options,
     renewed,
     reconnected,
+    processings,
+    refuseProcessing: () => {
+      refusesProcessing = true;
+    },
     closed: () => closed,
     update: () => undefined,
     setMicrophone: (on) => {
@@ -44,6 +54,11 @@ function fakeRoomSession(options: RoomSessionOptions): FakeRoomSession {
       return Promise.resolve();
     },
     setInputDevice: () => Promise.resolve(),
+    setProcessing: (processing) => {
+      if (refusesProcessing) return Promise.reject(new Error("fake: no microphone"));
+      processings.push(processing);
+      return Promise.resolve();
+    },
     setOutputDevice: () => Promise.reject(new Error("fake: no output selection")),
     renew: (grant) => {
       renewed.push(grant);

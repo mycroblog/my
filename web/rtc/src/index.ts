@@ -5,7 +5,7 @@
 // other package of the workspace; the caller gives it the grant, the rosters, the signals of P2P, a way to a new grant
 // and its environment.
 
-export { browserEnvironment, microphoneConstraints, type BrowserMedia } from "./browser";
+export { browserEnvironment, type BrowserMedia } from "./browser";
 export {
   candidateWait,
   disconnectWait,
@@ -19,6 +19,7 @@ export { qualityInterval } from "./quality";
 export { createRoomSession, UnsupportedRoomKindError } from "./session";
 export { talkingHold, talkingSample, talkingThreshold } from "./talking";
 export {
+  fullProcessing,
   rtcConfiguration,
   RoomSessionFailure,
   SignalThrottled,
@@ -27,6 +28,7 @@ export {
   type IceServer,
   type IncomingSignal,
   type LevelMeter,
+  type MicrophoneProcessing,
   type OutgoingSignal,
   type ParticipantLink,
   type RemoteAudio,

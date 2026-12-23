@@ -8,19 +8,32 @@
 // context's (setSinkId), where the browser can choose it. Closing the environment closes the context.
 //
 // Only @my/platform reads navigator (ADR-0028 §17): the caller gives the media devices and the network's changes.
-import type { LevelMeter, RemoteAudio, RoomEnvironment } from "./types";
+import type { LevelMeter, MicrophoneProcessing, RemoteAudio, RoomEnvironment } from "./types";
 
-/** The microphone's constraints (ADR-0101 §7): audio only. */
-export const microphoneConstraints: MediaStreamConstraints = {
-  audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-  video: false,
-};
-
-/** The microphone's constraints for the input `deviceId` (`""` for the default), which must be that one. */
-function microphoneOf(deviceId: string): MediaStreamConstraints {
-  if (deviceId === "") return microphoneConstraints;
-  const audio = microphoneConstraints.audio as MediaTrackConstraints;
-  return { audio: { ...audio, deviceId: { exact: deviceId } }, video: false };
+/**
+ * The microphone of the input `deviceId` (`""` for the default), which must be that one, with `processing` (ADR-0101
+ * §7), audio only. The processing is asked for as `exact`: while a stream of the same input is open, Chrome gives one
+ * that only prefers another processing the processing of the open stream. An input that cannot do it refuses, and is
+ * then taken with what it can do.
+ */
+export async function takeMicrophone(
+  devices: Pick<MediaDevices, "getUserMedia">,
+  deviceId: string,
+  { noiseSuppression, autoGainControl, echoCancellation }: MicrophoneProcessing,
+): Promise<MediaStream> {
+  const device = deviceId === "" ? {} : { deviceId: { exact: deviceId } };
+  const ask = (audio: MediaTrackConstraints) => devices.getUserMedia({ audio: { ...audio, ...device }, video: false });
+  try {
+    return await ask({
+      noiseSuppression: { exact: noiseSuppression },
+      autoGainControl: { exact: autoGainControl },
+      echoCancellation: { exact: echoCancellation },
+    });
+  } catch (error) {
+    // The input itself may be the one that is missing: then it refuses this one too.
+    if (!(error instanceof Error) || error.name !== "OverconstrainedError") throw error;
+    return ask({ noiseSuppression, autoGainControl, echoCancellation });
+  }
 }
 
 /** What the browser's environment takes from @my/platform. */
@@ -117,7 +130,7 @@ export function browserEnvironment(media: BrowserMedia): RoomEnvironment {
   const setSinkId = context.setSinkId;
   return {
     createPeerConnection: (configuration) => new RTCPeerConnection(configuration),
-    getMicrophone: (deviceId) => devices.getUserMedia(microphoneOf(deviceId)),
+    getMicrophone: (deviceId, processing) => takeMicrophone(devices, deviceId, processing),
     createStream: (tracks) => new MediaStream([...tracks]),
     createRemoteAudio: () => contextAudio(context),
     createLevelMeter: (stream) => contextMeter(context, stream),

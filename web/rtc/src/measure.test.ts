@@ -194,6 +194,7 @@ function handMade(kind: RoomKind): { session: RoomSession; say: (rtt: number) =>
     update: () => undefined,
     setMicrophone: () => Promise.resolve(),
     setInputDevice: () => Promise.resolve(),
+    setProcessing: () => Promise.resolve(),
     setOutputDevice: () => Promise.resolve(),
     renew: () => undefined,
     reconnect: () => undefined,

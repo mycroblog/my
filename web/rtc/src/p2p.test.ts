@@ -23,7 +23,15 @@ import {
   settle,
   statsReport,
 } from "./test/fake";
-import type { IncomingSignal, OutgoingSignal, RoomEnvironment, RoomGrant, RoomMember, RoomSession } from "./types";
+import {
+  fullProcessing,
+  type IncomingSignal,
+  type OutgoingSignal,
+  type RoomEnvironment,
+  type RoomGrant,
+  type RoomMember,
+  type RoomSession,
+} from "./types";
 
 const grant: RoomGrant = {
   kind: "p2p",
@@ -412,6 +420,74 @@ describe("the input", () => {
     r.state({ a: true });
     await a.setMicrophone(true);
     expect(microphone.asked).toEqual([""]);
+  });
+});
+
+test("a session sends at 64 kbit/s: the description it receives asks for it", async () => {
+  const r = room();
+  const a = r.join("a");
+  r.state({ a: false, b: true });
+  await settle();
+  const sdp =
+    "v=0\r\no=- 1 1 IN IP4 0.0.0.0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=rtpmap:111 opus/48000/2\r\na=sendrecv\r\n";
+  a.receiveSignal({ from: "b", kind: "offer", sdp });
+  await settle();
+  expect(r.pcs("a")[0]?.remoteDescription?.sdp).toContain("a=fmtp:111 maxaveragebitrate=64000");
+});
+
+describe("the processing of the microphone", () => {
+  const quiet = { ...fullProcessing, noiseSuppression: false };
+
+  test("everything is on until chosen, and a choice replaces the track on every pair, with no renegotiation", async () => {
+    microphone.inputs = ["mic-1", "mic-2"];
+    const r = room();
+    const a = r.join("a");
+    r.join("b");
+    r.state({ a: true, b: false });
+    await settle();
+    await a.setInputDevice("mic-2");
+    await a.setMicrophone(true);
+    await settle();
+    expect(microphone.processings).toEqual([fullProcessing]);
+    const first = microphone.latest().tracks[0];
+    const offers = r.sent.filter((signal) => signal.kind === "offer").length;
+
+    await a.setProcessing(quiet);
+    await settle();
+    const next = microphone.latest().tracks[0];
+    expect(microphone.processings.at(-1)).toEqual(quiet);
+    expect(microphone.asked.at(-1)).toBe("mic-2");
+    expect(first?.stopped).toBe(true);
+    for (const pc of r.pcs("a")) expect(pc.transceivers[0]?.sender.track).toBe(next ?? null);
+    expect(r.sent.filter((signal) => signal.kind === "offer")).toHaveLength(offers);
+
+    // Another input is taken with the same choice.
+    await a.setInputDevice("mic-1");
+    expect(microphone.processings.at(-1)).toEqual(quiet);
+  });
+
+  test("a choice made before the microphone is taken applies when it is", async () => {
+    const r = room();
+    const a = r.join("a");
+    await a.setProcessing(quiet);
+    expect(microphone.streams).toHaveLength(0);
+    r.state({ a: true });
+    await a.setMicrophone(true);
+    expect(microphone.processings).toEqual([quiet]);
+  });
+
+  test("a choice the browser does not take rejects and keeps the microphone in use", async () => {
+    const r = room();
+    const a = r.join("a");
+    r.state({ a: true });
+    await a.setMicrophone(true);
+    const first = microphone.latest().tracks[0];
+    microphone.refused = true;
+    expect(await rejection(a.setProcessing(quiet))).toBeInstanceOf(DOMException);
+    expect(first?.stopped).toBe(false);
+    microphone.refused = false;
+    await a.setInputDevice("mic-1");
+    expect(microphone.processings.at(-1)).toEqual(fullProcessing);
   });
 });
 

@@ -10,7 +10,8 @@
 //   and the raised hands marked, the reactions rising over the stage (a blocked participant's hidden), and the
 //   reader's controls at its foot: a speaker's microphone and Stop speaking; a listener's Speak where they may speak
 //   without asking, else their hand; a reaction from the emoji picker of ADR-0091; and Leave. Under the stage, the
-//   choice of where the sound plays, where the browser lets the page choose it, kept with the call. What the call goes
+//   choice of the microphone, of what the browser does to it (kept on the device), and of where the sound plays, where
+//   the browser lets the page choose it, kept with the call. What the call goes
 //   through is said under the host: more people in the room than its maximum, which was lowered; connecting, the connection lost, a host who muted the reader, a microphone the
 //   browser refused, the sound the browser holds back (with the press that plays it), a press that did not finish, a
 //   leave the server refused to a host. The shell shows no call bar on this page: the room's controls are its own.
@@ -48,6 +49,7 @@ import {
   BackButton,
   Box,
   Button,
+  ChoiceList,
   CustomEmoji,
   EmojiPicker,
   EmojiPickerPopover,
@@ -77,6 +79,7 @@ import {
   type Reaction,
 } from "@my/design-system";
 import { audioInputs, audioOutputs, watchMediaDevices, type AudioDevice } from "@my/platform";
+import type { MicrophoneProcessing } from "@my/rtc";
 import { ProblemError } from "@mycroblog/mykit";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { usePickerData, rememberReaction } from "../emoji/picker";
@@ -96,6 +99,7 @@ import {
 } from "./host";
 import { endSentence } from "./ends";
 import { clearLeaveAsk, hostsOthers, useLeaveAsk } from "./leave-ask";
+import { keepProcessing, keptProcessing, processingKinds } from "./processing";
 import { joinRoom, sawRoomEnd, useRoomEnd, type RoomEnd } from "./room-end";
 import type { ShownReaction, VoiceCall, VoiceCallState } from "./voice-call";
 
@@ -513,6 +517,63 @@ function Input({ call, t }: { call: VoiceCall; t: T }) {
   );
 }
 
+/**
+ * What the browser does to the reader's microphone, each on or off, for this call and the next ones on this device: a
+ * change takes the microphone again when the call holds it, and is undone, and said, when the browser does not give it.
+ */
+function Processing({ call, say, t }: { call: VoiceCall; say: Say; t: T }) {
+  const [chosen, setChosen] = useState(keptProcessing);
+  const [failed, setFailed] = useState(false);
+  // What the call takes the microphone with, and the latest choice, which alone is undone: the changes apply in order.
+  const applied = useRef(chosen);
+  const latest = useRef(chosen);
+  const words = {
+    noiseSuppression: { label: t("voice.noise_suppression"), about: t("voice.noise_suppression_about") },
+    autoGainControl: { label: t("voice.auto_gain"), about: undefined },
+    echoCancellation: { label: t("voice.echo_cancellation"), about: t("voice.echo_cancellation_about") },
+  };
+  const choose = (next: MicrophoneProcessing) => {
+    latest.current = next;
+    setChosen(next);
+    setFailed(false);
+    call.audio.setProcessing(next).then(
+      () => {
+        applied.current = next;
+        keepProcessing(next);
+      },
+      () => {
+        if (latest.current !== next) return;
+        setChosen(applied.current);
+        setFailed(true);
+        say(t("voice.processing_failed"));
+      },
+    );
+  };
+  return (
+    <Stack gap="entry-line">
+      <GroupHeading>{t("voice.processing")}</GroupHeading>
+      <ChoiceList
+        label={t("voice.processing")}
+        multiple
+        items={processingKinds.map((kind) => ({
+          key: kind,
+          label: words[kind].label,
+          nested: words[kind].about,
+        }))}
+        chosen={processingKinds.flatMap((kind, i) => (chosen[kind] ? [i] : []))}
+        onChange={(on) => {
+          choose({
+            noiseSuppression: on.includes(processingKinds.indexOf("noiseSuppression")),
+            autoGainControl: on.includes(processingKinds.indexOf("autoGainControl")),
+            echoCancellation: on.includes(processingKinds.indexOf("echoCancellation")),
+          });
+        }}
+      />
+      {failed && <Line>{t("voice.processing_failed")}</Line>}
+    </Stack>
+  );
+}
+
 /** The output of sound each call plays on, as the reader chose it: a session cannot be asked which it plays on. */
 const outputOf = new WeakMap<VoiceCall, string>();
 
@@ -820,6 +881,7 @@ function InRoom({
         t={t}
       />
       <Input call={call} t={t} />
+      <Processing call={call} say={say} t={t} />
       {call.audio.capabilities.outputSelection && <Output call={call} t={t} />}
       <FrameFoot>
         <div ref={controls}>

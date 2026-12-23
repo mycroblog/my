@@ -27,6 +27,7 @@ import { RemoteAudios } from "./sfu";
 import { TalkingDetector } from "./talking";
 import {
   type IncomingSignal,
+  type MicrophoneProcessing,
   rtcConfiguration,
   type RoomGrant,
   type RoomRoster,
@@ -652,6 +653,11 @@ class SfuSession implements RoomSession {
   setInputDevice(deviceId: string): Promise<void> {
     if (this.#core.closed()) return Promise.resolve();
     return this.#microphone.choose(deviceId);
+  }
+
+  setProcessing(processing: MicrophoneProcessing): Promise<void> {
+    if (this.#core.closed()) return Promise.resolve();
+    return this.#microphone.process(processing);
   }
 
   setOutputDevice(deviceId: string): Promise<void> {

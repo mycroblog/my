@@ -17,8 +17,10 @@ import (
 	"github.com/pion/webrtc/v4"
 )
 
-// opusFmtp turns on Opus DTX and in-band FEC (ADR-0101 §12); minptime is what the browsers send.
-const opusFmtp = "minptime=10;useinbandfec=1;usedtx=1"
+// opusFmtp turns on Opus DTX and in-band FEC and asks the speakers for 128 kbit/s (ADR-0101 §12;
+// maxaveragebitrate, RFC 7587 §6.1), without which Chrome and Safari send at 32 or less; minptime
+// is what the browsers send.
+const opusFmtp = "minptime=10;useinbandfec=1;usedtx=1;maxaveragebitrate=128000"
 
 // opusPayloadType is the payload type of Opus in the node's offers, the one the browsers use.
 const opusPayloadType = 111
