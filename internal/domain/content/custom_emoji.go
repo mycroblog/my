@@ -192,10 +192,10 @@ func CheckCustomEmojiImage(f CustomEmojiImageFacts, maxBytes int64) error {
 }
 
 // ScanShortcodes returns the shortcodes that texts write as :shortcode:, in order of first use
-// and without duplicates. A shortcode is found as Mastodon's CustomEmoji::SCAN_RE finds it: two
-// or more letters, digits, and underscores between colons, with neither a letter, a digit, nor
-// a colon right before the opening colon or after the closing one. The scan reads ASCII
-// shortcodes only, which are the only ones that local emoji have.
+// and without duplicates. A shortcode is two or more letters, digits, and underscores between
+// colons. Shortcodes may touch each other (:a1::b2:); right before and after such a run stands
+// neither a letter, a digit, nor another colon (ADR-0051 §3). The scan reads ASCII shortcodes
+// only, which are the only ones that local emoji have.
 func ScanShortcodes(texts ...string) []string {
 	var out []string
 	for _, t := range texts {
@@ -216,24 +216,41 @@ func ShortcodeSpans(t string) [][2]int {
 		if t[i] != ':' || i > 0 && blocksShortcode(t, i, true) {
 			continue
 		}
-		j := i + 1
-		for j < len(t) && shortcodeByte(t[j]) {
-			j++
+		run, end := len(out), i
+		for next := shortcodeEnd(t, end); next > 0; next = shortcodeEnd(t, end) {
+			out = append(out, [2]int{end, next})
+			end = next
 		}
-		if j >= len(t) || t[j] != ':' || j-i-1 < MinShortcodeLength {
+		if end == i {
 			continue
 		}
-		if j+1 < len(t) && blocksShortcode(t, j+1, false) {
+		if end < len(t) && blocksShortcode(t, end, false) {
+			out = out[:run]
 			continue
 		}
-		out = append(out, [2]int{i, j + 1})
-		i = j // the closing colon cannot open another shortcode: it follows a letter
+		i = end - 1
 	}
 	return out
 }
 
+// shortcodeEnd returns the end of the :shortcode: that starts at i of t, or 0 without one,
+// whatever stands around it.
+func shortcodeEnd(t string, i int) int {
+	if i >= len(t) || t[i] != ':' {
+		return 0
+	}
+	j := i + 1
+	for j < len(t) && shortcodeByte(t[j]) {
+		j++
+	}
+	if j >= len(t) || t[j] != ':' || j-i-1 < MinShortcodeLength {
+		return 0
+	}
+	return j + 1
+}
+
 // blocksShortcode reports whether the character before (before is true) the byte at i of t, or
-// the one starting at i, is a letter, a digit, or a colon, which keeps a shortcode from
+// the one starting at i, is a letter, a digit, or a colon, which keeps a run of shortcodes from
 // starting or ending there (Mastodon's [[:alnum:]:], Unicode letters and digits included).
 func blocksShortcode(t string, i int, before bool) bool {
 	var r rune

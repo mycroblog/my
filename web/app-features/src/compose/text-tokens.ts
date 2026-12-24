@@ -34,7 +34,7 @@ export interface ActiveWord {
 
 const wordCharacter = /^[\p{L}\p{M}\p{Nd}_]$/u;
 const letterOrMark = /^[\p{L}\p{M}]$/u;
-/** A letter, a digit or a colon keeps a shortcode from starting or ending next to it (ScanShortcodes). */
+/** A letter, a digit or a colon keeps a run of shortcodes from starting or ending next to it (ScanShortcodes). */
 const shortcodeBlocker = /^[\p{L}\p{Nd}:]$/u;
 /** What keeps a `#` from starting a hashtag besides a word character (scanAt). */
 const hashtagBlockers: readonly string[] = ["/", "=", ")", "&", "#"];
@@ -236,16 +236,27 @@ function linkTokens(text: string): TextToken[] {
   return tokens;
 }
 
-/** The `:shortcode:`s of `text`, colons included, in order (ScanShortcodes). */
+/** The end of the `:shortcode:` at `i`, whatever stands around it, or null (shortcodeEnd). */
+function shortcodeEnd(text: string, i: number): number | null {
+  if (text.charAt(i) !== ":") return null;
+  const j = spanFrom(text, i + 1, shortcodeCharacter);
+  return text.charAt(j) === ":" && j - i - 1 >= minShortcodeLength ? j + 1 : null;
+}
+
+/** The `:shortcode:`s of `text`, colons included, in order; they may touch each other (ScanShortcodes). */
 function shortcodeTokens(text: string): TextToken[] {
   const tokens: TextToken[] = [];
   for (let i = 0; i < text.length; i++) {
     if (text.charAt(i) !== ":" || shortcodeBlocker.test(codePointBefore(text, i))) continue;
-    const j = spanFrom(text, i + 1, shortcodeCharacter);
-    if (text.charAt(j) !== ":" || j - i - 1 < minShortcodeLength || shortcodeBlocker.test(codePointAt(text, j + 1)))
-      continue;
-    tokens.push({ kind: "shortcode", start: i, end: j + 1, text: text.slice(i, j + 1) });
-    i = j; // the closing colon cannot open another shortcode: it follows a letter
+    const run: TextToken[] = [];
+    let end = i;
+    for (let next = shortcodeEnd(text, end); next !== null; next = shortcodeEnd(text, end)) {
+      run.push({ kind: "shortcode", start: end, end: next, text: text.slice(end, next) });
+      end = next;
+    }
+    if (run.length === 0 || shortcodeBlocker.test(codePointAt(text, end))) continue;
+    tokens.push(...run);
+    i = end - 1;
   }
   return tokens;
 }
@@ -262,12 +273,12 @@ export function textTokens(text: string): TextToken[] {
 
 /**
  * The trigger and the characters a word of each kind holds up to the cursor; the trigger follows what the server's
- * rules let it follow (scanAt and ScanShortcodes). Full-width `＠`, `＃` and `：` are not triggers.
+ * rules let it follow (scanAt and ScanShortcodes): a `:` may follow a run of shortcodes. Full-width `＠`, `＃` and `：` are not triggers.
  */
 const triggerPatterns: readonly (readonly [TokenTrigger, RegExp])[] = [
   ["@", /(?<![\p{L}\p{M}\p{Nd}_/=])@[A-Za-z0-9_]*(?:@[A-Za-z0-9.-]*)?$/u],
   ["#", /(?<![\p{L}\p{M}\p{Nd}_/=)&#])#[\p{L}\p{M}\p{Nd}_]*$/u],
-  [":", /(?<![\p{L}\p{Nd}:]):[A-Za-z0-9_]*$/u],
+  [":", /(?=:[A-Za-z0-9_]*$)(?<=(?<![\p{L}\p{Nd}:])(?::[A-Za-z0-9_]{2,}:)*):[A-Za-z0-9_]*$/u],
 ];
 
 /**

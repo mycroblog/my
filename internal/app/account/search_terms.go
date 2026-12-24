@@ -251,10 +251,10 @@ func cutRunes(s string, n int) string {
 	return s[:i]
 }
 
-// stripShortcodes replaces each :shortcode: of s with a space. It finds them as the content
-// module's ScanShortcodes does (Mastodon's CustomEmoji::SCAN_RE): two or more ASCII letters,
-// digits, and underscores between colons, with neither a letter, a digit, nor a colon right
-// before the opening colon or after the closing one.
+// stripShortcodes replaces each run of :shortcode:s of s with a space. It finds them as the
+// content module's ScanShortcodes does: two or more ASCII letters, digits, and underscores
+// between colons, touching each other or not, with neither a letter, a digit, nor another colon
+// right before or after the run.
 func stripShortcodes(s string) string {
 	var b strings.Builder
 	last := 0
@@ -262,23 +262,39 @@ func stripShortcodes(s string) string {
 		if s[i] != ':' || i > 0 && blocksShortcode(s, i, true) {
 			continue
 		}
-		j := i + 1
-		for j < len(s) && shortcodeByte(s[j]) {
-			j++
+		end := i
+		for next := shortcodeEnd(s, end); next > 0; next = shortcodeEnd(s, end) {
+			end = next
 		}
-		if j >= len(s) || s[j] != ':' || j-i-1 < 2 || j+1 < len(s) && blocksShortcode(s, j+1, false) {
+		if end == i || end < len(s) && blocksShortcode(s, end, false) {
 			continue
 		}
 		b.WriteString(s[last:i])
 		b.WriteByte(' ')
-		last = j + 1
-		i = j
+		last = end
+		i = end - 1
 	}
 	if last == 0 {
 		return s
 	}
 	b.WriteString(s[last:])
 	return b.String()
+}
+
+// shortcodeEnd returns the end of the :shortcode: that starts at i of s, or 0 without one,
+// whatever stands around it.
+func shortcodeEnd(s string, i int) int {
+	if i >= len(s) || s[i] != ':' {
+		return 0
+	}
+	j := i + 1
+	for j < len(s) && shortcodeByte(s[j]) {
+		j++
+	}
+	if j >= len(s) || s[j] != ':' || j-i-1 < 2 {
+		return 0
+	}
+	return j + 1
 }
 
 func shortcodeByte(c byte) bool {

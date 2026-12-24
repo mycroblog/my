@@ -28,6 +28,7 @@ func TestSearchTerms(t *testing.T) {
 		{"not shortcodes", local, true, "a:b: 12:30:00 :x:", []string{"username:alice", "display_name:a:b: 12:30:00 :x:", "display_name:a:b:", "display_name:12:30:00", "display_name::x:"}},
 		{"CJK", local, true, "アリス・リデル", []string{"username:alice", "display_name:アリス・リデル"}},
 		{"only shortcodes", local, true, ":blobcat:", []string{"username:alice"}},
+		{"touching shortcodes", local, true, ":blobcat::wave: Alice", []string{"username:alice", "display_name:alice"}},
 		{"cut", local, true, strings.Repeat("あ", 150), []string{"username:alice", "display_name:" + strings.Repeat("あ", MaxSearchQueryLength)}},
 	} {
 		var got []string
