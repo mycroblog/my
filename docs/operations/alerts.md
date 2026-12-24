@@ -400,6 +400,8 @@ More than 1% of requests answer 5xx over half an hour. Usually one route or one 
 ### MyAPILatencyHigh
 
 The 95th percentile of the client API is over 300 ms (the target for a home timeline page of 20 posts, warm). The streams are their own surface, `streaming`, and not in it.
+Neither is the media proxy, which waits for other servers: no alert fires when images are slow. Its 95th percentile is
+`histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route="/media/proxy/{media_id}/{variant}"}[10m])))`.
 
 Check:
 
@@ -466,7 +468,8 @@ Fix:
 ### MyMemoryNearLimit
 
 The Go runtime uses more than 90% of `GOMEMLIMIT`. Close to the limit, the garbage collector runs much more often, which costs CPU and latency,
-and past it the platform may kill the process. This alert needs `GOMEMLIMIT`; without it, watch the container's memory metrics instead.
+and past it the platform may kill the process. This alert needs `GOMEMLIMIT`: while the query `go_memory_limit_bytes` returns nothing, the variable is not set and the alert never fires.
+Set it, or watch the container's memory metrics instead.
 
 **Check** `http_server_active_requests` and the open streams (`my_stream_connections`), and whether the memory keeps growing while the load is flat (a leak).
 
