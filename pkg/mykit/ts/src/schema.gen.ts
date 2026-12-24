@@ -20561,6 +20561,11 @@ export interface components {
             /** @description Whether the user blocks the participant or the participant blocks the user. */
             blocked: boolean;
             /**
+             * @description Whether the microphone of the participant is on, in the `state` events of a room stream
+             *     only. A `mic` event that comes later changes it. It is false for a listener.
+             */
+            microphone_on?: boolean;
+            /**
              * @description The live session of the participant, in the `state` events of a room stream only; the
              *     sessions connect to each other with signals.
              */

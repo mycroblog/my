@@ -227,6 +227,13 @@ func (s *Service) Speak(ctx context.Context, accountID, roomID string) (RoomView
 	if err != nil {
 		return RoomView{}, err
 	}
+	if session != "" {
+		// A client that stopped speaking may not have said that its microphone went off, and only a
+		// speaker turns it on: a new speaker starts with it off.
+		if err := s.d.Heartbeats.setMic(ctx, session, false); err != nil {
+			return RoomView{}, err
+		}
+	}
 	now := s.now()
 	err = s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, rec RoomRecord) error {
 		switch {

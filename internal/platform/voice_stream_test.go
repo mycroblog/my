@@ -220,6 +220,18 @@ func checkVoiceStreamsAcrossProcesses(t *testing.T, a, b *platform.App) {
 		t.Errorf("mic = %+v, want alice's off", mic)
 	}
 
+	// bob's stream opens again after alice's microphone went on: its first state says so.
+	ea.want(ea.do(http.MethodPost, path+"/mic", alice.token, map[string]any{"session": opened.Session, "on": true}, nil), http.StatusNoContent, "mic on through a")
+	streamB = openVoiceStream(t, b, srvB, spec, bob, room, joined.Session)
+	streamB.next("state", "VoiceRoom", &state)
+	mics := map[string]bool{}
+	for _, p := range state.Participants {
+		mics[p.Account.Id] = p.MicrophoneOn != nil && *p.MicrophoneOn
+	}
+	if len(mics) != 2 || !mics[alice.id] || mics[r.AccountID] {
+		t.Errorf("the microphones of the first state = %v, want alice's on and bob's off", mics)
+	}
+
 	// alice mutes bob through a, whose voice.apply tells bob's stream in b.
 	ea.want(ea.do(http.MethodPost, path+"/participants/"+r.AccountID+"/mute", alice.token, nil, nil), http.StatusNoContent, "mute through a")
 	if _, err := a.Runner.Drain(t.Context()); err != nil {

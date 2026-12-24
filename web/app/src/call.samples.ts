@@ -149,8 +149,7 @@ export function joinStoryCall(data: AppData, fake: FakeApi, call: StoryCall): ()
       const listener = room.participants.find((p) => p.role === "listener" && !p.hand_raised);
       switch (step) {
         case "speaker":
-          await joined.act("speak");
-          await joined.setMicrophone(true);
+          await joined.speak();
           break;
         case "hand":
           await joined.act("raise-hand");

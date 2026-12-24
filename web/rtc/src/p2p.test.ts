@@ -842,6 +842,34 @@ describe("lost and refused signals", () => {
   });
 });
 
+/** An offer to s1, a listener, from s2, whom s1's roster has as a listener too. */
+async function earlyOffer() {
+  const r = room();
+  const s1 = r.join("s1");
+  r.state({ s1: false, s2: false });
+  s1.receiveSignal({ from: "s2", kind: "offer", sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=sendrecv\r\n" });
+  await settle();
+  return r;
+}
+
+describe("an offer that comes before the roster that connects the two", () => {
+  test("is answered as soon as the roster says that its sender speaks", async () => {
+    const r = await earlyOffer();
+    r.state({ s1: false, s2: true });
+    await settle();
+    expect(r.sent.filter((s) => s.from === "s1").map((s) => s.kind)).toEqual(["answer"]);
+  });
+
+  test("is not answered once its sender made it again", async () => {
+    jest.useFakeTimers();
+    const r = await earlyOffer();
+    await advance(offerWait);
+    r.state({ s1: false, s2: true });
+    await settle();
+    expect(r.sent.filter((s) => s.from === "s1" && s.kind === "answer")).toEqual([]);
+  });
+});
+
 describe("what the session tells", () => {
   test("the connection of each pair, from its ICE", async () => {
     const r = room();

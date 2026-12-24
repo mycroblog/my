@@ -11,14 +11,15 @@ Choose "Voice chat" in the navigation. "Open rooms" lists the rooms you can see,
 people are in it. A room appears there only while it is open. A room can also be linked from a post or from a hashtag
 page.
 
-Open a room and choose "Join". The call controls then offer "Speak" and "Just listen". Your browser asks for
-permission to use the microphone when you first turn it on; if you refused it, allow it in the site settings of the browser.
+Open a room and choose "Join". The call controls then offer "Speak" when you may speak: it also turns your microphone on.
+Your browser asks for permission to use the microphone the first time; if you refused it, allow it in the site settings
+of the browser.
 When you join, your name is listed for everyone who can see the room. You can be in one room at a time: joining another
 room leaves the first ("Move here").
 
-In a room, people are "Speakers" or "Listeners", and the roles are Host, Co-host, Speaker, and Listener. Use "Turn
-microphone on" and "Turn microphone off" to talk, "Raise hand" to ask to speak when the room does not let everyone speak,
-and "Leave" to go.
+In a room, people are "Speakers" or "Listeners", and the roles are Host, Co-host, Speaker, and Listener. While you
+speak, "Mute" turns your microphone off and "Unmute" turns it on again. "Raise hand" asks to speak when the room does not
+let everyone speak, and "Leave" lets you go.
 
 Under the participants you choose the microphone. "Microphone adjustments" are what the browser does to your voice before
 others hear it: "Reduce background noise", "Adjust volume automatically" and "Reduce echo". If your voice sounds muffled,

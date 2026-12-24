@@ -463,6 +463,38 @@ test("the participants' microphones are those of the speakers in the latest stat
   expect(call.getState().mics.size).toBe(0);
 });
 
+test("a state says the microphones that went on while the stream was down", async () => {
+  const { fake, call } = await speaking();
+  const self = call.getState().self?.account.id ?? "";
+  fake.voice.drop();
+  fake.voice.send({ event: "mic", data: { participant: self, on: true } });
+  await on.clock.advance(0);
+  expect(call.getState().mics.size).toBe(0);
+  await on.clock.advance(1_000);
+  expect([...call.getState().mics]).toEqual([[self, true]]);
+});
+
+test("one press speaks: the answer makes the reader a speaker with the microphone on, without a state", async () => {
+  const { fake, call } = await joined();
+  const mics = fake.script("POST /voice/rooms/{id}/mic");
+  fake.voice.drop();
+  const speaks = call.speak();
+  expect(call.getState().starting).toBe(true);
+  await speaks;
+  expect(call.getState()).toMatchObject({ starting: false, microphone: true, self: { role: "speaker" } });
+  expect(mics.seen.map((m) => m.body.on)).toEqual([true]);
+});
+
+test("a press of Speak that the server refuses turns no microphone on, also once the reader speaks later", async () => {
+  const { fake, call } = await joined();
+  fake.script("POST /voice/rooms/{id}/speaker", { fail: 500, times: 1 });
+  expect(await call.speak().catch(() => "refused")).toBe("refused");
+  expect(call.getState()).toMatchObject({ starting: false, micWanted: false });
+  await call.act("speak");
+  await on.clock.advance(0);
+  expect(call.getState()).toMatchObject({ microphone: false, micWanted: false, self: { role: "speaker" } });
+});
+
 test("a reaction shows with the images of its custom emoji that the server sent", async () => {
   const { fake, call } = await joined();
   const secretcat = {

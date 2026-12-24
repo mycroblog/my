@@ -173,6 +173,8 @@ type StreamState struct {
 	// Sessions are the live sessions of the participants, by account ID, which the clients
 	// connect to each other (ADR-0101 §4).
 	Sessions map[string]string
+	// Mics holds the speakers whose microphone is on, by account ID (ADR-0101 §6).
+	Mics map[string]bool
 	// Blocked holds the participants in a block relation, either way, with the viewer
 	// (ADR-0100 §10).
 	Blocked map[string]bool
@@ -230,16 +232,22 @@ func (s *Service) StreamState(ctx context.Context, st RoomStream, notBefore time
 		return StreamState{}, err
 	}
 	sessions := make(map[string]string, len(v.Participants))
+	mics := map[string]bool{}
 	for _, p := range v.Participants {
-		if snap.live.alive[p.ParticipationID] {
-			sessions[p.AccountID] = snap.live.session[p.ParticipationID]
+		if !snap.live.alive[p.ParticipationID] {
+			continue
+		}
+		session := snap.live.session[p.ParticipationID]
+		sessions[p.AccountID] = session
+		if p.Role == voice.RoleSpeaker && snap.mics[session] {
+			mics[p.AccountID] = true
 		}
 	}
 	canSpeak, err := s.canSpeak(ctx, st.AccountID, v)
 	if err != nil {
 		return StreamState{}, err
 	}
-	return StreamState{Room: v, Sessions: sessions, Blocked: blocked, CanSpeak: canSpeak}, nil
+	return StreamState{Room: v, Sessions: sessions, Mics: mics, Blocked: blocked, CanSpeak: canSpeak}, nil
 }
 
 // BlockedAmong returns which of the accounts ids are in a block relation, either way, with
@@ -273,11 +281,12 @@ func (s *Service) Blocked(ctx context.Context, a, b string) (bool, error) {
 	return s.d.Relations.Blocked(ctx, a, b)
 }
 
-// snapshot is one read of a room for its streams: the room, its participants, and their
-// sessions.
+// snapshot is one read of a room for its streams: the room, its participants, their sessions,
+// and which sessions have their microphone on.
 type snapshot struct {
 	view RoomView
 	live liveness
+	mics map[string]bool
 }
 
 func (s *Service) readSnapshot(ctx context.Context, roomID string) (snapshot, error) {
@@ -289,7 +298,17 @@ func (s *Service) readSnapshot(ctx context.Context, roomID string) (snapshot, er
 	if err != nil {
 		return snapshot{}, err
 	}
-	return snapshot{view: v, live: l}, nil
+	sessions := make([]string, 0, len(v.Participants))
+	for _, p := range v.Participants {
+		if p.Role == voice.RoleSpeaker && l.alive[p.ParticipationID] {
+			sessions = append(sessions, l.session[p.ParticipationID])
+		}
+	}
+	mics, err := s.d.Heartbeats.mics(ctx, sessions)
+	if err != nil {
+		return snapshot{}, err
+	}
+	return snapshot{view: v, live: l, mics: mics}, nil
 }
 
 // snapshots shares the reads of the rooms among the streams of this process: a stream that

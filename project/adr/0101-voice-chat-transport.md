@@ -98,7 +98,7 @@ type Grant struct {
 
   | `event` | `data` | 宛先 |
   | --- | --- | --- |
-  | `state` | ルームと参加者の一覧（`VoiceRoom`。ADR-0100 §14 の `GET` と同じ形） | 全員 |
+  | `state` | ルームと参加者の一覧（`VoiceRoom`。ADR-0100 §14 の `GET` の形に、参加者の `session` と `microphone_on` を加える） | 全員 |
   | `mic` | `{participant, on}` | 全員 |
   | `reaction` | `{participant, emoji}` | 全員（送った人とブロックの関係にある人を除く。ADR-0100 §10） |
   | `signal` | `{from, kind, sdp?, candidate?}`（§4） | 宛先のセッション |
@@ -110,7 +110,7 @@ type Grant struct {
   - `{"v":1,"o":…,"k":"voice_room","r":"<room>"}`: 受けたプロセスはルームの状態をユースケースで読み直し、自分のプロセスの購読者に `state` を送る（閲覧者ごとのブロックの印は ADR-0100 §10 のとおり読み直しで付ける）
   - `{"k":"voice_signal","r":…,"m":"<message id>"}`: §4 の本文を `KeyValueStore` から読み、宛先のセッションを持つプロセスだけが送る
   - `{"k":"voice_mic","r":…,"p":"<participant>","on":true}`、`{"k":"voice_reaction","r":…,"p":…,"e":"<emoji>"}`、`{"k":"voice_mute","r":…,"s":"<session>","b":"<by>"}`
-  - 通話の知らせは、内容を載せない ADR-0050 §1 の規則の例外として、マイクの状態・リアクションの絵文字（Unicode か `:shortcode:`、64 バイトまで）・ミュートした人を載せる。どれも DB にない一時の事実で、読み直す先がないからである。
+  - 通話の知らせは、内容を載せない ADR-0050 §1 の規則の例外として、マイクの状態・リアクションの絵文字（Unicode か `:shortcode:`、64 バイトまで）・ミュートした人を載せる。どれも DB にない一時の事実だからである。
     受けたプロセスは送る前に、宛先がそのルームの参加者であることと、ブロックの関係を確かめる
 - `state` は 1 秒に 1 回までにまとめる（同じルームの `voice_room` の知らせが続いても、最後に読み直した状態を 1 回送る）。
 - **再接続**: 切れたら、クライアントは同じセッションで開き直し、最初の `state` で追いつく。`Last-Event-ID` での再開はしない。ハートビートの値（45 秒、ADR-0100 §6）が切れる前に戻れば、参加は続く。
@@ -158,7 +158,7 @@ ADR-0100 §14 の形に、接続のための次の操作を加える（細部は
 
 - `POST /voice/rooms/{id}/participation` は `{session, grant}` を返す。クライアントはそのセッションでストリームを開く。
 - `POST /voice/rooms/{id}/heartbeat`（`{session}`、15 秒ごと）: ADR-0100 §6 のハートビート。応答は `204`。ストリームを開いているだけではハートビートにしない（中継の装置がバッファしてストリームの書き込みが失敗しないことがあり、端末が生きていることを確かめられないため）。
-- `POST /voice/rooms/{id}/mic`（`{session, on}`）: マイクのオン・オフ。DB に書かず、`voice_mic` の知らせで配る。ミュートさせられた後にオンにするときは、`Transport.Unmute` を呼んでから配る（§2）。
+- `POST /voice/rooms/{id}/mic`（`{session, on}`）: マイクのオン・オフ。DB に書かず、`KeyValueStore` に置いて `voice_mic` で配る（後から開くストリームは `state` で知る）。`Mute` もオフを全員に配る。その後のオンは `Transport.Unmute` を呼んでから配る（§2）。
 - `POST /voice/rooms/{id}/grant`（`{session}`）: 資格情報の取り直し（§5）。SFU では、つなぎ直し・移動・ノードの喪失（§11・§14）のときの新しいノードの URL とチケットも、これで得る。
 
 ### 7. クライアントの実装の置き場所と、ブラウザの前提

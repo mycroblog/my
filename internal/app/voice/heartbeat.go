@@ -284,6 +284,41 @@ func (h *Heartbeats) readMany(ctx context.Context, b kernel.KeyValueBatch, parti
 	return l, nil
 }
 
+// setMic remembers whether the microphone of sessionID is on.
+func (h *Heartbeats) setMic(ctx context.Context, sessionID string, on bool) error {
+	if !on {
+		return h.kv.Delete(ctx, kvMics, sessionID)
+	}
+	return h.kv.Set(ctx, kvMics, sessionID, []byte{'1'}, mutedLease)
+}
+
+// mics returns which of sessions have their microphone on.
+func (h *Heartbeats) mics(ctx context.Context, sessions []string) (map[string]bool, error) {
+	on := make(map[string]bool, len(sessions))
+	if len(sessions) == 0 {
+		return on, nil
+	}
+	if b, ok := h.kv.(kernel.KeyValueBatch); ok {
+		found, err := b.GetMany(ctx, kvMics, sessions)
+		if err != nil {
+			return nil, err
+		}
+		for id := range found {
+			on[id] = true
+		}
+		return on, nil
+	}
+	for _, id := range sessions {
+		switch _, err := h.kv.Get(ctx, kvMics, id); {
+		case err == nil:
+			on[id] = true
+		case !errors.Is(err, kernel.ErrKeyNotFound):
+			return nil, err
+		}
+	}
+	return on, nil
+}
+
 // LiveSessions returns the sessions of a room that are alive: the media path of a transport
 // without a media server of its own (p2p, ADR-0101 §2).
 func (h *Heartbeats) LiveSessions(ctx context.Context, roomID string) ([]SessionRef, error) {

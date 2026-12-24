@@ -69,6 +69,7 @@ func VoiceRoomsFlows(t *testing.T, newHarness VoiceFactory) {
 		{"BatchesCandidates", roomsCandidates, ""},
 		{"LimitsSignalsASecond", roomsSignalLimit, ""},
 		{"SendsMicReactionsAndGrants", roomsMicReactions, ""},
+		{"StatesTheMicrophones", roomsMicState, ""},
 		{"NotifiesFollowersWhoSee", roomsNotifications, ""},
 		{"WritesTheStartPost", roomsStartPost, ""},
 		{"SummarizesForVisitors", roomsSummary, ""},

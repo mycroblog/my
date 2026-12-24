@@ -252,6 +252,9 @@ func roomsMicReactions(t *testing.T, e *roomsEnv) {
 	if err := e.svc.Mute(ctx, host, r, bob); err != nil {
 		t.Fatal(err)
 	}
+	if got := nextSignal(t, sub, stream.KindVoiceMic); got.ParticipantID != bob || got.On {
+		t.Errorf("mic after the mute = %+v, want bob's off for the room", got)
+	}
 	if got := nextSignal(t, sub, stream.KindVoiceMute); got.SessionID != bobs || got.By != host {
 		t.Errorf("mute = %+v, want bob's session by the host", got)
 	}
@@ -285,4 +288,57 @@ func roomsMicReactions(t *testing.T, e *roomsEnv) {
 	if err != nil || g.Token != bobs {
 		t.Errorf("RefreshGrant = %+v, %v", g, err)
 	}
+}
+
+// roomsMicState checks that a state says which microphones are on to a stream that heard no signal
+// of them, as one that opened later.
+func roomsMicState(t *testing.T, e *roomsEnv) {
+	ctx := t.Context()
+	host, bob, carol := e.account(true), e.account(false), e.account(false)
+	opened := e.open(t, host, appvoice.SettingsInput{Speakers: voice.SpeakersEveryone})
+	r := opened.Room.ID
+	bobs := e.join(t, bob, r).Session
+	speak := func() {
+		t.Helper()
+		if _, err := e.svc.Speak(ctx, bob, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mic := func(on bool) {
+		t.Helper()
+		if err := e.svc.Mic(ctx, bob, r, bobs, on); err != nil {
+			t.Fatal(err)
+		}
+	}
+	speak()
+	mic(true)
+	st := e.openStream(t, carol, r, e.join(t, carol, r).Session)
+	want := func(when string, on bool) {
+		t.Helper()
+		if s := e.streamState(t, st); s.Mics[bob] != on || s.Mics[host] || s.Mics[carol] {
+			t.Errorf("the microphones %s = %v, want bob's %v and no other", when, s.Mics, on)
+		}
+	}
+	want("to a participant who joined later", true)
+	mic(false)
+	want("after bob turned it off", false)
+	mic(true)
+	if err := e.svc.Mute(ctx, host, r, bob); err != nil {
+		t.Fatal(err)
+	}
+	want("after the host's mute", false)
+
+	// bob's client goes back to listening without a word of its microphone.
+	mic(true)
+	if _, err := e.svc.Listen(ctx, bob, r); err != nil {
+		t.Fatal(err)
+	}
+	want("of a listener", false)
+	speak()
+	want("after bob speaks again", false)
+
+	// Another device of bob's starts with the microphone off.
+	mic(true)
+	bobs = e.join(t, bob, r).Session
+	want("after bob joined from another device", false)
 }
