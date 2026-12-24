@@ -27,7 +27,6 @@ import { StateMark } from "./records";
 import { SaveState } from "./save-state";
 import {
   CopyBlock,
-  QrFrame,
   SettingRow,
   SettingsEmpty,
   SettingsFacts,
@@ -39,6 +38,7 @@ import {
   StatusSummary,
   SubmitBar,
 } from "./settings";
+import { QrFrame } from "./qr-frame";
 import { Switch } from "./switch";
 
 const en = {

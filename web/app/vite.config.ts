@@ -33,7 +33,7 @@ const server = process.env["MY_SERVER"] ?? "https://my.localhost";
 
 /** What every entry loads with the page: the modules that bring the rest of its chunk along, as they import it. */
 const baseModule =
-  /[\\/](?:design-system[\\/]src[\\/](?:button|form-page|pressable-style)|app-features[\\/]src[\\/]locale|app[\\/]src[\\/]focus)\.tsx?$|^\0?vite[\\/]modulepreload-polyfill/;
+  /[\\/](?:design-system[\\/]src[\\/](?:button|form-page|pressable-style|qr-frame)|app-features[\\/]src[\\/]locale|app[\\/]src[\\/]focus)\.tsx?$|^\0?vite[\\/]modulepreload-polyfill/;
 
 /** A script of an npm package, of mykit or of a package of web/. */
 const packageModule =
@@ -45,6 +45,7 @@ const outsideApp = new RegExp(
     /[\\/]web[\\/]app[\\/]/,
     /[\\/]app-features[\\/]src[\\/](?:settings|staff)[\\/]screen\.tsx$/,
     /[\\/](?:locale|messages[^\\/]*|strings)\.ts$/,
+    /[\\/]app-features[\\/]src[\\/]mobile-sign-in\.ts$/,
     /[\\/]platform[\\/]src[\\/](?:one-time-code|passkeys|webauthn-json)\.ts$/,
   ]
     .map((part) => part.source)

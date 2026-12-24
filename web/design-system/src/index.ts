@@ -375,6 +375,7 @@ export { RecipientChip, RecipientField, type RecipientChipProps, type RecipientF
 export { claimPressableStyle } from "./pressable-style";
 export { SaveState, type SaveStateProps } from "./save-state";
 export { PromptBar, type PromptBarProps } from "./prompt-bar";
+export { QrFrame } from "./qr-frame";
 export {
   NumberField,
   Select,
@@ -385,7 +386,6 @@ export {
 } from "./field";
 export {
   CopyBlock,
-  QrFrame,
   SettingRow,
   SettingsEmpty,
   SettingsFacts,
