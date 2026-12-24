@@ -10,6 +10,7 @@
 //     as the screen opens (@my/app-features, settings/screen.tsx and staff/screen.tsx): told by the sources that the
 //     chunks' source maps name, which the build checked is made with;
 //   - no entry loads more scripts with the page than its budget (entryScripts): each is a request of a first visit;
+//   - neither the auth nor the payment entry loads the app's chunk with the page;
 //   - no chunk imports itself through others: a module of such a cycle can run before what it needs.
 // Usage: bun web/app/scripts/build-check.ts <build directory>
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -61,7 +62,7 @@ const shellSources = new Set([
 const loaderSource = /\/load\.ts$/;
 
 /** A chunk of Vite's manifest (https://vite.dev/guide/backend-integration). */
-type Chunk = { file: string; isEntry?: boolean; imports?: string[] };
+type Chunk = { file: string; name?: string; isEntry?: boolean; imports?: string[] };
 type Manifest = Record<string, Chunk>;
 
 /**
@@ -215,6 +216,21 @@ function entryScriptProblems(dir: string): string[] {
   });
 }
 
+/** The entries that load without the app, whose chunk is several times what they need. */
+const entriesWithoutApp = ["auth.html", "pay.html"];
+
+/** Those of them in the build in `dir` that load the app's chunk (the group `app` of vite.config.ts) with the page. */
+function appChunkProblems(dir: string): string[] {
+  const manifest = readManifest(dir);
+  return entriesWithoutApp
+    .filter((key) => loadedWith(manifest, key).some((chunk) => chunk.name === "app"))
+    .map(
+      (key) =>
+        `${key} loads the app's chunk with the page: move what its screens place into a module that imports only what ` +
+        "every page loads, and name it in baseModule, or in outsideApp where only some pages load it (vite.config.ts)",
+    );
+}
+
 /** The cycles of static imports among the chunks of the build in `dir`, each once. */
 function importCycleProblems(dir: string): string[] {
   const manifest = readManifest(dir);
@@ -249,6 +265,7 @@ export function buildProblems(dir: string): string[] {
     ...eagerLexicalProblems(dir),
     ...eagerScreenProblems(dir),
     ...entryScriptProblems(dir),
+    ...appChunkProblems(dir),
     ...importCycleProblems(dir),
   ];
 }
@@ -263,6 +280,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   console.log(
-    `the build in ${dir} carries the license of each font and npm package, keeps Lexical and the admin and settings screens out of the entries, and each entry's scripts within its budget, and has no import cycle`,
+    `the build in ${dir} carries the license of each font and npm package, keeps Lexical and the admin and settings screens out of the entries, and each entry's scripts within its budget, the app out of the auth and payment pages, and has no import cycle`,
   );
 }

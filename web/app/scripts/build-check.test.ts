@@ -2,7 +2,7 @@
 // Checks small builds as `web:build-check` checks the app's, and proves that the check passes a sound build and names
 // what an unsound one breaks: a font without its license notice, an npm package without its license's identifier or
 // text, Lexical or an admin or settings screen in a chunk an entry loads with the page, an entry over its budget of
-// scripts, and chunks that import each other.
+// scripts, the app's chunk on the auth or the payment page, and chunks that import each other.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -160,6 +160,28 @@ test("an entry that loads more scripts with the page than its budget is a proble
   const problems = buildProblems(dir);
   expect(problems).toHaveLength(1);
   expect(problems[0]).toContain("index.html loads 28 scripts with the page, more than its budget of 27");
+});
+
+test("the app's chunk on the auth or the payment page is a problem, however deep the import, and on the app's is not", () => {
+  const manifest = (authImports: string[]) => {
+    write(
+      ".vite/manifest.json",
+      JSON.stringify({
+        "index.html": { file: "assets/index.js", isEntry: true, imports: ["_app.js"], dynamicImports: ["_editor.js"] },
+        "auth.html": { file: "assets/auth.js", isEntry: true, imports: authImports },
+        "_shared.js": { file: "assets/shared.js", name: "shared", imports: ["_app.js"] },
+        "_app.js": { file: "assets/app.js", name: "app" },
+        "_editor.js": { file: "assets/editor.js", isDynamicEntry: true },
+      }),
+    );
+  };
+  for (const name of ["auth", "app"]) write(`assets/${name}.js`, "");
+  manifest([]);
+  expect(buildProblems(dir)).toEqual([]);
+  manifest(["_shared.js"]);
+  const problems = buildProblems(dir);
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toStartWith("auth.html loads the app's chunk with the page: ");
 });
 
 test("chunks that import each other are a problem, and the import on demand of a chunk's importer is not", () => {
