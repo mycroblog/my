@@ -533,6 +533,8 @@ test("the sign-in screen ends with the QR code of the server for the mobile app,
     });
     const section = await main.findByRole("region", { name: "Sign in on the mobile app" });
     expect(within(section).getByRole("img", { name: "QR code to sign in on the mobile app" })).toBeDefined();
+    const site = within(section).getByRole<HTMLAnchorElement>("link", { name: /^No app yet/ });
+    expect([site.getAttribute("href"), site.target]).toEqual(["https://mobile.mycroblog.dev", "_blank"]);
     if (!loginProvidersOnly) expect(follows(main.getByRole("link", { name: "Create an account" }), section)).toBe(true);
   }
 
