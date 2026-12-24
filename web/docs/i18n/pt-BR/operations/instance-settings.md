@@ -150,7 +150,7 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
 - `featured_accounts` aceita apenas os nomes de usuário de usuários locais que não foram excluídos; um `@` inicial é descartado, os nomes
   são convertidos para minúsculas, um nome repetido é mantido uma vez e eles são armazenados separados por espaços simples.
 
-<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+<!-- source: remote-images-fetched-ahead 88708db6a90d -->
 ### Imagens remotas buscadas antecipadamente
 
 Enquanto `remote_media_policy` é `avatars` ou `all`, o servidor busca as imagens de uma publicação remota quando a recebe, se a publicação chega à linha do tempo inicial ou às notificações de uma conta local, para que a primeira pessoa a vê-la não espere pelo outro servidor. Um impulso que leva uma publicação mais antiga a uma linha do tempo inicial faz o mesmo.
@@ -161,7 +161,7 @@ Enquanto `remote_media_policy` é `avatars` ou `all`, o servidor busca as imagen
 | `avatars` | O avatar do autor |
 | `all` | O avatar do autor, as imagens anexadas e as imagens estáticas dos vídeos |
 
-Todo o resto é buscado quando alguém abre: as publicações que só um relay traz, os cabeçalhos, os emojis personalizados, os vídeos e as imagens dos cartões de link e dos artigos. Os limites do proxy de mídia se aplicam, então nada é buscado antecipadamente de um domínio cuja mídia é rejeitada.
+Todo o resto é buscado quando alguém abre: as publicações que só um relay traz, os cabeçalhos, os emojis personalizados, os vídeos e as imagens dos cartões de link e dos artigos. Quem lê espera por outro servidor no máximo 10 segundos por uma imagem que o servidor redimensiona ou guarda. A versão pequena de uma imagem que expirou, mas ainda não foi excluída, aparece na hora, e o servidor busca a imagem de novo em segundo plano. Os limites do proxy de mídia se aplicam, então nada é buscado antecipadamente de um domínio cuja mídia é rejeitada.
 
 - **Tráfego**: cada imagem é baixada uma vez, até 16 MiB, também quando ninguém olha para ela. Um avatar é baixado de novo com a publicação seguinte do autor depois de `remote_media_cache_ttl_seconds`.
 - **Armazenamento**: o arquivo e a versão pequena dele são mantidos por `remote_media_cache_ttl_seconds`, dentro de `remote_media_cache_max_bytes`. Se o cache está com frequência nesse limite, as cópias se vão antes que alguém as veja: aumente o limite ou escolha `avatars`.

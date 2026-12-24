@@ -415,10 +415,12 @@ Plus de 1 % des requêtes répondent 5xx sur une demi-heure. Généralement une 
 
 **Vérifiez** les lignes `http request` avec un 5xx par `http.route`, et les lignes d’erreur de ces requêtes. **Corrigez** la dépendance, ou signalez l’erreur comme un bug.
 
-<!-- source: myapilatencyhigh e74aabc522f1 -->
+<!-- source: myapilatencyhigh 1cc8ac050f90 -->
 ### MyAPILatencyHigh
 
 Le 95e centile de l’API cliente dépasse 300 ms (l’objectif pour une page de fil d’accueil de 20 publications, à chaud). Les flux sont leur propre surface, `streaming`, et n’y sont pas inclus.
+Le proxy de médias, qui attend d’autres serveurs, n’y est pas inclus non plus : aucune alerte ne se déclenche lorsque les images sont lentes. Son 95e centile est
+`histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route="/media/proxy/{media_id}/{variant}"}[10m])))`.
 
 À vérifier :
 
@@ -483,11 +485,12 @@ Correctif :
 - Un panic : signalez-le avec les lignes de journal qui l’entourent.
 - Le journal dit que la base de données appartient à un autre `host` ou `account_domain` : définissez dans la configuration les valeurs enregistrées, ou faites pointer `database_url` vers la bonne base de données. Ces valeurs ne peuvent pas changer ([Paramètres impossibles à modifier ensuite](production-checklist.md#settings-you-cannot-change-later)).
 
-<!-- source: mymemorynearlimit 438190b311c9 -->
+<!-- source: mymemorynearlimit e131a182d9bd -->
 ### MyMemoryNearLimit
 
 Le runtime Go utilise plus de 90 % de `GOMEMLIMIT`. Près de la limite, le ramasse-miettes s’exécute beaucoup plus souvent, ce qui coûte du CPU et de la latence,
-et au-delà, la plateforme peut tuer le processus. Cette alerte nécessite `GOMEMLIMIT` ; sans lui, surveillez plutôt les métriques de mémoire du conteneur.
+et au-delà, la plateforme peut tuer le processus. Cette alerte nécessite `GOMEMLIMIT` : tant que la requête `go_memory_limit_bytes` ne renvoie rien, la variable n’est pas définie et l’alerte ne se déclenche jamais.
+Définissez-la, ou surveillez plutôt les métriques de mémoire du conteneur.
 
 **Vérifiez** `http_server_active_requests` et les flux ouverts (`my_stream_connections`), et si la mémoire continue de croître alors que la charge est stable (une fuite).
 

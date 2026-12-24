@@ -127,7 +127,7 @@ my config check -instance  # also the instance settings in the database
   - 只有需要的人才拥有 `admin` 角色；审核员拥有 `moderator` 角色，或者只包含他们所用权限的角色。用 `my admin role` 列出他们，并在管理页面上进行审查。
 - **详情**：[管理员和角色](admin-cli.md)，[审核](moderation.md)（权限和登录恢复）。
 
-<!-- source: operations a110299160c4 -->
+<!-- source: operations a840614daa4c -->
 ## 运维
 
 - **备份和恢复**：数据库、blob 存储（`blob_fs_dir` 或存储桶）和 KEK 按计划备份到与服务器分开的地方，并且已经演练过恢复到一台全新的服务器：恢复后的服务器能够启动，账号可以登录和发帖。从未恢复过的备份，无法确定它是否可用。数据库和媒体不能放在临时目录中；放在那里时，`my config check` 会发出警告。请参阅[密钥管理](key-management.md)（备份 KEK）和[数据库](database.md)。
@@ -136,6 +136,7 @@ my config check -instance  # also the instance settings in the database
 - **源代码（AGPL-3.0）**：服务器必须向每一位使用它的人提供它的源代码。对于未修改的发布版本，请保持 [`source_url`](../reference/configuration.md#source_url) 为默认值；当你运行分支或修改过的版本时，请让它指向你自己的源代码。请在 `/about` 上验证该链接。请参阅[运行服务器](running.md)（发布源代码）。
 - **维护**：在需要之前就了解如何让服务器进入维护模式。请参阅[维护](maintenance.md)。
 - **内存**：在同时运行 PostgreSQL、Valkey 和服务器的主机上，没有 swap 时内存的突增会以内核杀掉其中一个而告终。请为主机配置 swap，或为每一个设置上限：服务器用 `GOMEMLIMIT`，Valkey 用 `maxmemory`，PostgreSQL 用 `shared_buffers` 和 `work_mem`。请参阅 [MyHostMemoryLow](alerts.md#myhostmemorylow)。
+  请在 Prometheus 中确认 `GOMEMLIMIT`：`go_memory_limit_bytes` 会为每个进程返回一个值，未设置时则不返回任何结果。
 
 <!-- source: federation a5ab186ec04b -->
 ## 联邦

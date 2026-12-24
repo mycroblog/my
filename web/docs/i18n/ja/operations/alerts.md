@@ -410,10 +410,12 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 
 **確認すること:** 5xx の `http request` の行を `http.route` ごとに見たものと、それらのリクエストのエラーの行。**対処:** 依存先を直すか、エラーをバグとして報告します。
 
-<!-- source: myapilatencyhigh e74aabc522f1 -->
+<!-- source: myapilatencyhigh 1cc8ac050f90 -->
 ### MyAPILatencyHigh
 
 クライアント API の 95 パーセンタイルが 300 ms を超えています（ウォームな状態で 20 件の投稿のホームタイムラインのページの目標値）。ストリームは別のサーフェス `streaming` で、ここには含まれません。
+メディアプロキシーも、ほかのサーバーを待つため含まれません。画像が遅くてもアラートは発生しません。メディアプロキシーの 95 パーセンタイルは次のクエリでわかります。
+`histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route="/media/proxy/{media_id}/{variant}"}[10m])))`
 
 確認すること:
 
@@ -478,11 +480,12 @@ Prometheus がプロセスをスクレイプできません。
 - パニック: その前後のログの行を添えて報告してください。
 - データベースが別の `host` や `account_domain` のものだとログに出ている: 記録されている値を設定に書くか、`database_url` を正しいデータベースに向けます。これらの値は変えられません（[あとから変えられない設定](production-checklist.md#settings-you-cannot-change-later)）。
 
-<!-- source: mymemorynearlimit 438190b311c9 -->
+<!-- source: mymemorynearlimit e131a182d9bd -->
 ### MyMemoryNearLimit
 
 Go ランタイムが `GOMEMLIMIT` の 90% を超えて使っています。上限に近づくとガベージコレクターがずっと頻繁に動くようになり、CPU とレイテンシを消費します。
-上限を超えると、プラットフォームがプロセスを強制終了することがあります。このアラートには `GOMEMLIMIT` が必要です。設定していない場合は、代わりにコンテナーのメモリのメトリクスを監視してください。
+上限を超えると、プラットフォームがプロセスを強制終了することがあります。このアラートには `GOMEMLIMIT` が必要です。クエリ `go_memory_limit_bytes` が何も返さない間は、この変数が設定されておらず、アラートは発生しません。
+設定するか、代わりにコンテナーのメモリのメトリクスを監視してください。
 
 **確認すること:** `http_server_active_requests` と開いているストリーム（`my_stream_connections`）、そして負荷が横ばいなのにメモリが増え続けていないか（リーク）。
 

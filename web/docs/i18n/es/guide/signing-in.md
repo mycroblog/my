@@ -35,7 +35,7 @@ Hasta que la cuenta se apruebe y la dirección se confirme, puedes iniciar sesi�
 Después del registro, un paso de bienvenida pide un nombre para mostrar y un avatar, ambos opcionales («Omitir por ahora»); mientras no sigues a nadie, tu
 cronología de inicio muestra entonces personas que el servidor sugiere, si sugiere alguna.
 
-<!-- source: signing-in 53443eb4184a -->
+<!-- source: signing-in ff14acb9b08d -->
 ## Iniciar sesión
 
 Elige «Iniciar sesión» en la navegación. El cliente web te lleva a la página de inicio de sesión del servidor y te
@@ -46,6 +46,9 @@ devuelve con la sesión iniciada. En esa página puedes:
 - Elegir un botón de «O inicia sesión con», cuando el servidor ofrece proveedores de inicio de sesión y has
   [vinculado una cuenta](security.md#linking-an-account-of-a-login-provider) de ese proveedor.
 - Elegir «¿Has olvidado tu contraseña?» para recibir un enlace que establece una contraseña nueva. Establecer una contraseña nueva cierra tus sesiones en todas partes. Un servidor que no envía correo electrónico no puede enviar el enlace: pregunta a sus administradores.
+
+El código QR al pie de la página es para la app móvil: escanéalo con la app y esta abre el inicio de sesión de este servidor sin que escribas su dirección. El código solo contiene el nombre del servidor.
+Si no tienes la app, «¿Aún no tienes la app? Visita su sitio», debajo del código, lleva a la página que la presenta.
 
 Si activaste la autenticación en dos pasos, la página te pide entonces un código (
 [Iniciar sesión con un código](security.md#signing-in-with-a-code)). Tras demasiados intentos fallidos, la página te hace esperar unos

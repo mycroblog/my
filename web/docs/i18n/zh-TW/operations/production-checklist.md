@@ -136,7 +136,7 @@ my config check -instance  # also the instance settings in the database
   - 只有需要的人才擁有 `admin` 角色；版主擁有 `moderator`，或只含他們會用到之權限的角色。請用 `my admin role` 列出，並在管理畫面中檢視。
 - **詳細說明**：[管理員與角色](admin-cli.md)、[審核](moderation.md)（權限和登入復原）。
 
-<!-- source: operations a110299160c4 -->
+<!-- source: operations a840614daa4c -->
 ## 營運
 
 - **備份與復原**：資料庫、blob 儲存（`blob_fs_dir` 或 bucket）和 KEK 都按排程備份到與伺服器分開的地方，而且已經演練過還原到全新的伺服器：還原後的伺服器能啟動，帳號能登入並發文。從未還原過的備份，無法確定它能用。資料庫和媒體不可放在暫存目錄中；放在那裡時，`my config check` 會發出警告。
@@ -147,6 +147,7 @@ my config check -instance  # also the instance settings in the database
   請參閱[執行伺服器](running.md)（公布原始碼）。
 - **維護**：在需要之前，先知道如何將伺服器切換到維護模式。請參閱[維護](maintenance.md)。
 - **記憶體**：在同時執行 PostgreSQL、Valkey 和伺服器的主機上，沒有 swap 時記憶體的暴增會以核心終止其中一個而告終。請為主機配置 swap，或為每一個設定上限：伺服器用 `GOMEMLIMIT`，Valkey 用 `maxmemory`，PostgreSQL 用 `shared_buffers` 與 `work_mem`。請參閱 [MyHostMemoryLow](alerts.md#myhostmemorylow)。
+  請在 Prometheus 中確認 `GOMEMLIMIT`：`go_memory_limit_bytes` 會為每個處理程序傳回一個值，未設定時則不傳回任何結果。
 
 <!-- source: federation a5ab186ec04b -->
 ## 聯邦

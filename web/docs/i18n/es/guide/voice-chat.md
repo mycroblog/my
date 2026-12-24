@@ -6,7 +6,7 @@ voz está activado: cuando está desactivado, «Chat de voz» no aparece en la n
 ofrece chat de voz». Solo las personas con una cuenta en el servidor pueden unirse a sus salas, y unirse requiere un
 navegador compatible con llamadas, con una conexión segura (HTTPS).
 
-<!-- source: finding-and-joining-a-room 66ccb3820bb1 -->
+<!-- source: finding-and-joining-a-room c01d781041e8 -->
 ## Encontrar una sala y unirte
 
 Elige «Chat de voz» en la navegación. «Salas abiertas» lista las salas que puedes ver, cada una con su anfitrión y
@@ -23,6 +23,8 @@ En una sala, las personas son «Oradores» u «Oyentes», y los roles son anfitr
 permite que todos hablen, y «Salir» para irte.
 
 Debajo de los participantes eliges el micrófono. «Optimización del micrófono» es lo que el navegador hace con tu voz antes de que otras personas la oigan: «Reducir el ruido de fondo», «Ajustar el volumen automáticamente» y «Reducir el eco». Si tu voz suena apagada, desactiva «Reducir el ruido de fondo». Usa auriculares cuando «Reducir el eco» esté desactivado; de lo contrario, otras personas podrían oír su propia voz. Tus elecciones se guardan en este dispositivo. Unos auriculares Bluetooth también pueden sonar apagados mientras se usa su micrófono; prueba con otro micrófono.
+
+En un teléfono o una tableta, una llamada en el navegador o en la aplicación web instalada termina cuando cambias a otra aplicación o bloqueas la pantalla. Mantén la página abierta durante la llamada. La primera llamada en el dispositivo te lo advierte.
 
 Si se interrumpe tu conexión, la llamada muestra «Reconectando…». Una llamada también termina cuando te unes a la
 misma sala desde otro dispositivo, cuando un anfitrión te expulsa, o cuando tú y el anfitrión o un coanfitrión se

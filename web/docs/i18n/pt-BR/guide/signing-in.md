@@ -35,7 +35,7 @@ Até a conta ser aprovada e o endereço ser confirmado, você pode entrar, mas s
 Depois do cadastro, uma etapa de boas-vindas pede um nome de exibição e um avatar, ambos opcionais (“Pular por enquanto”); enquanto você não segue ninguém, sua
 linha do tempo inicial mostra as pessoas que o servidor sugere, se ele sugerir alguma.
 
-<!-- source: signing-in 53443eb4184a -->
+<!-- source: signing-in ff14acb9b08d -->
 ## Entrando
 
 Escolha “Entrar” na navegação. O cliente web envia você à página de login do servidor e traz você de volta já conectado.
@@ -46,6 +46,9 @@ Nessa página você pode:
 - Escolher um botão em “Ou entre com”, quando o servidor oferece provedores de login e você
   [vinculou uma conta](security.md#linking-an-account-of-a-login-provider) desse provedor.
 - Escolher “Esqueceu a senha?” para receber um link que define uma nova senha. Definir uma nova senha desconecta você em todos os lugares. Um servidor que não envia e-mails não consegue enviar o link: peça aos administradores dele.
+
+O código QR no rodapé da página é para o app móvel: escaneie-o com o app, e o app abre o login deste servidor sem que você digite o endereço dele. O código contém apenas o nome do servidor.
+Se você não tem o app, “Ainda não tem o app? Veja o site dele”, abaixo do código, leva à página sobre ele.
 
 Se você ativou a autenticação em duas etapas, a página então pede um código (
 [Entrando com um código](security.md#signing-in-with-a-code)). Depois de muitas tentativas erradas, a página faz você esperar alguns minutos e

@@ -3,7 +3,7 @@
 
 Im Sprachchat unterhalten sich die Leute eines Servers in Räumen. Die Betreiber des Servers entscheiden, ob der Sprachchat eingeschaltet ist: Ist er ausgeschaltet, fehlt „Sprachchat“ in der Navigation, und die Seite zeigt „Dieser Server bietet keinen Sprachchat an.“. Nur Leute mit einem Konto auf dem Server können seinen Räumen beitreten, und für den Beitritt brauchst du einen Browser, der Anrufe unterstützt, und eine sichere (HTTPS-)Verbindung.
 
-<!-- source: finding-and-joining-a-room 66ccb3820bb1 -->
+<!-- source: finding-and-joining-a-room c01d781041e8 -->
 ## Einen Raum finden und betreten
 
 Wähle in der Navigation „Sprachchat“. „Offene Räume“ listet die Räume auf, die du sehen kannst, jeweils mit ihrem Host und der Zahl der Leute darin. Ein Raum erscheint dort nur, solange er offen ist. Ein Raum kann auch aus einem Beitrag oder von einer Hashtag-Seite verlinkt sein.
@@ -13,6 +13,8 @@ Wähle in der Navigation „Sprachchat“. „Offene Räume“ listet die Räume
 In einem Raum sind die Leute „Sprecher“ oder „Zuhörer“, und die Rollen sind Host, Co-Host, Sprecher und Zuhörer. Mit „Mikrofon einschalten“ und „Mikrofon ausschalten“ sprichst du, mit „Hand heben“ bittest du ums Wort, wenn der Raum nicht alle sprechen lässt, und mit „Verlassen“ gehst du.
 
 Unter den Teilnehmern wählst du das Mikrofon. „Mikrofonanpassungen“ sind das, was der Browser mit deiner Stimme macht, bevor andere sie hören: „Hintergrundgeräusche reduzieren“, „Lautstärke automatisch anpassen“ und „Echo reduzieren“. Wenn deine Stimme dumpf klingt, schalte „Hintergrundgeräusche reduzieren“ aus. Benutze Kopfhörer, wenn „Echo reduzieren“ ausgeschaltet ist, sonst hören andere vielleicht ihre eigene Stimme. Deine Auswahl wird auf diesem Gerät gespeichert. Auch ein Bluetooth-Headset kann dumpf klingen, während sein Mikrofon benutzt wird; probiere dann ein anderes Mikrofon.
+
+Auf einem Smartphone oder Tablet endet ein Anruf im Browser oder in der installierten Web-App, wenn du zu einer anderen App wechselst oder den Bildschirm sperrst. Lass die Seite während des Anrufs geöffnet. Beim ersten Anruf auf dem Gerät wirst du darauf hingewiesen.
 
 Wenn deine Verbindung abbricht, zeigt der Anruf „Verbindung wird wiederhergestellt …“. Ein Anruf endet auch, wenn du demselben Raum von einem anderen Gerät aus beitrittst, wenn ein Host dich entfernt oder wenn du und der Host oder ein Co-Host einander blockiert.
 

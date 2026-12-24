@@ -414,10 +414,12 @@ Mehr als 1 % der Anfragen werden über eine halbe Stunde mit 5xx beantwortet. Me
 
 **Prüfe** die `http request`-Zeilen mit einem 5xx nach `http.route` und die Fehlerzeilen dieser Anfragen. **Behebe** die Abhängigkeit oder melde den Fehler als Bug.
 
-<!-- source: myapilatencyhigh e74aabc522f1 -->
+<!-- source: myapilatencyhigh 1cc8ac050f90 -->
 ### MyAPILatencyHigh
 
 Das 95. Perzentil der Client-API liegt über 300 ms (das Ziel für eine Seite der Start-Timeline mit 20 Beiträgen, warm). Die Streams sind eine eigene Surface, `streaming`, und nicht darin enthalten.
+Auch der Medien-Proxy, der auf andere Server wartet, ist nicht enthalten: Kein Alarm wird ausgelöst, wenn Bilder langsam sind. Sein 95. Perzentil ist
+`histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route="/media/proxy/{media_id}/{variant}"}[10m])))`.
 
 Prüfen:
 
@@ -482,11 +484,12 @@ Beheben:
 - Eine Panic: Melde sie mit den Logzeilen drumherum.
 - Das Log sagt, dass die Datenbank zu einem anderen `host` oder `account_domain` gehört: Setze die aufgezeichneten Werte in der Konfiguration oder richte `database_url` auf die richtige Datenbank. Diese Werte lassen sich nicht ändern ([Einstellungen, die du später nicht mehr ändern kannst](production-checklist.md#settings-you-cannot-change-later)).
 
-<!-- source: mymemorynearlimit 438190b311c9 -->
+<!-- source: mymemorynearlimit e131a182d9bd -->
 ### MyMemoryNearLimit
 
 Die Go-Runtime nutzt mehr als 90 % von `GOMEMLIMIT`. Nahe am Limit läuft der Garbage Collector viel häufiger, was CPU und Latenz kostet,
-und darüber hinaus kann die Plattform den Prozess beenden. Dieser Alarm braucht `GOMEMLIMIT`; ohne es beobachte stattdessen die Speichermetriken des Containers.
+und darüber hinaus kann die Plattform den Prozess beenden. Dieser Alarm braucht `GOMEMLIMIT`: Solange die Abfrage `go_memory_limit_bytes` nichts zurückgibt, ist die Variable nicht gesetzt und der Alarm wird nie ausgelöst.
+Setze sie oder beobachte stattdessen die Speichermetriken des Containers.
 
 **Prüfe** `http_server_active_requests` und die offenen Streams (`my_stream_connections`) und ob der Speicher weiter wächst, obwohl die Last gleich bleibt (ein Leck).
 

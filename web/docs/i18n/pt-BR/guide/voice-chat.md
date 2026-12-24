@@ -6,7 +6,7 @@ voz está ativo: quando está desativado, “Chat de voz” não aparece na nave
 chat de voz”. Só as pessoas com uma conta no servidor podem entrar nas salas dele, e para entrar é preciso um navegador
 que suporte chamadas, em uma conexão segura (HTTPS).
 
-<!-- source: finding-and-joining-a-room 66ccb3820bb1 -->
+<!-- source: finding-and-joining-a-room c01d781041e8 -->
 ## Encontrando e entrando em uma sala
 
 Escolha “Chat de voz” na navegação. “Salas abertas” lista as salas que você pode ver, cada uma com seu anfitrião e com
@@ -23,6 +23,8 @@ Em uma sala, as pessoas são “Quem fala” ou “Quem ouve”, e os papéis s�
 que todos falem, e “Sair” para ir embora.
 
 Abaixo dos participantes, você escolhe o microfone. “Otimização do microfone” é o que o navegador faz com a sua voz antes que outras pessoas a ouçam: “Reduzir o ruído de fundo”, “Ajustar o volume automaticamente” e “Reduzir o eco”. Se a sua voz estiver abafada, desative “Reduzir o ruído de fundo”. Use fones de ouvido quando “Reduzir o eco” estiver desativado; caso contrário, outras pessoas podem ouvir a própria voz. Suas escolhas ficam salvas neste dispositivo. Um headset Bluetooth também pode soar abafado enquanto o microfone dele está em uso; experimente outro microfone.
+
+Em um celular ou tablet, uma chamada no navegador ou no app web instalado termina quando você muda para outro app ou bloqueia a tela. Mantenha a página aberta durante a chamada. A primeira chamada no dispositivo avisa você disso.
 
 Se sua conexão cair, a chamada mostra “Reconectando…”. Uma chamada também termina quando você entra na mesma sala por
 outro dispositivo, quando um anfitrião remove você, ou quando você e o anfitrião ou um coanfitrião se bloqueiam.

@@ -360,10 +360,12 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 
 **检查**按 `http.route` 统计的返回 5xx 的 `http request` 行，以及这些请求的错误行。**处理**：修复依赖，或把错误作为缺陷报告。
 
-<!-- source: myapilatencyhigh e74aabc522f1 -->
+<!-- source: myapilatencyhigh 1cc8ac050f90 -->
 ### MyAPILatencyHigh
 
 客户端 API 的第 95 百分位超过 300 ms（这是缓存预热后包含 20 条帖子的主页时间线页面的目标值）。流是独立的 surface，即 `streaming`，不包含在内。
+媒体代理需要等待其他服务器，同样不包含在内：图片加载缓慢时不会触发任何告警。它的第 95 百分位可用以下查询得到：
+`histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route="/media/proxy/{media_id}/{variant}"}[10m])))`。
 
 检查：
 
@@ -427,10 +429,10 @@ Prometheus 无法抓取某个进程。
 - panic：附上其前后的日志行进行报告。
 - 日志显示数据库属于另一个 `host` 或 `account_domain`：在配置中设置已记录的值，或让 `database_url` 指向正确的数据库。这些值无法更改（[之后无法更改的设置](production-checklist.md#settings-you-cannot-change-later)）。
 
-<!-- source: mymemorynearlimit 438190b311c9 -->
+<!-- source: mymemorynearlimit e131a182d9bd -->
 ### MyMemoryNearLimit
 
-Go 运行时使用了超过 90% 的 `GOMEMLIMIT`。接近上限时，垃圾回收器的运行频率会大幅增加，消耗 CPU 并增加延迟；超过上限后，平台可能会终止进程。此告警需要设置 `GOMEMLIMIT`；未设置时，请改为关注容器的内存指标。
+Go 运行时使用了超过 90% 的 `GOMEMLIMIT`。接近上限时，垃圾回收器的运行频率会大幅增加，消耗 CPU 并增加延迟；超过上限后，平台可能会终止进程。此告警需要设置 `GOMEMLIMIT`；如果查询 `go_memory_limit_bytes` 没有返回任何结果，说明该变量未设置，此告警永远不会触发。请设置它，或改为关注容器的内存指标。
 
 **检查** `http_server_active_requests` 和打开的流（`my_stream_connections`），以及在负载平稳时内存是否持续增长（内存泄漏）。
 

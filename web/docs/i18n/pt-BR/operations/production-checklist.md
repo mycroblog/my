@@ -161,7 +161,7 @@ ou com `my instance set`. `my config check -instance` avisa sobre os textos, con
     Liste-os com `my admin role` e revise-os nas telas de administração.
 - **Detalhes**: [administradores e papéis](admin-cli.md), [moderação](moderation.md) (permissões e recuperação de login).
 
-<!-- source: operations a110299160c4 -->
+<!-- source: operations a840614daa4c -->
 ## Operação
 
 - **Backups e recuperação**: o banco de dados, o armazenamento de blobs (`blob_fs_dir` ou o bucket) e a KEK têm backup agendado,
@@ -180,6 +180,7 @@ ou com `my instance set`. `my config check -instance` avisa sobre os textos, con
   Veja [executar o servidor](running.md) (publicar o código-fonte).
 - **Manutenção**: saiba como colocar o servidor no modo de manutenção antes de precisar. Veja [manutenção](maintenance.md).
 - **Memória**: em um host que executa PostgreSQL, Valkey e o servidor juntos, um pico de memória sem swap termina com o kernel matando um deles. Dê swap ao host ou limite cada um: `GOMEMLIMIT` para o servidor, `maxmemory` para o Valkey, `shared_buffers` e `work_mem` para o PostgreSQL. Veja [MyHostMemoryLow](alerts.md#myhostmemorylow).
+  Verifique `GOMEMLIMIT` no Prometheus: `go_memory_limit_bytes` retorna um valor para cada processo, e nada quando ele não está definido.
 
 <!-- source: federation a5ab186ec04b -->
 ## Federação

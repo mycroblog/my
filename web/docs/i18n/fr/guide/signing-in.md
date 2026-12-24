@@ -34,7 +34,7 @@ Tant que le compte n’est pas approuvé et que l’adresse n’est pas confirm�
 Après l’inscription, une étape d’accueil demande un nom d’affichage et un avatar, tous deux facultatifs (« Passer pour le moment ») ; tant que vous ne suivez personne, votre
 chronologie d’accueil affiche ensuite des personnes suggérées par le serveur, s’il en suggère.
 
-<!-- source: signing-in 53443eb4184a -->
+<!-- source: signing-in ff14acb9b08d -->
 ## Se connecter
 
 Choisissez « Se connecter » dans la navigation. Le client web vous envoie vers la page de connexion du serveur et vous ramène une fois connecté. Sur cette page, vous pouvez :
@@ -43,6 +43,9 @@ Choisissez « Se connecter » dans la navigation. Le client web vous envoie 
 - Choisir « Se connecter avec une clé d’accès », une fois que vous avez [ajouté une clé d’accès](security.md#adding-a-passkey).
 - Choisir un bouton sous « Ou connectez-vous avec », lorsque le serveur propose des fournisseurs de connexion et que vous avez [lié un compte](security.md#linking-an-account-of-a-login-provider) de ce fournisseur.
 - Choisir « Mot de passe oublié ? » pour recevoir un lien qui définit un nouveau mot de passe. Définir un nouveau mot de passe vous déconnecte partout. Un serveur qui n’envoie pas d’e-mails ne peut pas envoyer le lien : demandez à ses administrateurs.
+
+Le code QR au bas de la page est destiné à l’application mobile : scannez-le avec l’application, et elle ouvre la connexion à ce serveur sans que vous ayez à saisir son adresse. Le code ne contient que le nom du serveur.
+Si vous n’avez pas l’application, « Pas encore l’application ? Voir son site », sous le code, mène à la page qui la présente.
 
 Si vous avez activé l’authentification à deux facteurs, la page demande ensuite un code ([Se connecter avec un code](security.md#signing-in-with-a-code)). Après trop de tentatives échouées, la page vous fait attendre quelques minutes et indique combien de temps.
 

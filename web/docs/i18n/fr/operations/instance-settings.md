@@ -150,7 +150,7 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
 - `featured_accounts` n’accepte que les noms d’utilisateur d’utilisateurs locaux non supprimés ; un `@` initial est ignoré, les noms
   sont mis en minuscules, un nom répété n’est conservé qu’une fois, et ils sont stockés séparés par des espaces simples.
 
-<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+<!-- source: remote-images-fetched-ahead 88708db6a90d -->
 ### Images distantes récupérées à l’avance
 
 Tant que `remote_media_policy` vaut `avatars` ou `all`, le serveur récupère les images d’une publication distante au moment où il la reçoit, si la publication atteint la chronologie d’accueil ou les notifications d’un compte local, afin que la première personne qui la voit n’attende pas l’autre serveur. Un boost qui amène une publication plus ancienne dans une chronologie d’accueil fait de même.
@@ -161,7 +161,7 @@ Tant que `remote_media_policy` vaut `avatars` ou `all`, le serveur récupère le
 | `avatars` | L’avatar de l’auteur |
 | `all` | L’avatar de l’auteur, les images jointes et les images fixes des vidéos |
 
-Tout le reste est récupéré lorsque quelqu’un l’ouvre : les publications que seul un relais apporte, les en-têtes, les émojis personnalisés, les vidéos, et les images des cartes de lien et des articles. Les limites du proxy de médias s’appliquent : rien n’est donc récupéré à l’avance depuis un domaine dont les médias sont rejetés.
+Tout le reste est récupéré lorsque quelqu’un l’ouvre : les publications que seul un relais apporte, les en-têtes, les émojis personnalisés, les vidéos, et les images des cartes de lien et des articles. Un lecteur attend un autre serveur 10 secondes au plus pour une image que le serveur redimensionne ou conserve. La petite version d’une image expirée mais pas encore supprimée s’affiche aussitôt, et le serveur récupère de nouveau l’image en arrière-plan. Les limites du proxy de médias s’appliquent : rien n’est donc récupéré à l’avance depuis un domaine dont les médias sont rejetés.
 
 - **Trafic** : chaque image est téléchargée une fois, jusqu’à 16 Mio, même lorsque personne ne la regarde. Un avatar est téléchargé de nouveau avec la publication suivante de son auteur, après `remote_media_cache_ttl_seconds`.
 - **Stockage** : le fichier et sa petite version sont conservés pendant `remote_media_cache_ttl_seconds`, dans la limite de `remote_media_cache_max_bytes`. Si le cache atteint souvent cette limite, des copies disparaissent avant que quiconque les voie : relevez la limite, ou choisissez `avatars`.

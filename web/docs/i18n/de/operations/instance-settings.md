@@ -150,7 +150,7 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
 - `featured_accounts` akzeptiert nur die Benutzernamen lokaler Benutzer, die nicht gelöscht sind; ein führendes `@` wird entfernt, die Namen
   werden kleingeschrieben, ein wiederholter Name wird einmal behalten, und sie werden durch einzelne Leerzeichen getrennt gespeichert.
 
-<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+<!-- source: remote-images-fetched-ahead 88708db6a90d -->
 ### Entfernte Bilder vorab abrufen
 
 Solange `remote_media_policy` `avatars` oder `all` ist, ruft der Server die Bilder eines entfernten Beitrags ab, wenn er den Beitrag erhält, falls der Beitrag die Home-Timeline oder die Benachrichtigungen eines lokalen Kontos erreicht, damit die erste Person, die ihn sieht, nicht auf den anderen Server wartet. Ein Boost, der einen älteren Beitrag in eine Home-Timeline bringt, tut dasselbe.
@@ -161,7 +161,7 @@ Solange `remote_media_policy` `avatars` oder `all` ist, ruft der Server die Bild
 | `avatars` | Der Avatar des Autors |
 | `all` | Der Avatar des Autors, die angehängten Bilder und die Standbilder von Videos |
 
-Alles andere wird abgerufen, wenn jemand es öffnet: Beiträge, die nur ein Relay bringt, Header, eigene Emojis, Videos und die Bilder von Link-Karten und Artikeln. Die Limits des Medien-Proxys gelten, daher wird von einer Domain, deren Medien abgelehnt werden, nichts vorab abgerufen.
+Alles andere wird abgerufen, wenn jemand es öffnet: Beiträge, die nur ein Relay bringt, Header, eigene Emojis, Videos und die Bilder von Link-Karten und Artikeln. Bei einem Bild, das der Server verkleinert oder aufbewahrt, warten Lesende höchstens 10 Sekunden auf einen anderen Server. Die kleine Version eines Bildes, das abgelaufen, aber noch nicht gelöscht ist, wird sofort angezeigt, und der Server ruft das Bild im Hintergrund erneut ab. Die Limits des Medien-Proxys gelten, daher wird von einer Domain, deren Medien abgelehnt werden, nichts vorab abgerufen.
 
 - **Datenverkehr**: Jedes Bild wird einmal heruntergeladen, bis zu 16 MiB, auch wenn niemand es ansieht. Ein Avatar wird mit dem nächsten Beitrag seines Autors nach `remote_media_cache_ttl_seconds` erneut heruntergeladen.
 - **Speicher**: Die Datei und ihre kleine Version werden `remote_media_cache_ttl_seconds` lang behalten, innerhalb von `remote_media_cache_max_bytes`. Liegt der Cache oft an dieser Grenze, verschwinden Kopien, bevor sie jemand sieht: Erhöhe das Limit oder wähle `avatars`.
