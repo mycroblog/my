@@ -45,6 +45,7 @@ in. On that page you can:
 
 The QR code at the foot of the page is for the mobile app: scan it with the app, and the app opens the sign-in of this
 server without your typing its address. The code names only the server.
+If you do not have the app, "No app yet? See its site" under the code leads to the page about it.
 
 If you turned on two-factor authentication, the page then asks for a code (
 [Signing in with a code](security.md#signing-in-with-a-code)). After too many failed attempts the page makes you wait a few minutes and
