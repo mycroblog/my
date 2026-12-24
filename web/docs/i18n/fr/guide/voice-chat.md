@@ -3,7 +3,7 @@
 
 Le chat vocal permet aux membres d’un serveur de se parler dans des salons. Ce sont les opérateurs du serveur qui décident s’il est activé : lorsqu’il est désactivé, « Chat vocal » est absent de la navigation et la page affiche « Ce serveur ne propose pas de salon vocal. ». Seules les personnes disposant d’un compte sur le serveur peuvent rejoindre ses salons, et il faut un navigateur compatible avec les appels, sur une connexion sécurisée (HTTPS).
 
-<!-- source: finding-and-joining-a-room 66ccb3820bb1 -->
+<!-- source: finding-and-joining-a-room c01d781041e8 -->
 ## Trouver et rejoindre un salon
 
 Choisissez « Chat vocal » dans la navigation. « Salons ouverts » liste les salons que vous pouvez voir, avec leur hôte et le nombre de personnes présentes. Un salon n’y apparaît que tant qu’il est ouvert. Un salon peut aussi être lié depuis une publication ou depuis une page de hashtag.
@@ -13,6 +13,8 @@ Ouvrez un salon et choisissez « Rejoindre ». Les commandes d’appel propo
 Dans un salon, les personnes sont des « Intervenants » ou des « Auditeurs », et les rôles sont hôte, co-hôte, intervenant et auditeur. Utilisez « Activer le micro » et « Couper le micro » pour parler, « Lever la main » pour demander la parole lorsque le salon ne permet pas à tout le monde de parler, et « Quitter » pour partir.
 
 Sous les participants, vous choisissez le microphone. « Optimisation du microphone » regroupe ce que le navigateur fait à votre voix avant que les autres l’entendent : « Réduire le bruit de fond », « Ajuster le volume automatiquement » et « Réduire l’écho ». Si votre voix semble étouffée, désactivez « Réduire le bruit de fond ». Utilisez un casque lorsque « Réduire l’écho » est désactivé, sinon les autres pourraient entendre leur propre voix. Vos choix sont conservés sur cet appareil. Un casque Bluetooth peut aussi donner un son étouffé pendant que son microphone est utilisé ; essayez un autre microphone.
+
+Sur un téléphone ou une tablette, un appel dans le navigateur ou dans l’application web installée prend fin lorsque vous passez à une autre application ou verrouillez l’écran. Gardez la page ouverte pendant l’appel. Le premier appel sur l’appareil vous en avertit.
 
 Si votre connexion est interrompue, l’appel affiche « Reconnexion… ». Un appel prend aussi fin lorsque vous rejoignez le même salon depuis un autre appareil, lorsqu’un hôte vous retire, ou lorsque vous et l’hôte ou un co-hôte vous bloquez mutuellement.
 

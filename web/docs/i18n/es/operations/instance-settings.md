@@ -150,7 +150,7 @@ idioma predeterminado, quién puede ver las líneas de tiempo, el nombre de la i
 - `featured_accounts` acepta solo los nombres de usuario de usuarios locales que no están eliminados; se descarta una `@` inicial, los nombres
   se pasan a minúsculas, un nombre repetido se conserva una vez, y se almacenan separados por espacios simples.
 
-<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+<!-- source: remote-images-fetched-ahead 88708db6a90d -->
 ### Imágenes remotas obtenidas por adelantado
 
 Mientras `remote_media_policy` es `avatars` o `all`, el servidor obtiene las imágenes de una publicación remota cuando la recibe, si la publicación llega a la cronología de inicio o a las notificaciones de una cuenta local, para que la primera persona que la vea no espere al otro servidor. Un impulso que lleva una publicación más antigua a una cronología de inicio hace lo mismo.
@@ -161,7 +161,7 @@ Mientras `remote_media_policy` es `avatars` o `all`, el servidor obtiene las im�
 | `avatars` | El avatar del autor |
 | `all` | El avatar del autor, las imágenes adjuntas y las imágenes fijas de los vídeos |
 
-Todo lo demás se obtiene cuando alguien lo abre: las publicaciones que solo trae un relay, las cabeceras, los emoji personalizados, los vídeos y las imágenes de las tarjetas de enlace y de los artículos. Se aplican los límites del proxy de multimedia, así que no se obtiene nada por adelantado de un dominio cuya multimedia se rechaza.
+Todo lo demás se obtiene cuando alguien lo abre: las publicaciones que solo trae un relay, las cabeceras, los emoji personalizados, los vídeos y las imágenes de las tarjetas de enlace y de los artículos. Quien lee espera a otro servidor como máximo 10 segundos por una imagen que el servidor redimensiona o conserva. La versión pequeña de una imagen que ha caducado pero aún no se ha eliminado se muestra al instante, y el servidor vuelve a obtener la imagen en segundo plano. Se aplican los límites del proxy de multimedia, así que no se obtiene nada por adelantado de un dominio cuya multimedia se rechaza.
 
 - **Tráfico**: cada imagen se descarga una vez, hasta 16 MiB, también cuando nadie la mira. Un avatar se descarga de nuevo con la siguiente publicación de su autor pasados `remote_media_cache_ttl_seconds`.
 - **Almacenamiento**: el archivo y su versión pequeña se conservan durante `remote_media_cache_ttl_seconds`, dentro de `remote_media_cache_max_bytes`. Si la caché está a menudo en ese límite, las copias se van antes de que nadie las vea: sube el límite, o elige `avatars`.

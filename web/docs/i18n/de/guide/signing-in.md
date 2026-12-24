@@ -34,7 +34,7 @@ Solange das Konto nicht genehmigt und die Adresse nicht bestätigt ist, kannst d
 Nach der Registrierung fragt ein Willkommensschritt nach einem Anzeigenamen und einem Avatar, beides optional („Vorerst überspringen“); solange du niemandem folgst, zeigt deine
 Startseite dann Personen, die der Server vorschlägt, falls er welche vorschlägt.
 
-<!-- source: signing-in 53443eb4184a -->
+<!-- source: signing-in ff14acb9b08d -->
 ## Anmelden
 
 Wähle in der Navigation „Anmelden“. Der Webclient leitet dich zur Anmeldeseite des Servers weiter und bringt dich angemeldet
@@ -44,6 +44,9 @@ zurück. Auf dieser Seite kannst du:
 - „Mit einem Passkey anmelden“ wählen, sobald du [einen Passkey hinzugefügt](security.md#adding-a-passkey) hast.
 - Eine Schaltfläche unter „Oder melde dich an mit“ wählen, wenn der Server Anmeldeanbieter anbietet und du [ein Konto](security.md#linking-an-account-of-a-login-provider) dieses Anbieters verknüpft hast.
 - „Passwort vergessen?“ wählen, um einen Link zum Festlegen eines neuen Passworts zu erhalten. Das Festlegen eines neuen Passworts meldet dich überall ab. Ein Server, der keine E-Mails versendet, kann den Link nicht senden: Frage seine Administratoren.
+
+Der QR-Code am Ende der Seite ist für die mobile App: Scanne ihn mit der App, und sie öffnet die Anmeldung dieses Servers, ohne dass du seine Adresse eintippst. Der Code enthält nur den Namen des Servers.
+Wenn du die App nicht hast, führt „Noch keine App? Zur Website der App“ unter dem Code zur Seite über sie.
 
 Wenn du die Zwei-Faktor-Authentifizierung eingeschaltet hast, fragt die Seite danach einen Code ab ([Mit einem Code anmelden](security.md#signing-in-with-a-code)). Nach zu vielen fehlgeschlagenen Versuchen lässt dich die Seite einige Minuten warten und sagt, wie lange.
 

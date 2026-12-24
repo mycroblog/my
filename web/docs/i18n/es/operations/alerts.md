@@ -420,10 +420,12 @@ Más del 1% de las peticiones responden 5xx durante media hora. Normalmente una 
 
 **Comprueba** las líneas `http request` con un 5xx por `http.route`, y las líneas de error de esas peticiones. **Soluciona** la dependencia, o informa del error como un fallo del software.
 
-<!-- source: myapilatencyhigh e74aabc522f1 -->
+<!-- source: myapilatencyhigh 1cc8ac050f90 -->
 ### MyAPILatencyHigh
 
 El percentil 95 de la API de cliente supera los 300 ms (el objetivo para una página de la línea de tiempo de inicio de 20 publicaciones, en caliente). Los streams son su propia surface, `streaming`, y no están incluidos.
+Tampoco lo está el proxy de multimedia, que espera a otros servidores: ninguna alerta se dispara cuando las imágenes van lentas. Su percentil 95 es
+`histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route="/media/proxy/{media_id}/{variant}"}[10m])))`.
 
 Comprueba:
 
@@ -488,11 +490,12 @@ Soluciona:
 - Un panic: infórmalo con las líneas de registro que lo rodean.
 - El registro dice que la base de datos pertenece a otro `host` o `account_domain`: define en la configuración los valores registrados, o apunta `database_url` a la base de datos correcta. Estos valores no se pueden cambiar ([Settings you cannot change later](production-checklist.md#settings-you-cannot-change-later)).
 
-<!-- source: mymemorynearlimit 438190b311c9 -->
+<!-- source: mymemorynearlimit e131a182d9bd -->
 ### MyMemoryNearLimit
 
 El runtime de Go usa más del 90% de `GOMEMLIMIT`. Cerca del límite, el recolector de basura se ejecuta con mucha más frecuencia, lo que cuesta CPU y latencia,
-y pasado el límite la plataforma puede terminar el proceso. Esta alerta necesita `GOMEMLIMIT`; sin él, vigila en su lugar las métricas de memoria del contenedor.
+y pasado el límite la plataforma puede terminar el proceso. Esta alerta necesita `GOMEMLIMIT`: mientras la consulta `go_memory_limit_bytes` no devuelva nada, la variable no está definida y la alerta nunca se dispara.
+Defínela o vigila en su lugar las métricas de memoria del contenedor.
 
 **Comprueba** `http_server_active_requests` y los flujos abiertos (`my_stream_connections`), y si la memoria sigue creciendo mientras la carga se mantiene estable (una fuga).
 

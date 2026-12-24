@@ -420,10 +420,12 @@ Mais de 1% das requisições respondem 5xx ao longo de meia hora. Normalmente um
 
 **Verifique** as linhas `http request` com um 5xx por `http.route`, e as linhas de erro dessas requisições. **Corrija** a dependência, ou relate o erro como um bug.
 
-<!-- source: myapilatencyhigh e74aabc522f1 -->
+<!-- source: myapilatencyhigh 1cc8ac050f90 -->
 ### MyAPILatencyHigh
 
 O percentil 95 da API de cliente está acima de 300 ms (a meta para uma página de timeline inicial de 20 publicações, com cache aquecido). Os streams são uma surface própria, `streaming`, e não entram aqui.
+O proxy de mídia, que espera por outros servidores, também não entra: nenhum alerta dispara quando as imagens estão lentas. O percentil 95 dele é
+`histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route="/media/proxy/{media_id}/{variant}"}[10m])))`.
 
 Verifique:
 
@@ -488,11 +490,12 @@ Corrija:
 - Um panic: relate-o com as linhas de log ao redor.
 - O log diz que o banco de dados pertence a outro `host` ou `account_domain`: defina na configuração os valores registrados, ou aponte `database_url` para o banco de dados correto. Esses valores não podem mudar ([Configurações que você não pode alterar depois](production-checklist.md#settings-you-cannot-change-later)).
 
-<!-- source: mymemorynearlimit 438190b311c9 -->
+<!-- source: mymemorynearlimit e131a182d9bd -->
 ### MyMemoryNearLimit
 
 O runtime do Go usa mais de 90% de `GOMEMLIMIT`. Perto do limite, o coletor de lixo roda com muito mais frequência, o que custa CPU e latência,
-e depois dele a plataforma pode encerrar o processo. Este alerta precisa de `GOMEMLIMIT`; sem ele, observe as métricas de memória do container.
+e depois dele a plataforma pode encerrar o processo. Este alerta precisa de `GOMEMLIMIT`: enquanto a consulta `go_memory_limit_bytes` não retorna nada, a variável não está definida e o alerta nunca dispara.
+Defina-a ou observe as métricas de memória do container.
 
 **Verifique** `http_server_active_requests` e os streams abertos (`my_stream_connections`), e se a memória continua crescendo enquanto a carga está estável (um vazamento).
 
