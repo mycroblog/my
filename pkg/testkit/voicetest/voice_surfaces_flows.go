@@ -161,6 +161,64 @@ func roomsNotifications(t *testing.T, e *roomsEnv) {
 // as local and one of the followers as private, both with the link of the room after the host's
 // text; the rooms of the mutuals and by invitation have none; and a room without one posts
 // nothing.
+func roomsOpenVisible(t *testing.T, e *roomsEnv) {
+	ctx := t.Context()
+	viewer, follower := e.account(false), e.account(false)
+	open := func(name string, v voice.Visibility) (string, string) {
+		host := e.account(true)
+		return host, e.open(t, host, appvoice.SettingsInput{Name: name, Visibility: v}).Room.ID
+	}
+	_, local := open("Local", voice.VisibilityLocal)
+	e.join(t, e.account(false), local)
+	followedHost, followers := open("Followers", voice.VisibilityFollowers)
+	inviter, invited := open("Invited", voice.VisibilityInvited)
+	revoker, revoked := open("Revoked", voice.VisibilityInvited)
+	remover, banned := open("Banned", voice.VisibilityLocal)
+	blocker, blocked := open("Blocked", voice.VisibilityLocal)
+	ender, ended := open("Ended", voice.VisibilityLocal)
+	for room, host := range map[string]string{invited: inviter, revoked: revoker} {
+		if _, err := e.svc.Invite(ctx, host, room, viewer, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := e.svc.RevokeInvitation(ctx, revoker, revoked, viewer); err != nil {
+		t.Fatal(err)
+	}
+	e.join(t, viewer, banned)
+	if _, err := e.svc.Remove(ctx, remover, banned, viewer); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.svc.End(ctx, ender, ended); err != nil {
+		t.Fatal(err)
+	}
+	e.members.set(func() {
+		e.members.follows[[2]string{follower, followedHost}] = true
+		e.members.blocks[[2]string{blocker, viewer}] = true
+	})
+	all := []string{local, followers, invited, revoked, banned, blocked, ended}
+	for name, tc := range map[string]struct {
+		account string
+		want    []string
+	}{
+		"viewer":   {viewer, []string{local, invited}},
+		"follower": {follower, []string{local, followers, banned, blocked}},
+	} {
+		got, err := e.svc.OpenVisible(ctx, tc.account, append([]string{e.ids.NewID()}, all...))
+		if err != nil || len(got) != len(tc.want) {
+			t.Fatalf("OpenVisible(%s) = %d rooms, %v; want %d", name, len(got), err, len(tc.want))
+		}
+		for _, id := range tc.want {
+			one, err := e.svc.Get(ctx, tc.account, id)
+			if err != nil || got[id].ID != id || len(got[id].Participants) != len(one.Participants) {
+				t.Errorf("OpenVisible(%s)[%s] = %+v; want %+v, as Get (%v)", name, id, got[id], one, err)
+			}
+		}
+	}
+	if got, err := e.svc.OpenVisible(ctx, viewer, nil); err != nil || len(got) != 0 {
+		t.Errorf("OpenVisible(none) = %v, %v; want none", got, err)
+	}
+}
+
 func roomsStartPost(t *testing.T, e *roomsEnv) {
 	ctx := t.Context()
 	host := e.account(true)

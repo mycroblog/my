@@ -9,6 +9,8 @@ import (
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	"github.com/mycroblog/my/internal/app/kernel"
 	appvoice "github.com/mycroblog/my/internal/app/voice"
+	"github.com/mycroblog/my/internal/domain/identity"
+	"github.com/mycroblog/my/internal/domain/notification"
 	"github.com/mycroblog/my/internal/domain/voice"
 )
 
@@ -21,7 +23,7 @@ type VoiceSurfaces interface {
 	Summary(ctx context.Context, roomID string) (appvoice.Summary, error)
 	History(ctx context.Context, accountID, beforeID string, limit int) ([]appvoice.RoomRecord, bool, error)
 	ProfileRoom(ctx context.Context, viewerID, accountID string) (appvoice.RoomView, bool, error)
-	Visible(ctx context.Context, accountID, roomID string) (appvoice.RoomView, error)
+	OpenVisible(ctx context.Context, accountID string, roomIDs []string) (map[string]appvoice.RoomView, error)
 	Icons(ctx context.Context, icons []voice.Icon) (map[voice.Icon]appvoice.IconView, error)
 }
 
@@ -125,30 +127,36 @@ func (s *Server) voiceRoomEntry(ctx context.Context, v *Viewer, accountID string
 	}, nil
 }
 
-// notifiedVoiceRoom returns the room of a voice notification while it is open and the viewer
-// sees it, nil otherwise, reading each room once per page through seen.
-func (s *Server) notifiedVoiceRoom(ctx context.Context, accountID, roomID string, seen map[string]*VoiceRoom) (*VoiceRoom, error) {
-	if room, ok := seen[roomID]; ok {
-		return room, nil
-	}
-	seen[roomID] = nil
-	if s.o.Voice == nil {
+// notifiedVoiceRooms returns, by ID, the rooms of the voice notifications among ns that are open
+// and that the viewer sees, read together.
+func (s *Server) notifiedVoiceRooms(ctx context.Context, viewer Viewer, ns []notification.Notification) (map[string]VoiceRoom, error) {
+	if s.o.Voice == nil || !viewer.Scope.Grants(identity.ScopeReadVoice) {
 		return nil, nil
 	}
-	view, err := s.o.Voice.Visible(ctx, accountID, roomID)
-	if errors.Is(err, appvoice.ErrNotFound) || errors.Is(err, appvoice.ErrDisabled) {
+	ids := notifiedIDs(ns, func(n notification.Notification) string { return n.VoiceRoomID })
+	if len(ids) == 0 {
 		return nil, nil
 	}
+	found, err := s.o.Voice.OpenVisible(ctx, viewer.AccountID, ids)
 	if err != nil {
 		return nil, err
 	}
-	if view.Head.State != voice.StateOpen {
+	var views []appvoice.RoomView
+	for _, id := range ids {
+		if v, ok := found[id]; ok {
+			views = append(views, v)
+		}
+	}
+	if len(views) == 0 {
 		return nil, nil
 	}
-	room, err := s.newVoiceRoom(ctx, view)
+	rooms, err := s.newVoiceRooms(ctx, views)
 	if err != nil {
 		return nil, err
 	}
-	seen[roomID] = &room
-	return &room, nil
+	out := make(map[string]VoiceRoom, len(rooms))
+	for _, r := range rooms {
+		out[r.Id] = r
+	}
+	return out, nil
 }

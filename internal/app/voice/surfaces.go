@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -272,13 +273,45 @@ func (s *Service) ProfileRoom(ctx context.Context, viewerID, accountID string) (
 	return v, true, nil
 }
 
-// Visible returns a room that accountID sees, without evaluating its expiry: for the
-// notifications that name it. ErrNotFound for any other.
-func (s *Service) Visible(ctx context.Context, accountID, roomID string) (RoomView, error) {
-	if err := s.enabled(); err != nil {
-		return RoomView{}, err
+// OpenVisible returns, by room ID, the rooms of roomIDs that are open and that accountID sees,
+// without evaluating their expiry: for the notifications that name them. It leaves out every
+// other room, returns none while the voice chat is off, and makes a number of queries that does
+// not grow with roomIDs.
+func (s *Service) OpenVisible(ctx context.Context, accountID string, roomIDs []string) (map[string]RoomView, error) {
+	out := map[string]RoomView{}
+	if !s.Enabled() || len(roomIDs) == 0 {
+		return out, nil
 	}
-	return s.visibleRoom(ctx, accountID, roomID)
+	recs, err := s.d.Repository.RoomsByIDs(ctx, nil, roomIDs)
+	if err != nil {
+		return nil, err
+	}
+	recs = slices.DeleteFunc(recs, func(r RoomRecord) bool { return r.Head.State != voice.StateOpen })
+	if len(recs) == 0 {
+		return out, nil
+	}
+	ids := make([]string, len(recs))
+	for i, r := range recs {
+		ids[i] = r.ID
+	}
+	participants, err := s.d.Repository.ParticipantsOfRooms(ctx, nil, ids)
+	if err != nil {
+		return nil, err
+	}
+	views := make([]RoomView, len(recs))
+	for i, r := range recs {
+		views[i] = RoomView{RoomRecord: r, Participants: participants[r.ID]}
+	}
+	sees, err := s.visibleAmongRooms(ctx, accountID, views)
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range views {
+		if sees[v.ID] {
+			out[v.ID] = v
+		}
+	}
+	return out, nil
 }
 
 // History returns a page of the rooms that accountID hosted at some time, newest first, after

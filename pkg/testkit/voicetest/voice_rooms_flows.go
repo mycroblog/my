@@ -48,6 +48,7 @@ func VoiceRoomsFlows(t *testing.T, newHarness VoiceFactory) {
 		{"ExpiresHeartbeatsAndTheGrace", roomsGrace, ""},
 		{"SweepsOnce", roomsSweep, ""},
 		{"ListsVisibleRooms", roomsList, ""},
+		{"ReadsTheRoomsOfNotificationsTogether", roomsOpenVisible, ""},
 		{"ReactsToSuspensions", roomsSuspension, ""},
 		{"ReconcilesTheMediaPath", roomsMedia, voice.TransportSFU},
 		{"SpeaksAndRaisesHands", roomsSpeaking, ""},

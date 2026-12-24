@@ -247,6 +247,10 @@ type Repository interface {
 
 	// FindGathering returns an event as a Record; ErrNotFound for an unknown event.
 	FindGathering(ctx context.Context, tx uow.Tx, id string) (Record, error)
+	// GatheringsByIDs returns the events of ids that exist, as FindGathering returns one, in the
+	// order of their IDs, with a number of queries that does not grow with ids; an unknown ID is
+	// left out.
+	GatheringsByIDs(ctx context.Context, tx uow.Tx, ids []string) ([]Record, error)
 	// UpcomingGatherings returns at most limit events that are scheduled and have not ended at
 	// now, by the nearest start first and then by ID, after the position after unless it is nil.
 	UpcomingGatherings(ctx context.Context, tx uow.Tx, now time.Time, after *ListKey, limit int) ([]Record, error)

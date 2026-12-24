@@ -948,6 +948,99 @@ func (q *Queries) ListGatheringViewerFacts(ctx context.Context, arg ListGatherin
 	return items, nil
 }
 
+const listGatheringsByIDs = `-- name: ListGatheringsByIDs :many
+SELECT g.id, g.organizer_account_id, g.created_at,
+  h.revision_id, COALESCE(h.confirmation_id::text, '')::text AS confirmation_id, h.state, h.starts_at, h.ends_at, h.going_count,
+  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.attendee_approval, v.revised_by_account_id, v.revised_at,
+  COALESCE(c.confirmed_by_account_id::text, '')::text AS confirmed_by_account_id, COALESCE(c.confirmed_at, g.created_at)::timestamptz AS confirmed_at,
+  x.reason AS cancel_reason, x.canceled_by_account_id, x.note AS cancel_note, x.canceled_at,
+  (SELECT COUNT(*) FROM gathering_revisions n WHERE n.gathering_id = g.id) AS revision_count
+FROM gatherings g
+JOIN gathering_heads h ON h.gathering_id = g.id
+JOIN gathering_revisions v ON v.id = h.revision_id
+LEFT JOIN gathering_schedule_confirmations c ON c.id = h.confirmation_id
+LEFT JOIN gathering_cancellations x ON x.gathering_id = g.id
+WHERE g.id = ANY($1::uuid[])
+ORDER BY g.id
+`
+
+type ListGatheringsByIDsRow struct {
+	ID                   string
+	OrganizerAccountID   string
+	CreatedAt            time.Time
+	RevisionID           string
+	ConfirmationID       string
+	State                string
+	StartsAt             time.Time
+	EndsAt               time.Time
+	GoingCount           int32
+	Title                string
+	Description          string
+	Visibility           string
+	TimeZone             string
+	PlaceDisclosure      string
+	Capacity             int32
+	BoardWriters         string
+	AttendeeApproval     string
+	RevisedByAccountID   string
+	RevisedAt            time.Time
+	ConfirmedByAccountID string
+	ConfirmedAt          time.Time
+	CancelReason         *string
+	CanceledByAccountID  *string
+	CancelNote           *string
+	CanceledAt           *time.Time
+	RevisionCount        int64
+}
+
+// ListGatheringsByIDs returns the events of gathering_ids as GetGathering returns one.
+func (q *Queries) ListGatheringsByIDs(ctx context.Context, gatheringIds []string) ([]ListGatheringsByIDsRow, error) {
+	rows, err := q.db.Query(ctx, listGatheringsByIDs, gatheringIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGatheringsByIDsRow{}
+	for rows.Next() {
+		var i ListGatheringsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizerAccountID,
+			&i.CreatedAt,
+			&i.RevisionID,
+			&i.ConfirmationID,
+			&i.State,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.GoingCount,
+			&i.Title,
+			&i.Description,
+			&i.Visibility,
+			&i.TimeZone,
+			&i.PlaceDisclosure,
+			&i.Capacity,
+			&i.BoardWriters,
+			&i.AttendeeApproval,
+			&i.RevisedByAccountID,
+			&i.RevisedAt,
+			&i.ConfirmedByAccountID,
+			&i.ConfirmedAt,
+			&i.CancelReason,
+			&i.CanceledByAccountID,
+			&i.CancelNote,
+			&i.CanceledAt,
+			&i.RevisionCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUpcomingGatherings = `-- name: ListUpcomingGatherings :many
 SELECT g.id, g.organizer_account_id, g.created_at,
   h.revision_id, COALESCE(h.confirmation_id::text, '')::text AS confirmation_id, h.state, h.starts_at, h.ends_at, h.going_count,

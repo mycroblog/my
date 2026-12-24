@@ -44,6 +44,7 @@ type Events interface {
 	EventPolls
 	Create(ctx context.Context, accountID string, in appgathering.CreateInput) (appgathering.View, error)
 	Get(ctx context.Context, accountID, id string) (appgathering.View, error)
+	VisibleAmong(ctx context.Context, accountID string, ids []string) ([]appgathering.View, error)
 	List(ctx context.Context, accountID string, q appgathering.ListQuery) ([]appgathering.View, *appgathering.ListKey, error)
 	Update(ctx context.Context, accountID, id string, p appgathering.Patch) (appgathering.View, error)
 	Cancel(ctx context.Context, accountID, id, note string) (appgathering.View, error)
