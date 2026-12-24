@@ -52,7 +52,7 @@
 
 ### 2. カスタム絵文字と Unicode 絵文字の補完
 
-- `:` の後に 2 文字以上の shortcode の文字（`[A-Za-z0-9_]`）が続き、`:` の前が英数字でも `:` でもないとき（サーバーの `ScanShortcodes` と同じ条件）に開く。
+- `:` の後に 2 文字以上の shortcode の文字（`[A-Za-z0-9_]`）が続き、`:` の前が英数字でも `:` でもないとき、または前に shortcode が続いているとき（サーバーの `ScanShortcodes` と同じ条件）に開く。
 - 候補はクライアントの手元のデータから出し、サーバーに問い合わせない: `GET /custom_emojis`（ピッカーと同じ query）と、[ADR-0091](0091-composer-emoji-picker.md) が決める Unicode 絵文字のデータ（CLDR の名前とキーワード。表示中のロケールと `en`）。
 - 照合は、カスタム絵文字は shortcode と別名、Unicode 絵文字は CLDR の名前とキーワードに対して、前方一致を先、部分一致を後にし、[ADR-0091](0091-composer-emoji-picker.md) の「よく使う」（端末ごとの localStorage）にある絵文字を先に並べる。最大 8 件。
 - カスタム絵文字は `:shortcode:` を、Unicode 絵文字は文字そのもの（肌の色を持つ絵文字は ADR-0091 で選んだ肌の色を当てたもの）を入れる。

@@ -63,6 +63,10 @@ describe("activeWord", () => {
     expect(activeWord("(a)#x", 5)).toBeNull();
     expect(activeWord("12:30", 5)).toBeNull();
     expect(activeWord(":blobcat:", 9)).toBeNull();
+    expect(activeWord(":blobcat::wa", 12)).toEqual({ trigger: ":", start: 9, end: 12, query: "wa" });
+    expect(activeWord(":blobcat::blobfox::wa", 21)).toEqual({ trigger: ":", start: 18, end: 21, query: "wa" });
+    expect(activeWord("a:blobcat::wa", 13)).toBeNull();
+    expect(activeWord(":blobcat:::wa", 13)).toBeNull();
     expect(activeWord("＠alice ＃tag ：blob", 17)).toBeNull();
   });
 

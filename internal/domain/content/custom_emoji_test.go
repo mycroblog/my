@@ -19,14 +19,17 @@ func TestScanShortcodes(t *testing.T) {
 	}{
 		{[]string{":blobcat:"}, []string{"blobcat"}},
 		{[]string{"hi :blobcat: and :Blob_2:!"}, []string{"blobcat", "Blob_2"}},
-		{[]string{":blobcat::blobfox:"}, nil},            // a colon right after or before
-		{[]string{"a:blobcat: b"}, nil},                  // a letter before
-		{[]string{":blobcat:b"}, nil},                    // a letter after
-		{[]string{"あ:blobcat:"}, nil},                    // a Unicode letter before
-		{[]string{"(:blobcat:)"}, []string{"blobcat"}},   // punctuation around
-		{[]string{"\n:blobcat:\n"}, []string{"blobcat"}}, // line breaks around
-		{[]string{":a:"}, nil},                           // too short
-		{[]string{":blob cat:"}, nil},                    // a space inside
+		{[]string{":blobcat::blobfox::blobcat:"}, []string{"blobcat", "blobfox"}}, // touching each other
+		{[]string{":blobcat:::blobfox:", "::blobcat:", ":blobcat::"}, nil},        // a colon of no shortcode beside
+		{[]string{"a:blobcat::blobfox:", ":blobcat::blobfox:b"}, nil},             // a letter beside the run
+		{[]string{":blobcat::a:"}, nil},                                           // one too short beside
+		{[]string{"a:blobcat: b"}, nil},                                           // a letter before
+		{[]string{":blobcat:b"}, nil},                                             // a letter after
+		{[]string{"あ:blobcat:"}, nil},                                             // a Unicode letter before
+		{[]string{"(:blobcat:)"}, []string{"blobcat"}},                            // punctuation around
+		{[]string{"\n:blobcat:\n"}, []string{"blobcat"}},                          // line breaks around
+		{[]string{":a:"}, nil},                                                    // too short
+		{[]string{":blob cat:"}, nil},                                             // a space inside
 		{[]string{":blobcat: :blobcat:", ":blobfox:"}, []string{"blobcat", "blobfox"}},
 		{[]string{"12:30:45"}, nil},
 		{[]string{"::", ":", ""}, nil},

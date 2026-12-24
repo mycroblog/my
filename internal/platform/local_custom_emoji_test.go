@@ -114,7 +114,7 @@ func TestLocalCustomEmoji(t *testing.T) {
 
 	// The emoji of a post and of a profile.
 	post, err := app.Content.Create(ctx, appcontent.CreateInput{
-		AuthorAccountID: admin.AccountID, TextInput: appcontent.TextInput{Text: "hello :blobcat: and :nothing:"}, Visibility: domcontent.VisibilityPublic,
+		AuthorAccountID: admin.AccountID, TextInput: appcontent.TextInput{Text: "hello :blobcat::blobcat: and :nothing:"}, Visibility: domcontent.VisibilityPublic,
 	})
 	if err != nil {
 		t.Fatal(err)
