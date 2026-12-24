@@ -95,6 +95,8 @@ func MediaFlows(t *testing.T, newHarness MediaFactory) {
 		{"EndsFailedPrefetches", mediaEndsFailedPrefetches},
 		{"RetriesPrefetchesNotKept", mediaRetriesPrefetchesNotKept},
 		{"BoundsTheFetchOfPrefetches", mediaBoundsPrefetchFetches},
+		{"BoundsTheFetchOfReaders", mediaBoundsReaderFetches},
+		{"ServesExpiredCopiesWhileFetchingAgain", mediaServesExpiredCopies},
 		{"BoundsConcurrentPrefetches", mediaBoundsConcurrentPrefetches},
 		{"LeavesTheJobsOfPostAttachments", mediaLeavesPostAttachmentJobs},
 		{"CountsStoredBytes", mediaCountsStoredBytes},
