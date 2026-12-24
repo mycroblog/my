@@ -76,6 +76,9 @@ export const grantRenewalLead = 10 * 60_000;
 /** How long a reaction shows beside its participant. */
 export const reactionDuration = 5_000;
 
+/** How long after the server took "Speak" the call waits for the `state` that says so, when its answer may be old. */
+const speakWait = 5_000;
+
 /** The wait before asking again for a grant the server could not give. */
 const grantRetry = 30_000;
 
@@ -159,8 +162,10 @@ export type VoiceCallState = {
   readonly micWanted: boolean;
   /** A change of the microphone is under way (the browser may be asking the reader). */
   readonly micPending: boolean;
+  /** The reader pressed Speak, and is not yet a speaker with the microphone on (`speak`). */
+  readonly starting: boolean;
   readonly micFailure: MicFailure | null;
-  /** The microphones of the participants (account ID → on), as the `mic` events said. */
+  /** The microphones of the participants (account ID → on), as the latest `state` and the `mic` events since said. */
   readonly mics: ReadonlyMap<string, boolean>;
   readonly reactions: readonly ShownReaction[];
   /** The sessions talking now, the reader's own among them while the microphone sends. */
@@ -231,8 +236,13 @@ export class VoiceCall {
   #regrants = 0;
   /** Whether the server last heard that the microphone is on. */
   #micHeard = false;
-  /** Whether a `state` of the stream came: from then on only the stream says how the room stands. */
-  #heardState = false;
+  /** How many `state`s of the stream came: an answer that one of them overtook may be older than it. */
+  #states = 0;
+  /** Until when becoming a speaker turns the microphone on (`speak`), by the call's clock; 0 for never. */
+  #speakUntil = 0;
+  #speakTimer: unknown;
+  /** The microphone that `speak` turns on, once it does. */
+  #speakMic: Promise<void> = Promise.resolve();
   /** What `#leaving` was before a join of another room took its place. */
   #beforeSwitch: CallEnd | null = null;
   #reactionId = 0;
@@ -269,6 +279,7 @@ export class VoiceCall {
       microphone: false,
       micWanted: false,
       micPending: false,
+      starting: false,
       micFailure: null,
       mics: new Map(),
       reactions: [],
@@ -472,12 +483,15 @@ export class VoiceCall {
     if (this.#over()) return;
     switch (event.type) {
       case "state": {
-        this.#heardState = true;
+        this.#states++;
         this.#learnSelf(event.room);
-        // A microphone is said only of a speaker who is still in the room.
-        const speakers = new Set(event.room.participants.filter((p) => p.role === "speaker").map((p) => p.account.id));
-        const mics = [...this.#state.mics].filter(([id]) => speakers.has(id));
-        if (mics.length !== this.#state.mics.size) this.#set({ mics: new Map(mics) });
+        // A microphone is on only of a speaker who is still in the room. A server of before `microphone_on` leaves
+        // what the `mic` events said.
+        const known = this.#state.mics;
+        const on = event.room.participants.filter(
+          (p) => p.role === "speaker" && (p.microphone_on ?? known.get(p.account.id) === true),
+        );
+        this.#set({ mics: new Map(on.map((p) => [p.account.id, true])) });
         this.#members = event.room.participants.flatMap((p) =>
           p.session === undefined || p.session === this.session
             ? []
@@ -533,6 +547,23 @@ export class VoiceCall {
     // No longer a speaker: the microphone goes off.
     if (spoke && self?.role !== "speaker" && this.#state.micWanted)
       this.#changeMicrophone(false).catch(() => undefined);
+    if (self?.role === "speaker" && this.#runtime.clock.now() < this.#speakUntil) {
+      this.#speakUntil = 0;
+      this.#runtime.clock.clearTimeout(this.#speakTimer);
+      this.#speakMic = this.#changeMicrophone(true)
+        .catch(() => undefined)
+        .then(() => {
+          this.#endSpeak();
+        });
+    }
+  }
+
+  /** The press of Speak did what it could: a speaker's role that comes later turns no microphone on. */
+  #endSpeak(): void {
+    this.#speakUntil = 0;
+    this.#runtime.clock.clearTimeout(this.#speakTimer);
+    this.#speakTimer = undefined;
+    if (this.#state.starting) this.#set({ starting: false });
   }
 
   #speaks(): boolean {
@@ -712,11 +743,42 @@ export class VoiceCall {
     }
   }
 
-  /** Asks to speak, listens again, raises or lowers the hand; the room the server answers comes in. */
+  /**
+   * Becomes a speaker, or listens again, raises or lowers the hand; the room the server answers comes in at once,
+   * unless a `state` came meanwhile, which may be newer than the answer.
+   */
   async act(operation: VoiceSelfOperation): Promise<void> {
+    if (operation === "listen") this.#endSpeak();
+    const states = this.#states;
     const room = await voiceSelfOperation(this.#data, this.roomId, operation);
-    // Once the stream says how the room stands, an answer that may be older than its latest `state` changes nothing.
-    if (!this.#heardState) this.#applyRoom(room);
+    if (this.#states === states) this.#applyRoom(room);
+  }
+
+  /**
+   * Starts speaking: becomes a speaker, and turns the microphone on as soon as the room says so. It rejects when the
+   * server refuses; a microphone that does not go on is said by `micFailure`. Only this press turns it on: a host who
+   * lets the reader speak does not.
+   */
+  async speak(): Promise<void> {
+    if (this.#over() || this.#state.starting) return;
+    const { clock } = this.#runtime;
+    this.#speakUntil = Number.POSITIVE_INFINITY;
+    this.#set({ starting: true });
+    try {
+      await this.act("speak");
+    } catch (error) {
+      this.#endSpeak();
+      throw error;
+    }
+    if (this.#speakUntil > 0 && !this.#over()) {
+      // A `state` overtook the answer and does not say it yet: the next one does.
+      this.#speakUntil = clock.now() + speakWait;
+      this.#speakTimer = clock.setTimeout(() => {
+        this.#endSpeak();
+      }, speakWait);
+      return;
+    }
+    await this.#speakMic;
   }
 
   /** Sends a reaction (a Unicode emoji or a custom emoji's `:shortcode:`). */
@@ -726,8 +788,9 @@ export class VoiceCall {
 
   /** Runs the host's or a co-host's `operation` on the participant `accountId`. */
   async host(accountId: string, operation: VoiceHostOperation): Promise<void> {
+    const states = this.#states;
     const room = await voiceHostOperation(this.#data, this.roomId, accountId, operation);
-    if (room !== undefined && !this.#heardState) this.#applyRoom(room);
+    if (room !== undefined && this.#states === states) this.#applyRoom(room);
   }
 
   /** Plays the audio the browser blocked, from the reader's gesture. */
@@ -813,6 +876,7 @@ export class VoiceCall {
     clock.clearTimeout(this.#renewal);
     clock.clearTimeout(this.#regrantTimer);
     this.#regrantTimer = undefined;
+    this.#endSpeak();
     for (const timer of this.#reactionTimers) clock.clearTimeout(timer);
     this.#reactionTimers.clear();
     for (const unhook of this.#unhook.splice(0)) unhook();

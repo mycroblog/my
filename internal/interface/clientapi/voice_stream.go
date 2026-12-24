@@ -220,6 +220,9 @@ type voiceStream struct {
 	listed    map[string]bool
 	// sent is the state of the last state event, which a heartbeat does not send again.
 	sent *appvoice.StreamState
+	// micAt is when the last voice_mic signal arrived: a state read before it, which another stream
+	// may have made, would take the microphone back to what it was.
+	micAt time.Time
 	// sentMessages holds the IDs of the messages recently sent, which a cross-process broker
 	// may deliver twice; renewed is when the claim of the stream on its session was renewed.
 	sentMessages *recentIDs
@@ -236,6 +239,9 @@ func (vs *voiceStream) fail(ctx context.Context, err error) {
 // state reads the room from a read started no earlier than notBefore and sends it (state), or
 // the end of the stream (removed, replaced, ended), and then reports done.
 func (vs *voiceStream) state(ctx context.Context, notBefore time.Time) (done bool, err error) {
+	if vs.micAt.After(notBefore) {
+		notBefore = vs.micAt
+	}
 	state, err := vs.rooms.StreamState(ctx, vs.st, notBefore)
 	if err != nil {
 		return false, err
@@ -271,6 +277,8 @@ func (vs *voiceStream) send(ctx context.Context, state appvoice.StreamState) (do
 	for i, p := range room.Participants {
 		vs.listed[p.Account.Id] = true
 		room.Participants[i].Blocked = state.Blocked[p.Account.Id]
+		on := state.Mics[p.Account.Id]
+		room.Participants[i].MicrophoneOn = &on
 		if session, ok := state.Sessions[p.Account.Id]; ok {
 			room.Participants[i].Session = &session
 		}
@@ -286,6 +294,15 @@ func (vs *voiceStream) send(ctx context.Context, state appvoice.StreamState) (do
 func (vs *voiceStream) handle(ctx context.Context, e stream.Event) error {
 	switch e.Kind {
 	case stream.KindVoiceMic:
+		vs.micAt = time.Now()
+		if vs.sent != nil {
+			// The client knows it from here: the next heartbeat does not send the room for it.
+			if e.On {
+				vs.sent.Mics[e.ParticipantID] = true
+			} else {
+				delete(vs.sent.Mics, e.ParticipantID)
+			}
+		}
 		return vs.event("mic", VoiceStreamMic{Participant: e.ParticipantID, On: e.On})
 	case stream.KindVoiceReaction:
 		blocked := vs.blocked[e.ParticipantID]

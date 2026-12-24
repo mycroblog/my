@@ -19,8 +19,12 @@ import (
 // participant turns the microphone on again, by session ID.
 const kvMuted = "voice.muted"
 
-// mutedLease is how long a muted session is remembered: past the longest call, so that the
-// microphone turned on again lifts the mute of the transport.
+// kvMics keys the sessions whose microphone is on, by session ID: what a stream that opens after
+// the voice_mic signal says of it (ADR-0101 §6).
+const kvMics = "voice.mic"
+
+// mutedLease is how long a muted session, and a microphone that is on, are remembered: past the
+// longest call, so that the microphone turned on again lifts the mute of the transport.
 const mutedLease = 24 * time.Hour
 
 // ReactionLimit bounds the reactions of each participation (ADR-0100 §10).
@@ -44,7 +48,8 @@ func (s *Service) session(ctx context.Context, accountID, roomID, session string
 }
 
 // Mic turns the microphone of session, the current session of accountID in a room, on or off
-// (ADR-0101 §6): nothing of it is recorded, and the streams of the room hear of it. Only a
+// (ADR-0101 §6): nothing of it is recorded, the session remembers it for the streams that open
+// later, and the streams of the room hear of it. Only a
 // speaker turns it on (ErrCannotSpeak); a session that the host or a co-host muted is unmuted
 // on the transport first.
 func (s *Service) Mic(ctx context.Context, accountID, roomID, session string, on bool) error {
@@ -62,6 +67,10 @@ func (s *Service) Mic(ctx context.Context, accountID, roomID, session string, on
 		if err := s.unmute(ctx, roomID, Session{ID: session, AccountID: accountID}); err != nil {
 			return err
 		}
+	}
+	// Kept before it is told, so that a state read after the signal says the same.
+	if err := s.d.Heartbeats.setMic(ctx, session, on); err != nil {
+		return err
 	}
 	s.publish(stream.Event{Kind: stream.KindVoiceMic, RoomID: roomID, ParticipantID: accountID, On: on})
 	return nil
@@ -83,11 +92,16 @@ func (s *Service) unmute(ctx context.Context, roomID string, session Session) er
 	return s.d.Heartbeats.kv.Delete(ctx, kvMuted, session.ID)
 }
 
-// muted remembers a session that byAccountID muted and tells its stream (ADR-0101 §4).
-func (s *Service) muted(ctx context.Context, roomID, session, byAccountID string) {
+// muted remembers a session of accountID that byAccountID muted, tells its stream (ADR-0101 §4),
+// and tells the room that its microphone is off.
+func (s *Service) muted(ctx context.Context, roomID, session, accountID, byAccountID string) {
 	if err := s.d.Heartbeats.kv.Set(ctx, kvMuted, session, []byte(byAccountID), mutedLease); err != nil {
 		s.d.Logger.WarnContext(ctx, "could not remember a muted voice session", slog.Any("error", err))
 	}
+	if err := s.d.Heartbeats.setMic(ctx, session, false); err != nil {
+		s.d.Logger.WarnContext(ctx, "could not forget the microphone of a muted voice session", slog.Any("error", err))
+	}
+	s.publish(stream.Event{Kind: stream.KindVoiceMic, RoomID: roomID, ParticipantID: accountID})
 	s.publish(stream.Event{Kind: stream.KindVoiceMute, RoomID: roomID, SessionID: session, By: byAccountID})
 }
 

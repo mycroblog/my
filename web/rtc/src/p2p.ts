@@ -556,6 +556,12 @@ class P2PSession implements RoomSession {
   #configuration: RTCConfiguration;
   #roster: RoomRoster = { speaker: false, members: [] };
   readonly #peers = new Map<string, Peer>();
+  /**
+   * The signals of a session that the roster lists but does not connect to, from its offer on, and when that came: the
+   * other side may have heard of the change that connects the two (one of them speaks) before this one. The roster that
+   * says so takes them; an offer older than `offerWait` was rolled back and made again.
+   */
+  readonly #early = new Map<string, { at: number; signals: IncomingSignal[] }>();
   /** The microphone the user wants: the changes apply one after another, the latest one last. */
   #wantMicrophone = false;
   #microphoneChanges: Promise<void> = Promise.resolve();
@@ -642,11 +648,17 @@ class P2PSession implements RoomSession {
         this.#peers.delete(session);
       }
     }
+    for (const session of this.#early.keys()) if (!members.has(session)) this.#early.delete(session);
     for (const member of roster.members) {
       if (member.session === this.session || !connects(roster.speaker, member)) continue;
       const peer = this.#peers.get(member.session);
       if (peer === undefined) {
-        this.#peers.set(member.session, this.#peer(member));
+        const made = this.#peer(member);
+        this.#peers.set(member.session, made);
+        const early = this.#early.get(member.session);
+        this.#early.delete(member.session);
+        if (early !== undefined && Date.now() - early.at < offerWait)
+          for (const signal of early.signals) made.receive(signal);
       } else {
         peer.setAudible(member.speaker);
         peer.setSending(roster.speaker, this.#microphone.track());
@@ -735,10 +747,14 @@ class P2PSession implements RoomSession {
     if (this.#core.closed()) return;
     let peer = this.#peers.get(signal.from);
     if (peer === undefined) {
-      if (signal.kind !== "offer") return;
       const member = this.#roster.members.find((m) => m.session === signal.from);
-      // An offer from a participant whom the latest roster does not connect to (two listeners): a stale one.
-      if (member !== undefined && !connects(this.#roster.speaker, member)) return;
+      // From a participant whom the latest roster does not connect to (two listeners): kept for the next roster.
+      if (member !== undefined && !connects(this.#roster.speaker, member)) {
+        if (signal.kind === "offer") this.#early.set(signal.from, { at: Date.now(), signals: [signal] });
+        else this.#early.get(signal.from)?.signals.push(signal);
+        return;
+      }
+      if (signal.kind !== "offer") return;
       // An offer from a session that the latest roster does not list yet (the offer can come first): connect now.
       peer = this.#peer(member ?? { session: signal.from, speaker: false });
       this.#peers.set(signal.from, peer);
@@ -760,6 +776,7 @@ class P2PSession implements RoomSession {
     for (const unwatch of this.#unwatch.splice(0)) unwatch();
     for (const peer of this.#peers.values()) peer.close();
     this.#peers.clear();
+    this.#early.clear();
     this.#stopMicrophone();
     this.#talking.close();
     this.#core.close();

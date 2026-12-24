@@ -747,7 +747,7 @@ function InRoom({
   };
   const act = (operation: VoiceSelfOperation) => {
     setFailed(null);
-    call.act(operation).catch(() => {
+    (operation === "speak" ? call.speak() : call.act(operation)).catch(() => {
       fail(failedOf[operation]);
     });
   };
@@ -779,8 +779,8 @@ function InRoom({
     <>
       <RoomControl
         icon="microphone"
-        label={t(state.micWanted ? "voice.mute" : "voice.unmute")}
-        on={!state.micWanted}
+        label={t(state.starting ? "voice.starting" : state.micWanted ? "voice.mute" : "voice.unmute")}
+        on={!state.starting && !state.micWanted}
         isDisabled={connecting || state.micPending}
         onPress={() => {
           call.setMicrophone(!state.micWanted).catch(() => undefined);
@@ -798,7 +798,7 @@ function InRoom({
   ) : self !== undefined && room.can_speak ? (
     <RoomControl
       icon="microphone"
-      label={t("voice.speak")}
+      label={t(state.starting ? "voice.starting" : "voice.speak")}
       isDisabled={connecting}
       onPress={() => {
         act("speak");

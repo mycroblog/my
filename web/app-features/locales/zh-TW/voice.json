@@ -143,6 +143,10 @@
     "defaultMessage": "發言",
     "description": "The control of a listener of a voice chat room who may speak without asking: pressing it makes them a speaker."
   },
+  "voice.starting": {
+    "defaultMessage": "正在開啟…",
+    "description": "The control of a listener who pressed Speak in a voice chat room, in place of its name, until they are a speaker with the microphone on. Short: it stands under an icon."
+  },
   "voice.listen": {
     "defaultMessage": "停止發言",
     "description": "The control of a speaker of a voice chat room that makes them a listener again."

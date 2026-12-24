@@ -123,7 +123,7 @@ func (s *Service) Apply(ctx context.Context, j queue.Job) queue.Result {
 		if err == nil && session != "" {
 			// The stream of the session tells its client to turn the microphone off
 			// (muted, ADR-0101 §4); a repeated job tells it again.
-			s.muted(ctx, p.Room, session, p.By)
+			s.muted(ctx, p.Room, session, p.Account, p.By)
 		}
 	case applyRemove:
 		err = t.Remove(ctx, room, Session{ID: p.Session, AccountID: p.Account})

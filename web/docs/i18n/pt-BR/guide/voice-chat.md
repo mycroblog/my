@@ -6,20 +6,20 @@ voz está ativo: quando está desativado, “Chat de voz” não aparece na nave
 chat de voz”. Só as pessoas com uma conta no servidor podem entrar nas salas dele, e para entrar é preciso um navegador
 que suporte chamadas, em uma conexão segura (HTTPS).
 
-<!-- source: finding-and-joining-a-room c01d781041e8 -->
+<!-- source: finding-and-joining-a-room 42289184b60e -->
 ## Encontrando e entrando em uma sala
 
 Escolha “Chat de voz” na navegação. “Salas abertas” lista as salas que você pode ver, cada uma com seu anfitrião e com
 quantas pessoas estão nela. Uma sala aparece ali somente enquanto estiver aberta. Uma sala também pode ser linkada a partir
 de uma publicação ou de uma página de hashtag.
 
-Abra uma sala e escolha “Entrar”. Os controles da chamada então oferecem “Falar” e “Só ouvir”. Seu navegador pede
-permissão para usar o microfone na primeira vez que você o ativa; se você recusou, permita nas configurações de site do
+Abra uma sala e escolha “Entrar”. Se você puder falar, os controles da chamada então oferecem “Falar”, que também ativa seu
+microfone. Seu navegador pede permissão para usar o microfone na primeira vez; se você recusou, permita nas configurações de site do
 navegador. Ao entrar, seu nome fica listado para todos que podem ver a sala. Você pode estar em uma sala de cada vez:
 entrar em outra sala tira você da primeira (“Mudar para cá”).
 
-Em uma sala, as pessoas são “Quem fala” ou “Quem ouve”, e os papéis são Anfitrião, Coanfitrião, Falante e Ouvinte. Use
-“Ativar microfone” e “Desativar microfone” para falar, “Levantar a mão” para pedir a palavra quando a sala não permite
+Em uma sala, as pessoas são “Quem fala” ou “Quem ouve”, e os papéis são Anfitrião, Coanfitrião, Falante e Ouvinte. Enquanto
+você fala, “Silenciar” desativa seu microfone e “Ativar o som” o ativa de novo. Use “Levantar a mão” para pedir a palavra quando a sala não permite
 que todos falem, e “Sair” para ir embora.
 
 Abaixo dos participantes, você escolhe o microfone. “Otimização do microfone” é o que o navegador faz com a sua voz antes que outras pessoas a ouçam: “Reduzir o ruído de fundo”, “Ajustar o volume automaticamente” e “Reduzir o eco”. Se a sua voz estiver abafada, desative “Reduzir o ruído de fundo”. Use fones de ouvido quando “Reduzir o eco” estiver desativado; caso contrário, outras pessoas podem ouvir a própria voz. Suas escolhas ficam salvas neste dispositivo. Um headset Bluetooth também pode soar abafado enquanto o microfone dele está em uso; experimente outro microfone.

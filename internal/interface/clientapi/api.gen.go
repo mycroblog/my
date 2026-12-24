@@ -18967,6 +18967,10 @@ type VoiceRoomParticipant struct {
 	// Hosting Whether the participant is the host.
 	Hosting bool `json:"hosting"`
 
+	// MicrophoneOn Whether the microphone of the participant is on, in the `state` events of a room stream
+	// only. A `mic` event that comes later changes it. It is false for a listener.
+	MicrophoneOn *bool `json:"microphone_on,omitempty"`
+
 	// Role Whether a participant speaks or listens.
 	Role VoiceRole `json:"role"`
 

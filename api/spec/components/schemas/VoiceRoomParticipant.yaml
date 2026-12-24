@@ -19,6 +19,11 @@ properties:
   blocked:
     description: Whether the user blocks the participant or the participant blocks the user.
     type: boolean
+  microphone_on:
+    description: |
+      Whether the microphone of the participant is on, in the `state` events of a room stream
+      only. A `mic` event that comes later changes it. It is false for a listener.
+    type: boolean
   session:
     description: |
       The live session of the participant, in the `state` events of a room stream only; the

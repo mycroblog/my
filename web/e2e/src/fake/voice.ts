@@ -229,7 +229,21 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
     }
   };
   /** The room as the reader's stream says it: its sessions, and whether the reader may speak. */
-  const streamed = (room: Room): Room => ({ ...room, can_speak: canSpeak(room) });
+  /** The accounts whose microphone is on, as the `mic` events said. */
+  const mics = new Set<string>();
+  const hearMic = ({ participant, on }: Schema<"VoiceStreamMic">) => {
+    if (on) mics.add(participant);
+    else mics.delete(participant);
+    write("mic", { participant, on });
+  };
+  const streamed = (room: Room): Room => ({
+    ...room,
+    can_speak: canSpeak(room),
+    participants: room.participants.map((p) => ({
+      ...p,
+      microphone_on: p.role === "speaker" && mics.has(p.account.id),
+    })),
+  });
   const shown = (room: Room): Room => ({
     ...room,
     can_speak: canSpeak(room),
@@ -525,7 +539,7 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
     "POST /voice/rooms/{id}/participants/{account_id}/mute": ({ params }) => {
       const done = operate(params.id, params.account_id, false, () => undefined);
       if ("problem" in done) return done;
-      write("mic", { participant: params.account_id, on: false });
+      hearMic({ participant: params.account_id, on: false });
       return { status: 204 };
     },
     "DELETE /voice/rooms/{id}/participants/{account_id}": ({ params }) =>
@@ -684,7 +698,7 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       const self = room === undefined ? undefined : viewerIn(room);
       if (body.on && self?.role !== "speaker")
         return c.problem(403, "You cannot speak in this room", { type: "/api/v1/problems/voice-cannot-speak" });
-      write("mic", { participant: c.viewer().id, on: body.on });
+      hearMic({ participant: c.viewer().id, on: body.on });
       return { status: 204 };
     },
     "POST /voice/rooms/{id}/grant": ({ params, body }) =>
@@ -701,7 +715,11 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       });
       return { status: 204 };
     },
-    "POST /voice/rooms/{id}/speaker": ({ params }) => changeSelf(params.id, { role: "speaker", hand_raised: false }),
+    "POST /voice/rooms/{id}/speaker": ({ params }) => {
+      // A new speaker starts with the microphone off.
+      mics.delete(c.viewer().id);
+      return changeSelf(params.id, { role: "speaker", hand_raised: false });
+    },
     "DELETE /voice/rooms/{id}/speaker": ({ params }) => changeSelf(params.id, { role: "listener" }),
     "POST /voice/rooms/{id}/hand": ({ params }) => changeSelf(params.id, { hand_raised: true }),
     "DELETE /voice/rooms/{id}/hand": ({ params }) => changeSelf(params.id, { hand_raised: false }),
@@ -718,6 +736,10 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       if (event.event === "state") {
         const room = joined === null ? undefined : roomOf(joined.room);
         if (room !== undefined) write("state", streamed(room));
+        return;
+      }
+      if (event.event === "mic") {
+        hearMic(event.data);
         return;
       }
       write(event.event, event.data);
