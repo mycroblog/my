@@ -146,7 +146,7 @@ func newMediaProxy(cfg *config.Config, repo content.MediaRepository, cards conte
 			}, err
 		},
 		// The account module's avatars and headers are what the avatars policy keeps.
-		UnitOfWork: a.UnitOfWork, Blobs: a.Blobs, Clock: a.Clock, ProfileImages: a.Accounts,
+		UnitOfWork: a.UnitOfWork, Blobs: a.Blobs, Clock: a.Clock, Outbox: a.Outbox, ProfileImages: a.Accounts,
 		EmojiMaxBytes: cfg.RemoteCustomEmojiMaxBytes, Processor: a.MediaProcessor,
 		KeySource: a.Instance.MediaProxyKey, BaseURL: cfg.MediaBaseURL(), Logger: a.Logger, Reporter: a.ErrorReporter, Tracer: a.Tracer,
 		// The federation mode decides which remote files are fetched (ADR-0006).

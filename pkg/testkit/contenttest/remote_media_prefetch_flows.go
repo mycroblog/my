@@ -149,7 +149,7 @@ func newPrefetchEnv(t *testing.T, e *mediaEnv, store blob.Store) *prefetchEnv {
 			defer p.mu.Unlock()
 			return p.settings, nil
 		},
-		UnitOfWork: e.h.UnitOfWork, Blobs: watchedBlobs{store, p.blobs}, Clock: e.clock, ProfileImages: e.referrers,
+		UnitOfWork: e.h.UnitOfWork, Blobs: watchedBlobs{store, p.blobs}, Clock: e.clock, Outbox: p.outbox, ProfileImages: e.referrers,
 		Keys: [][]byte{bytes.Repeat([]byte("k"), 32)}, BaseURL: "https://social.example",
 		Processor: watchedPreviews{watch: p.previews},
 	})
@@ -373,7 +373,7 @@ func mediaRetriesPrefetchesNotKept(t *testing.T, e *mediaEnv) {
 
 // mediaBoundsPrefetchFetches checks that the context of a prefetch's request ends within
 // RemoteImagePrefetchTimeout, with and without a blurhash to read, while the preview, the writes of
-// the copies, the probe, and a client's request have no such bound.
+// the copies, and the probe have no such bound.
 func mediaBoundsPrefetchFetches(t *testing.T, e *mediaEnv) {
 	p := newPrefetchEnv(t, e, nil)
 	for _, blurhash := range []string{probeBlurred, ""} {
@@ -398,16 +398,87 @@ func mediaBoundsPrefetchFetches(t *testing.T, e *mediaEnv) {
 	if _, ok := p.entry(t, probed.RemoteURL); !ok {
 		t.Error("the probe returned before its copy was recorded")
 	}
-	requested := p.image(t, probePNG+"?requested", probeBlurred)
-	if _, _, err := serveRemote(t, p.proxy, requested, appcontent.ProxySmall); err != nil {
-		t.Fatalf("Open: %v", err)
+	if left := p.net.bound(probed.RemoteURL); p.net.count(probed.RemoteURL) != 1 || left != 0 && left <= appcontent.RemoteImagePrefetchTimeout {
+		t.Errorf("the probe: %d requests with a bound of %v, want one not under the bound of a prefetch", p.net.count(probed.RemoteURL), left)
 	}
-	p.flush(t, p.proxy)
-	for _, m := range []content.RemoteMedia{probed, requested} {
-		if left := p.net.bound(m.RemoteURL); p.net.count(m.RemoteURL) != 1 || left != 0 && left <= appcontent.RemoteImagePrefetchTimeout {
-			t.Errorf("%s: %d requests with a bound of %v, want one not under the bound of a prefetch", m.RemoteURL, p.net.count(m.RemoteURL), left)
+}
+
+// mediaBoundsReaderFetches checks that a reader's request for an image waits for the remote server
+// at most ReaderImageTimeout when the response needs the whole file, that a file only relayed and a
+// video have no such bound, and that a server too slow is an upstream error.
+func mediaBoundsReaderFetches(t *testing.T, e *mediaEnv) {
+	p := newPrefetchEnv(t, e, nil)
+	video := p.recordAs(t, appcontent.RemoteMediaInput{
+		OwnerAccountID: mediaOwner, RemoteURL: probePNG + "?video", DeclaredContentType: "video/mp4", DeclaredMediaType: content.MediaTypeVideo,
+	})
+	for _, tc := range []struct {
+		name    string
+		m       content.RemoteMedia
+		variant appcontent.ProxyVariant
+		policy  appcontent.RemoteMediaPolicy
+		bounded bool
+	}{
+		{"small, kept", p.image(t, probePNG+"?small", probeBlurred), appcontent.ProxySmall, appcontent.RemoteMediaCacheAll, true},
+		{"full, kept", p.image(t, probePNG+"?full", probeBlurred), appcontent.ProxyFull, appcontent.RemoteMediaCacheAll, true},
+		{"small, not kept", p.image(t, probePNG+"?small-relayed", probeBlurred), appcontent.ProxySmall, appcontent.RemoteMediaCacheNone, true},
+		{"full, relayed", p.image(t, probePNG+"?full-relayed", probeBlurred), appcontent.ProxyFull, appcontent.RemoteMediaCacheNone, false},
+		{"video", video, appcontent.ProxyFull, appcontent.RemoteMediaCacheAll, false},
+	} {
+		p.set(tc.policy, time.Hour)
+		// The file of the video is an image: only its request matters here.
+		if _, _, err := serveRemote(t, p.proxy, tc.m, tc.variant); err != nil && tc.name != "video" {
+			t.Errorf("%s: Open = %v", tc.name, err)
+		}
+		left := p.net.bound(tc.m.RemoteURL)
+		if bounded := left > 0 && left <= appcontent.ReaderImageTimeout; p.net.count(tc.m.RemoteURL) != 1 || bounded != tc.bounded {
+			t.Errorf("%s: %d requests with a bound of %v, want one, bounded %v", tc.name, p.net.count(tc.m.RemoteURL), left, tc.bounded)
 		}
 	}
+	p.flush(t, p.proxy)
+	p.set(appcontent.RemoteMediaCacheAll, time.Hour)
+	for _, u := range []string{prefetchTimeout, prefetchCutShort} {
+		for _, v := range []appcontent.ProxyVariant{appcontent.ProxySmall, appcontent.ProxyFull} {
+			if _, _, err := serveRemote(t, p.proxy, p.image(t, u, probeBlurred), v); !errors.Is(err, appcontent.ErrProxyUpstream) {
+				t.Errorf("Open(%s) of %s = %v, want ErrProxyUpstream", v, u, err)
+			}
+		}
+	}
+}
+
+// mediaServesExpiredCopies checks that a reader of a small variant that has expired gets it without
+// waiting for the remote server, for a short time, while a job fetches it again; and that one too
+// old, one the job would not fetch, and the job itself fetch the file.
+func mediaServesExpiredCopies(t *testing.T, e *mediaEnv) {
+	p := newPrefetchEnv(t, e, nil)
+	p.set(appcontent.RemoteMediaCacheAll, 24*time.Hour)
+	m := p.image(t, probePNG+"?expired", probeBlurred)
+	card := p.recordAs(t, appcontent.RemoteMediaInput{OwnerAccountID: mediaOwner, RemoteURL: probePNG + "?undeclared", Blurhash: probeBlurred})
+	open := func(when string, m content.RemoteMedia, fetches, jobs int, maxAge time.Duration) {
+		t.Helper()
+		p.outbox.Jobs = nil
+		pm, body, err := serveRemote(t, p.proxy, m, appcontent.ProxySmall)
+		if err != nil || len(body) == 0 || pm.MaxAge != maxAge {
+			t.Fatalf("%s: Open = %+v, %v; want the image with a max-age of %v", when, pm, err, maxAge)
+		}
+		p.flush(t, p.proxy)
+		if n := p.net.count(m.RemoteURL); n != fetches || len(p.outbox.Jobs) != jobs {
+			t.Errorf("%s: %d fetches in all and %d jobs, want %d and %d", when, n, len(p.outbox.Jobs), fetches, jobs)
+		}
+	}
+	open("first", m, 1, 0, 24*time.Hour)
+	open("first, undeclared", card, 1, 0, 24*time.Hour)
+	p.clock.Advance(24*time.Hour + 30*time.Minute)
+	open("expired", m, 1, 1, time.Minute)
+	if j := p.outbox.Jobs[0]; j.Type != appcontent.JobPrefetchRemoteImage || !strings.Contains(string(j.Payload), m.MediaID) {
+		t.Errorf("the job of an expired copy = %s %s, want the prefetch of the image", j.Type, j.Payload)
+	}
+	open("expired, undeclared", card, 2, 0, 24*time.Hour)
+	if res := p.handler(t.Context(), p.job(t, m.MediaID, 1)); !res.IsDone() || p.net.count(m.RemoteURL) != 2 {
+		t.Fatalf("the job = %+v with %d fetches, want Done with 2", res, p.net.count(m.RemoteURL))
+	}
+	open("fetched again", m, 2, 0, 24*time.Hour)
+	p.clock.Advance(27 * time.Hour)
+	open("long expired", m, 3, 0, 24*time.Hour)
 }
 
 // mediaBoundsConcurrentPrefetches checks that a process runs RemoteImagePrefetchConcurrency

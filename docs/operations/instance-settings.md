@@ -158,7 +158,9 @@ the other server. A boost that brings an older post to a home timeline does the 
 | `all` | The author's avatar, the attached images, and the still images of videos |
 
 Everything else is fetched when somebody opens it: posts that only a relay brings, headers, custom emoji, videos, and the images
-of link cards and articles. The limits of the media proxy apply, so nothing is fetched ahead from a domain whose media are rejected.
+of link cards and articles. A reader waits for another server at most 10 seconds for an image that the server resizes or keeps. The small version
+of an image that has expired but is not deleted yet is shown at once, and the server fetches the image again behind it. The limits
+of the media proxy apply, so nothing is fetched ahead from a domain whose media are rejected.
 
 - **Traffic**: each image is downloaded once, up to 16 MiB, also when nobody looks at it. An avatar is downloaded again with the
   next post of its author after `remote_media_cache_ttl_seconds`.

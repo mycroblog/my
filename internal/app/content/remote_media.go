@@ -23,6 +23,7 @@ import (
 	"github.com/mycroblog/my/internal/app/blob"
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/media"
+	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/content"
 )
@@ -166,6 +167,9 @@ type ProxyDeps struct {
 	UnitOfWork uow.UnitOfWork
 	Blobs      blob.Store
 	Clock      kernel.Clock
+	// Outbox takes the JobPrefetchRemoteImage that refreshes an expired copy which a reader was
+	// served; without it an expired copy is not served.
+	Outbox queue.Outbox
 	// ProfileImages tells the avatars and headers of profiles, which the avatars policy caches
 	// with the custom emoji images; nil caches only the custom emoji images under it.
 	ProfileImages MediaReferrer
@@ -389,7 +393,7 @@ func (p *MediaProxy) Open(ctx context.Context, mediaID, variant, sig string) (*P
 	if !proxyVariants[ProxyVariant(variant)] || ProxyVariant(variant) == ProxySmall && p.d.Processor == nil {
 		return nil, notFound("unknown variant")
 	}
-	return p.open(ctx, mediaID, ProxyVariant(variant), fetchMode{keep: p.keepAfter})
+	return p.open(ctx, mediaID, ProxyVariant(variant), fetchMode{keep: p.keepAfter, reader: true})
 }
 
 // open fetches the variant of a recorded remote media file as Open does, without a signature to
@@ -435,6 +439,10 @@ func (p *MediaProxy) open(ctx context.Context, mediaID string, variant ProxyVari
 	cache, err := p.cacheable(ctx, m, settings.Policy)
 	if err != nil {
 		return nil, err
+	}
+	if mode.reader && (variant == ProxySmall || cache) && !timedMedia(m) {
+		// The response starts once the whole file is here. A relayed file goes on at the reader's pace.
+		mode.timeout = ReaderImageTimeout
 	}
 	if variant == ProxySmall {
 		return p.openSmall(ctx, m, settings.CacheTTL, cache, mode)
@@ -496,21 +504,34 @@ func smallCacheURL(m content.RemoteMedia, sizes media.Sizes) string {
 	return sb.String()
 }
 
+// timedMedia reports whether m is declared as a video or a sound, not an image.
+func timedMedia(m content.RemoteMedia) bool {
+	switch m.DeclaredMediaType {
+	case content.MediaTypeVideo, content.MediaTypeGIFV, content.MediaTypeAudio:
+		return true
+	}
+	return false
+}
+
 // openSmall serves the small still variant of a remote image (ADR-0005 §10). It makes it from the
 // file, which it fetches or reads from its cached copy as the full variant would, on every
 // request; under a policy that caches m, it keeps the variant in the cache too, as the file
-// (mode.keep).
+// (mode.keep), and serves a reader an expired variant while a job fetches the file again
+// (refresher).
 func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl time.Duration, cache bool, mode fetchMode) (*ProxiedMedia, error) {
 	notFound := func(why string) error {
 		return fmt.Errorf("proxy media %s/%s: %s: %w", m.MediaID, ProxySmall, why, ErrNotFound)
 	}
-	switch m.DeclaredMediaType {
-	case content.MediaTypeVideo, content.MediaTypeGIFV, content.MediaTypeAudio:
+	if timedMedia(m) {
 		return nil, notFound("not an image")
 	}
 	key := smallCacheURL(m, p.d.Sizes)
 	if cache {
-		if pm, err := p.openCopy(ctx, key, ttl); pm != nil || err != nil {
+		var refresh func(ctx context.Context) error
+		if mode.reader {
+			refresh = p.refresher(m)
+		}
+		if pm, err := p.openCopy(ctx, key, ttl, refresh); pm != nil || err != nil {
 			return pm, err
 		}
 	}
@@ -688,7 +709,14 @@ type fetchMode struct {
 	// timeout bounds the fetch of the file, its headers and its body, below the timeout of the
 	// HTTPClient; zero leaves that one alone. It does not cover the writes of the copies.
 	timeout time.Duration
+	// reader tells that a reader waits for the file: an image that has to be here whole before the
+	// response starts is fetched within ReaderImageTimeout, and an expired small variant that still
+	// exists is served.
+	reader bool
 }
+
+// ReaderImageTimeout bounds the fetch of an image that a reader waits for, its headers and its body.
+const ReaderImageTimeout = 10 * time.Second
 
 // fetch requests a remote media file as request does, within timeout (fetchMode.timeout) until the
 // body is closed. A body cut by it fails as one whose server stopped answering.

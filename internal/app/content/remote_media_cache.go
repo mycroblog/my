@@ -62,7 +62,24 @@ const (
 	// cacheTouchInterval is the granularity of last_accessed_at: a copy served again within it
 	// is not written again, so that serving a copy rarely writes to the database.
 	cacheTouchInterval = time.Hour
+	// expiredCopyLimit is how long after its expiry a copy may still be served while it is fetched
+	// again. JobCleanupRemoteMedia, which runs every hour, usually deletes it before.
+	expiredCopyLimit = 2 * time.Hour
+	// expiredCopyMaxAge is the max-age of a response with an expired copy.
+	expiredCopyMaxAge = time.Minute
 )
+
+// refresher returns what enqueues the JobPrefetchRemoteImage that fetches m again, or nil when that
+// job would not: for the image of a link card, which has no owner, and for a file not declared an
+// image.
+func (p *MediaProxy) refresher(m content.RemoteMedia) func(ctx context.Context) error {
+	if p.d.Outbox == nil || m.OwnerAccountID == "" || m.DeclaredMediaType != content.MediaTypeImage {
+		return nil
+	}
+	return func(ctx context.Context) error {
+		return p.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return p.d.Outbox.EnqueueTx(ctx, tx, prefetchRemoteImageJob(m.MediaID)) })
+	}
+}
 
 // RegisterJobs registers the cleanup of the remote media cache on reg and its hourly schedule on
 // sched.
@@ -113,7 +130,7 @@ func remoteMediaKey(remoteURL string) string {
 // by mode.keep: after the response (keepAfter), so that the response waits for no write to the blob
 // store, or before openCached returns (keepNow).
 func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl time.Duration, mode fetchMode) (*ProxiedMedia, error) {
-	if pm, err := p.openCopy(ctx, m.RemoteURL, ttl); pm != nil || err != nil {
+	if pm, err := p.openCopy(ctx, m.RemoteURL, ttl, nil); pm != nil || err != nil {
 		if err == nil {
 			err = p.checkEmojiCopy(m, pm)
 		}
@@ -366,8 +383,10 @@ func (p *MediaProxy) journal() blobJournal {
 }
 
 // openCopy opens the copy of remoteURL, or returns nil when there is none to serve: no entry,
-// an expired one, or one whose blob is gone (the cleanup deleted it, or a write was lost).
-func (p *MediaProxy) openCopy(ctx context.Context, remoteURL string, ttl time.Duration) (*ProxiedMedia, error) {
+// an expired one, or one whose blob is gone (the cleanup deleted it, or a write was lost). With
+// refresh, a copy that expired less than expiredCopyLimit ago is served too, once refresh has
+// enqueued the job that fetches it again.
+func (p *MediaProxy) openCopy(ctx context.Context, remoteURL string, ttl time.Duration, refresh func(ctx context.Context) error) (*ProxiedMedia, error) {
 	e, err := p.d.Repository.FindRemoteMediaCache(ctx, remoteURL)
 	switch {
 	case errors.Is(err, ErrNotFound):
@@ -377,7 +396,14 @@ func (p *MediaProxy) openCopy(ctx context.Context, remoteURL string, ttl time.Du
 	}
 	now := p.d.Clock.Now()
 	if !now.Before(e.ExpiresAt) {
-		return nil, nil
+		if refresh == nil || now.Sub(e.ExpiresAt) >= expiredCopyLimit {
+			return nil, nil
+		}
+		if err := refresh(ctx); err != nil {
+			p.d.Logger.WarnContext(ctx, "expired remote media not refreshed", slog.String("url", e.URL), slog.Any("error", err))
+			return nil, nil
+		}
+		ttl = min(ttl, expiredCopyMaxAge)
 	}
 	rc, info, err := p.d.Blobs.Get(ctx, e.BlobKey)
 	switch {
