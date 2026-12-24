@@ -243,6 +243,33 @@ func (r *Repository) FindGathering(ctx context.Context, tx uow.Tx, id string) (a
 	return recs[0], nil
 }
 
+// GatheringsByIDs implements appgathering.Repository.
+func (r *Repository) GatheringsByIDs(ctx context.Context, tx uow.Tx, ids []string) ([]appgathering.Record, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	q, err := r.q(tx)
+	if err != nil {
+		return nil, err
+	}
+	list, err := listOf(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.ListGatheringsByIDs(ctx, list)
+	if err != nil {
+		return nil, wrap(err, "list gatherings")
+	}
+	recs := make([]appgathering.Record, len(rows))
+	for i, row := range rows {
+		recs[i] = recordOf(gatheringgen.GetGatheringRow(row))
+	}
+	if err := withParts(ctx, q, recs); err != nil {
+		return nil, err
+	}
+	return recs, nil
+}
+
 // UpcomingGatherings implements appgathering.Repository.
 func (r *Repository) UpcomingGatherings(ctx context.Context, tx uow.Tx, now time.Time, after *appgathering.ListKey, limit int) ([]appgathering.Record, error) {
 	q, err := r.q(tx)

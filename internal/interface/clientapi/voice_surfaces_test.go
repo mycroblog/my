@@ -34,8 +34,9 @@ func (f *fakeVoiceRooms) ProfileRoom(context.Context, string, string) (appvoice.
 	return f.room(), true, f.err
 }
 
-func (f *fakeVoiceRooms) Visible(context.Context, string, string) (appvoice.RoomView, error) {
-	return f.room(), f.err
+func (f *fakeVoiceRooms) OpenVisible(context.Context, string, []string) (map[string]appvoice.RoomView, error) {
+	r := f.room()
+	return map[string]appvoice.RoomView{r.ID: r}, f.err
 }
 
 func (f *fakeVoiceRooms) Icons(_ context.Context, icons []voice.Icon) (map[voice.Icon]appvoice.IconView, error) {

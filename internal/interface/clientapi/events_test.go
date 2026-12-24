@@ -119,6 +119,10 @@ func (f *fakeEvents) Get(context.Context, string, string) (appgathering.View, er
 	return f.view(), f.err
 }
 
+func (f *fakeEvents) VisibleAmong(context.Context, string, []string) ([]appgathering.View, error) {
+	return []appgathering.View{f.view()}, f.err
+}
+
 func (f *fakeEvents) List(_ context.Context, _ string, q appgathering.ListQuery) ([]appgathering.View, *appgathering.ListKey, error) {
 	f.queries = append(f.queries, q)
 	return []appgathering.View{f.view()}, &appgathering.ListKey{StartsAt: eventStart, GatheringID: eventID}, f.err

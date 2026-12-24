@@ -54,6 +54,22 @@ LEFT JOIN gathering_schedule_confirmations c ON c.id = h.confirmation_id
 LEFT JOIN gathering_cancellations x ON x.gathering_id = g.id
 WHERE g.id = $1;
 
+-- ListGatheringsByIDs returns the events of gathering_ids as GetGathering returns one.
+-- name: ListGatheringsByIDs :many
+SELECT g.id, g.organizer_account_id, g.created_at,
+  h.revision_id, COALESCE(h.confirmation_id::text, '')::text AS confirmation_id, h.state, h.starts_at, h.ends_at, h.going_count,
+  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.attendee_approval, v.revised_by_account_id, v.revised_at,
+  COALESCE(c.confirmed_by_account_id::text, '')::text AS confirmed_by_account_id, COALESCE(c.confirmed_at, g.created_at)::timestamptz AS confirmed_at,
+  x.reason AS cancel_reason, x.canceled_by_account_id, x.note AS cancel_note, x.canceled_at,
+  (SELECT COUNT(*) FROM gathering_revisions n WHERE n.gathering_id = g.id) AS revision_count
+FROM gatherings g
+JOIN gathering_heads h ON h.gathering_id = g.id
+JOIN gathering_revisions v ON v.id = h.revision_id
+LEFT JOIN gathering_schedule_confirmations c ON c.id = h.confirmation_id
+LEFT JOIN gathering_cancellations x ON x.gathering_id = g.id
+WHERE g.id = ANY(sqlc.arg(gathering_ids)::uuid[])
+ORDER BY g.id;
+
 -- ListUpcomingGatherings returns at most row_limit events that are scheduled or unscheduled and
 -- have not ended at now (an unscheduled event by the span of its candidates), by the nearest start first and then by ID, after the position (after_starts_at, after_id)
 -- unless after_id is ''; the columns are those of GetGathering.

@@ -66,6 +66,7 @@ func GatheringContract(t *testing.T, newHarness Factory) {
 		{"ChecksTheOrganizer", eligibility},
 		{"ReschedulesAnEvent", reschedule},
 		{"ListsTheUpcomingEvents", list},
+		{"ReadsEventsByTheirIDs", visibleAmong},
 		{"ListsTheEndedEvents", listEnded},
 		{"ErasesTheRevisionsOfAnAccount", erasure},
 		{"RebuildsItsProjections", rebuild},
@@ -704,6 +705,43 @@ func reschedule(t *testing.T, e *env) {
 	var se *gathering.SettingsError
 	if _, err := e.svc.Update(t.Context(), alice, v.ID, appgathering.Patch{Schedule: &long}); !errors.As(err, &se) || se.Field != gathering.FieldEndsAt {
 		t.Errorf("Update(eight days) = %v, want a SettingsError of ends_at", err)
+	}
+}
+
+func visibleAmong(t *testing.T, e *env) {
+	open := e.create(t, alice, settings("Open", gathering.VisibilityPublic))
+	if _, err := e.svc.AssignCoorganizer(t.Context(), alice, open.ID, bob); err != nil {
+		t.Fatal(err)
+	}
+	invited := e.create(t, alice, settings("Invited", gathering.VisibilityInvited))
+	if _, err := e.svc.Invite(t.Context(), alice, invited.ID, carol); err != nil {
+		t.Fatal(err)
+	}
+	canceled := e.create(t, dave, settings("Canceled", gathering.VisibilityPublic))
+	if _, err := e.svc.Cancel(t.Context(), dave, canceled.ID, "rain"); err != nil {
+		t.Fatal(err)
+	}
+	e.relations.block(dave, erin)
+	ids := []string{canceled.ID, invited.ID, "0190a6f2-0000-7000-8000-00000000ffff", open.ID}
+	for _, viewer := range []string{alice, bob, carol, erin} {
+		var want []appgathering.View
+		for _, id := range []string{open.ID, invited.ID, canceled.ID} {
+			switch v, err := e.svc.Get(t.Context(), viewer, id); {
+			case err == nil:
+				want = append(want, v)
+			case !errors.Is(err, appgathering.ErrNotFound):
+				t.Fatal(err)
+			}
+		}
+		if got, err := e.svc.VisibleAmong(t.Context(), viewer, ids); err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("VisibleAmong(%s) = %+v, %v; want %+v, as Get reads each", viewer, got, err, want)
+		}
+	}
+	if got, err := e.svc.VisibleAmong(t.Context(), erin, ids); err != nil || len(got) != 1 {
+		t.Errorf("VisibleAmong(erin) = %d events, %v; want the open one alone", len(got), err)
+	}
+	if got, err := e.svc.VisibleAmong(t.Context(), alice, nil); err != nil || len(got) != 0 {
+		t.Errorf("VisibleAmong(none) = %d events, %v", len(got), err)
 	}
 }
 

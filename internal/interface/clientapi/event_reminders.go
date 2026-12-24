@@ -10,6 +10,8 @@ import (
 
 	appgathering "github.com/mycroblog/my/internal/app/gathering"
 	"github.com/mycroblog/my/internal/domain/gathering"
+	"github.com/mycroblog/my/internal/domain/identity"
+	"github.com/mycroblog/my/internal/domain/notification"
 )
 
 // The reminders of the events and the events of the notifications (ADR-0161 §11, §12): how long
@@ -88,27 +90,27 @@ func (s *Server) UpdateEventReminders(ctx context.Context, req UpdateEventRemind
 	return UpdateEventReminders200JSONResponse{Body: newEventReminders(r), Headers: UpdateEventReminders200ResponseHeaders{CacheControl: &cache}}, nil
 }
 
-// notifiedEvent returns the event id of a notification as accountID sees it now, read once per
-// list in seen; nil when the account no longer sees it or the server has no events.
-func (s *Server) notifiedEvent(ctx context.Context, accountID, id string, seen map[string]*Event) (*Event, error) {
-	if e, ok := seen[id]; ok {
-		return e, nil
-	}
-	seen[id] = nil
-	if s.o.Events == nil {
+// notifiedEvents returns, by ID, the events of the notifications ns as the viewer sees them now,
+// read together, without those that the viewer no longer sees; none when the server has no events.
+func (s *Server) notifiedEvents(ctx context.Context, viewer Viewer, ns []notification.Notification) (map[string]Event, error) {
+	if s.o.Events == nil || !viewer.Scope.Grants(identity.ScopeReadEvents) {
 		return nil, nil
 	}
-	view, err := s.o.Events.Get(ctx, accountID, id)
-	if errors.Is(err, appgathering.ErrNotFound) {
+	ids := notifiedIDs(ns, func(n notification.Notification) string { return n.GatheringID })
+	if len(ids) == 0 {
 		return nil, nil
 	}
+	views, err := s.o.Events.VisibleAmong(ctx, viewer.AccountID, ids)
+	if err != nil || len(views) == 0 {
+		return nil, err
+	}
+	events, err := s.newEvents(ctx, views)
 	if err != nil {
 		return nil, err
 	}
-	e, err := s.newEvent(ctx, view)
-	if err != nil {
-		return nil, err
+	out := make(map[string]Event, len(events))
+	for _, e := range events {
+		out[e.Id] = e
 	}
-	seen[id] = &e
-	return &e, nil
+	return out, nil
 }

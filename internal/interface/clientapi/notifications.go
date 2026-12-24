@@ -133,6 +133,17 @@ func (s *Server) ListNotifications(ctx context.Context, req ListNotificationsReq
 	return ListNotifications200JSONResponse{Body: page, Headers: ListNotifications200ResponseHeaders{CacheControl: &cache}}, nil
 }
 
+// notifiedIDs returns the IDs that id gives for ns, in order and once each, without the empty one.
+func notifiedIDs(ns []notification.Notification, id func(notification.Notification) string) []string {
+	var out []string
+	for _, n := range ns {
+		if v := id(n); v != "" && !slices.Contains(out, v) {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 // newNotifications presents accountID's notifications ns, in order, as the Notification schema.
 // The posts that they are about are read together through the content module, which applies the
 // visibility policy: a post that the user may not see is left out of its notification. A
@@ -169,8 +180,14 @@ func (s *Server) newNotifications(ctx context.Context, viewer Viewer, ns []notif
 	if err != nil {
 		return nil, err
 	}
-	voiceRooms := map[string]*VoiceRoom{}
-	events := map[string]*Event{}
+	voiceRooms, err := s.notifiedVoiceRooms(ctx, viewer, ns)
+	if err != nil {
+		return nil, err
+	}
+	events, err := s.notifiedEvents(ctx, viewer, ns)
+	if err != nil {
+		return nil, err
+	}
 	var statusIDs []string
 	seen := map[string]bool{}
 	for _, n := range ns {
@@ -378,19 +395,15 @@ func (s *Server) newNotifications(ctx context.Context, viewer Viewer, ns []notif
 		if n.VoiceRoomID != "" {
 			id := n.VoiceRoomID
 			item.VoiceRoomId = &id
-			if viewer.Scope.Grants(identity.ScopeReadVoice) {
-				if item.VoiceRoom, err = s.notifiedVoiceRoom(ctx, accountID, id, voiceRooms); err != nil {
-					return nil, err
-				}
+			if r, ok := voiceRooms[id]; ok {
+				item.VoiceRoom = &r
 			}
 		}
 		if n.GatheringID != "" {
 			id := n.GatheringID
 			item.EventId = &id
-			if viewer.Scope.Grants(identity.ScopeReadEvents) {
-				if item.Event, err = s.notifiedEvent(ctx, accountID, id, events); err != nil {
-					return nil, err
-				}
+			if e, ok := events[id]; ok {
+				item.Event = &e
 			}
 		}
 		if n.InteractionRequestID != "" {

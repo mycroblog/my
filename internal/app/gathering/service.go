@@ -322,6 +322,20 @@ func (s *Service) Get(ctx context.Context, accountID, id string) (View, error) {
 	return views[0], nil
 }
 
+// VisibleAmong returns the events of ids that accountID sees, each as Get returns it, in the
+// order of their IDs, with a number of queries that does not grow with ids.
+func (s *Service) VisibleAmong(ctx context.Context, accountID string, ids []string) ([]View, error) {
+	recs, err := s.d.Repository.GatheringsByIDs(ctx, nil, ids)
+	if err != nil || len(recs) == 0 {
+		return nil, err
+	}
+	viewer, err := s.viewer(ctx, accountID)
+	if err != nil {
+		return nil, err
+	}
+	return s.present(ctx, viewer, recs)
+}
+
 // organizing returns the event id as accountID sees it, when the account organizes it or
 // co-organizes it (ErrNotOrganizer otherwise) and it was not canceled (ErrClosed).
 func (s *Service) organizing(ctx context.Context, accountID, id string) (View, error) {
