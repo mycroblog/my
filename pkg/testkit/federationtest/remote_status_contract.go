@@ -236,7 +236,7 @@ func remoteStatusRepoReceived(t *testing.T, r *remoteStatusRepo) {
 				if err != nil || !ok {
 					return err
 				}
-				return r.h.Inbox.InsertReceivedDocument(ctx, tx, a.ActivityURI, []byte(`{"id":"`+string(a.ActivityURI)+`"}`))
+				return r.h.Inbox.InsertReceivedDocument(ctx, tx, a.ActivityURI, []byte(`{"id":"`+string(a.ActivityURI)+`"}`), a.ReceivedAt)
 			})
 		}
 		return a

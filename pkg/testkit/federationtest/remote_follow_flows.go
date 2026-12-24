@@ -202,7 +202,7 @@ func (e *RemoteFollowEnv) record(t *testing.T, doc []byte) federation.IRI {
 		if err != nil || !ok {
 			return err
 		}
-		return e.H.Inbox.InsertReceivedDocument(ctx, tx, a.ActivityURI, doc)
+		return e.H.Inbox.InsertReceivedDocument(ctx, tx, a.ActivityURI, doc, a.ReceivedAt)
 	})
 	if err != nil {
 		t.Fatalf("record %s: %v", a.ActivityURI, err)

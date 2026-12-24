@@ -22,9 +22,15 @@ func (r *Repository) DeleteReceivedDocumentsBefore(ctx context.Context, tx uow.T
 		return 0, err
 	}
 	n, err := q.DeleteReceivedActivityDocumentsBefore(ctx, federationgen.DeleteReceivedActivityDocumentsBeforeParams{
-		ReceivedBefore: sqlite.ToMillis(t), BatchLimit: int64(limit),
+		ReceivedBefore: sqlite.ToNullMillis(&t), BatchLimit: int64(limit),
 	})
-	return n, sqlite.Wrap(err, "delete received documents")
+	if err != nil || n >= int64(limit) {
+		return n, sqlite.Wrap(err, "delete received documents")
+	}
+	untimed, err := q.DeleteUntimedReceivedActivityDocumentsBefore(ctx, federationgen.DeleteUntimedReceivedActivityDocumentsBeforeParams{
+		ReceivedBefore: sqlite.ToMillis(t), BatchLimit: int64(limit) - n,
+	})
+	return n + untimed, sqlite.Wrap(err, "delete received documents without a time")
 }
 
 // DeleteReceivedActivitiesBefore implements federation.PurgeRepository.

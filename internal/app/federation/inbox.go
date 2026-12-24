@@ -73,8 +73,8 @@ type InboxRepository interface {
 	// InsertReceivedActivity records a received activity unless one with its activity URI is
 	// recorded, and reports whether it did.
 	InsertReceivedActivity(ctx context.Context, tx uow.Tx, a federation.ReceivedActivity) (bool, error)
-	// InsertReceivedDocument stores the document of a received activity.
-	InsertReceivedDocument(ctx context.Context, tx uow.Tx, activityURI federation.IRI, document []byte) error
+	// InsertReceivedDocument stores the document of an activity received at receivedAt.
+	InsertReceivedDocument(ctx context.Context, tx uow.Tx, activityURI federation.IRI, document []byte, receivedAt time.Time) error
 
 	FindReceivedActivity(ctx context.Context, activityURI federation.IRI) (federation.ReceivedActivity, error)
 	// FindReceivedActivities is FindReceivedActivity of each of activityURIs that exists, by
@@ -422,7 +422,7 @@ func (i *Inbox) record(ctx context.Context, a federation.ReceivedActivity, relay
 			recorded = false
 			return err
 		}
-		if err := i.d.Repository.InsertReceivedDocument(ctx, tx, a.ActivityURI, body); err != nil {
+		if err := i.d.Repository.InsertReceivedDocument(ctx, tx, a.ActivityURI, body, a.ReceivedAt); err != nil {
 			return err
 		}
 		recorded = true

@@ -14,7 +14,7 @@ SELECT activity_uri, actor_uri, type, signature_scheme, trust, received_at FROM 
 WHERE activity_uri = @activity_uri;
 
 -- name: InsertReceivedActivityDocument :exec
-INSERT INTO received_activity_documents (activity_uri, document) VALUES (@activity_uri, @document)
+INSERT INTO received_activity_documents (activity_uri, document, received_at) VALUES (@activity_uri, @document, @received_at)
 ON CONFLICT (activity_uri) DO NOTHING;
 
 -- name: GetReceivedActivityDocument :one
@@ -35,14 +35,25 @@ DELETE FROM received_activities WHERE activity_uri = @activity_uri AND trust = '
 -- name: DeleteReceivedActivityDocument :exec
 DELETE FROM received_activity_documents WHERE activity_uri = @activity_uri;
 
--- DeleteReceivedActivityDocumentsBefore removes at most @batch_limit documents of activities
--- received before @received_before.
+-- DeleteReceivedActivityDocumentsBefore removes at most @batch_limit documents received before
+-- @received_before, the oldest first. It reads the documents alone: their activities are kept
+-- longer, and most have no document left.
 -- name: DeleteReceivedActivityDocumentsBefore :execrows
 DELETE FROM received_activity_documents
 WHERE activity_uri IN (
-  SELECT a.activity_uri FROM received_activities a
-  JOIN received_activity_documents d ON d.activity_uri = a.activity_uri
-  WHERE a.received_at < @received_before ORDER BY a.received_at LIMIT @batch_limit
+  SELECT d.activity_uri FROM received_activity_documents d
+  WHERE d.received_at < @received_before ORDER BY d.received_at LIMIT @batch_limit
+);
+
+-- DeleteUntimedReceivedActivityDocumentsBefore is DeleteReceivedActivityDocumentsBefore for the
+-- documents stored without received_at, by the time of their activity.
+-- name: DeleteUntimedReceivedActivityDocumentsBefore :execrows
+DELETE FROM received_activity_documents
+WHERE activity_uri IN (
+  SELECT d.activity_uri FROM received_activity_documents d
+  WHERE d.received_at IS NULL AND EXISTS (
+    SELECT 1 FROM received_activities a WHERE a.activity_uri = d.activity_uri AND a.received_at < @received_before
+  ) LIMIT @batch_limit
 );
 
 -- DeleteReceivedActivitiesBefore removes at most @batch_limit activities received before

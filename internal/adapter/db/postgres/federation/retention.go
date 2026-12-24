@@ -26,9 +26,15 @@ func (r *Repository) DeleteReceivedDocumentsBefore(ctx context.Context, tx uow.T
 		return 0, err
 	}
 	n, err := q.DeleteReceivedActivityDocumentsBefore(ctx, federationgen.DeleteReceivedActivityDocumentsBeforeParams{
-		ReceivedBefore: t, BatchLimit: batch,
+		ReceivedBefore: &t, BatchLimit: batch,
 	})
-	return n, postgres.Wrap(err, "delete received documents")
+	if err != nil || n >= int64(limit) {
+		return n, postgres.Wrap(err, "delete received documents")
+	}
+	untimed, err := q.DeleteUntimedReceivedActivityDocumentsBefore(ctx, federationgen.DeleteUntimedReceivedActivityDocumentsBeforeParams{
+		ReceivedBefore: t, BatchLimit: batch - int32(n), //nolint:gosec // n is less than batch
+	})
+	return n + untimed, postgres.Wrap(err, "delete received documents without a time")
 }
 
 // DeleteReceivedActivitiesBefore implements federation.PurgeRepository.

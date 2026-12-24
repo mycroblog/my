@@ -407,7 +407,7 @@ func retentionRepoInbox(t *testing.T, r *retentionRepo) {
 			}); err != nil {
 				return err
 			}
-			if err := r.h.Inbox.InsertReceivedDocument(ctx, tx, uri, []byte(`{"type":"Create"}`)); err != nil {
+			if err := r.h.Inbox.InsertReceivedDocument(ctx, tx, uri, []byte(`{"type":"Create"}`), r.clock.Now()); err != nil {
 				return err
 			}
 			if _, err := r.h.Federation.InsertReceivedActivityAnswer(ctx, tx, uri, r.clock.Now()); err != nil {

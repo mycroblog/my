@@ -96,7 +96,7 @@ func (r *inboxRepo) record(t *testing.T, a federation.ReceivedActivity, doc []by
 		if recorded, err = r.h.Inbox.InsertReceivedActivity(ctx, tx, a); err != nil || !recorded || doc == nil {
 			return err
 		}
-		return r.h.Inbox.InsertReceivedDocument(ctx, tx, a.ActivityURI, doc)
+		return r.h.Inbox.InsertReceivedDocument(ctx, tx, a.ActivityURI, doc, a.ReceivedAt)
 	})
 	return recorded
 }
