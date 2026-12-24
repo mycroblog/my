@@ -192,6 +192,7 @@ or with `my instance set`. `my config check -instance` warns about the texts, co
 - **Memory**: on a host that runs PostgreSQL, Valkey and the server together, a burst of memory without swap ends with
   the kernel killing one of them. Give the host swap, or bound each: `GOMEMLIMIT` for the server, `maxmemory` for Valkey,
   `shared_buffers` and `work_mem` for PostgreSQL. See [MyHostMemoryLow](alerts.md#myhostmemorylow).
+  Verify `GOMEMLIMIT` in Prometheus: `go_memory_limit_bytes` returns a value for each process, and nothing when it is not set.
 
 ## Federation
 

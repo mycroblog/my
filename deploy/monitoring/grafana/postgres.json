@@ -449,7 +449,7 @@
       "id": 11,
       "type": "timeseries",
       "title": "Statements by total time",
-      "description": "The 10 statements that take the most time, in seconds per second. pg_stat_statements_reset() starts the counts again.",
+      "description": "The 10 statements that take the most time, in seconds per second, each after the role that runs it: the exporter's own reads can outweigh the server's. pg_stat_statements_reset() starts the counts again.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -484,8 +484,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk(10, sum by (queryid) (rate(pg_stat_statements_seconds_total{job=~\"$job\"}[$__rate_interval]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=~\"$job\"})",
-          "legendFormat": "{{query}}"
+          "expr": "topk(10, sum by (user, queryid) (rate(pg_stat_statements_seconds_total{job=~\"$job\"}[$__rate_interval]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=~\"$job\"})",
+          "legendFormat": "{{user}}: {{query}}"
         }
       ]
     },
@@ -528,8 +528,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk(10, sum by (queryid) (rate(pg_stat_statements_seconds_total{job=~\"$job\"}[$__rate_interval])) / sum by (queryid) (rate(pg_stat_statements_calls_total{job=~\"$job\"}[$__rate_interval]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=~\"$job\"})",
-          "legendFormat": "{{query}}"
+          "expr": "topk(10, sum by (user, queryid) (rate(pg_stat_statements_seconds_total{job=~\"$job\"}[$__rate_interval])) / sum by (user, queryid) (rate(pg_stat_statements_calls_total{job=~\"$job\"}[$__rate_interval]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=~\"$job\"})",
+          "legendFormat": "{{user}}: {{query}}"
         }
       ]
     },
