@@ -148,7 +148,7 @@ func (e *inboxProcessEnv) receive(t *testing.T, doc []byte, trust federation.Tru
 		if err != nil || !ok {
 			return err
 		}
-		return e.h.Inbox.InsertReceivedDocument(ctx, tx, a.ActivityURI, doc)
+		return e.h.Inbox.InsertReceivedDocument(ctx, tx, a.ActivityURI, doc, a.ReceivedAt)
 	})
 	if err != nil {
 		t.Fatalf("record %s: %v", a.ActivityURI, err)
@@ -641,7 +641,7 @@ func inboxFailsUnprocessable(t *testing.T, e *inboxProcessEnv) {
 		}); err != nil {
 			return err
 		}
-		return e.h.Inbox.InsertReceivedDocument(ctx, tx, uri, []byte(`["not an object"]`))
+		return e.h.Inbox.InsertReceivedDocument(ctx, tx, uri, []byte(`["not an object"]`), e.clock.Now())
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -664,7 +664,7 @@ func inboxFailsUnprocessable(t *testing.T, e *inboxProcessEnv) {
 		}); err != nil {
 			return err
 		}
-		return e.h.Inbox.InsertReceivedDocument(ctx, tx, other, inboxDoc(t, "Follow", string(other), inboxBob, inboxAlice))
+		return e.h.Inbox.InsertReceivedDocument(ctx, tx, other, inboxDoc(t, "Follow", string(other), inboxBob, inboxAlice), e.clock.Now())
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -552,7 +552,7 @@ func retentionFederationRecords(t *testing.T, e *retentionEnv) {
 			}); err != nil {
 				return err
 			}
-			if err := e.rh.Inbox.InsertReceivedDocument(ctx, tx, r.received, []byte(`{"id":"`+string(r.received)+`"}`)); err != nil {
+			if err := e.rh.Inbox.InsertReceivedDocument(ctx, tx, r.received, []byte(`{"id":"`+string(r.received)+`"}`), at); err != nil {
 				return err
 			}
 			if _, err := e.rh.Inbox.InsertRemoteObjectTombstone(ctx, tx, federation.RemoteObjectTombstone{

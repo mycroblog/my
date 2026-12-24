@@ -167,3 +167,15 @@ func TestRemoteInteractionContract(t *testing.T) {
 		}
 	})
 }
+
+func TestUntimedDocumentsContract(t *testing.T) {
+	db := newTestDB(t, uow.Options{})
+	feds := NewRepository(db)
+	h := federationtest.RetentionHarness{Purges: feds}
+	h.UnitOfWork, h.Inbox = db, feds
+	federationtest.UntimedDocumentsContract(t, h, func(t *testing.T) {
+		if _, err := db.Pool().Exec(t.Context(), "UPDATE received_activity_documents SET received_at = NULL"); err != nil {
+			t.Fatal(err)
+		}
+	})
+}

@@ -23,10 +23,14 @@ CREATE INDEX received_activities_received_at ON received_activities (received_at
 
 -- Event: the received document with the bytes it arrived with, read by the asynchronous
 -- processing and kept briefly for investigation and fixtures.
+-- received_at repeats that of the activity, so that the purge reads the documents alone; it is NULL
+-- in the rows of a release before the column.
 CREATE TABLE received_activity_documents (
   activity_uri text NOT NULL PRIMARY KEY,
-  document bytea NOT NULL
+  document bytea NOT NULL,
+  received_at timestamptz
 );
+CREATE INDEX received_activity_documents_received_at ON received_activity_documents (received_at);
 
 -- Event: this server answered a received activity with an activity of its own (a Reject of a
 -- refused Follow, an answer to a relay's Follow or to a QuoteRequest), so that processing the

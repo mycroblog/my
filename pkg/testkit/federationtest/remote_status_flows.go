@@ -368,7 +368,7 @@ func (e *remoteStatusEnv) recordAs(t *testing.T, doc []byte, trust federation.Tr
 		if err != nil || !ok {
 			return err
 		}
-		return e.h.Inbox.InsertReceivedDocument(ctx, tx, a.ActivityURI, doc)
+		return e.h.Inbox.InsertReceivedDocument(ctx, tx, a.ActivityURI, doc, a.ReceivedAt)
 	})
 	if err != nil {
 		t.Fatalf("record %s: %v", a.ActivityURI, err)

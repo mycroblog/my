@@ -4,6 +4,7 @@ package federation
 
 import (
 	"context"
+	"time"
 
 	"github.com/mycroblog/my/internal/adapter/db/sqlite"
 	"github.com/mycroblog/my/internal/adapter/db/sqlite/federationgen"
@@ -30,13 +31,13 @@ func (r *Repository) InsertReceivedActivity(ctx context.Context, tx uow.Tx, a fe
 }
 
 // InsertReceivedDocument implements federation.InboxRepository.
-func (r *Repository) InsertReceivedDocument(ctx context.Context, tx uow.Tx, activityURI federation.IRI, document []byte) error {
+func (r *Repository) InsertReceivedDocument(ctx context.Context, tx uow.Tx, activityURI federation.IRI, document []byte, receivedAt time.Time) error {
 	q, err := r.db.queries(tx)
 	if err != nil {
 		return err
 	}
 	err = q.InsertReceivedActivityDocument(ctx, federationgen.InsertReceivedActivityDocumentParams{
-		ActivityUri: string(activityURI), Document: document,
+		ActivityUri: string(activityURI), Document: document, ReceivedAt: sqlite.ToNullMillis(&receivedAt),
 	})
 	return sqlite.Wrap(err, "insert received activity document")
 }

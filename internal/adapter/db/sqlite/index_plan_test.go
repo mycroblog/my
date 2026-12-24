@@ -35,6 +35,11 @@ func TestQueriesUseTheirIndexes(t *testing.T) {
 			"SELECT id FROM custom_emojis WHERE domain = '' ORDER BY shortcode",
 			"custom_emojis_domain_shortcode",
 		},
+		{
+			"the purge of the documents of received activities",
+			"SELECT activity_uri FROM received_activity_documents WHERE received_at < 1 ORDER BY received_at LIMIT 1000",
+			"received_activity_documents_received_at",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rows, err := db.db.QueryContext(t.Context(), "EXPLAIN QUERY PLAN "+tc.query)
