@@ -3,7 +3,7 @@
 
 OpenTofu のルートモジュールを使うすべてのデプロイに共通することを説明します。[Google Cloud へのデプロイ](deploy-google-cloud.md)と [AWS へのデプロイ](deploy-aws.md)が、それぞれのプラットフォームに必要なことを補います。どちらのモジュールにも、[OpenTofu](https://opentofu.org) 1.11 以降が必要です。Terraform には対応していません。
 
-<!-- source: the-root-modules 7d42cf51268c -->
+<!-- source: the-root-modules ed108d2af552 -->
 ## ルートモジュール
 
 ルートモジュールの 1 つのブロックで、サービス、そのジョブ、役割ごとのバックエンドを含む、サーバー全体をデプロイします。
@@ -17,7 +17,7 @@ OpenTofu のルートモジュールを使うすべてのデプロイに共通�
 
 ```hcl
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.4.3&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.4.4&depth=1"
 
   host = "social.example.org"
   # the sections, below
