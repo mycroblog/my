@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// How large a post's pictures are drawn, as a choice of the reader's kept on the device (#4213). Not built yet: three
-// kinds of choice, in grays, for the decider's pick (`picture-size`), each with its sizes and a home timeline drawn at
-// each: posts with one picture (a landscape, a portrait, a panorama), two (a video and a portrait), three and four of
-// mixed proportions, among posts without pictures, in the app's frame, so that each reads at the phone, tablet and PC
-// widths of the toolbar's viewport. The size with no choice kept is the box as it is today, drawn by `MediaGrid`
-// itself; the other sizes are drawn here. The choice over the timeline stands in for the row of the display settings
-// and switches the timeline under it; a story starts on the option's smaller size, today's, or its larger one, and
-// says so where the option has none. The words, en or ja by the toolbar's locale, are placeholders of the copy role's.
+// How small a post's pictures are drawn, as a choice of the reader's kept on the device (#4213). Not built yet: three
+// kinds of choice, in grays, for the decider's pick (`picture-size`), each with its sizes, today's the largest, and a
+// home timeline drawn at each: posts with one picture (a landscape, a portrait, a panorama), two (a video and a
+// portrait), three and four of mixed proportions, among posts without pictures, in the app's frame, so that each reads
+// at the phone, tablet and PC widths of the toolbar's viewport. The size with no choice kept is the box as it is
+// today, drawn by `MediaGrid` itself; the smaller sizes are drawn here. The choice over the timeline stands in for the
+// row of the display settings and switches the timeline under it; a story starts on today's size, the option's next
+// smaller one, or its smallest, and says so where the option has one smaller size alone. The words, en or ja by the
+// toolbar's locale, are placeholders of the copy role's.
 //
-// - steps: Small, Medium, Large. One box at the column's width, cut to fit as today; its height steps. Small is half
-//   of today's (32:9 up to 10rem), its pictures side by side in one row; Large is 4:3 up to 30rem, in today's grid.
-// - tiles: Thumbnails, Standard. Thumbnails are small tiles in a row from the start, as a quoted post's previews are
+// - lower: Large, Medium, Small. One box at the column's width, cut to fit as today; its height steps down. Medium
+//   is three quarters of today's, in today's grid; Small is half, its pictures side by side in one row.
+// - tiles: Standard, Thumbnails. Thumbnails are small tiles in a row from the start, as a quoted post's previews are
 //   (6rem by 4.5rem, four to a phone's row), each cut to its tile; the text leads and a post is short.
-// - whole: Cropped, Whole. Whole draws each picture at its own proportions, nothing cut away: one alone, or several
-//   in rows of two at one height (three: one, then two), the rows of one width; a post's pictures are up to 30rem tall
-//   together, and narrower than the column where they would be taller.
+// - beside: Standard, Beside the text. One small box at the end of the text's first lines, a third of the column and
+//   10rem at most, the text beside it and then under it: the first picture, and how many more there are.
 
 import { color } from "@my/design-tokens";
 import { Options } from "@my/devtools/options";
@@ -63,17 +63,15 @@ const words = {
     announcementAge: "2d ago",
     setting: "Picture size",
     about: "Stands in the display settings, not in a timeline. Here it switches the timeline below.",
-    noSmaller: "This option has no smaller size: the timeline below is as today.",
-    noLarger: "This option has no larger size: the timeline below is as today.",
+    oneSmaller: "This option has one smaller size: the timeline below is at it.",
     today: "as today",
     sizes: {
-      small: "Small",
-      medium: "Medium",
       large: "Large",
-      thumbnails: "Thumbnails",
+      medium: "Medium",
+      small: "Small",
       standard: "Standard",
-      cropped: "Cropped",
-      whole: "Whole",
+      thumbnails: "Thumbnails",
+      beside: "Beside the text",
     },
     public: "Public",
     reply: "Reply",
@@ -95,17 +93,15 @@ const words = {
     announcementAge: "2日前",
     setting: "画像の大きさ",
     about: "実際には表示の設定に置きます。ここでは下のタイムラインを切り替えます。",
-    noSmaller: "この案には小さいサイズがありません。下のタイムラインは今と同じです。",
-    noLarger: "この案には大きいサイズがありません。下のタイムラインは今と同じです。",
+    oneSmaller: "この案の小さいサイズは 1 つだけです。下のタイムラインはそのサイズです。",
     today: "今と同じ",
     sizes: {
-      small: "小",
-      medium: "中",
       large: "大",
-      thumbnails: "サムネイル",
+      medium: "中",
+      small: "小",
       standard: "標準",
-      cropped: "切り抜き",
-      whole: "全体",
+      thumbnails: "サムネイル",
+      beside: "本文の横",
     },
     public: "公開",
     reply: "返信",
@@ -217,7 +213,7 @@ const posts: readonly Post[] = [
     handle: "@ravi@fedi.example.net",
     avatar: images.snow,
     hours: 12,
-    text: "Four from the weekend market, and the map that got us there.",
+    text: "Four from the weekend market, and the map that got us there. The cheese stall by the east gate is back, the knife sharpener moved next to the bakery, and the flower seller takes cards now.",
     pictures: [{ sketch: photo }, { sketch: classic }, { sketch: screenshot }, { sketch: frame }],
     counts: [7, 19, 82],
   },
@@ -236,15 +232,13 @@ const posts: readonly Post[] = [
 // --- The pictures of a post at a size ---------------------------------------------------------------------------------
 
 /**
- * How the pictures of a post are drawn: `today`, the box as it is, by `MediaGrid`; `low`, the box at half its height,
- * the pictures in one row; `tall`, the box at 4:3 up to 30rem, in today's grid; `tiles`, small tiles in a row; `whole`,
- * each picture at its own proportions.
+ * How the pictures of a post are drawn: `today`, the box as it is, by `MediaGrid`; `lower`, the box at three quarters
+ * of its height, in today's grid; `low`, at half, the pictures in one row; `tiles`, small tiles in a row; `beside`, one
+ * small box at the end of the text.
  */
-type Look = "today" | "low" | "tall" | "tiles" | "whole";
+type Look = "today" | "lower" | "low" | "tiles" | "beside";
 
 const gap = "var(--media-gap)";
-
-const ratioOf = ({ sketch }: Picture) => sketch.width / sketch.height;
 
 const itemsOf = (post: Post): MediaItem[] =>
   (post.pictures ?? []).map(({ sketch, video }, i) => ({
@@ -270,16 +264,21 @@ function PlayDisc({ small }: { small: boolean }) {
   );
 }
 
-/** One picture in its cell, cut to it where their proportions differ; `alone`, with corners of its own. */
+/**
+ * One picture in its cell, cut to it where their proportions differ; `alone`, with corners of its own; `more`, how many
+ * pictures of its post it stands for besides itself, as a mark in its corner.
+ */
 function Cell({
   picture,
   alone = false,
   small = false,
+  more = 0,
   style,
 }: {
   picture: Picture;
   alone?: boolean;
   small?: boolean;
+  more?: number;
   style?: CSSProperties;
 }) {
   return (
@@ -294,15 +293,31 @@ function Cell({
         style={{ display: "block", width: "100%", height: "100%" }}
       />
       {picture.video && <PlayDisc small={small} />}
+      {more > 0 && (
+        <span
+          className="rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media"
+          style={{
+            position: "absolute",
+            insetInlineEnd: "var(--media-badge-inset)",
+            insetBlockEnd: "var(--media-badge-inset)",
+          }}
+        >
+          +{more}
+        </span>
+      )}
     </div>
   );
 }
 
-/** Today's box at another height: `low`, half of today's with the pictures in one row; `tall`, 4:3 in today's grid. */
-function SteppedBox({ pictures, low }: { pictures: readonly Picture[]; low: boolean }) {
+/**
+ * Today's box at a share of its height: at three quarters in today's grid, and `low`, at half with the pictures in one
+ * row.
+ */
+function LoweredBox({ pictures, low }: { pictures: readonly Picture[]; low: boolean }) {
   const n = pictures.length;
   const columns = low ? n : Math.min(n, 2);
   const rows = low || n < 3 ? 1 : 2;
+  const share = low ? "0.5" : "0.75";
   return (
     <div style={{ containerType: "inline-size" }}>
       <div
@@ -311,7 +326,7 @@ function SteppedBox({ pictures, low }: { pictures: readonly Picture[]; low: bool
           display: "grid",
           gap,
           overflow: "hidden",
-          height: low ? "min(calc(100cqw * 9 / 32), 10rem)" : "min(calc(100cqw * 3 / 4), 30rem)",
+          height: `min(calc(100cqw * var(--media-ratio) * ${share}), calc(var(--media-max-height) * ${share}))`,
           gridTemplateColumns: `repeat(${String(columns)}, minmax(0, 1fr))`,
           gridTemplateRows: `repeat(${String(rows)}, minmax(0, 1fr))`,
         }}
@@ -347,47 +362,52 @@ function Tiles({ pictures }: { pictures: readonly Picture[] }) {
   );
 }
 
-/** The most the pictures of a post may be tall together, drawn whole, in rem. */
-const wholeHeight = 30;
-
 /**
- * Each picture at its own proportions: rows of two at most (three: one, then two), the pictures of a row at one
- * height; the rows are of one width, the column's, or less where the pictures together would pass their height.
+ * The text of a post with its pictures as one small box at the end of its first lines, a third of the column and a
+ * width at most: the first picture and how many more there are; the text runs beside the box, then under it.
  */
-function Whole({ pictures }: { pictures: readonly Picture[] }) {
-  const rows = pictures.length > 2 ? [pictures.slice(0, -2), pictures.slice(-2)] : [pictures];
-  // A row is as tall as its width over the sum of its pictures' proportions: the rows' height per unit of width.
-  const tall = rows.reduce((sum, row) => sum + 1 / row.reduce((wide, p) => wide + ratioOf(p), 0), 0);
-  const most = `calc((${String(wholeHeight)}rem - ${String(rows.length - 1)} * ${gap}) / ${String(tall)})`;
+function Beside({ post, pictures }: { post: Post; pictures: readonly [Picture, ...Picture[]] }) {
   return (
-    <div style={{ display: "grid", gap, maxWidth: most }}>
-      {rows.map((row, r) => (
-        <div key={r} style={{ display: "flex", alignItems: "flex-start", gap }}>
-          {row.map((picture, i) => (
-            <Cell
-              key={i}
-              picture={picture}
-              alone
-              // A share of the row by its proportions; as a whole number, since shares under one leave room unused.
-              style={{
-                flex: `${String(Math.round(ratioOf(picture) * 1000))} 1 0%`,
-                aspectRatio: String(ratioOf(picture)),
-              }}
-            />
-          ))}
-        </div>
-      ))}
+    <div style={{ containerType: "inline-size" }}>
+      <div style={{ display: "flow-root" }}>
+        <Cell
+          picture={pictures[0]}
+          alone
+          small
+          more={pictures.length - 1}
+          style={{
+            float: "inline-end",
+            width: "min(10rem, 33cqw)",
+            aspectRatio: "4 / 3",
+            marginInlineStart: "0.75rem",
+            marginBlockEnd: "0.25rem",
+          }}
+        />
+        <p className="m-0">{post.text}</p>
+      </div>
     </div>
   );
 }
 
-function Pictures({ post, look }: { post: Post; look: Look }) {
-  const pictures = post.pictures ?? [];
-  if (pictures.length === 0) return null;
-  if (look === "today") return <MediaGrid items={itemsOf(post)} />;
-  if (look === "tiles") return <Tiles pictures={pictures} />;
-  if (look === "whole") return <Whole pictures={pictures} />;
-  return <SteppedBox pictures={pictures} low={look === "low"} />;
+/** The text of a post and its pictures at a size. */
+function Body({ post, look }: { post: Post; look: Look }) {
+  const text = <p className="m-0">{post.text}</p>;
+  const [first, ...rest] = post.pictures ?? [];
+  if (first === undefined) return text;
+  const pictures = [first, ...rest] as const;
+  if (look === "beside") return <Beside post={post} pictures={pictures} />;
+  return (
+    <>
+      {text}
+      {look === "today" ? (
+        <MediaGrid items={itemsOf(post)} />
+      ) : look === "tiles" ? (
+        <Tiles pictures={pictures} />
+      ) : (
+        <LoweredBox pictures={pictures} low={look === "low"} />
+      )}
+    </>
+  );
 }
 
 function Feed({ look, w }: { look: Look; w: Words }) {
@@ -404,8 +424,7 @@ function Feed({ look, w }: { look: Look; w: Words }) {
               handle={post.handle}
               end={<Stamp glyph={{ icon: "public", label: w.public }} date={ago(post.hours * 3_600_000)} />}
             />
-            <p className="m-0">{post.text}</p>
-            <Pictures post={post} look={look} />
+            <Body post={post} look={look} />
             <ActionRow end={<IconButton icon="more" label={w.more} />}>
               <IconButton icon="reply" label={w.reply} count={post.counts[0]} />
               <IconButton icon="boost" label={w.boost} count={post.counts[1]} />
@@ -421,36 +440,36 @@ function Feed({ look, w }: { look: Look; w: Words }) {
 
 // --- The options: the sizes of each, and the timeline at the chosen one ---------------------------------------------
 
-/** Where a size stands against today's: the story that starts on it. */
-type Slot = "smaller" | "today" | "larger";
+/** Where a size stands under today's: the story that starts on it. */
+type Slot = "today" | "smaller" | "smallest";
 type SizeName = keyof Words["sizes"];
 type Size = { name: SizeName; look: Look; slot: Slot };
 
-const steps: readonly Size[] = [
-  { name: "small", look: "low", slot: "smaller" },
-  { name: "medium", look: "today", slot: "today" },
-  { name: "large", look: "tall", slot: "larger" },
+const lower: readonly Size[] = [
+  { name: "large", look: "today", slot: "today" },
+  { name: "medium", look: "lower", slot: "smaller" },
+  { name: "small", look: "low", slot: "smallest" },
 ];
 const tiles: readonly Size[] = [
-  { name: "thumbnails", look: "tiles", slot: "smaller" },
   { name: "standard", look: "today", slot: "today" },
+  { name: "thumbnails", look: "tiles", slot: "smaller" },
 ];
-const whole: readonly Size[] = [
-  { name: "cropped", look: "today", slot: "today" },
-  { name: "whole", look: "whole", slot: "larger" },
+const beside: readonly Size[] = [
+  { name: "standard", look: "today", slot: "today" },
+  { name: "beside", look: "beside", slot: "smaller" },
 ];
 
 /**
  * The choice of an option, standing in for the row of the display settings, over the timeline at the chosen size: at
- * first the size of `slot`, or today's where the option has none, which the line under the choice then says.
+ * first the size of `slot`, or the option's one smaller size where it has no smallest, which the line under the choice
+ * then says.
  */
 function Timeline({ sizes, slot, w }: { sizes: readonly Size[]; slot: Slot; w: Words }) {
   const first = sizes.find((size) => size.slot === slot);
   const [chosen, setChosen] = useState<SizeName>(
-    () => (first ?? sizes.find((size) => size.slot === "today"))?.name ?? "medium",
+    () => (first ?? sizes.find((size) => size.slot === "smaller"))?.name ?? "standard",
   );
   const look = sizes.find((size) => size.name === chosen)?.look ?? "today";
-  const missing = first === undefined ? (slot === "smaller" ? w.noSmaller : w.noLarger) : undefined;
   return (
     <div style={{ display: "grid", gap: "1.5rem" }}>
       <SegmentChoice
@@ -463,7 +482,7 @@ function Timeline({ sizes, slot, w }: { sizes: readonly Size[]; slot: Slot; w: W
         }))}
         value={chosen}
         onChange={setChosen}
-        about={missing === undefined ? w.about : `${missing} ${w.about}`}
+        about={first === undefined ? `${w.oneSmaller} ${w.about}` : w.about}
       />
       <Feed look={look} w={w} />
     </div>
@@ -519,9 +538,9 @@ function Home({ slot }: { slot: Slot }) {
         <Options
           id="picture-size"
           variants={{
-            steps: <Timeline key="steps" sizes={steps} slot={slot} w={w} />,
+            lower: <Timeline key="lower" sizes={lower} slot={slot} w={w} />,
             tiles: <Timeline key="tiles" sizes={tiles} slot={slot} w={w} />,
-            whole: <Timeline key="whole" sizes={whole} slot={slot} w={w} />,
+            beside: <Timeline key="beside" sizes={beside} slot={slot} w={w} />,
           }}
         />
       </FrameMain>
@@ -549,9 +568,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** The size with no choice kept, the box as it is today: Medium of steps, Standard of tiles, Cropped of whole. */
+/** The size with no choice kept, the box as it is today: Large of lower, Standard of tiles and of beside. */
 export const Today: Story = { parameters: { pictureSize: "today" } };
-/** The option's smaller size: Small of steps, Thumbnails of tiles; whole has none. */
+/** The option's next smaller size: Medium of lower, Thumbnails of tiles, Beside the text of beside. */
 export const Smaller: Story = { parameters: { pictureSize: "smaller" } };
-/** The option's larger size: Large of steps, Whole of whole; tiles has none. */
-export const Larger: Story = { parameters: { pictureSize: "larger" } };
+/** The option's smallest size: Small of lower; tiles and beside have their one smaller size alone. */
+export const Smallest: Story = { parameters: { pictureSize: "smallest" } };
