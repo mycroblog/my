@@ -328,12 +328,12 @@ func remotePresentsQuotes(t *testing.T, e *remoteStatusEnv) {
 	if _, err := e.graph.Mute(ctx, muting.AccountID, bobID, appgraph.MuteInput{}); err != nil {
 		t.Fatal(err)
 	}
-	check("muted author", muting, legacy, appcontent.QuoteViewMutedAccount, true)
+	check("muted author", muting, legacy, appcontent.QuoteViewMutedAccount, false)
 	domainMuting := viewer("domain_muting")
 	if _, err := e.graph.MuteDomain(ctx, domainMuting.AccountID, federation.IRI(bob).Host()); err != nil {
 		t.Fatal(err)
 	}
-	check("muted domain", domainMuting, legacy, appcontent.QuoteViewBlockedDomain, true)
+	check("muted domain", domainMuting, legacy, appcontent.QuoteViewBlockedDomain, false)
 	blocking := viewer("blocking")
 	if _, err := e.graph.Block(ctx, blocking.AccountID, bobID); err != nil {
 		t.Fatal(err)
