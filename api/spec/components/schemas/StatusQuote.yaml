@@ -8,4 +8,6 @@ properties:
   state:
     $ref: ./QuoteState.yaml
   quoted_status:
-    $ref: ./Status.yaml
+    description: The quoted status, when `state` is `accepted` or `legacy`; left out otherwise.
+    allOf:
+      - $ref: ./Status.yaml

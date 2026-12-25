@@ -40,19 +40,18 @@ const (
 	// that the viewer blocks; the status is not shown.
 	QuoteViewBlockedAccount QuoteViewState = "blocked_account"
 	// QuoteViewBlockedDomain is a quote of a status of a domain that the viewer mutes; the status
-	// is shown behind the reason.
+	// is not shown.
 	QuoteViewBlockedDomain QuoteViewState = "blocked_domain"
 	// QuoteViewMutedAccount is a quote of a status of an account that the viewer mutes; the
-	// status is shown behind the reason.
+	// status is not shown.
 	QuoteViewMutedAccount QuoteViewState = "muted_account"
 )
 
 // QuoteView is the quote of a status as a viewer sees it.
 type QuoteView struct {
 	State QuoteViewState
-	// Status is the quoted status, set for accepted and legacy quotes and behind a mute
-	// (QuoteViewMutedAccount, QuoteViewBlockedDomain). It is presented without its own quote:
-	// quotes are shown one level deep (ADR-0069 §5).
+	// Status is the quoted status, set for accepted and legacy quotes alone. It is presented
+	// without its own quote: quotes are shown one level deep (ADR-0069 §5).
 	Status *StatusView
 }
 
@@ -75,7 +74,7 @@ func (r *Reader) quote(ctx context.Context, viewer Viewer, st content.Status) (*
 		}
 	}
 
-	var muted, domainMuted bool
+	var muted bool
 	if viewer.Kind == ViewerLocal && viewer.AccountID != "" && viewer.AccountID != quoted.AuthorAccountID {
 		rel, err := r.d.Relationships.Relationship(ctx, viewer.AccountID, quoted.AuthorAccountID)
 		if err != nil {
@@ -93,16 +92,19 @@ func (r *Reader) quote(ctx context.Context, viewer Viewer, st content.Status) (*
 	if !ok {
 		return &QuoteView{State: QuoteViewUnauthorized}, nil
 	}
-	if !muted && r.d.DomainMutes != nil && viewer.Kind == ViewerLocal && viewer.AccountID != "" && !quoted.IsLocal {
-		if domainMuted, err = r.d.DomainMutes.MutesDomain(ctx, viewer.AccountID, author.Account.Domain); err != nil {
+	// The status of an author whom the viewer mutes is not there for the viewer, as that of one
+	// the viewer blocks (ADR-0069 §4): the state alone says why.
+	if muted {
+		return &QuoteView{State: QuoteViewMutedAccount}, nil
+	}
+	if r.d.DomainMutes != nil && viewer.Kind == ViewerLocal && viewer.AccountID != "" && !quoted.IsLocal {
+		domainMuted, err := r.d.DomainMutes.MutesDomain(ctx, viewer.AccountID, author.Account.Domain)
+		if err != nil {
 			return nil, err
 		}
-	}
-	switch {
-	case muted:
-		shown = QuoteViewMutedAccount
-	case domainMuted:
-		shown = QuoteViewBlockedDomain
+		if domainMuted {
+			return &QuoteView{State: QuoteViewBlockedDomain}, nil
+		}
 	}
 	return r.presentQuoted(ctx, viewer, quoted, author, shown)
 }
