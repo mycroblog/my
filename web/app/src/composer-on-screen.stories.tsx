@@ -1,23 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The composer always on the screen (#4214): an option of the reader's, off by default, that from `tablet` keeps the
-// composer on the screen, so that a new post starts without opening anything. Not built yet: three places it could
-// stand, in grays, for the decider's pick (`composer-on-screen`), each in the states of the screen. The frame is the
-// design system's, with sample places and sample posts; the composer is drawn from the design system's parts and
-// writes nothing: a press on its line opens it, its close folds it, its Post posts the sample. Where New post does
-// not lead to it (and on a phone, where nothing changes), New post opens the app's own composer on the fake server,
-// as today. The page scrolls inside the story, a screenful tall, so that what is held in view shows where it is held.
+// composer at the head of the home timeline, live at rest: its text takes the caret by a press in it or by New post,
+// its tools and Post are there, and nothing opens it. It wears no head (no title, no close) and no shadow where it
+// lies over nothing; an image's cross removes that image, and a written post is cleared by emptying it or by Escape
+// (discarded, with Undo), or kept by the drafts' menu, the last of its tools. Not built yet: the frame is the design
+// system's, with sample places and sample posts; the composer is drawn from the parts of the app's own and writes
+// nothing: a press in its text writes the sample, a press on the timeline takes the caret out, Post posts. On another
+// screen, and on a phone, where nothing changes, New post opens the app's own composer on the fake server, as today.
+// The page scrolls inside the story, a screenful tall, so that what is held in view shows where it is held.
 //
-// - top: at the head of the home timeline, in the flow of the main column at every width from `tablet`: one line at
-//   rest, which opens in place into the dialog's panel while the reader writes, and scrolls away with the timeline.
-//   Home alone. New post gives it the focus while it is in view, and opens the dialog elsewhere.
-// - column: in the column beside the main one, from `wide`, on every screen that shows what is around the reader,
-//   whole at rest too (the text's room, the tools, Post), over the sections; New post leaves the sidebar there.
-//   Under `wide` no such column is: it stands as `top` does.
-// - foot: held at the foot of the main column at every width from `tablet`, on every screen, over what scrolls under
-//   it: one line at rest, which grows upward into the dialog's panel, the page behind neither dimmed nor held. New
-//   post gives it the focus.
+// What it does while the home timeline scrolls is the decider's pick (`composer-on-screen-scroll`):
+//
+// - flow: it scrolls away with the timeline. New post keeps the accent: it gives the composer the caret while it is
+//   in view, and opens the dialog once it is not.
+// - pinned: once it has scrolled away, it stays at the head of the main column over the timeline: one row (the text's
+//   first line, the tools, Post) while the caret is not in it, whole while it is, never taller than the viewport, what
+//   is written scrolling inside it. On Home New post only gives it the caret, so it is tonal there.
 
+import { PollCard, PollOption, PollOptions } from "@my/app-components";
 import { AppDataProvider, createAppData } from "@my/app-data";
 import { ComposeLayer, type ComposeTarget } from "@my/app-features";
 import {
@@ -27,6 +28,8 @@ import {
   Button,
   Byline,
   CharCount,
+  CheckField,
+  ChoiceSelect,
   Entry,
   Frame,
   FrameAction,
@@ -41,15 +44,16 @@ import {
   MenuSheet,
   NavItem,
   NavList,
+  PollSettings,
   Row,
   SectionLine,
   SectionList,
   Stamp,
   ToolText,
   useLocale,
+  WarningField,
 } from "@my/design-system";
 import { images } from "@my/design-system/samples";
-import { breakpoint } from "@my/design-tokens";
 import { Options } from "@my/devtools/options";
 import { createFakeApi, fakeHost, fakeOrigin } from "@my/e2e/fake";
 import { createClient } from "@mycroblog/mykit";
@@ -59,7 +63,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
   type RefObject,
@@ -68,14 +71,20 @@ import wordmarkDark from "../../brand/Wordmark-DarkBg.svg";
 import wordmarkLight from "../../brand/Wordmark-Primary-Color.svg";
 import { useNarrowViewport } from "./shell/viewport";
 
-/** Where the option puts the composer. */
-type Place = "top" | "column" | "foot";
+/** What the composer does while the home timeline scrolls. */
+type Scroll = "flow" | "pinned";
 
-/** What the composer holds: nothing; a text being written; a text and an image; nothing again, just after a post. */
-type Holds = "rest" | "writing" | "image" | "posted";
+/**
+ * What the composer holds: nothing; a text; a text and an image; a text and four images; a poll; a content warning
+ * over a text; a long text; nothing again, just after a post.
+ */
+type Holds = "rest" | "writing" | "image" | "images" | "poll" | "warning" | "long" | "posted";
 
-/** A scene of a story: what the composer holds, the screen the reader is on, and how far down they scrolled. */
-type Scene = { holds: Holds; at: "home" | "notifications"; down?: true };
+/**
+ * A scene of a story: what the composer holds, whether the caret is in it, the screen the reader is on, and whether
+ * they scrolled further down it.
+ */
+type Scene = { holds: Holds; caret?: true; at: "home" | "notifications"; down?: true };
 
 // Placeholders of the copy role's words, the catalog's where it has them.
 const words = {
@@ -86,11 +95,12 @@ const words = {
     placeholder: "What's on your mind?",
     post: "Post",
     drafts: "Drafts",
-    close: "Close",
     emoji: "Add emoji",
     attach: "Add images",
     poll: "Add a poll",
+    pollOff: "Remove the poll",
     warning: "Add a content warning",
+    warningOff: "Remove the content warning",
     audience: "Who can see it: Public",
     schedule: "Schedule",
     language: "English",
@@ -98,10 +108,32 @@ const words = {
     writing: "Walked along the river this morning. The first frost turned every leaf on the path silver, and the",
     posted: "Walked along the river this morning. The first frost turned every leaf on the path silver.",
     pictured: "The view from the ridge before the fog came in.",
+    long: "Notes from the first month of running a small server, for anyone who is thinking about it. The hardware was the easy part: an old laptop and a backup drive did the job, and the setup took one evening. What took longer was deciding what kind of place it should be. We wrote three rules, read them aloud at the first meetup, and changed two of them a week later. The timeline is slow and that is the point. People reply to each other instead of broadcasting, and nobody has",
+    warned: "Spoilers for the season finale",
+    warnedText:
+      "I did not expect the lighthouse keeper to be the narrator all along. Rewatching the first episode now.",
+    asked: "Which day works for the next meetup?",
+    pollTitle: "Poll",
+    options: ["Saturday morning", "Saturday evening", "Sunday afternoon"],
+    option: (n: number) => `Option ${String(n)}`,
+    removeOption: (n: number) => `Remove option ${String(n)}`,
+    addOption: "Add an option",
+    endsIn: "Ends in",
+    ends: "Ends in 3 days",
+    days: "3 days",
+    multiple: "Allow several choices",
+    hideTotals: "Hide the counts until it ends",
     description: "Description",
     descriptionHint: "What the image shows, for those who cannot see it",
-    alt: "Low hills under a dusk sky, a sun just above the ridge",
+    noDescription: "No description yet",
+    alts: [
+      "Low hills under a dusk sky, a sun just above the ridge",
+      "",
+      "The mark of the server on a pale ground",
+      "The same hills an hour later, the sun gone",
+    ],
     remove: "Remove",
+    sensitive: "Mark media as sensitive",
     reply: "Reply",
     boost: "Boost",
     favourite: "Favourite",
@@ -118,7 +150,7 @@ const words = {
     announced: ["Scheduled maintenance on Sunday, 03:00–04:00 UTC", "Custom emoji requests are open"],
     events: "Upcoming events",
     planned: ["Trail talk", "Coffee chat", "Flea market"],
-    days: ["Sat, Jan 2, 19:00", "Sun, Jan 3, 10:00", "Sat, Jan 9, 9:00"],
+    dates: ["Sat, Jan 2, 19:00", "Sun, Jan 3, 10:00", "Sat, Jan 9, 9:00"],
     ago: ["1d ago", "2d ago"],
     posts: [
       "Developed the first roll from the coast. The grain came out just right.",
@@ -148,11 +180,12 @@ const words = {
     placeholder: "いまどうしてる？",
     post: "投稿する",
     drafts: "下書き",
-    close: "閉じる",
     emoji: "絵文字を入れる",
     attach: "画像を添付",
     poll: "投票を付ける",
+    pollOff: "投票を外す",
     warning: "注意書きを付ける",
+    warningOff: "注意書きを外す",
     audience: "見られる人: 公開",
     schedule: "予約する",
     language: "日本語",
@@ -160,10 +193,31 @@ const words = {
     writing: "今朝は川沿いを歩いた。初霜で道の葉っぱがぜんぶ銀色になっていて、",
     posted: "今朝は川沿いを歩いた。初霜で道の葉っぱがぜんぶ銀色になっていた。",
     pictured: "霧が出る前の尾根からの眺め。",
+    long: "小さなサーバーを一か月動かしてみての覚え書き。これから立てようと思っている人のために。機材はいちばん簡単だった。古いノートパソコンとバックアップ用のディスクで足りて、設定はひと晩で終わった。時間がかかったのは、どんな場所にしたいかを決めることのほう。ルールを三つ書いて、最初のオフ会で読み上げて、一週間後に二つ書き直した。タイムラインはゆっくり流れるけれど、それでいい。みんな発信するより返事をしていて、トレンドの画面がほしいと言った人はまだいない。もし立てるなら、なぜ立てるのかを書いておくこと。ルールは短く。それから、ひとりで抱えないこと。困ったら手伝ってくれる人は思ったよりいる。サーバーの名前は三回変えたけれど、最初の名前がいちばん好きだったので、結局それに戻した。次は絵文字を増やす予定。みんなが描いた絵をそのまま使えるようにしたい。週末に集まって描く会をやるので、",
+    warned: "最終回のネタバレ",
+    warnedText: "灯台守がずっと語り手だったとは思わなかった。いま第一話を見直している。",
+    asked: "次のオフ会、どの日がいい？",
+    pollTitle: "投票",
+    options: ["土曜の午前", "土曜の夜", "日曜の午後"],
+    option: (n: number) => `選択肢 ${String(n)}`,
+    removeOption: (n: number) => `選択肢 ${String(n)} を外す`,
+    addOption: "選択肢を追加",
+    endsIn: "締切",
+    ends: "3 日後に締切",
+    days: "3 日後",
+    multiple: "複数選べるようにする",
+    hideTotals: "締切まで票数を隠す",
     description: "説明",
     descriptionHint: "見えない人のために、画像に写っているもの",
-    alt: "夕暮れの空の下の低い丘。尾根のすぐ上に太陽",
+    noDescription: "説明がまだありません",
+    alts: [
+      "夕暮れの空の下の低い丘。尾根のすぐ上に太陽",
+      "",
+      "淡い地にサーバーのマーク",
+      "一時間後の同じ丘。日は沈んだ",
+    ],
     remove: "外す",
+    sensitive: "メディアをセンシティブにする",
     reply: "返信",
     boost: "ブースト",
     favourite: "お気に入り",
@@ -180,7 +234,7 @@ const words = {
     announced: ["日曜 3:00〜4:00（UTC）に定期メンテナンスを行います", "カスタム絵文字のリクエストを受け付けています"],
     events: "これからのイベント",
     planned: ["山道のおしゃべり会", "コーヒーチャット", "フリーマーケット"],
-    days: ["1月2日(土) 19:00", "1月3日(日) 10:00", "1月9日(土) 9:00"],
+    dates: ["1月2日(土) 19:00", "1月3日(日) 10:00", "1月9日(土) 9:00"],
     ago: ["1日前", "2日前"],
     posts: [
       "海辺で撮ったフィルムの一本目を現像した。粒子の出方がちょうどいい。",
@@ -218,86 +272,69 @@ const people = [
   { name: "Ren 蓮", handle: "@ren@my.example", avatar: images.dusk },
 ];
 
-/** How far down the timeline the reader of `FurtherDown` scrolled. */
+const pictures = [images.dusk, images.snow, images.logo, images.dusk];
+
+/** How far down the timeline the reader of a scene further down scrolled. */
 const downPx = 1400;
 
 /** The character limit the count counts down from. */
 const limit = 500;
 
-// --- The viewport: the frame's own widths ------------------------------------------------------------------------
-
-const wideQuery = `(width >= ${String(breakpoint.wide)}rem)`;
-const subscribeWide = (listener: () => void) => {
-  const list = window.matchMedia(wideQuery);
-  list.addEventListener("change", listener);
-  return () => {
-    list.removeEventListener("change", listener);
-  };
-};
-
-/** Whether the frame shows the column beside the main one (from `wide`). */
-const useWideViewport = () =>
-  useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia(wideQuery).matches,
-    () => false,
-  );
-
-/**
- * Where the composer stands on a screen: at the head of the main column, in the column beside it, at the main
- * column's foot, or nowhere (a phone, and a screen the option leaves as it is).
- */
-type Stands = "head" | "aside" | "foot" | undefined;
-
-/** Where the composer stands on the screen `at`, for `place` at this width. */
-function standsAt(place: Place, at: Scene["at"], phone: boolean, wide: boolean): Stands {
-  if (phone) return undefined;
-  if (place === "foot") return "foot";
-  if (place === "column" && wide) return "aside";
-  return at === "home" ? "head" : undefined;
-}
-
 // --- The composer, drawn ------------------------------------------------------------------------------------------
 
-/** What the drawn composer hears: a press on its line, its close, and its Post. */
-type Hears = { onOpen: () => void; onClose: () => void; onPost: () => void };
+/** What the drawn composer hears: a press in its text, and its Post. */
+type Hears = { onCaret: () => void; onPost: () => void };
 
-const lineStyle: CSSProperties = {
+/** The text the composer holds. */
+function textOf(w: Words, holds: Holds): string {
+  switch (holds) {
+    case "writing":
+      return w.writing;
+    case "image":
+    case "images":
+      return w.pictured;
+    case "poll":
+      return w.asked;
+    case "warning":
+      return w.warnedText;
+    case "long":
+      return w.long;
+    case "rest":
+    case "posted":
+      return "";
+  }
+}
+
+/** How many images the composer holds. */
+const picturesOf = (holds: Holds) => (holds === "images" ? 4 : holds === "image" ? 1 : 0);
+
+/** The height of `lines` lines of the composer's text. */
+const linesOf = (lines: number) => `calc(${String(lines)} * var(--composer-text-leading) * var(--composer-text-size))`;
+
+const fieldStyle: CSSProperties = {
   display: "flex",
-  alignItems: "center",
-  gap: "var(--entry-avatar-gap)",
+  alignItems: "start",
+  gap: "var(--entry-caption-gap)",
+  flex: "1 1 0",
+  minInlineSize: 0,
   boxSizing: "border-box",
-  inlineSize: "100%",
-  minBlockSize: "var(--shell-item)",
-  paddingInline: "var(--control-timeline-padding-inline)",
-  border: 0,
+  paddingBlock: "var(--composer-field-block)",
+  paddingInlineStart: "var(--control-timeline-padding-inline)",
+  paddingInlineEnd: "var(--composer-inset)",
   borderRadius: "var(--radius-control)",
   background: "var(--color-surface-raised)",
-  color: "var(--color-muted-text)",
-  font: "inherit",
-  fontSize: "var(--composer-text-size)",
-  textAlign: "start",
-  cursor: "text",
+  color: "var(--color-text)",
 };
-
-/** The composer at rest, one line: the reader's face and the text's placeholder on the raised surface. */
-function Line({ w, onOpen }: { w: Words; onOpen: () => void }) {
-  return (
-    <button type="button" style={lineStyle} onClick={onOpen}>
-      <Avatar name={reader.name} src={reader.avatar} size="row" decorative />
-      {w.placeholder}
-    </button>
-  );
-}
 
 const textStyle: CSSProperties = {
   flex: "1 1 0",
   minInlineSize: 0,
-  minBlockSize: "calc(var(--composer-text-lines) * var(--composer-text-leading) * var(--composer-text-size))",
   margin: 0,
   fontSize: "var(--composer-text-size)",
   lineHeight: "var(--composer-text-leading)",
   overflowWrap: "anywhere",
+  cursor: "text",
+  outline: "none",
 };
 
 const caretStyle: CSSProperties = {
@@ -309,141 +346,255 @@ const caretStyle: CSSProperties = {
   background: "currentColor",
 };
 
-/** The text of the post: what is written, the caret after it; or the placeholder, muted. */
-function Written({ w, text }: { w: Words; text: string }) {
+/**
+ * The text of the post, a field on the raised surface that starts where it starts at rest: the placeholder, muted, or
+ * what is written, the caret where it is; `lines`, the room it keeps, or, on one line, its first line alone.
+ */
+function Text({
+  w,
+  text,
+  caret,
+  lines,
+  onCaret,
+}: {
+  w: Words;
+  text: string;
+  caret: boolean;
+  lines: 1 | 2;
+  onCaret: () => void;
+}) {
+  const one: CSSProperties = lines === 1 ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } : {};
   return (
-    <p style={textStyle}>
-      {text === "" ? (
-        <span style={{ color: "var(--color-muted-text)" }}>{w.placeholder}</span>
-      ) : (
-        <>
-          {text}
-          <span style={caretStyle} aria-hidden="true" />
-        </>
-      )}
-    </p>
+    <div style={{ ...fieldStyle, alignItems: lines === 1 ? "center" : "start" }}>
+      <p
+        role="textbox"
+        aria-multiline="true"
+        aria-label={w.newPost}
+        aria-placeholder={w.placeholder}
+        tabIndex={0}
+        style={{ ...textStyle, ...one, minBlockSize: linesOf(lines) }}
+        onPointerDown={onCaret}
+      >
+        {text === "" && !caret && <span style={{ color: "var(--color-muted-text)" }}>{w.placeholder}</span>}
+        {text}
+        {caret && <span style={caretStyle} aria-hidden="true" />}
+      </p>
+      {lines > 1 && <IconButton icon="emoji" label={w.emoji} />}
+    </div>
   );
 }
 
-/** The image attached, as the composer lists it: its thumbnail, its description, and remove. */
-function Pictures({ w }: { w: Words }) {
+/** The tools of the composer's row, the drafts' menu the last: what a post holds marks its tool. */
+function Glyphs({ w, holds }: { w: Words; holds: Holds }) {
+  const count = picturesOf(holds);
   return (
-    <AttachmentList>
-      <AttachmentRow
-        src={images.dusk}
-        state="ready"
-        status=""
-        description={w.alt}
-        onDescription={noop}
-        descriptionLabel={w.description}
-        placeholder={w.descriptionHint}
-        removeLabel={w.remove}
-        onRemove={noop}
-      />
-    </AttachmentList>
+    <>
+      <IconButton icon="attach" label={w.attach} count={count > 0 ? count : undefined} isDisabled={holds === "poll"} />
+      <IconButton icon="poll" label={w.poll} pressed={holds === "poll"} isDisabled={count > 0} />
+      <IconButton icon="hidden" label={w.warning} pressed={holds === "warning"} />
+      <IconButton icon="public" label={w.audience} />
+      <IconButton icon="schedule" label={w.schedule} />
+      <ToolText label={w.language}>{w.language}</ToolText>
+      <IconButton icon="drafts" label={w.drafts} />
+    </>
   );
 }
 
-/** The composer's row: its tools, the count of what is left, and Post. */
-function Tools({ w, text, onPost }: { w: Words; text: string; onPost: () => void }) {
+/** The count of what is left before the limit. */
+function Count({ text }: { text: string }) {
   const left = limit - Array.from(text).length;
+  return <CharCount left={left} near={20} label={String(left)} />;
+}
+
+/** The count, and Post. */
+function Sends({ w, text, onPost }: { w: Words; text: string; onPost: () => void }) {
   return (
-    <Row align="center" gap="entry-caption">
-      <Row grow wrap align="center" bleedStart="icon-button-inline">
-        <IconButton icon="attach" label={w.attach} />
-        <IconButton icon="poll" label={w.poll} />
-        <IconButton icon="hidden" label={w.warning} />
-        <IconButton icon="public" label={w.audience} />
-        <IconButton icon="schedule" label={w.schedule} />
-        <ToolText label={w.language}>{w.language}</ToolText>
-      </Row>
-      {text !== "" && <CharCount left={left} near={20} label={String(left)} />}
+    <>
+      <Count text={text} />
       <Button kind="primary" size="timeline" isDisabled={text === ""} onPress={onPost}>
         {w.post}
       </Button>
-    </Row>
+    </>
   );
 }
 
-/** What the composer holds as its text. */
-const textOf = (w: Words, holds: Holds) => (holds === "writing" ? w.writing : holds === "image" ? w.pictured : "");
+/** The images attached, as the composer lists them, and the checkbox that marks them sensitive. */
+function Pictures({ w, count }: { w: Words; count: number }) {
+  return (
+    <>
+      <AttachmentList>
+        {pictures.slice(0, count).map((src, i) => (
+          <AttachmentRow
+            key={i}
+            src={src}
+            state="ready"
+            status=""
+            description={w.alts[i] ?? ""}
+            onDescription={noop}
+            descriptionLabel={w.description}
+            placeholder={w.descriptionHint}
+            missing={w.alts[i] === "" ? { text: w.noDescription, required: false } : undefined}
+            removeLabel={w.remove}
+            onRemove={noop}
+          />
+        ))}
+      </AttachmentList>
+      <CheckField
+        id="composer-on-screen-sensitive"
+        name="sensitive"
+        value="1"
+        label={w.sensitive}
+        checked={false}
+        onChange={noop}
+      />
+    </>
+  );
+}
 
-const panelStyle: CSSProperties = {
-  display: "grid",
+/** The poll, as the composer's card of it. */
+function Asked({ w }: { w: Words }) {
+  return (
+    <PollCard title={w.pollTitle} removeLabel={w.pollOff} onRemove={noop}>
+      <PollOptions add={{ label: w.addOption, onPress: noop }}>
+        {w.options.map((option, i) => (
+          <PollOption
+            key={option}
+            value={option}
+            onChange={noop}
+            label={w.option(i + 1)}
+            multiple={false}
+            maxLength={50}
+            remove={{ label: w.removeOption(i + 1), onPress: noop }}
+          />
+        ))}
+      </PollOptions>
+      <PollSettings>
+        <ChoiceSelect
+          label={w.endsIn}
+          icon="time"
+          value={w.ends}
+          items={[{ id: "3", icon: "time", label: w.days }]}
+          chosen="3"
+          onChoose={noop}
+        />
+        <CheckField
+          id="composer-on-screen-multiple"
+          name="multiple"
+          value="1"
+          label={w.multiple}
+          checked={false}
+          onChange={noop}
+        />
+        <CheckField
+          id="composer-on-screen-hide"
+          name="hide_totals"
+          value="1"
+          label={w.hideTotals}
+          checked
+          onChange={noop}
+        />
+      </PollSettings>
+    </PollCard>
+  );
+}
+
+const wholeStyle: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
   gap: "var(--entry-gap)",
-  padding: "var(--dialog-padding)",
-  paddingBlockStart: "calc(var(--dialog-padding) * 0.6)",
-  borderRadius: "var(--radius-overlay)",
-  background: "var(--color-surface)",
-  boxShadow: "var(--shadow-overlay)",
+  minBlockSize: 0,
 };
 
+/** What is written scrolls inside the composer where it may be no taller. */
+const bodyStyle: CSSProperties = { ...wholeStyle, flex: "0 1 auto", overflowY: "auto" };
+
 /**
- * The composer open, as the dialog's panel: its head (the title, the drafts, close), the text with the emoji picker's
- * button at its first line's end, the images, and the row; as tall as what it holds.
+ * The composer whole: the content warning, the text with the emoji picker's button at its first line's end, the
+ * images or the poll, and the row of the tools, the count and Post. No head and no surface of its own: its text's
+ * field marks it.
  */
-function Panel({ w, holds, hears }: { w: Words; holds: Holds; hears: Hears }) {
+function Whole({
+  w,
+  holds,
+  caret,
+  capped = false,
+  hears,
+}: {
+  w: Words;
+  holds: Holds;
+  caret: boolean;
+  /** Held over the timeline, no taller than the viewport: what is written scrolls inside it. */
+  capped?: boolean;
+  hears: Hears;
+}) {
   const text = textOf(w, holds);
+  const count = picturesOf(holds);
   return (
-    <section className="text-body" style={panelStyle} aria-label={w.newPost}>
-      <Row align="center" justify="between" gap="entry-caption" bleedEnd="icon-button-inline">
-        <h2 className="text-title" style={{ margin: 0 }}>
-          {w.newPost}
-        </h2>
-        <Row as="span" inline rigid align="center">
-          <IconButton icon="drafts" label={w.drafts} />
-          <IconButton icon="close" label={w.close} onPress={hears.onClose} />
-        </Row>
-      </Row>
-      <div style={{ display: "flex", alignItems: "start", gap: "var(--entry-caption-gap)" }}>
-        <Written w={w} text={text} />
-        <IconButton icon="emoji" label={w.emoji} />
+    <section className="text-body" style={wholeStyle} aria-label={w.newPost}>
+      <div style={capped ? bodyStyle : wholeStyle}>
+        {holds === "warning" && (
+          <WarningField>
+            <span style={{ flex: "1 1 0", minInlineSize: 0 }}>{w.warned}</span>
+          </WarningField>
+        )}
+        <Text w={w} text={text} caret={caret} lines={2} onCaret={hears.onCaret} />
+        {count > 0 && <Pictures w={w} count={count} />}
+        {holds === "poll" && <Asked w={w} />}
       </div>
-      {holds === "image" && <Pictures w={w} />}
-      <Tools w={w} text={text} onPost={hears.onPost} />
+      <Row align="center" gap="entry-caption">
+        <Row grow wrap align="center" bleedStart="icon-button-inline">
+          <Glyphs w={w} holds={holds} />
+        </Row>
+        <Sends w={w} text={text} onPost={hears.onPost} />
+      </Row>
     </section>
   );
 }
 
-/** The composer in the main column, in the flow or held at its foot: one line at rest, the panel while it is written. */
-function Folding({ w, holds, hears }: { w: Words; holds: Holds; hears: Hears }) {
-  return holds === "writing" || holds === "image" ? (
-    <Panel w={w} holds={holds} hears={hears} />
-  ) : (
-    <Line w={w} onOpen={hears.onOpen} />
-  );
-}
-
-const fieldStyle: CSSProperties = {
-  display: "flex",
-  padding: "var(--composer-field-block) var(--control-timeline-padding-inline)",
-  borderRadius: "var(--radius-control)",
-  background: "var(--color-surface-raised)",
-  color: "var(--color-text)",
-};
-
 /**
- * The composer as a section of the column beside the main one, whole at rest too: under its heading, which ends in
- * the drafts, the text's room on the raised surface, the images, and the row.
+ * The composer on one row, held over the timeline while the caret is not in it: the first line of its text, the
+ * tools, and Post. A press in the text gives it the caret, and it is whole again.
  */
-function InColumn({ w, holds, hears }: { w: Words; holds: Holds; hears: Hears }) {
+function OneRow({ w, holds, hears }: { w: Words; holds: Holds; hears: Hears }) {
   const text = textOf(w, holds);
   return (
-    <FrameSection
-      id="composer-on-screen-column"
-      icon="compose"
-      href="#compose"
-      heading={w.newPost}
-      all={{ text: w.drafts, name: w.drafts }}
+    <section
+      className="text-body"
+      style={{ display: "flex", alignItems: "center", gap: "var(--entry-caption-gap)" }}
+      aria-label={w.newPost}
     >
-      <div style={fieldStyle}>
-        <Written w={w} text={text} />
-      </div>
-      {holds === "image" && <Pictures w={w} />}
-      <Tools w={w} text={text} onPost={hears.onPost} />
-    </FrameSection>
+      <Text w={w} text={text} caret={false} lines={1} onCaret={hears.onCaret} />
+      <Row as="span" inline rigid align="center">
+        <Glyphs w={w} holds={holds} />
+      </Row>
+      {text !== "" && <Count text={text} />}
+      <Button kind="primary" size="timeline" isDisabled={text === ""} onPress={hears.onPost}>
+        {w.post}
+      </Button>
+    </section>
   );
 }
+
+/** Where what is pinned is held: at the head of the main column, taking no room of its own in it. */
+const pinStyle: CSSProperties = { position: "sticky", insetBlockStart: 0, zIndex: 2, blockSize: 0 };
+
+/**
+ * What is pinned lies over the timeline, on the page's surface, a shadow under it alone, and is never taller than the
+ * viewport.
+ */
+const pinnedStyle: CSSProperties = {
+  position: "absolute",
+  insetBlockStart: 0,
+  insetInline: 0,
+  display: "flex",
+  flexDirection: "column",
+  boxSizing: "border-box",
+  maxBlockSize: "100dvh",
+  paddingBlock: "var(--shell-inset)",
+  background: "var(--color-surface)",
+  boxShadow: "var(--shadow-overlay)",
+  clipPath: "inset(0 0 -3rem 0)",
+};
 
 // --- The screens, with sample words --------------------------------------------------------------------------------
 
@@ -541,7 +692,7 @@ function Around({ w }: { w: Words }) {
       <FrameSection id="composer-on-screen-events" icon="events" href="#events" heading={w.events}>
         <SectionList>
           {w.planned.map((title, i) => (
-            <SectionLine key={title} href="#event" title={title} caption={w.days[i]} />
+            <SectionLine key={title} href="#event" title={title} caption={w.dates[i]} />
           ))}
         </SectionList>
       </FrameSection>
@@ -549,57 +700,45 @@ function Around({ w }: { w: Words }) {
   );
 }
 
-const footStyle: CSSProperties = {
-  position: "sticky",
-  insetBlockEnd: 0,
-  zIndex: 2,
-  marginBlockStart: "auto",
-  paddingBlock: "var(--shell-inset)",
-  background: "var(--color-surface)",
-};
+/** The state of the composer on the screen: what it holds, whether the caret is in it, and whether it scrolled away. */
+type Composing = { holds: Holds; caret: boolean; away: boolean };
 
-/** The foot's shadow falls on what scrolls under it, above it alone. */
-const footAtRest: CSSProperties = { ...footStyle, boxShadow: "var(--shadow-bar)", clipPath: "inset(-2rem 0 0 0)" };
-
-/**
- * The main column as tall as the viewport at least, so that what is held at its foot rests on the viewport's bottom
- * on a short screen too, and over the room the frame keeps under a screen.
- */
-const tallStyle: CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  gap: "var(--feed-gap)",
-  minBlockSize: "calc(100dvh - var(--shell-gap))",
-  marginBlockEnd: "calc(-1 * var(--shell-end))",
-};
-
-/** A screen of the app in the frame, the composer where `place` puts it at this width. */
+/** A screen of the app in the frame: on Home, from `tablet`, the composer at the head of the timeline. */
 function Screen({
-  place,
-  scene,
-  holds,
+  scroll,
+  at,
+  composing,
   hears,
+  head,
+  onBlur,
   onNewPost,
 }: {
-  place: Place;
-  scene: Scene;
-  holds: Holds;
+  scroll: Scroll;
+  at: Scene["at"];
+  composing: Composing;
   hears: Hears;
-  /** New post of the rail, the sidebar and a phone's floating action, with where the composer stands on the screen. */
-  onNewPost: (stands: Stands) => void;
+  /** The composer at the head of the timeline, by which the story tells when it has scrolled away. */
+  head: RefObject<HTMLDivElement | null>;
+  /** A press on the timeline: the caret leaves the composer. */
+  onBlur: () => void;
+  /** New post of the rail, the sidebar and a phone's floating action; `reaches`, whether it leads to the composer. */
+  onNewPost: (reaches: boolean) => void;
 }) {
   const { locale } = useLocale();
   const w = words[locale.startsWith("ja") ? "ja" : "en"];
   const phone = useNarrowViewport();
-  const wide = useWideViewport();
-  const stands = standsAt(place, scene.at, phone, wide);
-  const screen = scene.at === "home" ? <Timeline w={w} own={holds === "posted"} /> : <Notifications w={w} />;
+  const { holds, caret, away } = composing;
+  const stands = !phone && at === "home";
+  // Pinned, it lies over the timeline once the one at its head has scrolled away.
+  const held = stands && scroll === "pinned" && away;
   const newPost = (
     <FrameAction
       icon="compose"
       label={w.newPost}
+      // Pinned, it only gives the composer the caret on Home: tonal there, so that Post alone is the primary action.
+      secondary={stands && scroll === "pinned"}
       onPress={() => {
-        onNewPost(stands);
+        onNewPost(stands && (scroll === "pinned" || !away));
       }}
     />
   );
@@ -607,41 +746,51 @@ function Screen({
     <Frame>
       <FrameSide label={w.navigation}>
         <FrameMark href="#" label={fakeHost} light={wordmarkLight} dark={wordmarkDark} />
-        {stands !== "aside" && newPost}
-        <PlaceItems w={w} at={scene.at} />
+        {newPost}
+        <PlaceItems w={w} at={at} />
       </FrameSide>
       <FrameMain>
-        <FrameHeading>{w.places[scene.at]}</FrameHeading>
-        {stands === "foot" ? (
-          <div style={tallStyle}>
-            {screen}
-            <div style={holds === "writing" || holds === "image" ? footStyle : footAtRest}>
-              <Folding w={w} holds={holds} hears={hears} />
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: "grid", gap: "var(--feed-gap)" }}>
-            {stands === "head" && <Folding w={w} holds={holds} hears={hears} />}
-            {screen}
+        <FrameHeading>{w.places[at]}</FrameHeading>
+        {stands && (
+          <div style={pinStyle}>
+            {held && (
+              <div style={pinnedStyle}>
+                {caret ? (
+                  <Whole w={w} holds={holds} caret capped hears={hears} />
+                ) : (
+                  <OneRow w={w} holds={holds} hears={hears} />
+                )}
+              </div>
+            )}
           </div>
         )}
+        <div style={{ display: "grid", gap: "var(--feed-gap)" }}>
+          {stands && (
+            // One composer, drawn twice: the one at the head is out of reach while it is held over the timeline.
+            <div ref={head} inert={held}>
+              <Whole w={w} holds={holds} caret={caret && !held} hears={hears} />
+            </div>
+          )}
+          <div onPointerDown={onBlur}>
+            {at === "home" ? <Timeline w={w} own={holds === "posted"} /> : <Notifications w={w} />}
+          </div>
+        </div>
       </FrameMain>
       <FrameAside label={w.around}>
-        {stands === "aside" && <InColumn w={w} holds={holds} hears={hears} />}
         <Around w={w} />
       </FrameAside>
       <FrameDock
         label={w.navigation}
-        tabs={<PlaceItems w={w} at={scene.at} />}
-        action={scene.at === "home" ? newPost : undefined}
+        tabs={<PlaceItems w={w} at={at} />}
+        action={at === "home" ? newPost : undefined}
       />
     </Frame>
   );
 }
 
-// --- The story: the screen in the place picked, and the app's composer over it -------------------------------------
+// --- The story: the screen as the variant scrolls it, and the app's composer over it -------------------------------
 
-/** Grays only while the place is settled: the whole page, the composer over it too. */
+/** Grays only while the arrangement is settled: the whole page, the composer over it too. */
 function useGrays() {
   useEffect(() => {
     const root = document.documentElement;
@@ -653,22 +802,15 @@ function useGrays() {
   }, []);
 }
 
-/** Starts the page `px` down, where the scene is further down the timeline. */
-function useScrolledDown(page: RefObject<HTMLDivElement | null>, px: number) {
-  useLayoutEffect(() => {
-    if (page.current !== null) page.current.scrollTop = px;
-  }, [page, px]);
-}
-
-/** How far the page may be scrolled with the head of the main column still in view. */
-const headInView = 64;
-
 const target: ComposeTarget = { kind: "new" };
 
 function OnScreen({ scene }: { scene: Scene }) {
   useGrays();
   const phone = useNarrowViewport();
   const [holds, setHolds] = useState(scene.holds);
+  const [caret, setCaret] = useState(scene.caret === true);
+  // Whether the composer at the head of the timeline has scrolled out of view.
+  const [away, setAway] = useState(scene.down === true);
   // The app's own composer, over the page: where New post does not lead to the one on the screen.
   const [dialog, setDialog] = useState(false);
   const [data] = useState(() => {
@@ -676,40 +818,47 @@ function OnScreen({ scene }: { scene: Scene }) {
     return createAppData(createClient({ server: fakeOrigin, retry: { disabled: true }, fetch: fake.serve }));
   });
   const page = useRef<HTMLDivElement>(null);
-  useScrolledDown(page, scene.down ? downPx : 0);
+  const head = useRef<HTMLDivElement>(null);
+  const follow = () => {
+    const composer = head.current;
+    if (page.current === null || composer === null) return;
+    setAway(page.current.scrollTop > composer.offsetTop + composer.offsetHeight);
+  };
+  // A scene further down the timeline starts there.
+  useLayoutEffect(() => {
+    if (page.current !== null && scene.down) page.current.scrollTop = downPx;
+  }, [scene.down]);
   const hears: Hears = {
-    onOpen: () => {
-      setHolds("writing");
-    },
-    onClose: () => {
-      setHolds("rest");
+    onCaret: () => {
+      setCaret(true);
+      setHolds((h) => (h === "rest" || h === "posted" ? "writing" : h));
     },
     onPost: () => {
+      setCaret(false);
       setHolds("posted");
     },
   };
-  const shows = (place: Place): ReactNode => (
+  const shows = (scroll: Scroll): ReactNode => (
     <Screen
-      place={place}
-      scene={scene}
-      holds={holds}
+      scroll={scroll}
+      at={scene.at}
+      composing={{ holds, caret, away }}
       hears={hears}
-      onNewPost={(stands) => {
-        // The one at the head of the timeline is reached only while it is in view; else New post opens the dialog.
-        const away = stands === "head" && (page.current?.scrollTop ?? 0) > headInView;
-        if (stands === undefined || away) setDialog(true);
-        else setHolds((h) => (h === "image" ? h : "writing"));
+      head={head}
+      onBlur={() => {
+        setCaret(false);
+      }}
+      onNewPost={(reaches) => {
+        if (reaches) hears.onCaret();
+        else setDialog(true);
       }}
     />
   );
   return (
     <AppDataProvider data={data}>
       <MenuSheet sheet={phone}>
-        <div ref={page} style={{ blockSize: "100dvh", overflowY: "auto" }}>
-          <Options
-            id="composer-on-screen"
-            variants={{ top: shows("top"), column: shows("column"), foot: shows("foot") }}
-          />
+        <div ref={page} style={{ blockSize: "100dvh", overflowY: "auto" }} onScroll={follow}>
+          <Options id="composer-on-screen-scroll" variants={{ flow: shows("flow"), pinned: shows("pinned") }} />
         </div>
         <ComposeLayer
           target={dialog ? target : undefined}
@@ -737,15 +886,29 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Home, before the reader writes: how much of the composer shows at rest, and where. */
+/** Home, before the reader writes: the composer live at the head of the timeline, its tools and Post there. */
 export const AtRest: Story = { parameters: { scene: { holds: "rest", at: "home" } } };
-/** The reader writes: the text, its count, and Post. */
-export const Writing: Story = { parameters: { scene: { holds: "writing", at: "home" } } };
-/** A text with an image attached: its row of the thumbnail and the description. */
-export const WithImage: Story = { parameters: { scene: { holds: "image", at: "home" } } };
-/** Just after posting: the composer at rest again, the post at the head of the timeline. */
+/** The reader writes: the text where the placeholder stood, the count, and Post. */
+export const Writing: Story = { parameters: { scene: { holds: "writing", caret: true, at: "home" } } };
+/** A text with an image: its row of the thumbnail and the description, whose cross removes it. */
+export const WithImage: Story = { parameters: { scene: { holds: "image", caret: true, at: "home" } } };
+/** Four images, as many as a post takes: the composer at its tallest with them. */
+export const FourImages: Story = { parameters: { scene: { holds: "images", caret: true, at: "home" } } };
+/** A poll: its card under the text. */
+export const Poll: Story = { parameters: { scene: { holds: "poll", caret: true, at: "home" } } };
+/** A content warning: its band over the text. */
+export const ContentWarning: Story = { parameters: { scene: { holds: "warning", caret: true, at: "home" } } };
+/** A long post, near the limit. */
+export const LongPost: Story = { parameters: { scene: { holds: "long", caret: true, at: "home" } } };
+/** Just after posting: the composer at rest again, the post right under it. */
 export const Posted: Story = { parameters: { scene: { holds: "posted", at: "home" } } };
-/** Further down the home timeline: whether the composer is still on the screen. */
+/** Further down the home timeline, nothing written: whether the composer is still on the screen, and how much of it. */
 export const FurtherDown: Story = { parameters: { scene: { holds: "rest", at: "home", down: true } } };
-/** Another screen (the notifications): whether the composer is there too. */
+/** Further down, a post with four images written and left there: the caret is not in the composer. */
+export const FurtherDownWritten: Story = { parameters: { scene: { holds: "images", at: "home", down: true } } };
+/** Further down, writing that post: the caret is in the composer. */
+export const FurtherDownWriting: Story = {
+  parameters: { scene: { holds: "images", caret: true, at: "home", down: true } },
+};
+/** Another screen (the notifications): the composer is Home's alone, and New post opens the dialog. */
 export const Elsewhere: Story = { parameters: { scene: { holds: "rest", at: "notifications" } } };
