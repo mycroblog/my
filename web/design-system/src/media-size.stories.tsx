@@ -3,31 +3,35 @@
 // How small a post's pictures are drawn, as a choice of the reader's kept on the device (#4213). Not built yet: three
 // kinds of choice, in grays, for the decider's pick (`picture-size`), each with its sizes, today's the largest, and a
 // home timeline drawn at each: posts with one picture (a landscape, a portrait, a panorama), two (a video and a
-// portrait), three and four of mixed proportions, among posts without pictures, in the app's frame, so that each reads
-// at the phone, tablet and PC widths of the toolbar's viewport. The size with no choice kept is the box as it is
-// today, drawn by `MediaGrid` itself; the smaller sizes are drawn here. The choice over the timeline stands in for the
-// row of the display settings and switches the timeline under it; a story starts on today's size, the option's next
-// smaller one, or its smallest, and says so where the option has one smaller size alone. The words, en or ja by the
-// toolbar's locale, are placeholders of the copy role's.
+// portrait), three (one a GIF) and four of mixed proportions, some described (ALT), and two sensitive ones under their
+// line, among posts without pictures, in the app's frame, so that each reads at the phone, tablet and PC widths of the
+// toolbar's viewport. The size with no choice kept is the box as it is today, drawn by `MediaGrid` itself; the smaller
+// sizes are drawn here. The choice over the timeline stands in for the row of the display settings and switches the
+// timeline under it; a story starts on today's size, the option's next smaller one, or its smallest, and says so where
+// the option has one smaller size alone. The words, en or ja by the toolbar's locale, are placeholders of the copy
+// role's.
 //
-// - lower: Large, Medium, Small. One box at the column's width, cut to fit as today; its height steps down. Medium
-//   is three quarters of today's, in today's grid; Small is half, its pictures side by side in one row.
-// - tiles: Standard, Thumbnails. Thumbnails are small tiles in a row from the start, as a quoted post's previews are
-//   (6rem by 4.5rem, four to a phone's row), each cut to its tile; the text leads and a post is short.
+// - lower: Large, Medium, Small. The box's height steps down, to three quarters of today's, then to half. A picture
+//   alone is drawn at that height and its own proportions, from the start, nothing cut away while it fits the column;
+//   several share the box at the column's width, cut to fit: at Medium in today's grid, at Small side by side in one
+//   row. A video's play disc is a third of the box's height, and today's at most.
+// - tiles: Standard, Thumbnails. Thumbnails are small tiles in a row from the start, each a quarter of the column at
+//   every width (about 82 px on a phone, 147 px on PC) and cut to 4:3; the text leads and a post is short.
 // - beside: Standard, Beside the text. One small box at the end of the text's first lines, a third of the column and
 //   10rem at most, the text beside it and then under it: the first picture, and how many more there are.
 
 import { color } from "@my/design-tokens";
 import { Options } from "@my/devtools/options";
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useLocale } from "react-aria-components";
 import { Avatar } from "./avatar";
 import { SegmentChoice } from "./choice";
 import { ActionRow, Byline, Entry, Stamp } from "./entry";
 import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
-import { MediaGrid, type MediaItem } from "./media";
+import { stringsIn, useReader } from "./locale";
+import { MediaGrid, SensitiveLine, sensitiveLabel, type MediaItem } from "./media";
 import { sketches, type Sketch } from "./media-size.samples";
 import { ago, images } from "./samples";
 import {
@@ -118,7 +122,8 @@ const useWords = (): Words => (new Intl.Locale(useLocale().locale).language === 
 
 // --- The timeline's posts -------------------------------------------------------------------------------------------
 
-type Picture = { sketch: Sketch; video?: boolean };
+/** A picture of a post: its drawing, its kind (an image unless said), and its description, if it has one. */
+type Picture = { sketch: Sketch; kind?: "video" | "gif"; alt?: string };
 
 type Post = {
   key: string;
@@ -129,6 +134,8 @@ type Post = {
   hours: number;
   text: string;
   pictures?: readonly Picture[];
+  /** Its pictures are covered until the reader shows them. */
+  sensitive?: boolean;
   counts: readonly [number, number, number];
 };
 
@@ -153,7 +160,7 @@ const posts: readonly Post[] = [
     avatar: images.snow,
     hours: 2,
     text: "First frost on the ridge this morning.",
-    pictures: [{ sketch: photo }],
+    pictures: [{ sketch: photo, alt: "Frost on a ridge under a pale sky" }],
     counts: [4, 12, 38],
   },
   {
@@ -183,7 +190,10 @@ const posts: readonly Post[] = [
     handle: "@aki@bread.example",
     hours: 5,
     text: "The oven spring, in twenty seconds, and the loaf it gave.",
-    pictures: [{ sketch: clip, video: true }, { sketch: portrait }],
+    pictures: [
+      { sketch: clip, kind: "video" },
+      { sketch: portrait, alt: "A loaf with a tall, split crust" },
+    ],
     counts: [3, 5, 47],
   },
   {
@@ -193,8 +203,19 @@ const posts: readonly Post[] = [
     handle: "@nao@rail.example",
     hours: 7,
     text: "始発で峠を越えてきました。",
-    pictures: [{ sketch: frame }, { sketch: square }, { sketch: portrait }],
+    pictures: [{ sketch: frame }, { sketch: square, kind: "gif" }, { sketch: portrait, alt: "峠の駅の駅名標" }],
     counts: [0, 2, 16],
+  },
+  {
+    key: "kenji",
+    lang: "en",
+    name: "Kenji",
+    handle: `@kenji@${host}`,
+    hours: 8,
+    text: "The last two frames of tonight's finale, for those who have seen it.",
+    pictures: [{ sketch: photo }, { sketch: portrait }],
+    sensitive: true,
+    counts: [5, 1, 11],
   },
   {
     key: "lena",
@@ -214,7 +235,12 @@ const posts: readonly Post[] = [
     avatar: images.snow,
     hours: 12,
     text: "Four from the weekend market, and the map that got us there. The cheese stall by the east gate is back, the knife sharpener moved next to the bakery, and the flower seller takes cards now.",
-    pictures: [{ sketch: photo }, { sketch: classic }, { sketch: screenshot }, { sketch: frame }],
+    pictures: [
+      { sketch: photo, alt: "Crates of apples under a striped awning" },
+      { sketch: classic },
+      { sketch: screenshot, alt: "A map of the market's stalls" },
+      { sketch: frame },
+    ],
     counts: [7, 19, 82],
   },
   {
@@ -239,46 +265,91 @@ const posts: readonly Post[] = [
 type Look = "today" | "lower" | "low" | "tiles" | "beside";
 
 const gap = "var(--media-gap)";
+const inset = "var(--media-badge-inset)";
+const mark = "rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media";
 
 const itemsOf = (post: Post): MediaItem[] =>
-  (post.pictures ?? []).map(({ sketch, video }, i) => ({
+  (post.pictures ?? []).map(({ sketch, kind, alt }, i) => ({
     id: `${post.key}-${String(i)}`,
     src: sketch.src,
-    alt: "",
-    kind: video ? "video" : "image",
+    alt: alt ?? "",
+    kind: kind === "video" ? "video" : kind === "gif" ? "gifv" : "image",
     width: sketch.width,
     height: sketch.height,
+    blurhash: "IxHWWH%h01",
   }));
 
-/** A video's play disc in the middle of its picture: as on a picture of today's box, or at a tile's size. */
-function PlayDisc({ small }: { small: boolean }) {
-  const disc = small
-    ? "rounded-full bg-media-badge p-media-mark text-caption text-on-media ring-1 ring-on-media/50"
-    : "size-media-play rounded-full bg-media-badge text-on-media ring-1 ring-on-media/50";
+/**
+ * A video's play disc in the middle of its picture: as on a picture of today's box; at a tile's size (`tile`); or as
+ * wide as given (a CSS length), where the picture is lower than today's.
+ */
+type Disc = "full" | "tile" | { width: string };
+
+function PlayDisc({ disc }: { disc: Disc }) {
+  const look =
+    disc === "tile"
+      ? "rounded-full bg-media-badge p-media-mark text-caption text-on-media ring-1 ring-on-media/50"
+      : disc === "full"
+        ? "size-media-play rounded-full bg-media-badge text-on-media ring-1 ring-on-media/50"
+        : "rounded-full bg-media-badge text-on-media ring-1 ring-on-media/50";
+  const size = typeof disc === "object" ? { width: disc.width, aspectRatio: "1" } : {};
   return (
     <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
-      <span className={disc} style={{ display: "grid", placeItems: "center" }}>
-        <Icon name="play" place={small ? "caption" : "action"} />
+      <span className={look} style={{ display: "grid", placeItems: "center", ...size }}>
+        <Icon name="play" place={disc === "tile" ? "caption" : "action"} />
       </span>
     </span>
   );
 }
 
 /**
- * One picture in its cell, cut to it where their proportions differ; `alone`, with corners of its own; `more`, how many
- * pictures of its post it stands for besides itself, as a mark in its corner.
+ * The marks of a picture along its lower edge, as today's box has them: ALT where it is described and GIF at the
+ * start, and at the end how many more pictures it stands for (`more`).
+ */
+function Marks({ picture, more }: { picture: Picture; more: number }) {
+  const { t } = stringsIn(useReader(undefined).lang);
+  if (picture.alt === undefined && picture.kind !== "gif" && more === 0) return null;
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        position: "absolute",
+        insetInline: inset,
+        insetBlockEnd: inset,
+        display: "flex",
+        alignItems: "flex-end",
+        gap,
+      }}
+    >
+      {picture.alt !== undefined && <span className={mark}>{t("media.alt")}</span>}
+      {picture.kind === "gif" && <span className={mark}>{t("media.gif")}</span>}
+      {more > 0 && (
+        <span className={mark} style={{ marginInlineStart: "auto" }}>
+          +{more}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * One picture in its cell, cut to it where their proportions differ; `alone`, with corners of its own; `disc`, a
+ * video's play disc; `more`, how many pictures of its post it stands for besides itself; `covered`, a sensitive
+ * picture not yet shown: a blur of it, as its blurhash is, without its marks.
  */
 function Cell({
   picture,
   alone = false,
-  small = false,
+  disc = "full",
   more = 0,
+  covered = false,
   style,
 }: {
   picture: Picture;
   alone?: boolean;
-  small?: boolean;
+  disc?: Disc;
   more?: number;
+  covered?: boolean;
   style?: CSSProperties;
 }) {
   return (
@@ -288,36 +359,69 @@ function Cell({
     >
       <img
         src={picture.sketch.src}
-        alt=""
+        alt={covered ? "" : (picture.alt ?? "")}
         className="object-cover"
-        style={{ display: "block", width: "100%", height: "100%" }}
+        style={{
+          display: "block",
+          width: "100%",
+          height: "100%",
+          ...(covered ? { filter: "blur(1.5rem)", transform: "scale(1.5)" } : {}),
+        }}
       />
-      {picture.video && <PlayDisc small={small} />}
-      {more > 0 && (
-        <span
-          className="rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media"
-          style={{
-            position: "absolute",
-            insetInlineEnd: "var(--media-badge-inset)",
-            insetBlockEnd: "var(--media-badge-inset)",
-          }}
-        >
-          +{more}
-        </span>
-      )}
+      {!covered && picture.kind === "video" && <PlayDisc disc={disc} />}
+      {!covered && <Marks picture={picture} more={more} />}
     </div>
   );
 }
 
 /**
- * Today's box at a share of its height: at three quarters in today's grid, and `low`, at half with the pictures in one
- * row.
+ * The pictures of a post under the line of sensitive media, which shows and hides them, as today's box has it; those
+ * of any other post as they are. It draws them covered or not.
  */
-function LoweredBox({ pictures, low }: { pictures: readonly Picture[]; low: boolean }) {
+function Sensitive({ post, children }: { post: Post; children: (covered: boolean) => ReactNode }) {
+  const { t } = stringsIn(useReader(undefined).lang);
+  const [shown, setShown] = useState(false);
+  if (post.sensitive !== true) return children(false);
+  return (
+    <div style={{ display: "grid", gap }}>
+      <SensitiveLine
+        label={sensitiveLabel(itemsOf(post), t)}
+        shown={shown}
+        onToggle={() => {
+          setShown(!shown);
+        }}
+      />
+      {children(!shown)}
+    </div>
+  );
+}
+
+/**
+ * Today's box at a share of its height, three quarters, or half (`low`). A picture alone is drawn at that height and
+ * its own proportions, from the start, and cut only where it would pass the column; several share the box at the
+ * column's width: at three quarters in today's grid, at half in one row. A video's play disc is a third of the box's
+ * height, and today's at most.
+ */
+function LoweredBox({ pictures, low, covered }: { pictures: readonly Picture[]; low: boolean; covered: boolean }) {
   const n = pictures.length;
+  const [only] = pictures;
+  const share = low ? "0.5" : "0.75";
+  const height = `min(calc(100cqw * var(--media-ratio) * ${share}), calc(var(--media-max-height) * ${share}))`;
+  const disc = { width: `min(var(--media-play), calc(${height} / 3))` };
+  if (n === 1 && only !== undefined)
+    return (
+      <div style={{ containerType: "inline-size" }}>
+        <Cell
+          picture={only}
+          alone
+          disc={disc}
+          covered={covered}
+          style={{ height, aspectRatio: String(only.sketch.width / only.sketch.height), maxWidth: "100%" }}
+        />
+      </div>
+    );
   const columns = low ? n : Math.min(n, 2);
   const rows = low || n < 3 ? 1 : 2;
-  const share = low ? "0.5" : "0.75";
   return (
     <div style={{ containerType: "inline-size" }}>
       <div
@@ -326,21 +430,27 @@ function LoweredBox({ pictures, low }: { pictures: readonly Picture[]; low: bool
           display: "grid",
           gap,
           overflow: "hidden",
-          height: `min(calc(100cqw * var(--media-ratio) * ${share}), calc(var(--media-max-height) * ${share}))`,
+          height,
           gridTemplateColumns: `repeat(${String(columns)}, minmax(0, 1fr))`,
           gridTemplateRows: `repeat(${String(rows)}, minmax(0, 1fr))`,
         }}
       >
         {pictures.map((picture, i) => (
-          <Cell key={i} picture={picture} {...(!low && n === 3 && i === 0 ? { style: { gridRow: "span 2" } } : {})} />
+          <Cell
+            key={i}
+            picture={picture}
+            disc={disc}
+            covered={covered}
+            {...(!low && n === 3 && i === 0 ? { style: { gridRow: "span 2" } } : {})}
+          />
         ))}
       </div>
     </div>
   );
 }
 
-/** Small tiles in a row from the start, a quoted post's tile at most, four to the row of a phone. */
-function Tiles({ pictures }: { pictures: readonly Picture[] }) {
+/** Small tiles in a row from the start, each a quarter of the column, whatever the width. */
+function Tiles({ pictures, covered }: { pictures: readonly Picture[]; covered: boolean }) {
   return (
     <div style={{ containerType: "inline-size" }}>
       <div style={{ display: "flex", gap }}>
@@ -349,12 +459,9 @@ function Tiles({ pictures }: { pictures: readonly Picture[] }) {
             key={i}
             picture={picture}
             alone
-            small
-            style={{
-              flex: "none",
-              width: `min(var(--media-preview-width), calc((100cqw - 3 * ${gap}) / 4))`,
-              aspectRatio: "4 / 3",
-            }}
+            disc="tile"
+            covered={covered}
+            style={{ flex: "none", width: `calc((100cqw - 3 * ${gap}) / 4)`, aspectRatio: "4 / 3" }}
           />
         ))}
       </div>
@@ -366,15 +473,24 @@ function Tiles({ pictures }: { pictures: readonly Picture[] }) {
  * The text of a post with its pictures as one small box at the end of its first lines, a third of the column and a
  * width at most: the first picture and how many more there are; the text runs beside the box, then under it.
  */
-function Beside({ post, pictures }: { post: Post; pictures: readonly [Picture, ...Picture[]] }) {
+function Beside({
+  post,
+  pictures,
+  covered,
+}: {
+  post: Post;
+  pictures: readonly [Picture, ...Picture[]];
+  covered: boolean;
+}) {
   return (
     <div style={{ containerType: "inline-size" }}>
       <div style={{ display: "flow-root" }}>
         <Cell
           picture={pictures[0]}
           alone
-          small
+          disc="tile"
           more={pictures.length - 1}
+          covered={covered}
           style={{
             float: "inline-end",
             width: "min(10rem, 33cqw)",
@@ -389,23 +505,35 @@ function Beside({ post, pictures }: { post: Post; pictures: readonly [Picture, .
   );
 }
 
-/** The text of a post and its pictures at a size. */
+/** The text of a post and its pictures at a size; beside the text, the line of sensitive media stands over both. */
 function Body({ post, look }: { post: Post; look: Look }) {
   const text = <p className="m-0">{post.text}</p>;
   const [first, ...rest] = post.pictures ?? [];
   if (first === undefined) return text;
   const pictures = [first, ...rest] as const;
-  if (look === "beside") return <Beside post={post} pictures={pictures} />;
+  if (look === "today")
+    return (
+      <>
+        {text}
+        <MediaGrid items={itemsOf(post)} sensitive={post.sensitive ?? false} />
+      </>
+    );
+  if (look === "beside")
+    return (
+      <Sensitive post={post}>{(covered) => <Beside post={post} pictures={pictures} covered={covered} />}</Sensitive>
+    );
   return (
     <>
       {text}
-      {look === "today" ? (
-        <MediaGrid items={itemsOf(post)} />
-      ) : look === "tiles" ? (
-        <Tiles pictures={pictures} />
-      ) : (
-        <LoweredBox pictures={pictures} low={look === "low"} />
-      )}
+      <Sensitive post={post}>
+        {(covered) =>
+          look === "tiles" ? (
+            <Tiles pictures={pictures} covered={covered} />
+          ) : (
+            <LoweredBox pictures={pictures} low={look === "low"} covered={covered} />
+          )
+        }
+      </Sensitive>
     </>
   );
 }
