@@ -11,7 +11,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "ingress" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/ingress-cloudflare-app?ref=v0.4.3&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/ingress-cloudflare-app?ref=v0.4.4&depth=1"
   # ...
 }
 ```
