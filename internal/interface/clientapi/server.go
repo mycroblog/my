@@ -590,7 +590,7 @@ func (s *Server) Register(r Router) {
 	HandlerWithOptions(strict, StdHTTPServerOptions{
 		BaseURL:          BasePath,
 		BaseRouter:       routerMux{r: r, wrap: s.wrapOperation},
-		Middlewares:      []MiddlewareFunc{s.localize},
+		Middlewares:      []MiddlewareFunc{s.localize, trackBegin},
 		ErrorHandlerFunc: s.requestError,
 	})
 	s.registerStreaming(r)

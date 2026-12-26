@@ -179,7 +179,8 @@ func (s *Server) requestError(w http.ResponseWriter, r *http.Request, err error)
 
 // responseError answers an error that a handler returned, or a response that cannot be
 // written, with a 500 problem that reveals nothing about the error, or a 503 with Retry-After when
-// the database had no free connection in time.
+// the database had no free connection in time. A response that has begun gets no second answer: its
+// body could not be sent, which is how a client that left during the answer shows.
 func (s *Server) responseError(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, kernel.ErrDatabaseBusy) {
 		s.o.Logger.WarnContext(r.Context(), "client api request found the database busy", slog.Any("error", err))
@@ -191,6 +192,35 @@ func (s *Server) responseError(w http.ResponseWriter, r *http.Request, err error
 	if s.o.ErrorReporter != nil {
 		s.o.ErrorReporter.Report(r.Context(), kernel.NewErrorEventSkip(err, "", 1)) // the reporter names the route; the stack starts with the caller
 	}
+	if t, ok := w.(*beginTracker); ok && t.begun {
+		return
+	}
 	l := s.localizer(r)
 	s.writeProblem(w, r, http.StatusInternalServerError, ProblemTypeBlank, l.ServerErrorsInternal(), "")
 }
+
+// beginTracker knows whether the response has begun, for responseError.
+type beginTracker struct {
+	http.ResponseWriter
+	begun bool
+}
+
+// trackBegin serves next with a beginTracker.
+func trackBegin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(&beginTracker{ResponseWriter: w}, r)
+	})
+}
+
+func (t *beginTracker) WriteHeader(status int) {
+	t.begun = t.begun || status >= http.StatusOK // an informational response comes before the response
+	t.ResponseWriter.WriteHeader(status)
+}
+
+func (t *beginTracker) Write(b []byte) (int, error) {
+	t.begun = true
+	return t.ResponseWriter.Write(b)
+}
+
+// Unwrap lets http.ResponseController reach the connection's writer.
+func (t *beginTracker) Unwrap() http.ResponseWriter { return t.ResponseWriter }
