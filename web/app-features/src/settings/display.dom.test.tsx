@@ -852,7 +852,7 @@ describe("keeping the post form on timelines is this device's, not the account's
 
     expect(section("表示").getAllByRole("switch").at(-1)).toBe(row);
     expect(describedBy(row)).toEqual([
-      "タブレットやパソコンでは、下の方を読んでいるときも、投稿フォームがホームの上部に表示されたままになります。モバイルでは変わりません。アカウントではなく、この端末にだけ保存します。",
+      "タブレットやパソコンでは、下の方を読んでいるときも、投稿フォームがホームやリストなどのタイムラインの上部に表示されたままになります。モバイルでは変わりません。アカウントではなく、この端末にだけ保存します。",
     ]);
   });
 });
