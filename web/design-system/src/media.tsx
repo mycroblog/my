@@ -7,6 +7,15 @@
 // to it. As a preview (in a quoted post), each picture is a small tile in a row, so that what is embedded never
 // outweighs what carries it, and nothing in it plays or opens; a video's and a GIF's carry their marks at its size.
 //
+// Where the reader chose small pictures on this device (picture-size.tsx), each picture is a tile instead of the box,
+// in one row from the start of the text, in the post's order: a quarter of the column less the row's three gaps and
+// 4:3, the same tile whether the post has one picture or four (the most a post has, so the row never wraps), its
+// picture cut to it around its middle. A tile is a button that opens the viewer at its picture, a video's too: nothing
+// plays in a tile. Its marks sit along its lower edge, ALT and GIF from the start and a video's length at the end, and
+// in a narrow column a tile with a kind's mark (GIF, a length) leaves ALT out; a video's play disc, a quoted post's
+// tile's, stands in the middle of the room above the marks, or of the tile when it has none. Sounds and files stay
+// rows.
+//
 // A picture is a button: an image or a GIF opens the viewer at it (`onOpen`), a video plays where it is, with the
 // browser's controls, and opens whole from its corner. A GIF plays muted and looped where an animated image may move
 // (reduced-motion.tsx: while its post is hovered, when the app moves less), and stands still on its first frame
@@ -21,7 +30,9 @@
 // the text: one muted line above it names what it is by kind and count ("4 sensitive images") and ends in a button,
 // Show, then Hide, in the same place and words in both states; the pictures under it are their blurhash, nothing of them loaded
 // until shown (the reader's privacy and bandwidth), and a press on them shows them too; sounds and files are folded out
-// of the layout. A link card's sensitive image takes the same line.
+// of the layout. A link card's sensitive image takes the same line. Small tiles keep their size and place covered,
+// each its blurhash alone, and over them Show follows the line's words directly, so that it stays by the tiles, which
+// end short of the column.
 
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { Button as AriaButton } from "react-aria-components";
@@ -30,8 +41,9 @@ import { Blurhash } from "./blurhash";
 import { Button } from "./button";
 import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
-import { Box, Layers, Pin, Row, Stack } from "./layout";
+import { Box, Column, Layers, Pin, Row, Stack } from "./layout";
 import { stringsIn, useReader } from "./locale";
+import { usePictureSize, type PictureSize } from "./picture-size";
 import { usePreviewState } from "./preview";
 import { useImagesMove } from "./reduced-motion";
 
@@ -123,6 +135,44 @@ function PictureGrid({ count, children }: { count: number; children: ReactNode }
       <div className={s.box()}>{children}</div>
     </div>
   );
+}
+
+// A small tile of a post's picture, where the reader chose small pictures: the corners of a control on the raised
+// surface, its picture cut to it, its marks along its lower edge with the box's marks' look, and a video's play disc
+// the one of a quoted post's tile.
+const small = tv({
+  slots: {
+    root: "rounded-control bg-surface-raised",
+    picture: "object-cover",
+    marks: "pointer-events-none",
+    edge: "box-border px-media-badge pb-media-badge",
+  },
+});
+
+/**
+ * The small tiles' row, a layout part of its own: its frame is the container it measures, and each tile is as wide as
+ * a share of the frame less the row's gaps (a quarter less three), whatever their number, and as tall as its share of
+ * that width (4:3), in one line from the start.
+ */
+function TileRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container">
+      <div
+        className={[
+          "flex gap-media [&>*]:flex-none",
+          "[&>*]:w-[calc((100cqw-(var(--media-tile-across)-1)*var(--media-gap))/var(--media-tile-across))]",
+          "[&>*]:aspect-[1/var(--media-tile-ratio)]",
+        ].join(" ")}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** What a tile shows only where its row's column has the room: a description's mark beside a kind's. */
+function RoomyOnly({ children }: { children: ReactNode }) {
+  return <span className="contents @max-[28rem]:hidden">{children}</span>;
 }
 
 const line = tv({
@@ -489,6 +539,134 @@ function Pictures({
   );
 }
 
+/** What shows covered pictures from a press on them: the name of that press, and what it does. */
+type Showing = { label: string; show: () => void };
+
+/**
+ * One picture as a small tile: its still, the press that opens the viewer at it (a video's too, which does not play
+ * here), a video's play disc and its marks. Covered, its blurhash alone, and a press on it shows the pictures.
+ */
+function Tile({
+  item,
+  showing,
+  t,
+  onOpen,
+}: {
+  item: MediaItem;
+  /** Given while the tile is covered. */
+  showing: Showing | undefined;
+  t: T;
+  onOpen: (() => void) | undefined;
+}) {
+  const kind = kindOf(item);
+  const s = small();
+  const box = grid();
+  const previewed = usePreviewed();
+  if (showing !== undefined)
+    return (
+      <Box anchor clip className={s.root()}>
+        <Box as={<Blurhash hash={item.blurhash} />} display="block" full="both" className={s.picture()} />
+        <div className="contents" aria-hidden="true">
+          <Pin
+            as={
+              <AriaButton
+                aria-label={showing.label}
+                excludeFromTabOrder
+                preventFocusOnPress
+                onPress={showing.show}
+                render={previewed}
+              />
+            }
+            cover
+            className={veil}
+          />
+        </div>
+      </Box>
+    );
+  const described = item.alt !== "";
+  const length = kind === "video" ? item.duration : undefined;
+  // A kind's mark: in a narrow column the tile has no room for a description's beside it.
+  const kindMarked = kind === "gifv" || length !== undefined;
+  const named =
+    kind === "video"
+      ? described
+        ? t("media.whole_described", { description: item.alt })
+        : t("media.whole")
+      : described
+        ? t("media.open_described", { kind, description: item.alt })
+        : t("media.open", { kind });
+  const alt = <span className={box.mark()}>{t("media.alt")}</span>;
+  return (
+    <Box anchor clip className={s.root()}>
+      {/* A first frame is not heard: the press over it is named by the description. */}
+      <Box
+        as={stillOf({ src: item.src, alt: item.src === "" ? "" : item.alt, video: frameOf(item) })}
+        display="block"
+        full="both"
+        className={s.picture()}
+      />
+      {onOpen !== undefined && (
+        <Pin as={<AriaButton aria-label={named} onPress={onOpen} render={previewed} />} cover className={box.press()} />
+      )}
+      {(kind === "video" || described || kindMarked) && (
+        <Column as={<Pin as="span" cover aria-hidden="true" />} className={s.marks()}>
+          <Row as="span" grow align="center" justify="center">
+            {kind === "video" && (
+              <Row as="span" rigid align="center" justify="center" className={tile().play()}>
+                <Icon name="play" place="caption" />
+              </Row>
+            )}
+          </Row>
+          {(described || kindMarked) && (
+            <Row as="span" rigid align="end" gap="media" className={s.edge()}>
+              {described && (kindMarked ? <RoomyOnly>{alt}</RoomyOnly> : alt)}
+              {kind === "gifv" && <span className={box.mark()}>{t("media.gif")}</span>}
+              {length !== undefined && (
+                <Box as="span" push="end" className={`${box.mark()} tabular-nums`}>
+                  {playTime(length)}
+                </Box>
+              )}
+            </Row>
+          )}
+        </Column>
+      )}
+    </Box>
+  );
+}
+
+/** The pictures as small tiles in one row, in the post's order. */
+function Tiles({
+  items,
+  showing,
+  t,
+  onOpen,
+}: {
+  items: readonly MediaItem[];
+  showing: Showing | undefined;
+  t: T;
+  onOpen: ((index: number) => void) | undefined;
+}) {
+  return (
+    <TileRow>
+      {items.map((m, i) => (
+        <Tile
+          key={m.id}
+          item={m}
+          showing={showing}
+          t={t}
+          onOpen={
+            onOpen === undefined
+              ? undefined
+              : () => {
+                  onOpen(i);
+                }
+          }
+        />
+      ))}
+    </TileRow>
+  );
+}
+
 /** A sound: a play button, its description (or its kind) over its progress and its length. */
 export function AudioRow({ item, locale }: { item: MediaItem; locale?: string | undefined }) {
   const { lang, direction } = useReader(locale);
@@ -626,6 +804,11 @@ export type SensitiveLineProps = {
   onToggle: () => void;
   /** The id of what it covers, which it controls. */
   controls?: string | undefined;
+  /**
+   * Show follows the words directly, in place of standing at the line's end: over what ends short of the line's width
+   * (a post's small tiles).
+   */
+  close?: boolean | undefined;
   /** The reader's locale, for Show and Hide; the I18nProvider's by default. */
   locale?: string | undefined;
 };
@@ -633,8 +816,9 @@ export type SensitiveLineProps = {
 /**
  * The line above sensitive media: the cover's glyph, what it covers, then Show, or Hide once shown, in the same place
  * and words in both states: the quiet button a content warning's Show is (disclosure.tsx), described by what it covers.
+ * Show stands at the line's end, or, `close`, directly after the words.
  */
-export function SensitiveLine({ label, shown, onToggle, controls, locale }: SensitiveLineProps) {
+export function SensitiveLine({ label, shown, onToggle, controls, close = false, locale }: SensitiveLineProps) {
   const { lang, direction } = useReader(locale);
   const { t } = stringsIn(lang);
   const labelId = useId();
@@ -644,7 +828,7 @@ export function SensitiveLine({ label, shown, onToggle, controls, locale }: Sens
       <Row as="span" rigid align="center" className={s.glyph()}>
         <Icon name="hidden" place="caption" />
       </Row>
-      <Box as="span" grow id={labelId} className={s.text()}>
+      <Box as="span" grow={!close} id={labelId} className={s.text()}>
         {label}
       </Box>
       <Button
@@ -665,6 +849,11 @@ export type MediaGridProps = {
   items: readonly MediaItem[];
   /** At the full width (a post's), or as small previews (a quoted post's). */
   size?: "full" | "preview";
+  /**
+   * How large the pictures at the full width are drawn: `large`, in one box as wide as the post, or `small`, a tile
+   * each in a row; the reader's choice on this device when not said (picture-size.tsx).
+   */
+  pictureSize?: PictureSize | undefined;
   /** Covered until the reader shows it. */
   sensitive?: boolean | undefined;
   /** Sensitive media is shown at first; covered by default. */
@@ -678,6 +867,7 @@ export type MediaGridProps = {
 export function MediaGrid({
   items,
   size = "full",
+  pictureSize,
   sensitive = false,
   defaultShown = false,
   onOpen,
@@ -688,8 +878,11 @@ export function MediaGrid({
   const [shown, setShown] = useState(defaultShown);
   const covers = useId();
   const previewed = usePreviewed();
+  const chosen = usePictureSize();
   if (items.length === 0) return null;
   const pictures = items.filter(isPicture);
+  // The pictures as small tiles, where the reader chose them small.
+  const tiled = (pictureSize ?? chosen) === "small" && pictures.length > 0;
   const sounds = items.filter((m) => kindOf(m) === "audio");
   const files = items.filter((m) => kindOf(m) === "unknown");
   const covered = sensitive && !shown;
@@ -705,6 +898,7 @@ export function MediaGrid({
   }
   const pictureBox = (hidden: boolean) =>
     pictures.length > 0 && <Pictures items={pictures} covered={hidden} t={t} onOpen={onOpen} />;
+  const tiles = (showing: Showing | undefined) => <Tiles items={pictures} showing={showing} t={t} onOpen={onOpen} />;
   const rest = (
     <>
       {sounds.map((m) => (
@@ -718,25 +912,33 @@ export function MediaGrid({
   if (!sensitive)
     return (
       <Stack gap="media" dir={direction}>
-        {pictureBox(false)}
+        {tiled ? tiles(undefined) : pictureBox(false)}
         {rest}
       </Stack>
     );
   // Sensitive: the line above, the pictures blurred and the sounds and files folded until shown.
   const label = sensitiveLabel(items, t);
+  const showing: Showing = {
+    label: `${label} · ${t("media.show")}`,
+    show: () => {
+      setShown(true);
+    },
+  };
   return (
     <Stack gap="media" dir={direction}>
       <SensitiveLine
         label={label}
         shown={shown}
         controls={covers}
+        close={tiled}
         locale={locale}
         onToggle={() => {
           setShown(!shown);
         }}
       />
       <Stack id={covers} gap="media">
-        {pictures.length > 0 && (
+        {tiled && tiles(covered ? showing : undefined)}
+        {!tiled && pictures.length > 0 && (
           <Box anchor>
             {pictureBox(covered)}
             {covered && (
@@ -744,12 +946,10 @@ export function MediaGrid({
                 <Pin
                   as={
                     <AriaButton
-                      aria-label={`${label} · ${t("media.show")}`}
+                      aria-label={showing.label}
                       excludeFromTabOrder
                       preventFocusOnPress
-                      onPress={() => {
-                        setShown(true);
-                      }}
+                      onPress={showing.show}
                       render={previewed}
                     />
                   }

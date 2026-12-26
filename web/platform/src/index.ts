@@ -34,6 +34,13 @@ export {
   type PasskeyJSON,
 } from "./passkeys";
 export {
+  followPictureSizeChoice,
+  keepPictureSizeChoice,
+  readPictureSizeChoice,
+  watchPictureSizeChoice,
+  type PictureSizeChoice,
+} from "./picture-size";
+export {
   askNotificationPermission,
   notificationPermission,
   pushNeedsInstall,

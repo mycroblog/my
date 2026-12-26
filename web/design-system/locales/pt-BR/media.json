@@ -57,7 +57,7 @@
   },
   "media.whole": {
     "defaultMessage": "Abrir vídeo",
-    "description": "The button in the corner of a video in a post that opens it whole in the media viewer, over the page."
+    "description": "The name of a button that opens a video of a post whole in the media viewer, over the page: the button in the corner of a video that plays in place, and, where the pictures of a post are small tiles (settings.display.picture_size.small), the screen reader's name of the tile of a video without a description, which does not play in the tile."
   },
   "media.file": {
     "defaultMessage": "Abrir arquivo anexado",

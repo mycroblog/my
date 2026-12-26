@@ -57,7 +57,11 @@
   },
   "media.whole": {
     "defaultMessage": "動画を開く",
-    "description": "The button in the corner of a video in a post that opens it whole in the media viewer, over the page."
+    "description": "The name of a button that opens a video of a post whole in the media viewer, over the page: the button in the corner of a video that plays in place, and, where the pictures of a post are small tiles (settings.display.picture_size.small), the screen reader's name of the tile of a video without a description, which does not play in the tile."
+  },
+  "media.whole_described": {
+    "defaultMessage": "動画を開く: {description}",
+    "description": "The screen reader's name of the small tile of a video in a post with a description (alternative text), where the pictures of a post are small tiles (settings.display.picture_size.small): a button that opens the video whole in the media viewer, as it does not play in the tile. The words of media.whole, then the description as media.play_described and media.open_described have it; description is the poster's own text, in any language."
   },
   "media.file": {
     "defaultMessage": "添付ファイルを開く",
