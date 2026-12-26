@@ -46,7 +46,7 @@ Em “Idioma e região”:
 Esses dois ficam guardados com a sua conta, então todo dispositivo em que você entra os usa; “Igual ao navegador” segue o
 navegador de cada dispositivo.
 
-<!-- source: choosing-how-it-looks 63567ce880be -->
+<!-- source: choosing-how-it-looks d31f9a122290 -->
 ## Escolhendo a aparência
 
 Em “Exibição”:
@@ -54,7 +54,9 @@ Em “Exibição”:
 - **“Claro ou escuro”**: “Igual ao dispositivo”, “Claro” ou “Escuro”. Fica guardado só neste dispositivo, não na sua conta,
   então cada dispositivo pode ter o seu.
 - **“Reduzir movimento”**: “Igual ao dispositivo”, “Reduzir” ou “Não reduzir”. Reduzido, as telas mudam sem se mover, e GIFs e emojis personalizados animados ficam parados, exceto enquanto o ponteiro está sobre a publicação; o avatar, a imagem de cabeçalho e os emojis de um perfil continuam se movendo. Como “Claro ou escuro”, fica guardado só neste dispositivo.
+- **“Imagens e vídeos nas publicações”**: “Grande” ou “Pequeno”, que mostra cada um como um bloco pequeno que abre ao ser pressionado. Como “Claro ou escuro”, fica guardado só neste dispositivo.
 - **“Prévias de links nas publicações”**: “Grande” ou “Pequena”, o tamanho do cartão que mostra um link em uma publicação.
+- **“Manter o formulário de publicação no Início”**: em um tablet ou computador, o formulário de publicação fica no topo do Início, também enquanto você lê mais abaixo. Em um celular, nada muda. Fica desativado até você ativar, e é guardado só neste dispositivo.
 
 <!-- source: ordering-the-navigation 1fc5d0b56799 -->
 ## Ordenar a navegação
