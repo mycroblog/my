@@ -71,7 +71,7 @@ test("the callback trades the code with the verifier and goes back to where the 
   ]);
   // A callback is taken once.
   expect(s.items.size).toBe(0);
-  expect(finishSignIn(options(s, token.fetch), callback)).rejects.toEqual(new SignInError("stale"));
+  await expect(finishSignIn(options(s, token.fetch), callback)).rejects.toEqual(new SignInError("stale"));
 });
 
 test("the callback refuses an answer that is not of the start", async () => {
