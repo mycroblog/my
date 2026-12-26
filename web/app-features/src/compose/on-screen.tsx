@@ -16,10 +16,16 @@
 // - The composer goes while something is written (the reader leaves the screen, turns the option off, or the window
 //   gets narrower than `tablet`): the post is kept as the layer keeps one left by accident, on this page and as a
 //   draft on the server, without a word, and it is here again when the composer is. Emptied by hand, it is forgotten.
-// - It goes while its post is sent: the post goes on, kept on this page alone meanwhile, never as a draft, which
-//   would be posted twice; posted, it is let go, here too if the composer is back with it.
+// - It goes while its post is sent (or scheduled, or saved): the post goes on, as the page's post on its way
+//   (standing.ts), no post to write meanwhile and never a draft, which would be posted twice. A composer of the new
+//   post that opens meanwhile, this one when it is back or the one over the screen from New post, holds it as being
+//   sent, and nothing leaves it. Once it went out it is nowhere on the page: this one is empty again, and the one over
+//   the screen closes. Refused, or unanswered, a composer that holds it says so, as of a post of its own; with none,
+//   it is kept as a post left by accident.
 // - The drafts' menu opens the reader's drafts and scheduled posts over the screen (the layer's), and a draft opens in
 //   the composer over the screen; what is written here stays.
+// - With nothing written, it takes the new post the page keeps as soon as the page keeps one (the composer over the
+//   screen was left by accident with it), without the caret; with something written, it keeps its own.
 //
 // New post, where a composer stands, gives its text the caret at its end (`giveComposerCaret`): the app asks before
 // it opens the composer over the screen.
@@ -31,8 +37,8 @@ import type { ComposerCaret, ComposerViewProps } from "./composer";
 import type { KeptWrites } from "./kept";
 import { ComposerView } from "./layer";
 import { emptyDraft, targetKey, written, type Draft, type Target } from "./model";
-import { kept, stand, standingComposer, standingLayer } from "./standing";
-import { useComposer, type Phase } from "./use-composer";
+import { fly, flying, kept, land, letGo, showFlight, stand, standingComposer, standingLayer } from "./standing";
+import { isAnswer, useComposer, type Answer, type Phase } from "./use-composer";
 
 /** What it writes: the page's new post. */
 const target: Target = { kind: "new" };
@@ -74,19 +80,34 @@ export function StandingComposerSpecimen({ value, children }: { value: StandingS
   return <Specimen value={given}>{children}</Specimen>;
 }
 
-/**
- * A post sent from the composer kept on the screen was posted once that composer had gone: the page lets it go, and a
- * composer that stands again with it starts anew.
- */
-function landedLate(draft: Draft, writes: KeptWrites): void {
-  if (kept.get(key)?.key === draft.key) kept.settle(draft, writes);
-  standingComposer()?.landed(draft);
+/** The answer of a write of `draft` that was on its way when the composer went. */
+function answered(draft: Draft, answer: Answer, writes: KeptWrites, settings: ComposeSettings): void {
+  // Gone out, it is let go before the composers that hold it start anew.
+  if (answer.kind === "out") letGo(draft, writes);
+  if (land(draft, answer) || answer.kind === "out") return;
+  // Refused or unanswered, with no composer to say so: a post left by accident, sent again under a new key once the
+  // server answered; a post the page keeps already stays the page's.
+  const other = kept.get(key);
+  void kept.keep(isAnswer(answer.error) ? { ...draft, answers: (draft.answers ?? 0) + 1 } : draft, writes, settings);
+  if (other !== undefined && other.key !== draft.key) kept.set(key, other);
+  standingComposer()?.offer();
 }
 
-/** What the composer does as it goes, with what it held last. */
-function leave(draft: Draft, posting: boolean, writes: KeptWrites, settings: ComposeSettings): void {
-  // In flight, the post goes on: a draft of it on the server would be posted again.
-  if (posting) kept.set(key, draft);
+/**
+ * What the composer does as it goes, with what it held last: `sent`, the write of it on its way; `out`, what it held
+ * went out already.
+ */
+function leave(
+  draft: Draft,
+  sent: Draft | undefined,
+  out: boolean,
+  writes: KeptWrites,
+  settings: ComposeSettings,
+): void {
+  // On its way, the post goes on, as the page's: a draft of it on the server would be posted again.
+  if (sent !== undefined) fly(sent);
+  // Held here on its way from the composer before, it goes on as it did; gone out, it was let go.
+  else if (flying()?.key === draft.key || out) return;
   else if (written(draft)) void kept.keep(draft, writes, settings);
   // Emptied by hand, it is forgotten; a post the composer over the screen kept for a new one meanwhile stays.
   else if ((kept.get(key)?.key ?? draft.key) === draft.key) kept.forget(draft, writes);
@@ -108,9 +129,11 @@ export function StandingComposer({ pickerSheet = false }: StandingComposerProps)
   }, [given, specimen]);
   const settings = useComposeSettings();
   const writes = useComposeWrites();
+  // The page's post on its way is held as being sent; else it stands with the one the page keeps, or an empty one.
   const [initial] = useState(
-    () => specimen.initial ?? kept.get(key) ?? emptyDraft(target, settings, crypto.randomUUID()),
+    () => specimen.initial ?? flying() ?? kept.get(key) ?? emptyDraft(target, settings, crypto.randomUUID()),
   );
+  const [onWay] = useState(() => specimen.initial === undefined && flying() === initial);
   const caret = useRef<ComposerCaret>(null);
   // What follows a post that went out, said once the composer is there.
   const after = useRef<(how: "posted" | "kept", draft: Draft) => void>(() => undefined);
@@ -123,11 +146,11 @@ export function StandingComposer({ pickerSheet = false }: StandingComposerProps)
       onKept: (draft) => {
         after.current("kept", draft);
       },
-      onPostedLeft: (_status, draft) => {
-        landedLate(draft, writes);
+      onLeftAnswer: (draft, answer) => {
+        answered(draft, answer, writes, settings);
       },
     },
-    specimen.phase,
+    specimen.phase ?? (onWay ? { kind: "posting" } : undefined),
   );
 
   // An empty one nobody wrote in starts from the reader's settings as they are read: its audience, its language.
@@ -137,6 +160,15 @@ export function StandingComposer({ pickerSheet = false }: StandingComposerProps)
     untouched.current = draft;
     return draft;
   };
+  /** What it starts anew with: the new post the page keeps, or an empty one. */
+  const anew = () => {
+    const back = kept.get(key);
+    if (back === undefined) return fresh();
+    untouched.current = undefined;
+    return back;
+  };
+  // The post that went out of it last: what it holds of it until it is drawn anew is no post to keep.
+  const out = useRef<string | undefined>(undefined);
   const starts = `${settings.visibility}/${settings.language}/${JSON.stringify(settings.policy)}`;
   const started = useRef(starts);
   useEffect(() => {
@@ -171,12 +203,13 @@ export function StandingComposer({ pickerSheet = false }: StandingComposerProps)
     if (brought > 0) caret.current?.take();
   }, [brought]);
 
-  const live = useRef({ c, writes, settings });
+  const live = useRef({ c, writes, settings, anew });
   useEffect(() => {
-    live.current = { c, writes, settings };
+    live.current = { c, writes, settings, anew };
     after.current = (how, draft) => {
-      kept.settle(draft, writes);
-      c.reset(fresh());
+      out.current = draft.key;
+      letGo(draft, writes);
+      c.reset(anew());
       if (how !== "posted") return;
       // The caret leaves it: Post waits again, a touch keyboard goes down, and the timeline's keys are free.
       focusFrameHeading(document);
@@ -185,34 +218,60 @@ export function StandingComposer({ pickerSheet = false }: StandingComposerProps)
     };
   });
 
-  // The app and the layer reach it while it stands.
+  // The page's post on its way, held here as being sent: its answer comes here.
   useEffect(
     () =>
-      stand({
-        take: () => {
-          const { c: now, writes: w, settings: s } = live.current;
-          // Inside the press, so that a touch keyboard comes up.
-          caret.current?.take();
-          const back = kept.get(key);
-          if (back === undefined || back.key === now.draft.key) return;
-          // A post kept for a new one since (a discarded one, by Undo) is the one to write on: what was written here
-          // since is kept as a post left by accident.
-          if (written(now.draft)) void kept.keep(now.draft, w, s);
-          kept.delete(key);
-          untouched.current = undefined;
-          now.reset(back);
-          setBrought((n) => n + 1);
-        },
-        landed: (draft) => {
-          const { c: now } = live.current;
-          if (now.draft.key !== draft.key) return;
-          // Written on since, it is a post of its own, sent under a key of its own.
-          if (now.draft.text === draft.text) now.reset(fresh());
-          else now.reset({ ...now.draft, key: crypto.randomUUID(), saved: undefined });
-        },
+      showFlight(initial, (answer, draft) => {
+        const { c: now, anew: again } = live.current;
+        if (answer.kind === "refused") {
+          now.refuse(draft, answer.error);
+          return;
+        }
+        out.current = draft.key;
+        now.reset(again());
       }),
-    [],
+    [initial],
   );
+
+  // The app and the layer reach it while it stands.
+  useEffect(() => {
+    /** With nothing written, it takes the new post the page keeps; whether it did. */
+    const adopt = () => {
+      const { c: now } = live.current;
+      const back = kept.get(key);
+      if (back === undefined || back.key === now.draft.key) return false;
+      if (written(now.draft) || now.phase.kind === "posting") return false;
+      untouched.current = undefined;
+      now.reset(back);
+      return true;
+    };
+    return stand({
+      take: () => {
+        // Inside the press, so that a touch keyboard comes up.
+        caret.current?.take();
+        if (adopt()) setBrought((n) => n + 1);
+      },
+      offer: () => {
+        adopt();
+      },
+      bring: (draft) => {
+        const { c: now, writes: w, settings: s } = live.current;
+        // While its post is sent nothing takes its place: the page keeps the one brought until it starts anew.
+        if (now.phase.kind === "posting") {
+          kept.set(key, draft);
+          return;
+        }
+        caret.current?.take();
+        if (written(now.draft)) {
+          void kept.keep(now.draft, w, s);
+          kept.delete(key);
+        }
+        untouched.current = undefined;
+        now.reset(draft);
+        setBrought((n) => n + 1);
+      },
+    });
+  }, []);
 
   // As it goes, what it holds is kept, or forgotten; not when it is only drawn anew at once.
   const here = useRef(true);
@@ -223,7 +282,7 @@ export function StandingComposer({ pickerSheet = false }: StandingComposerProps)
       queueMicrotask(() => {
         if (here.current) return;
         const { c: last, writes: w, settings: s } = live.current;
-        leave(last.draft, last.phase.kind === "posting", w, s);
+        leave(last.draft, last.sending(), out.current === last.draft.key, w, s);
       });
     };
   }, []);

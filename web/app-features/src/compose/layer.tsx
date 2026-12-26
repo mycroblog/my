@@ -31,7 +31,10 @@
 //   leaves as from here (standing.ts): a post discarded there has this notice and Undo, which puts it back there, or
 //   opens the composer with it once the reader is elsewhere; one posted from further down the timeline, out of sight,
 //   has a notice with Show the post, which goes to the timeline's head, for the same moment or until the reader is
-//   there; and its drafts' menu opens the drafts here, over the screen, with no post to go back to.
+//   there; and its drafts' menu opens the drafts here, over the screen, with no post to go back to. A new post left
+//   here by accident is in it at once, where it stands with nothing written. While the post it sent is still on its
+//   way after it went, the composer of a new post opens here with that post, being sent, hears its answer, and closes
+//   once it went out.
 //
 // The composer's head opens the reader's drafts and scheduled posts in its place (drafts.tsx), which goes back to the
 // post being written, as it was, by Back or by its close, which gives the focus back to the head's menu that opened it
@@ -75,7 +78,7 @@ import {
   type Left,
   type Opening,
 } from "./model";
-import { kept, serveStanding, type LayerService } from "./standing";
+import { flying, kept, serveStanding, showFlight, standingComposer, type LayerService } from "./standing";
 import { useComposer, type Phase } from "./use-composer";
 
 /**
@@ -210,6 +213,7 @@ function Open({
   pickerSheet,
   track,
   onLeave,
+  onLanded,
   onDrafts,
   onNewer,
   phase,
@@ -223,6 +227,8 @@ function Open({
   pickerSheet: boolean;
   track: (d: Draft) => void;
   onLeave: (how: Leaving, d: Draft, status?: Status) => void;
+  /** The page's post on its way, which it opened with, went out: the page let it go. */
+  onLanded: () => void;
   onDrafts: (d: Draft) => void;
   onNewer: (d: Draft) => void;
   phase: Phase | undefined;
@@ -245,6 +251,19 @@ function Open({
   useEffect(() => {
     track(c.draft);
   });
+  // The page's post on its way, which it opened with, being sent: its answer comes here.
+  const live = useRef({ c, onLanded });
+  useEffect(() => {
+    live.current = { c, onLanded };
+  });
+  useEffect(
+    () =>
+      showFlight(initial, (answer, draft) => {
+        if (answer.kind === "refused") live.current.c.refuse(draft, answer.error);
+        else live.current.onLanded();
+      }),
+    [initial],
+  );
   // A draft read from the server and filled in by the post it answers as it opened (a reply's mentions): what a close
   // compares with is the draft filled in, which the reader did not change.
   useEffect(() => {
@@ -420,8 +439,12 @@ export function ComposeLayer({
   useEffect(() => {
     if (shown.current === key) return;
     const before = latest.current;
-    if (!left.current && before && before.key === shown.current && written(before.draft))
+    // The page's post on its way, shown there, goes on as it did.
+    const onWay = before !== undefined && flying()?.key === before.draft.key;
+    if (!left.current && before && before.key === shown.current && written(before.draft) && !onWay) {
       void kept.keep(before.draft, writes, settings);
+      standingComposer()?.offer();
+    }
     shown.current = key;
     left.current = false;
   });
@@ -559,6 +582,8 @@ export function ComposeLayer({
     part(how, d, handed !== undefined);
     close();
     handed?.onLeft?.(leftBy[how]);
+    // A new post the page keeps of it is in the composer kept on the screen at once, where that holds nothing.
+    if (how === "dismiss") standingComposer()?.offer();
   };
 
   // What the composer kept on the screen has the layer do, while the layer is there.
@@ -615,6 +640,9 @@ export function ComposeLayer({
     );
   };
 
+  // A new post still on its way from the composer kept on the screen, which went, is the one a new post opens with,
+  // being sent: it is no post to write again.
+  const onWay = target?.kind === "new" ? flying() : undefined;
   const start =
     target &&
     target.kind !== "draft" &&
@@ -622,6 +650,7 @@ export function ComposeLayer({
       (target.kind === "handed" && target.fill !== undefined
         ? filledDraft(target.target, target.fill, settings, crypto.randomUUID())
         : undefined) ??
+      onWay ??
       (key && kept.get(key)) ??
       emptyDraft(target.kind === "handed" ? target.target : target, settings, crypto.randomUUID()));
   const composing =
@@ -648,13 +677,21 @@ export function ComposeLayer({
             note={note}
             track={track}
             onLeave={leave}
+            onLanded={() => {
+              left.current = true;
+              close();
+            }}
             onDrafts={(d) => {
               show({ kind: "drafts", back: d });
             }}
             onNewer={(d) => {
               if (d.saved) openDraft(d.saved.id, false, undefined);
             }}
-            phase={screen === undefined ? specimen.phase : undefined}
+            phase={
+              screen === undefined
+                ? (specimen.phase ?? (onWay !== undefined && start === onWay ? { kind: "posting" } : undefined))
+                : undefined
+            }
             opened={composing.schedule ? "schedule" : screen === undefined ? specimen.opened : undefined}
             unloaded={screen === undefined ? specimen.unloaded : undefined}
           />
@@ -724,8 +761,14 @@ export function ComposeLayer({
           action={t("compose.undo")}
           inline={inline}
           onAction={() => {
-            kept.set(targetKey(discarded.target), discarded);
             setDiscarded(undefined);
+            // A new post goes back into the composer kept on the screen, where one stands.
+            const standing = discarded.target.kind === "new" ? standingComposer() : undefined;
+            if (standing !== undefined) {
+              standing.bring(discarded);
+              return;
+            }
+            kept.set(targetKey(discarded.target), discarded);
             onOpen(discarded.target);
           }}
         >
