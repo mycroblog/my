@@ -3,7 +3,10 @@
 // The grid of an entry's pictures (media.tsx): one alone, two side by side, three with the first as tall as the two
 // after it, four in two rows, in a box 16:9 of its width; and what covers a sensitive picture, its blurhash, drawn in
 // the picture's place. A quoted post's previews: tiles of one size, each picture filling its tile, a video's, a GIF's
-// and a sound's marked by their kind inside it, an image's not, covered or not.
+// and a sound's marked by their kind inside it, an image's not, covered or not. And the pictures a reader chose to have
+// small (#4213): a tile each, a quarter of the column wide and 4:3, in one row from the column's start; in a narrow
+// column a tile with its kind's mark leaves ALT out; covered, each tile is its blurhash in its place, under a line
+// whose Show follows its words; and in a post the row starts where the text starts.
 
 import { expectNoComputedViolations, setTheme } from "../axe";
 import {
@@ -17,7 +20,7 @@ import {
   type Box,
 } from "../boxes";
 import type { Locator, Page } from "@playwright/test";
-import { expect, from, pc, test } from "../test";
+import { expect, from, minimum, pc, test } from "../test";
 
 const story = "design-system-media--default";
 
@@ -242,4 +245,290 @@ test("a quoted post's tiles are filled by their pictures, and a video's, a GIF's
     const tiles = await atRest(() => tilesOf(page));
     expect(tiles.map((tile) => markOf(tile, true))).toEqual(marked);
   });
+});
+
+// The edges of two boxes a layout rounded to device pixels may differ by less than a pixel.
+const slack = 0.75;
+
+/** The boxes of the elements of `parts`, in the page's order, once two reads in a row agree. */
+const boxesOfAll = (parts: Locator): Promise<Box[]> =>
+  atRest(() =>
+    parts.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+        return { left, top, right, bottom, width, height };
+      }),
+    ),
+  );
+
+/** How `tiles` differ from tiles of one size, 4:3, on one line with one gap between them; empty when they do not. */
+function unlikeARow(tiles: readonly Box[]): string[] {
+  const [first] = tiles;
+  if (first === undefined) return ["no tile"];
+  const said: string[] = [];
+  const gaps = tiles.slice(1).map((tile, i) => tile.left - (tiles[i]?.right ?? 0));
+  tiles.forEach((tile, i) => {
+    const nth = `tile ${String(i + 1)}`;
+    if (Math.abs(tile.width - first.width) > slack) said.push(`${nth} is ${String(tile.width)} px wide`);
+    if (Math.abs(tile.width * (3 / 4) - tile.height) > 1)
+      said.push(`${nth} is not 4:3: ${String(tile.height)} px high`);
+    if (Math.abs(tile.top - first.top) > slack) said.push(`${nth} is not on the first one's line`);
+  });
+  gaps.forEach((gap, i) => {
+    if (gap < 0 || Math.abs(gap - (gaps[0] ?? 0)) > slack)
+      said.push(`the gap after tile ${String(i + 1)} is ${String(gap)}`);
+  });
+  return said;
+}
+
+test("small pictures are tiles a quarter of the column wide and 4:3, in one row from the column's start, whatever their number", async ({
+  page,
+  open,
+}) => {
+  const dawn = page.getByRole("img", { name: "Low hills at dawn under a peach sky", exact: true });
+  const forest = page.getByRole("img", { name: "Green hills under a pale sky", exact: true });
+  // A tile is what a press meets: the button over its picture, the second one's without a description.
+  const tiles = page.getByRole("button", { name: /^Open image(: .+)?$/ });
+
+  for (const width of [minimum, pc])
+    await test.step(`${String(width)} px`, async () => {
+      // The column, as wide as the one large picture that fills it.
+      await open(story, { width, args: { count: 1 } });
+      const { column } = await boxesAtRest({ column: dawn });
+
+      // Four tiles and the gaps between them fill the column: each is a quarter of it, less its share of the gaps.
+      await open(story, { width, args: { count: 4, pictureSize: "small" } });
+      await expectNoSidewaysScroll(page);
+      const four = await boxesOfAll(tiles);
+      expect(four).toHaveLength(4);
+      expect(unlikeARow(four)).toEqual([]);
+      const [first, second] = four;
+      const last = four.at(-1);
+      if (first === undefined || second === undefined || last === undefined) throw new Error("four tiles are there");
+      expect(Math.abs(first.left - column.left)).toBeLessThanOrEqual(slack);
+      expect(Math.abs(last.right - column.right)).toBeLessThanOrEqual(slack);
+      const gap = second.left - first.right;
+      expect(gap).toBeGreaterThan(0);
+      expect(gap).toBeLessThan(first.width / 8);
+      // The picture fills its tile.
+      const { picture } = await boxesAtRest({ picture: dawn });
+      expect(outside(picture, first)).toEqual([]);
+      expect(outside(first, picture)).toEqual([]);
+      for (const theme of ["light", "dark"] as const) {
+        await setTheme(page, theme);
+        await expectNoComputedViolations(page);
+      }
+
+      // Fewer pictures are tiles of the same size from the same edge: the row ends short of the column.
+      for (const count of [3, 2, 1] as const) {
+        await open(story, { width, args: { count, pictureSize: "small" } });
+        const fewer = await boxesOfAll(tiles);
+        expect(fewer).toHaveLength(count);
+        expect(unlikeARow(fewer)).toEqual([]);
+        expect(fewer.map((tile) => Math.abs(tile.width - first.width) <= slack)).toEqual(fewer.map(() => true));
+        expect(Math.abs((fewer[0]?.left ?? 0) - column.left)).toBeLessThanOrEqual(slack);
+        if (count > 1) expect(Math.abs((fewer[1]?.left ?? 0) - second.left)).toBeLessThanOrEqual(slack);
+      }
+
+      // Right to left the row starts at the column's other edge.
+      await open(story, { width, args: { count: 3, pictureSize: "small" } });
+      const ltr = await boxesAtRest({ dawn, forest });
+      await open(story, { width, locale: "ar-XB", args: { count: 3, pictureSize: "small" } });
+      await expectNoSidewaysScroll(page);
+      await expectMirrored(page, ltr, { dawn, forest });
+    });
+});
+
+/** What is drawn over each small tile of the page for the eye alone, in the page's order: its words, a glyph as `disc`. */
+async function marksOf(page: Page): Promise<{ marks: string[][]; out: string[]; sizes: Box[] }> {
+  const tiles = await atRest(() => tilesOf(page));
+  return {
+    marks: tiles.map(({ marks }) => marks.map(({ text }) => (text === "" ? "disc" : text)).sort()),
+    out: tiles.flatMap(({ picture, marks }, i) =>
+      marks.flatMap(({ text, box }) =>
+        outside(box, picture).map((edge) => `tile ${String(i + 1)}: ${text === "" ? "disc" : text} ${edge}`),
+      ),
+    ),
+    sizes: tiles.map(({ picture }) => picture),
+  };
+}
+
+// The posts of the small stories, a row each: one to four images, the second without a description; a video, a GIF
+// and an image; a video over an hour long, a described GIF, a video showing its first frame and an image; and two
+// images over a sound.
+const roomy = [
+  [["ALT"]],
+  [["ALT"], []],
+  [["ALT"], [], ["ALT"]],
+  [["ALT"], [], ["ALT"], ["ALT"]],
+  [["1:32", "ALT", "disc"], ["GIF"], ["ALT"]],
+  [["1:02:03", "ALT", "disc"], ["ALT", "GIF"], ["0:01", "ALT", "disc"], ["ALT"]],
+  [["ALT"], []],
+].flat();
+/** In a narrow column a tile with its kind's mark has no room for ALT beside it; an image keeps it. */
+const inNarrow = (tiles: string[][]) =>
+  tiles.map((marks) =>
+    marks.some((mark) => mark !== "ALT" && mark !== "disc") ? marks.filter((mark) => mark !== "ALT") : marks,
+  );
+const narrow = inNarrow(roomy);
+
+test("a small tile carries its marks inside it, and in a narrow column a GIF's or a video's leaves ALT out while an image keeps it", async ({
+  page,
+  open,
+}) => {
+  const columns = [
+    // The same window, a post's column and a phone's: the column decides, not the viewport.
+    { id: "design-system-media--small", width: pc, drawn: roomy },
+    { id: "design-system-media--small-narrow", width: pc, drawn: narrow },
+    { id: "design-system-media--small", width: minimum, drawn: narrow },
+  ];
+  for (const { id, width, drawn } of columns)
+    await test.step(`${id} at ${String(width)} px`, async () => {
+      await open(id, { width });
+      await expectNoSidewaysScroll(page);
+      const { marks, out, sizes } = await marksOf(page);
+
+      expect(marks).toEqual(drawn);
+      expect(out).toEqual([]);
+      // Every tile of the column has one size, whatever its kind and its post's number of pictures.
+      const [one] = sizes;
+      if (one === undefined) throw new Error("the story draws tiles");
+      expect(Math.abs(one.width * (3 / 4) - one.height)).toBeLessThan(1);
+      expect(
+        sizes.filter((tile) => Math.abs(tile.width - one.width) > slack || Math.abs(tile.height - one.height) > slack),
+      ).toEqual([]);
+      // The description left out of sight stays with the picture: the tile's name still says it.
+      await expect(page.getByRole("button", { name: "Open GIF: Wind through green hills", exact: true })).toBeVisible();
+      await expect(page.getByRole("img", { name: "Wind through green hills", exact: true })).toBeVisible();
+    });
+});
+
+/** The line over sensitive media whose words are `label`: the box of its words, and of the Show they describe. */
+const lineOf = (label: Locator): Promise<{ words: Box; show: Box }> =>
+  atRest(() =>
+    label.evaluate((words) => {
+      const boxOf = (element: Element) => {
+        const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+        return { left, top, right, bottom, width, height };
+      };
+      const show = Array.from(document.querySelectorAll("button")).find((button) =>
+        (button.ariaDescribedByElements ?? []).includes(words),
+      );
+      if (show === undefined) throw new Error("no button is described by the line's words");
+      // The words' own box, not their element's, which may fill the line.
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      const said = range.getBoundingClientRect();
+      const { left, top, right, bottom, width, height } = said;
+      return { words: { left, top, right, bottom, width, height }, show: boxOf(show) };
+    }),
+  );
+
+test("sensitive small tiles keep their size and place under their blurhash, with nothing over them, and Show follows the line's words", async ({
+  page,
+  open,
+}) => {
+  const images = page.getByText("2 sensitive images", { exact: true });
+  const sound = page.getByText("Sensitive audio", { exact: true });
+  // The third post is the second one shown: a video, a GIF and an image.
+  const shown = page.getByRole("button", { name: /^Open (video|GIF|image)(: .+)?$/ });
+
+  for (const width of [minimum, pc])
+    await test.step(`${String(width)} px`, async () => {
+      await open("design-system-media--small-sensitive", { width });
+      await expectNoSidewaysScroll(page);
+      const tiles = await atRest(() => tilesOf(page));
+      // Two covered, three covered, three shown: the covered ones carry no mark and no play disc.
+      const marks = [[], [], [], [], [], ["1:32", "ALT", "disc"], ["GIF"], ["ALT"]];
+      expect(tiles.map((tile) => tile.marks.map(({ text }) => (text === "" ? "disc" : text)).sort())).toEqual(
+        width === minimum ? inNarrow(marks) : marks,
+      );
+      const [, , ...rest] = tiles.map(({ picture }) => picture);
+      const covered = rest.slice(0, 3);
+      const open3 = await boxesOfAll(shown);
+      expect(open3).toHaveLength(3);
+      expect(unlikeARow(covered)).toEqual([]);
+      // Each covered tile stands where its picture stands once shown, as large.
+      expect(covered.map(({ left, width: w, height }) => [left, w, height])).toEqual(
+        open3.map(({ left, width: w, height }) => [left, w, height]),
+      );
+
+      // Show directly after the words, on their line, where the tiles end short of the column.
+      const line = await lineOf(images);
+      const after = line.show.left - line.words.right;
+      expect(after).toBeGreaterThanOrEqual(0);
+      expect(after).toBeLessThanOrEqual(16);
+      expect(Math.abs((line.show.top + line.show.bottom) / 2 - (line.words.top + line.words.bottom) / 2)).toBeLessThan(
+        2,
+      );
+      // A sound's line, which fills the column, keeps Show at its end.
+      const full = await lineOf(sound);
+      expect(full.show.left - full.words.right).toBeGreaterThan(16);
+      expect(full.show.right).toBeGreaterThan(line.show.right + line.show.width);
+    });
+
+  await test.step("each covered tile is drawn from its own blurhash", async () => {
+    await open("design-system-media--small-sensitive", { width: pc });
+    /** The mean colour of each blurhash drawn, in the page's order. */
+    const means = () =>
+      page.evaluate(() =>
+        Array.from(document.querySelectorAll("canvas"), (canvas) => {
+          const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
+          if (pixels === undefined) return [];
+          const sum = [0, 0, 0];
+          for (let i = 0; i < pixels.length; i += 4)
+            for (let c = 0; c < 3; c += 1) sum[c] = (sum[c] ?? 0) + (pixels[i + c] ?? 0);
+          return sum.map((s) => Math.round(s / (pixels.length / 4)));
+        }),
+      );
+    // The story's blurhashes, whose third to sixth characters hold the mean colour.
+    const hashes = { dawn: "IuPrad~U8_", sea: "IxHWWH%h01", forest: "I#K2tg.80K", night: "IE68O8WBDz" };
+    const colours = Object.entries(hashes).map(([name, hash]) => {
+      const mean = base83(hash.slice(2, 6));
+      return { name, colour: [mean >> 16, (mean >> 8) & 255, mean & 255] };
+    });
+    /** The story's picture whose blurhash has the mean colour nearest to `drawn`, or what is drawn when none is near. */
+    const nearest = (drawn: number[]) => {
+      const far = ({ colour }: { colour: number[] }) =>
+        Math.max(...colour.map((value, c) => Math.abs(value - (drawn[c] ?? -255))));
+      const [best] = [...colours].sort((a, b) => far(a) - far(b));
+      // A blurhash's pixels average a little off its mean colour; a blank or a black cover is far from every one.
+      return best !== undefined && far(best) <= 24 ? best.name : `rgb(${drawn.join(", ")})`;
+    };
+    // Dawn and the sea; then the video's night, the GIF's forest and dawn.
+    await expect.poll(async () => (await means()).map(nearest)).toEqual(["dawn", "sea", "night", "forest", "dawn"]);
+  });
+});
+
+test("in a post, the row of small tiles starts where the post's text starts, in both directions", async ({
+  page,
+  open,
+}) => {
+  const post = page
+    .getByRole("article")
+    .filter({ has: page.getByRole("img", { name: "A snowy ridge under a pale sky", exact: true }) });
+  const parts = {
+    text: post.getByRole("paragraph"),
+    first: post.getByRole("img", { name: "A snowy ridge under a pale sky", exact: true }),
+    second: post.getByRole("img", { name: "The same ridge at dusk, in orange light", exact: true }),
+  };
+
+  for (const width of [minimum, pc])
+    await test.step(`${String(width)} px`, async () => {
+      await open("app-components-post--small-pictures", { width });
+      await expectNoSidewaysScroll(page);
+      const ltr = await boxesAtRest(parts);
+      expect(Math.abs(ltr.first.left - ltr.text.left)).toBeLessThanOrEqual(slack);
+      expect(ltr.first.top).toBeGreaterThanOrEqual(ltr.text.bottom);
+      expect(unlikeARow([ltr.first, ltr.second])).toEqual([]);
+      // A quarter of the text's column, not the half two large pictures take.
+      expect(ltr.first.width).toBeLessThanOrEqual(ltr.text.width / 4);
+      expect(ltr.first.width).toBeGreaterThan(ltr.text.width / 5);
+
+      await open("app-components-post--small-pictures", { width, locale: "ar-XB" });
+      await expectNoSidewaysScroll(page);
+      const rtl = await boxesAtRest(parts);
+      expect(Math.abs(rtl.first.right - rtl.text.right)).toBeLessThanOrEqual(slack);
+      expect(rtl.second.right).toBeLessThan(rtl.first.left);
+    });
 });
