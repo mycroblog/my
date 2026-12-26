@@ -10,7 +10,7 @@ import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { MediaGrid, type MediaItem } from "./media";
-import { pictures, sampleVideo } from "./media.samples";
+import { pictures, samplePortraitVideo, sampleVideo } from "./media.samples";
 import type { PictureSize } from "./picture-size";
 import { Preview, type PreviewState } from "./preview";
 
@@ -149,6 +149,15 @@ export const VideoWithoutPoster: Story = {
       <MediaGrid items={[samples[0] ?? unposted, unposted]} onOpen={open} />
       <MediaGrid items={[unposted, samples[1] ?? unposted]} size="preview" />
       <MediaGrid items={[unposted]} sensitive onOpen={open} />
+    </Column>
+  ),
+};
+/** A video taller than wide: its still fills the box, and once it plays, the whole of it shows. */
+export const PortraitVideo: Story = {
+  ...fixed,
+  render: () => (
+    <Column>
+      <MediaGrid items={[{ ...unposted, id: "tall", href: samplePortraitVideo }]} onOpen={open} />
     </Column>
   ),
 };
