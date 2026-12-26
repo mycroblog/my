@@ -234,6 +234,8 @@ const theme = {
     // The least height of the composer's text: its lines, or one, at its size and leading.
     "composer-room": "calc(var(--composer-text-lines) * var(--composer-text-leading) * var(--composer-text-size))",
     "composer-line": "calc(var(--composer-text-leading) * var(--composer-text-size))",
+    // The least height of the text in a field of its own (the composer kept on the screen).
+    "composer-field": "calc(var(--composer-field-lines) * var(--composer-text-leading) * var(--composer-text-size))",
     // What a button at the end of a line takes: its glyph and its padding on both sides.
     "icon-button-end": "calc(var(--icon-action) + 2 * var(--icon-button-padding-inline))",
     "composer-thumb": ref("--composer-thumb"),
@@ -279,6 +281,8 @@ const theme = {
     "face-cut": "0 0 0 var(--screen-face-cut) var(--face-cut-color, var(--color-surface))",
     overlay: ref("--shadow-overlay"),
     bar: ref("--shadow-bar"),
+    "composer-edge": ref("--shadow-composer-edge"),
+    "composer-row": ref("--shadow-composer-row"),
     // The rings around the avatar of who speaks in a voice chat room: the surface under it (`--voice-cut`), the
     // text's color, and the halo, under the ring until it swells (`animate-speaking`).
     speaking: speaking("0px"),

@@ -4,7 +4,8 @@
 // and the time zone the app shows, each the account's choice or the browser's; the colour scheme, light, dark or the
 // device's, how much the app moves, the device's, reduced or in full, and how large a post's pictures are drawn, large
 // or small, each kept on this device alone (@my/platform's theme.ts, motion.ts and picture-size.ts); how large a link's
-// preview is; the door to the order of the navigation (navigation.tsx);
+// preview is; whether the post composer stays on Home from a tablet's width, kept on this device alone too
+// (@my/platform's composer-on-screen.ts); the door to the order of the navigation (navigation.tsx);
 // what a new post starts with (who can see it, its language, whether media needs a description, and who can reply
 // to, boost and quote it, each with the choices the composer offers for one post); and what the timelines show (the languages, none chosen meaning all, and new posts as they arrive). Where the server itself
 // requires a description of media, the switch of it stands on and cannot be changed. Every control saves at
@@ -38,12 +39,15 @@ import {
   type SelectOption,
 } from "@my/design-system";
 import {
+  keepComposerOnScreen,
   keepMotionChoice,
   keepPictureSizeChoice,
   keepThemeChoice,
+  readComposerOnScreen,
   readMotionChoice,
   readPictureSizeChoice,
   readThemeChoice,
+  watchComposerOnScreen,
   watchMotionChoice,
   watchPictureSizeChoice,
   watchThemeChoice,
@@ -280,6 +284,27 @@ function PictureSize({ t }: { t: T }) {
   );
 }
 
+/**
+ * The device's choice to keep the post composer on Home from a tablet's width, off unless chosen, kept on this device
+ * and applied at once (@my/platform's composer-on-screen.ts). It shows on a phone too, where its line says that it
+ * changes nothing.
+ */
+function ComposerOnScreen({ t }: { t: T }) {
+  const on = useSyncExternalStore(watchComposerOnScreen, readComposerOnScreen, () => false);
+  return (
+    <Toggle
+      page={page}
+      label={t("settings.display.composer_on_screen")}
+      about={t("settings.display.composer_on_screen.about")}
+      on={on}
+      onChange={(chosen) => {
+        keepComposerOnScreen(chosen);
+        return Promise.resolve();
+      }}
+    />
+  );
+}
+
 /** The sections of the screen, once the preferences are read. */
 function Sections({ preferences, languages }: { preferences: Preferences; languages: readonly string[] }) {
   const { locale } = useLocale();
@@ -335,6 +360,7 @@ function Sections({ preferences, languages }: { preferences: Preferences; langua
           value={preferences.link_card_size}
           onChoose={(value) => change({ link_card_size: value === "small" ? "small" : "large" })}
         />
+        <ComposerOnScreen t={t} />
       </SettingsSection>
       <SettingsSection heading={t("settings.display.section.navigation")}>
         <SettingsList label={t("settings.display.section.navigation")}>

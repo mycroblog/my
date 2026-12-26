@@ -763,3 +763,94 @@ describe("how large a post's pictures are drawn is this device's, not the accoun
     expect(describedBy(row)).toContain("アカウントではなく、この端末にだけ保存します。");
   });
 });
+
+describe("keeping the post form on Home is this device's, not the account's (#4214)", () => {
+  const keeping = "Keep the post form on Home";
+  const key = "my:composer-on-screen";
+  /** Forgets the choice when the test ends, as the device had none before it. */
+  const forgetting = () => {
+    onTestFinished(() => {
+      localStorage.removeItem(key);
+    });
+  };
+
+  test("it is the last row of Display, after Link previews in posts: a switch, off, that says what it does and where it is kept", async () => {
+    forgetting();
+    await read();
+
+    // The section's controls, in the order of the screen.
+    const rows = [...section("Display").getAllByRole("combobox"), ...section("Display").getAllByRole("switch")].sort(
+      (one, other) => (one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1),
+    );
+    expect(rows.at(-1)).toBe(toggle(keeping));
+    expect(rows.at(-2)).toBe(choice("Link previews in posts"));
+    expect(toggle(keeping).checked).toBe(false);
+    expect(describedBy(toggle(keeping))).toEqual([
+      "On a tablet or a computer, the post form stays at the top of Home, also while you read further down. On a phone, nothing changes. Kept on this device only, not with your account.",
+    ]);
+  });
+
+  test("on is kept here at once, with no PATCH and nothing on the page's root; off forgets it", async () => {
+    forgetting();
+    const { fake, user, requests } = await read();
+    const sent = fake.script("PATCH /preferences");
+    const root = () => Array.from(document.documentElement.attributes, (attribute) => attribute.name);
+    const before = { asked: requests.length, root: root() };
+
+    await user.click(toggle(keeping));
+    expect(toggle(keeping).checked).toBe(true);
+    expect(localStorage.getItem(key)).toBe("on");
+    expect(root()).toEqual(before.root);
+
+    await user.click(toggle(keeping));
+    expect(toggle(keeping).checked).toBe(false);
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(sent.seen).toHaveLength(0);
+    expect(requests.slice(before.asked)).toEqual([]);
+  });
+
+  test("the choice kept on the device shows when the screen opens again, as after a reload", async () => {
+    forgetting();
+    localStorage.setItem(key, "on");
+
+    await read();
+
+    expect(toggle(keeping).checked).toBe(true);
+  });
+
+  test("a value the device keeps that the app does not know shows as off", async () => {
+    forgetting();
+    localStorage.setItem(key, "true");
+
+    await read();
+
+    expect(toggle(keeping).checked).toBe(false);
+  });
+
+  test("a choice another tab keeps shows in the row", async () => {
+    forgetting();
+    await read();
+
+    // The other tab's write to the storage the tabs share, and the event the browser gives this one.
+    await act(async () => {
+      localStorage.setItem(key, "on");
+      window.dispatchEvent(Object.assign(new Event("storage"), { key, oldValue: null, newValue: "on" }));
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(toggle(keeping).checked).toBe(true);
+    });
+  });
+
+  test("the row reads in the reader's locale", async () => {
+    forgetting();
+    await drawn(fakeData(), "ja");
+    const row = await screen.findByRole<HTMLInputElement>("switch", { name: "ホームに投稿フォームを常に表示する" });
+
+    expect(section("表示").getAllByRole("switch").at(-1)).toBe(row);
+    expect(describedBy(row)).toEqual([
+      "タブレットやパソコンでは、下の方を読んでいるときも、投稿フォームがホームの上部に表示されたままになります。モバイルでは変わりません。アカウントではなく、この端末にだけ保存します。",
+    ]);
+  });
+});

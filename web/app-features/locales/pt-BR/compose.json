@@ -1,7 +1,7 @@
 {
   "compose.title.new": {
     "defaultMessage": "Nova publicação",
-    "description": "The title of the post composer when it writes a new post."
+    "description": "The title of the post composer when it writes a new post; also the name, for assistive technology, of the post form kept on Home (settings.display.composer_on_screen), which shows no title."
   },
   "compose.title.reply": {
     "defaultMessage": "Responder",
@@ -381,11 +381,11 @@
   },
   "compose.discarded": {
     "defaultMessage": "Publicação descartada",
-    "description": "The notice at the bottom of the page after the composer was closed with a written post, beside Undo."
+    "description": "The notice at the bottom of the page after a written post was discarded, beside Undo (compose.undo): the composer was closed with it, or the post form kept on Home (settings.display.composer_on_screen) was emptied by Discard the post (compose.discard) or Escape."
   },
   "compose.undo": {
     "defaultMessage": "Desfazer",
-    "description": "The action of the discarded post's notice: it opens the composer again with the post."
+    "description": "The action of the discarded post's notice: it opens the composer again with the post, or puts the post back in the post form kept on Home (settings.display.composer_on_screen)."
   },
   "compose.draft_saved": {
     "defaultMessage": "Alterações salvas no rascunho",
@@ -401,7 +401,7 @@
   },
   "compose.later": {
     "defaultMessage": "Rascunhos",
-    "description": "The name of the menu in the composer's head: keep this post as a draft, or open the drafts and scheduled posts."
+    "description": "The name of the drafts' menu, in the composer's head and the last tool of the post form kept on Home (settings.display.composer_on_screen): keep this post as a draft, or open the drafts and scheduled posts; on Home also, while something is written, Discard the post (compose.discard)."
   },
   "compose.schedule": {
     "defaultMessage": "Agendar",

@@ -18,6 +18,7 @@ const words = {
     display: "Display and posting",
     language: "Display language",
     pictures: "Images and videos in posts",
+    composer: "Keep the post form on Home",
     signOutRow: "Sign out…",
     asks: "Sign out of this browser?",
     signOut: "Sign out",
@@ -27,6 +28,7 @@ const words = {
     display: "表示と投稿",
     language: "表示言語",
     pictures: "投稿の画像・動画",
+    composer: "ホームに投稿フォームを常に表示する",
     signOutRow: "ログアウト…",
     asks: "このブラウザからログアウトしますか？",
     signOut: "ログアウトする",
@@ -72,6 +74,23 @@ export class DisplaySettings {
   /** Chooses how large a post's pictures are drawn; the browser keeps it, so there is no answer to wait for. */
   async choosePictures(size: "large" | "small"): Promise<void> {
     await this.pictures.selectOption({ label: sizes[this.in][size] });
+  }
+
+  /** The switch that keeps the post form on Home from a tablet's width, which this browser keeps. */
+  get composerOnHome(): Locator {
+    return this.page.getByRole("main").getByRole("switch", { name: words[this.in].composer, exact: true });
+  }
+
+  /**
+   * Turns the switch that keeps the post form on Home to `on`, from the other state, with the keyboard: the switch's
+   * input lies under its drawing, which is what a pointer meets. The browser keeps it, so there is no answer to wait
+   * for.
+   */
+  async keepComposerOnHome(on: boolean): Promise<void> {
+    await expect(this.composerOnHome).toBeChecked({ checked: !on });
+    await this.composerOnHome.focus();
+    await this.page.keyboard.press("Space");
+    await expect(this.composerOnHome).toBeChecked({ checked: on });
   }
 
   /**

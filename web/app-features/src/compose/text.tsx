@@ -293,6 +293,8 @@ export type PostTextProps = {
   invalid: boolean;
   readOnly: boolean;
   roomy: boolean;
+  /** In a field of its own (the composer kept on the screen): two lines of room. */
+  field?: boolean | undefined;
   autoFocus: boolean;
   /**
    * Whether it is drawn after the composer (its chunk came later), asked as it takes the focus: a late one takes the

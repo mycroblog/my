@@ -199,7 +199,7 @@ export const heardPointerDown = (props: ComponentProps<"button">) =>
  * pointer's release, Enter or Space let go) to the next paint; none without an action or while it is disabled. They
  * listen in the capture phase, before React Aria's press handlers run what the press does.
  */
-function pressTiming(action: string | undefined, disabled: boolean | undefined) {
+export function pressTiming(action: string | undefined, disabled: boolean | undefined) {
   if (action === undefined || disabled === true) return {};
   return {
     "data-action": action,

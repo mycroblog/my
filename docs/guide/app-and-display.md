@@ -55,6 +55,8 @@ Under "Display":
 - **"Images and videos in posts"**: "Large", or "Small", which shows each as a small tile that opens when pressed.
   Kept on this device only, as "Light or dark" is.
 - **"Link previews in posts"**: "Large" or "Small", the size of the card that shows a link in a post.
+- **"Keep the post form on Home"**: on a tablet or a computer, the post form stays at the top of Home, also while you
+  read further down. On a phone, nothing changes. Off until you turn it on, and kept on this device only.
 
 ## Ordering the navigation
 

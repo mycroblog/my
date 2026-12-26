@@ -320,6 +320,14 @@ export const shadow = { y: 4, blur: 16, share: { light: 0.12, dark: 0.5 } } as c
 export const barShadow = { y: -2, blur: 12, share: { light: 0.08, dark: 0.4 } } as const;
 
 /**
+ * The shadows of the composer kept on the screen (ADR-0110 §11), each so many times a shadow above, one over the
+ * other: `edge`, the one its lower edge casts down on the posts that pass under it, a menu's twice, since a menu's
+ * own lets a row of glyphs under it read as one with the composer's; and `row`, the one its row casts up over what is
+ * written where that scrolls under it, a bar's three times, as firm as the edge's.
+ */
+export const composerShadow = { edge: 2, row: 3 } as const;
+
+/**
  * A menu, in rem: its padding around the items, the space between its groups, the gap between an item's glyph and
  * its label, and its least width. Its rows are a form control's height; one that grows keeps a padding above and
  * below: with a quiet line under its label (`describedBlock`), or with a label that wraps (`wrappedBlock`).
@@ -518,7 +526,8 @@ export const dialog = {
 /**
  * The post composer, in rem: the size of an image's thumbnail beside its description; the least space inside its
  * cards, the block padding of a field of text and the room a text keeps for the button that removes it; the size and the leading
- * (unitless) of the text, which keeps `textLines` lines of room while nothing follows it; the space above the dialog
+ * (unitless) of the text, which keeps `textLines` lines of room while nothing follows it, and `fieldLines` in a field of
+ * its own (the composer kept on the screen, ADR-0110 §11); the space above the dialog
  * from `tablet`, and below it; the width of the line of a poll option's mark, in px; the corner of
  * a mark behind the text (what the server will read, the part over the limit), in px; and the share of the coral in
  * the tint behind what the server will read (the link it becomes), over whichever surface the text is on, heavier in
@@ -532,6 +541,7 @@ export const composer = {
   textSize: 1,
   textLeading: 1.55,
   textLines: 3,
+  fieldLines: 2,
   top: 4,
   bottom: 2,
   markLine: 1.5,
@@ -818,7 +828,7 @@ const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase(
  * region's family), `--text-*` (with Tailwind's
  * `--line-height`, `--font-weight` and `--letter-spacing` suffixes), `--color-*` as `light-dark()`, which follows the
  * color scheme of the system or of `<html data-theme>`, and `--font-weight-*`, `--radius-*`, `--control-*`, `--icon-button-*`, `--focus-ring-*`,
- * `--press-*`, `--duration-*`, `--ease-*`, `--transition-*`, `--spinner-*`, `--diff-*`, `--icon-*`, `--avatar-*`, `--shadow-overlay`, `--shadow-bar`, `--menu-*`, `--disclosure-*`, `--content-*`, `--article-*`, `--entry-*`, `--feed-*`, `--embed-*`, `--media-*`, `--viewer-*`, `--chip-*`, `--toggle-*`, `--emoji-picker-*`, `--dialog-*`, `--composer-*`, `--kbd-*`, `--shell-*`, `--screen-*`, `--voice-*`, `--event-*`, `--placeholder-*`, `--skeleton-delay`, `--form-page-*` and `--landing-*`. The design system's stylesheet declares them on
+ * `--press-*`, `--duration-*`, `--ease-*`, `--transition-*`, `--spinner-*`, `--diff-*`, `--icon-*`, `--avatar-*`, `--shadow-overlay`, `--shadow-bar`, `--shadow-composer-*`, `--menu-*`, `--disclosure-*`, `--content-*`, `--article-*`, `--entry-*`, `--feed-*`, `--embed-*`, `--media-*`, `--viewer-*`, `--chip-*`, `--toggle-*`, `--emoji-picker-*`, `--dialog-*`, `--composer-*`, `--kbd-*`, `--shell-*`, `--screen-*`, `--voice-*`, `--event-*`, `--placeholder-*`, `--skeleton-delay`, `--form-page-*` and `--landing-*`. The design system's stylesheet declares them on
  * :root.
  */
 export const properties: Readonly<Record<string, string>> = /* @__PURE__ */ Object.fromEntries<string>([
@@ -884,6 +894,8 @@ export const properties: Readonly<Record<string, string>> = /* @__PURE__ */ Obje
     "--shadow-bar",
     `0 ${barShadow.y}px ${barShadow.blur}px light-dark(rgb(0 0 0 / ${percent(barShadow.share.light)}), rgb(0 0 0 / ${percent(barShadow.share.dark)}))`,
   ],
+  ["--shadow-composer-edge", Array.from({ length: composerShadow.edge }, () => "var(--shadow-overlay)").join(", ")],
+  ["--shadow-composer-row", Array.from({ length: composerShadow.row }, () => "var(--shadow-bar)").join(", ")],
   ["--menu-padding", `${menu.padding}rem`],
   ["--menu-group-gap", `${menu.groupGap}rem`],
   ["--menu-icon-gap", `${menu.iconGap}rem`],
@@ -974,6 +986,7 @@ export const properties: Readonly<Record<string, string>> = /* @__PURE__ */ Obje
   ["--composer-text-size", `${composer.textSize}rem`],
   ["--composer-text-leading", `${composer.textLeading}`],
   ["--composer-text-lines", `${composer.textLines}`],
+  ["--composer-field-lines", `${composer.fieldLines}`],
   ["--composer-top", `${composer.top}rem`],
   ["--composer-bottom", `${composer.bottom}rem`],
   ["--composer-mark-line", `${composer.markLine}px`],

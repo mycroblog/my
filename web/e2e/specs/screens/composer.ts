@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The composer, a dialog that writes a new post or a reply, keeps it as a draft on the server, or schedules it.
+// The composer, a dialog that writes a new post or a reply, keeps it as a draft on the server, or schedules it; and the
+// one a reader keeps on Home, a region with the same parts that stays where it is once the post is sent.
 
 import { expect, type CDPSession, type Locator } from "@playwright/test";
 import { Drafts } from "./drafts";
@@ -251,6 +252,18 @@ export class Composer {
       await this.dialog.getByRole("button", { name: "Post", exact: true }).click();
     });
     await expect(this.dialog).toBeHidden();
+  }
+
+  /**
+   * Sends the post from the composer kept on Home, and returns once the server has answered and the composer, which
+   * stays where it is, holds nothing: a post the server holds as a draft goes out by the draft's publication.
+   */
+  async postInPlace(): Promise<void> {
+    const sent = { methods: ["POST"], path: /\/statuses$|\/drafts\/[^/]+\/publish$/ } as const;
+    await answered(this.dialog.page(), sent, async () => {
+      await this.postButton.click();
+    });
+    await this.holds("");
   }
 
   /** Closes the composer with its Close button. */

@@ -678,6 +678,11 @@ const field = tv({
       true: { text: "min-h-composer-room" },
       false: {},
     },
+    // In a field of its own (the composer kept on the screen): two lines of room, whatever follows it.
+    field: {
+      true: { text: "min-h-composer-field" },
+      false: {},
+    },
     // A button at the end of the first line: the text keeps clear of it on every line. The room is the wrapper's, in
     // the page's direction as the button is placed: the text's own direction (dir="auto") would move it to the other
     // side where the text runs against the page.
@@ -690,6 +695,7 @@ const field = tv({
     {
       look: "composer",
       roomy: false,
+      field: false,
       class: { text: "min-h-composer-line" },
     },
   ],
@@ -757,6 +763,8 @@ export type PlainTextEditorProps = {
   look: "composer" | "line";
   /** The composer's look: three lines of room while nothing follows it. */
   roomy?: boolean | undefined;
+  /** The composer's look in a field of its own: two lines of room, in place of `roomy`'s. */
+  field?: boolean | undefined;
   /** A button sits at the end of its first line, which the text keeps clear of. */
   ended?: boolean | undefined;
   /** Ctrl+Enter or ⌘+Enter: what is written is sent. */
@@ -794,6 +802,7 @@ export function PlainTextEditor({
   over = 0,
   look,
   roomy = false,
+  field: inField = false,
   ended = false,
   onSubmit,
   onFiles,
@@ -805,7 +814,12 @@ export function PlainTextEditor({
   children,
 }: PlainTextEditorProps) {
   const listed = suggest !== undefined && suggest.listId !== undefined && suggest.count > 0;
-  const s = field({ look, roomy: look === "composer" && roomy, ended });
+  const s = field({
+    look,
+    roomy: look === "composer" && roomy && !inField,
+    field: look === "composer" && inField,
+    ended,
+  });
   // The editor is built once, as it mounts, with what it holds then; the value set later goes in by ValuePlugin.
   const [extension] = useState(() =>
     defineExtension({

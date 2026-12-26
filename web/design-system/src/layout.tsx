@@ -843,6 +843,7 @@ const START = {
 } as const;
 const END = {
   "0": "end-0",
+  "composer-inset": "end-composer-inset",
   "entry-line": "end-entry-line",
   "media-badge": "end-media-badge",
   "viewer-inset": "end-viewer-inset",

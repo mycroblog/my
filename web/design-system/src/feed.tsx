@@ -4,9 +4,9 @@
 // one surface. It carries role="feed" and aria-busy, and each entry its aria-posinset and aria-setsize (FeedItem).
 // Page Down and Page Up move the focus to the next and the previous entry. Whenever the keyboard brings the focus to
 // an entry (those keys, Tab, or a shortcut through `moveFeedFocus`), the page scrolls that entry to the top of the
-// view: a click does not. The scroll keeps the entry's scroll margin (--feed-scroll-margin) and the scroller's
-// scroll-padding-top, which the shell sets to the height of a sticky header; with reduced motion it jumps instead of
-// gliding. Near its end it asks for more (onNearEnd). It is the `ActionScope` of the focus actions declared inside
+// view: a click does not. The scroll keeps the entry's scroll margin (--feed-scroll-margin, and under what is held at
+// the column's head its height, `--shell-head`) and the scroller's scroll-padding-top, which the shell sets to the
+// height of a sticky header; with reduced motion it jumps instead of gliding. Near its end it asks for more (onNearEnd). It is the `ActionScope` of the focus actions declared inside
 // it (the next and the previous post), which act while focus is on an entry or inside one.
 //
 // Its scroll (scroll.tsx, ADR-0013 §4–§7): away from the top, entries inserted above leave what the reader sees where
@@ -33,7 +33,7 @@ import {
 import { tv } from "tailwind-variants/lite";
 import { ButtonBase } from "./button";
 import { Box, Layers, Stack } from "./layout";
-import { anchoring, scrollerOf, scrollToTop, viewTopOf, type Anchoring } from "./scroll";
+import { anchoring, scrollerOf, scrollToTop, viewTopOf, watchViewStart, type Anchoring } from "./scroll";
 import { FeedPull, useFeedPulls } from "./pull";
 import { motionReduced } from "./reduced-motion";
 import { focusFrameHeading } from "./shell";
@@ -103,6 +103,20 @@ export function moveFeedFocus(from: Element | null, step: 1 | -1, { repeat = fal
   return true;
 }
 
+/**
+ * Moves the focus to the first entry of the page's feeds that starts under `held` (what is held over the view's
+ * start: a composer kept on the screen); whether there was one. Its feed brings it to the top of the view, as every
+ * entry the keyboard focuses.
+ */
+export function focusEntryUnder(held: Element): boolean {
+  const edge = held.getBoundingClientRect().bottom;
+  const entry = Array.from(held.ownerDocument.querySelectorAll<HTMLElement>(entrySelector)).find(
+    (el) => el.getBoundingClientRect().top >= edge,
+  );
+  entry?.focus({ preventScroll: true });
+  return entry !== undefined;
+}
+
 const keySteps: Readonly<Record<string, 1 | -1>> = { PageDown: 1, PageUp: -1 };
 
 /** The feed's keys: Page Down and Page Up move between its entries, outside a field and without a modifier. */
@@ -139,11 +153,15 @@ const feed = tv({
 
 /**
  * Where the new entries' button floats: a strip with no height that holds its button at the middle of the feed's top,
- * scrolling with the page until it meets the shell's edge, then staying.
+ * scrolling with the page until it meets the shell's edge, or what the frame holds over the view's start
+ * (`--shell-head`, a composer kept on the screen), then staying.
  */
 function NewItemsPlace({ children }: { children: ReactNode }) {
   return (
-    <div role="status" className="sticky top-shell-gap z-2 flex h-0 justify-center self-start">
+    <div
+      role="status"
+      className="sticky top-[calc(var(--shell-head,0px)+var(--shell-gap))] z-2 flex h-0 justify-center self-start"
+    >
       {children}
     </div>
   );
@@ -249,6 +267,7 @@ function useAnchoring(
       items: () => entriesOf(el),
       scroller,
       viewTop: () => viewTopOf(scroller),
+      edge: () => (page ? 0 : scroller.getBoundingClientRect().top),
     });
     anchor.current = { scroller, anchoring: a };
     a.measure();
@@ -265,25 +284,43 @@ function useAnchoring(
             a.keep();
           });
     resized?.observe(el);
-    // The top is in view when the mark is, below the scroller's padding (a sticky header).
-    const seen =
-      typeof IntersectionObserver === "undefined"
-        ? undefined
-        : new IntersectionObserver(
-            (records) => {
-              const last = records.at(-1);
-              if (last) topChange(last.isIntersecting);
-            },
-            {
-              root: page ? null : scroller,
-              rootMargin: `${-(viewTopOf(scroller) - (page ? 0 : scroller.getBoundingClientRect().top))}px 0px 0px 0px`,
-            },
-          );
-    seen?.observe(mark);
+    // The top is in view when the mark is, below the scroller's padding (a sticky header, a composer kept on the
+    // screen): the mark is watched anew when that padding changes.
+    const watchTop = () => {
+      if (typeof IntersectionObserver === "undefined") return undefined;
+      const seen = new IntersectionObserver(
+        (records) => {
+          const last = records.at(-1);
+          if (last) topChange(last.isIntersecting);
+        },
+        {
+          root: page ? null : scroller,
+          rootMargin: `${-(viewTopOf(scroller) - (page ? 0 : scroller.getBoundingClientRect().top))}px 0px 0px 0px`,
+        },
+      );
+      seen.observe(mark);
+      return seen;
+    };
+    let seen = watchTop();
+    let padding = viewTopOf(scroller);
+    // What is held over the view (`holdViewStart`) changed its height: the place is kept before that is painted.
+    const unwatch = watchViewStart(() => {
+      // Away from its top the place is the anchor's; with its top in view it keeps none.
+      const anchored = !a.atTop();
+      a.keep();
+      const now = viewTopOf(scroller);
+      if (now !== padding) {
+        padding = now;
+        seen?.disconnect();
+        seen = watchTop();
+      }
+      return anchored;
+    });
     return () => {
       target.removeEventListener("scroll", onScroll);
       resized?.disconnect();
       seen?.disconnect();
+      unwatch();
       anchor.current = null;
     };
   }, [list, top]);

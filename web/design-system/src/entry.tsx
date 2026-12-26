@@ -28,7 +28,7 @@ import { RelativeTime } from "./time";
 const entry = tv({
   base: [
     "box-border rounded-entry text-body text-text outline-hidden",
-    "p-entry-reach scroll-mt-feed-scroll scroll-mb-entry-scroll",
+    "p-entry-reach scroll-mt-[calc(var(--feed-scroll-margin)+var(--shell-head,0px))] scroll-mb-entry-scroll",
     "data-surface-marked:bg-surface-hover data-surface-marked:data-pressed:bg-surface-pressed",
     "data-focus-visible:shadow-focus",
   ],

@@ -9,7 +9,10 @@
 // a save refused for a newer draft saved elsewhere is the conflict (§9). A draft no longer on the server may have been
 // posted (by its schedule, or by a publication whose answer was lost): it is not saved again as a new one, which would
 // post it twice, and what was written stays, to be posted as a new post only when the reader asks for it. A post on an
-// event's board (and a reply to one of its posts) goes to the board, and is never a draft of the server's.
+// event's board (and a reply to one of its posts) goes to the board, and is never a draft of the server's. A composer
+// that stays where it is after a post left it (the one kept on the screen, on-screen.tsx) starts anew in place
+// (`reset`); one left while a write of it was on its way tells how the write was answered (`onLeftAnswer`), and a
+// composer that shows that post meanwhile, being sent, says a refusal of it as of its own (`refuse`).
 
 import {
   DraftConflictError,
@@ -88,7 +91,21 @@ export type Composer = {
   readonly submit: () => void;
   /** Keeps the draft on the server as it is, with its time if it has one; `onKept` hears it. */
   readonly keep: () => void;
+  /** Starts anew with `draft` in place of what it holds, being written, with no problem shown. */
+  readonly reset: (draft: Draft) => void;
+  /** The draft of the write on its way (a post, a schedule, a save), as it was sent, until its answer is here. */
+  readonly sending: () => Draft | undefined;
+  /**
+   * Holds `d`, whose write another composer sent and left on its way, refused with `e`: as a post of its own refused.
+   */
+  readonly refuse: (d: Draft, e: unknown) => void;
 };
+
+/**
+ * How a write was answered: the post went out (posted, or kept on the server), or the write was refused or got no
+ * answer (`error`).
+ */
+export type Answer = { readonly kind: "out" } | { readonly kind: "refused"; readonly error: unknown };
 
 /** What the composer tells of a post that left it. */
 export type ComposerEvents = {
@@ -96,6 +113,11 @@ export type ComposerEvents = {
   readonly onPosted: (status: Status, draft: Draft) => void;
   /** It was kept on the server as a draft, or scheduled. */
   readonly onKept: (draft: Draft) => void;
+  /**
+   * A write of it was answered once the composer had been left while the write was on its way: the draft as it was
+   * sent, with the server draft saved of it meanwhile. Nothing else hears of it.
+   */
+  readonly onLeftAnswer?: ((draft: Draft, answer: Answer) => void) | undefined;
 };
 
 /**
@@ -133,7 +155,7 @@ const sameTime = (a: string | undefined, b: string | undefined) =>
 /** The composer of `initial`, which tells what left it to `events`. */
 export function useComposer(
   initial: Draft,
-  { onPosted, onKept }: ComposerEvents,
+  { onPosted, onKept, onLeftAnswer }: ComposerEvents,
   initialPhase: Phase = { kind: "editing" },
 ): Composer {
   const settings = useComposeSettings();
@@ -145,7 +167,7 @@ export function useComposer(
   const { status: answered } = useStatus(id);
 
   // A composer that was left (its drafts opened in its place, or the app closed it) hears nothing of what it sent: what
-  // left it decided already what becomes of the post.
+  // left it decided already what becomes of the post, or hears the answer in its place (`onLeftAnswer`).
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -153,11 +175,15 @@ export function useComposer(
       mounted.current = false;
     };
   }, []);
-  const whileOpen =
-    <A extends unknown[]>(f: (...args: A) => void) =>
-    (...args: A) => {
-      if (mounted.current) f(...args);
-    };
+  // The write on its way, with the server draft saved of it meanwhile, until its answer is here.
+  const onWay = useRef<Draft | undefined>(undefined);
+  /** The write of `d` is answered: `d` as it was sent, with the server draft saved of it meanwhile. */
+  const sentOf = (d: Draft): Draft => {
+    const sent = onWay.current;
+    if (sent?.key !== d.key) return d;
+    onWay.current = undefined;
+    return sent;
+  };
 
   // A reply mentions whom it answers, once the post is read; the reader's own writing is never replaced. The draft it
   // opened with takes the same, so that the fill is no change of the reader's.
@@ -225,6 +251,7 @@ export function useComposer(
   const store = async (d: Draft, schedule: boolean): Promise<SavedDraft> => {
     const hold = (s: SavedDraft) => {
       setDraft((x) => ({ ...x, saved: s }));
+      if (onWay.current?.key === d.key) onWay.current = { ...onWay.current, saved: s };
       return s;
     };
     // An image still uploading, or failed, is not kept: the server has no file of it (but a draft's it could not read).
@@ -235,13 +262,23 @@ export function useComposer(
       d.scheduledAt === undefined ? await writes.unschedule(saved.id) : await writes.schedule(saved.id, d.scheduledAt),
     );
   };
+  /** Says that a write of `d` was refused with `e`. */
+  const say = (d: Draft, e: unknown) => {
+    if (isAnswer(e)) setDraft((x) => (x.key === d.key ? { ...x, answers: (x.answers ?? 0) + 1 } : x));
+    setPhase(failedPhase(e, composerMembers(d)));
+  };
   /** A write of `d` refused. */
-  const refused = (d: Draft) =>
-    whileOpen((e: unknown) => {
-      if (isAnswer(e)) setDraft((x) => (x.key === d.key ? { ...x, answers: (x.answers ?? 0) + 1 } : x));
-      setPhase(failedPhase(e, composerMembers(d)));
-    });
-  const kept = whileOpen(onKept);
+  const refused = (d: Draft) => (e: unknown) => {
+    const sent = sentOf(d);
+    if (mounted.current) say(d, e);
+    else onLeftAnswer?.(sent, { kind: "refused", error: e });
+  };
+  /** `d` kept on the server. */
+  const kept = (d: Draft) => {
+    const sent = sentOf(d);
+    if (mounted.current) onKept(d);
+    else onLeftAnswer?.(sent, { kind: "out" });
+  };
 
   /** Posts `d`, or schedules it while it has a time, or shows what keeps it from being sent. */
   const send = (d: Draft) => {
@@ -251,6 +288,7 @@ export function useComposer(
       return;
     }
     setPhase({ kind: "posting" });
+    onWay.current = d;
     const { target } = d;
     const board = boardOf(target);
     if (d.scheduledAt !== undefined && target.kind !== "edit" && board === undefined) {
@@ -271,7 +309,9 @@ export function useComposer(
             : store(d, false).then((saved) => writes.publish(saved.id));
     sent.then((status) => {
       rememberTags(d.text);
+      const sent = sentOf(d);
       if (mounted.current) onPosted(status, d);
+      else onLeftAnswer?.(sent, { kind: "out" });
     }, refused(d));
   };
 
@@ -327,9 +367,21 @@ export function useComposer(
     keep: () => {
       if (phase.kind === "posting" || draft.target.kind === "edit" || boardOf(draft.target) !== undefined) return;
       setPhase({ kind: "posting" });
+      onWay.current = draft;
       store(draft, true).then(() => {
         kept(draft);
       }, refused(draft));
+    },
+    reset: (next) => {
+      setDraft(next);
+      setFrom(next);
+      setPhase({ kind: "editing" });
+      setChecked(false);
+    },
+    sending: () => onWay.current,
+    refuse: (d, e) => {
+      setDraft(d);
+      say(d, e);
     },
   };
 }
