@@ -28,7 +28,8 @@
 // it is whole again as the reader comes back to the head. Cut, what is written (the warning, the text, the images or
 // the poll) scrolls inside it and the row stays, casting up over what scrolls a shadow as firm as the one under the
 // composer, fading out toward the column's edges. Further down at 800px high four images or the poll are cut; at
-// 1024px only a long text with four images is. The timeline never moves as the composer grows, shrinks or is cut.
+// 1024px only a long text with four images is. Further down the timeline never moves as the composer grows, shrinks
+// or is cut; scrolled less far than the composer shrinks by, it ends at its head.
 //
 // Edges. It is on the page's surface, 0.5rem wider than the column at each side, so that nothing of a post shows
 // beside it, and nothing marks its sides. At the head of the timeline it casts nothing; once the timeline has scrolled
@@ -61,7 +62,7 @@
 // Size. It grows and shrinks at once with what is written and is at rest at once after Post or Discard; the edge's
 // shadow and the sign of a cut show and go at once. A tall one's lower edge is the scroll's own: in the same frame as
 // the posts, by layout or a scroll-driven animation, never by state set from a scroll listener, which trails by a
-// frame (as `Held` does here: at each step of the wheel the first post slips under the edge). Cut, what scrolls
+// frame. Cut, what scrolls
 // inside keeps the caret's line in view. While posts are under it the timeline stays: the feed anchors itself
 // (scroll.tsx; the browser's anchoring is off in a feed and Safari has none), so the composer's change of height
 // reaches the feed's `keep` before the paint, the anchor's place taken apart from the scroll padding, which changes
@@ -377,6 +378,9 @@ const people = [
 ];
 
 const pictures = [images.dusk, images.snow, images.logo, images.dusk];
+
+/** A minute past the hour a sample post is dated, so that its stamp reads the same hour whenever it is drawn. */
+const aMinute = 60_000;
 
 /** How far down the timeline the reader of a scene further down scrolled. */
 const downPx = 1400;
@@ -816,6 +820,12 @@ const edgeStyle: CSSProperties = {
 };
 
 /**
+ * How far the timeline has scrolled, a length the page's scroller holds: written as it scrolls, so that the cut of a
+ * tall composer is laid out in the frame of the scroll, where a state would land a frame late.
+ */
+const scrolledBy = "--composer-on-screen-scrolled";
+
+/**
  * The composer where it stands: whole at the head of the timeline, however tall; as the timeline scrolls, its lower
  * edge goes up with the first post until the composer is half the viewport tall, and it is held there, what is
  * written cut at its end, under the row; it is whole again as the reader comes back to the head.
@@ -826,26 +836,26 @@ function Held({
   caret,
   drafts,
   hears,
-  scrolled,
+  under,
 }: {
   w: Words;
   holds: Holds;
   caret: boolean;
   drafts: Drafts;
   hears: Hears;
-  /** How far the timeline has scrolled, in px. */
-  scrolled: number;
+  /** Whether the timeline has scrolled at all, so that posts pass under the composer. */
+  under: boolean;
 }) {
   // How tall what is written is, in px.
   const [tall, setTall] = useState<number>();
   const room =
     tall === undefined
       ? undefined
-      : `max(calc(50dvh - (${besides})), calc(${String(tall)}px - max(0px, ${String(scrolled)}px - ${before})))`;
+      : `max(calc(50dvh - (${besides})), calc(${String(tall)}px - max(0px, var(${scrolledBy}, 0px) - ${before})))`;
   return (
     <div style={tall === undefined ? pinStyle : { ...pinStyle, minBlockSize: `calc(${String(tall)}px + ${besides})` }}>
       <div style={barStyle}>
-        {scrolled > 0 && <div style={edgeStyle} />}
+        {under && <div style={edgeStyle} />}
         <Whole w={w} holds={holds} caret={caret} drafts={drafts} hears={hears} room={room} onTall={setTall} />
       </div>
     </div>
@@ -880,7 +890,12 @@ function Timeline({ w, own }: { w: Words; own: boolean }) {
               name={p.name}
               nameId={id}
               handle={p.handle}
-              end={<Stamp glyph={{ icon: "public", label: w.public }} date={new Date(now - p.hours * 3_600_000)} />}
+              end={
+                <Stamp
+                  glyph={{ icon: "public", label: w.public }}
+                  date={new Date(now - p.hours * 3_600_000 - aMinute)}
+                />
+              }
             />
             <p style={{ margin: 0 }}>{p.text}</p>
             <Row align="center" gap="entry-action" bleedStart="icon-button-inline">
@@ -992,10 +1007,10 @@ const glyphStyle: CSSProperties = {
 };
 
 /**
- * The state of the composer on the screen: what it holds, whether the caret is in it, how far the timeline has
- * scrolled under it (px), and the notice in the dock: that a post went from further down, or that one was discarded.
+ * The state of the composer on the screen: what it holds, whether the caret is in it, whether the timeline has
+ * scrolled under it, and the notice in the dock: that a post went from further down, or that one was discarded.
  */
-type Composing = { holds: Holds; caret: boolean; scrolled: number; notice: "sent" | "discarded" | undefined };
+type Composing = { holds: Holds; caret: boolean; under: boolean; notice: "sent" | "discarded" | undefined };
 
 /** A screen of the app in the frame: on Home, from `tablet`, the composer held at the head of the main column. */
 function Screen({
@@ -1025,7 +1040,7 @@ function Screen({
   const w = words[locale.startsWith("ja") ? "ja" : "en"];
   const phone = useNarrowViewport();
   const rail = useRail();
-  const { holds, caret, scrolled, notice } = composing;
+  const { holds, caret, under, notice } = composing;
   const stands = !phone && at === "home";
   const press = () => {
     onNewPost(stands);
@@ -1049,7 +1064,7 @@ function Screen({
       </FrameSide>
       <FrameMain>
         <FrameHeading>{w.places[at]}</FrameHeading>
-        {stands && <Held w={w} holds={holds} caret={caret} drafts={drafts} hears={hears} scrolled={scrolled} />}
+        {stands && <Held w={w} holds={holds} caret={caret} drafts={drafts} hears={hears} under={under} />}
         <div onPointerDown={onBlur}>
           {at === "notifications" ? <Notifications w={w} /> : <Timeline w={w} own={stands && holds === "posted"} />}
         </div>
@@ -1088,8 +1103,8 @@ function OnScreen({ scene }: { scene: Scene }) {
   const [holds, setHolds] = useState(scene.holds);
   const [caret, setCaret] = useState(scene.caret === true);
   const far = scene.down === true ? downPx : (scene.down ?? 0);
-  // How far the timeline has scrolled: past its head, posts pass under the composer.
-  const [scrolled, setScrolled] = useState(far);
+  // Whether the timeline has scrolled: past its head, posts pass under the composer.
+  const [under, setUnder] = useState(far > 0);
   // The notice in the dock: of a post sent from further down, where it lands out of sight, or of a discarded one.
   const [notice, setNotice] = useState<Composing["notice"]>(far > 0 && scene.holds === "posted" ? "sent" : undefined);
   // Whether that notice came of a press, and so passes; a scene's stays to be looked at.
@@ -1108,13 +1123,16 @@ function OnScreen({ scene }: { scene: Scene }) {
   const page = useRef<HTMLDivElement>(null);
   const follow = () => {
     const top = page.current?.scrollTop ?? 0;
-    setScrolled(top);
+    page.current?.style.setProperty(scrolledBy, `${String(top)}px`);
+    setUnder(top > 0);
     // Back at the head by the reader's own scroll, the notice of the post has nothing left to show.
     if (top === 0) setNotice((n) => (n === "sent" ? undefined : n));
   };
   // A scene further down the timeline starts there.
   useLayoutEffect(() => {
-    if (page.current !== null && far > 0) page.current.scrollTop = far;
+    if (page.current === null || far === 0) return;
+    page.current.scrollTop = far;
+    page.current.style.setProperty(scrolledBy, `${String(far)}px`);
   }, [far]);
   const written = holds !== "rest" && holds !== "posted";
   // The caret goes to the composer's text from a press elsewhere (New post, Undo), the page not scrolling.
@@ -1194,7 +1212,7 @@ function OnScreen({ scene }: { scene: Scene }) {
           <div ref={page} style={{ blockSize: "100dvh", overflowY: "auto" }} onScroll={follow}>
             <Screen
               at={scene.at}
-              composing={{ holds, caret, scrolled, notice }}
+              composing={{ holds, caret, under, notice }}
               drafts={{ open: menu, onOpenChange: setMenu }}
               hears={hears}
               onBlur={() => {
