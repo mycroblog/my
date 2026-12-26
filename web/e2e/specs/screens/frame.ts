@@ -101,9 +101,22 @@ export class Frame {
     return this.page.getByRole("main").getByRole("heading", { level: 1 });
   }
 
+  /** The main navigation's New post. */
+  get newPostButton(): Locator {
+    return this.navigation.getByRole("button", { name: "New post", exact: true });
+  }
+
   /** Opens the composer of a new post. */
   async newPost(): Promise<Composer> {
-    await this.navigation.getByRole("button", { name: "New post", exact: true }).click();
+    await this.newPostButton.click();
     return new Composer(this.page.getByRole("dialog", { name: "New post", exact: true }));
+  }
+
+  /**
+   * The composer that stands at the head of Home's column for a reader who keeps it there (the settings' Keep the post
+   * form on Home), from a tablet's width: a region, where the other composers are dialogs.
+   */
+  get composerOnHome(): Composer {
+    return new Composer(this.page.getByRole("region", { name: "New post", exact: true }));
   }
 }

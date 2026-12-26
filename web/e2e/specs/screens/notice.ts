@@ -15,4 +15,9 @@ export class Notice {
   text(text: string): Locator {
     return this.page.getByText(text, { exact: true });
   }
+
+  /** The button of a notice that offers one, by its name (Undo, Show the post). */
+  action(name: string): Locator {
+    return this.page.getByRole("button", { name, exact: true });
+  }
 }
