@@ -253,7 +253,7 @@ export const PostUnsent: Story = {
 };
 /** Further down, just after posting: the composer empty in place, the timeline where it was, and the notice. */
 export const FurtherDownPosted: Story = { parameters: { scene: { holds: "posted", at: "/home", down: true } } };
-/** Another timeline (the local one): the composer is Home's alone, where every post of the reader's lands. */
+/** Another timeline (the local one): the composer stands at its head as at Home's. */
 export const AnotherTimeline: Story = { parameters: { scene: { holds: "rest", at: "/local" } } };
-/** Another screen (the notifications): the composer is Home's alone, and New post, the accent's, opens the dialog. */
+/** Another screen (the notifications): the composer is the timelines' alone, and New post, the accent's, opens the dialog. */
 export const Elsewhere: Story = { parameters: { scene: { holds: "rest", at: "/notifications" } } };

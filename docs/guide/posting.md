@@ -15,8 +15,8 @@ characters are left. Besides text you can:
 - Set the language of the post, and who can reply to, boost, and quote it (see [Who can reply, boost, and quote](#who-can-reply-boost-and-quote)).
 - Reply to a post ("Reply") or quote one ("Quote").
 
-With "Keep the post form on Home" on, in the ["Display and posting"](app-and-display.md#choosing-how-it-looks)
-settings, the form stays at the top of Home on a tablet or a computer: "New post" puts the cursor in it, and Escape,
+With "Keep the post form on timelines" on, in the ["Display and posting"](app-and-display.md#choosing-how-it-looks)
+settings, the form stays at the top of every timeline on a tablet or a computer: "New post" puts the cursor in it, and Escape,
 or "Discard the post" under "Drafts", empties it.
 
 A post that could not be sent stays under "Posts being sent", where you can "Send again", "Edit", or "Discard" it.

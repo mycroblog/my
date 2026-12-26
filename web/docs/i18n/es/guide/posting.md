@@ -1,7 +1,7 @@
 <!-- source: posting-and-choosing-who-sees-a-post 5c4adb3025f6 -->
 # Publicar y elegir quién ve una publicación
 
-<!-- source: writing-a-post 5fb618731407 -->
+<!-- source: writing-a-post 8341688746fc -->
 ## Escribir una publicación
 
 Elige «Escribir una publicación» para abrir el formulario «Nueva publicación». Escribe en «Tu publicación» y elige «Publicar». El formulario muestra cuántos
@@ -14,7 +14,7 @@ caracteres te quedan. Además del texto puedes:
 - Definir el idioma de la publicación y quién puede responderle, impulsarla y citarla (consulta [Quién puede responder, impulsar y citar](#who-can-reply-boost-and-quote)).
 - Responder a una publicación («Responder») o citar una («Citar»).
 
-Con «Mantener el formulario de publicación en Inicio» activado, en los ajustes de [«Visualización y publicación»](app-and-display.md#choosing-how-it-looks), el formulario permanece en la parte superior de Inicio en una tableta o un equipo: «Nueva publicación» pone el cursor en él, y Escape, o «Descartar la publicación» en «Borradores», lo vacía.
+Con «Mantener el formulario de publicación en las cronologías» activado, en los ajustes de [«Visualización y publicación»](app-and-display.md#choosing-how-it-looks), el formulario permanece en la parte superior de Inicio, las listas y las demás cronologías en una tableta o un equipo: «Nueva publicación» pone el cursor en él, y Escape, o «Descartar la publicación» en «Borradores», lo vacía.
 
 Una publicación que no pudo enviarse permanece en «Publicaciones en envío», donde puedes «Enviar de nuevo», «Editar» o «Descartar» la publicación.
 Un servidor puede rechazar una publicación tras una revisión automática. Cuando el rechazo puede apelarse, la publicación ofrece «Apelar»,

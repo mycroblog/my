@@ -34,7 +34,7 @@ Unter „Sprache und Region“:
 
 Diese beiden werden bei deinem Konto gespeichert, sodass jedes Gerät, auf dem du dich anmeldest, sie verwendet; „Wie der Browser“ folgt dem Browser jedes Geräts.
 
-<!-- source: choosing-how-it-looks d31f9a122290 -->
+<!-- source: choosing-how-it-looks ba4b367387a9 -->
 ## Das Aussehen wählen
 
 Unter „Anzeige“:
@@ -43,7 +43,7 @@ Unter „Anzeige“:
 - **„Bewegung reduzieren“**: „Wie das Gerät“, „Reduzieren“ oder „Nicht reduzieren“. Reduziert wechseln Bildschirme ohne Bewegung, und GIFs und animierte eigene Emojis bleiben stehen, außer solange der Zeiger über ihrem Beitrag liegt; Avatar, Titelbild und Emojis eines Profils bewegen sich weiter. Wie „Hell oder dunkel“ wird es nur auf diesem Gerät gespeichert.
 - **„Bilder und Videos in Beiträgen“**: „Groß“ oder „Klein“, das jedes als kleine Kachel zeigt, die sich beim Drücken öffnet. Wie „Hell oder dunkel“ wird es nur auf diesem Gerät gespeichert.
 - **„Link-Vorschauen in Beiträgen“**: „Groß“ oder „Klein“, die Größe der Karte, die einen Link in einem Beitrag zeigt.
-- **„Beitragsformular auf „Start“ behalten“**: Auf einem Tablet oder Computer bleibt das Beitragsformular oben auf „Start“, auch während du weiter unten liest. Auf einem Smartphone ändert sich nichts. Es ist aus, bis du es einschaltest, und wird nur auf diesem Gerät gespeichert.
+- **„Beitragsformular auf Timelines behalten“**: Auf einem Tablet oder Computer bleibt das Beitragsformular oben auf „Start“, in Listen und den anderen Timelines, auch während du weiter unten liest. Auf einem Smartphone ändert sich nichts. Es ist aus, bis du es einschaltest, und wird nur auf diesem Gerät gespeichert.
 
 <!-- source: ordering-the-navigation 1fc5d0b56799 -->
 ## Die Navigation ordnen

@@ -213,14 +213,20 @@ test("from a tablet's width the composer stands at the head of Home's column, wh
   /** The colour New post is painted in. */
   const paint = (button: Locator) => button.evaluate((element) => getComputedStyle(element).backgroundColor);
   let accent = "";
-  for (const elsewhere of ["another-timeline", "elsewhere"])
-    await test.step(`${elsewhere}: no composer, and New post is the accent's`, async () => {
-      await open(`${screens}${elsewhere}`, { width: pc, height: tall });
-      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(newPost(page)).toBeVisible();
-      await expect(region(page)).toHaveCount(0);
-      accent = await paint(newPost(page));
-    });
+  await test.step("elsewhere: no composer, and New post is the accent's", async () => {
+    await open(`${screens}elsewhere`, { width: pc, height: tall });
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(newPost(page)).toBeVisible();
+    await expect(region(page)).toHaveCount(0);
+    accent = await paint(newPost(page));
+  });
+
+  await test.step("another timeline: the composer stands, and New post leaves the accent to it", async () => {
+    await open(`${screens}another-timeline`, { width: pc, height: tall });
+    await staged(page);
+    await expect(region(page)).toHaveCount(1);
+    await expect.poll(() => paint(newPost(page))).not.toBe(accent);
+  });
 
   await test.step("on Home, New post leads to the composer and leaves the accent to Post", async () => {
     await open(`${screens}writing`, { width: pc, height: tall });

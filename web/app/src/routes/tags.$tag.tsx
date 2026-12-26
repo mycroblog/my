@@ -9,6 +9,7 @@ import { loadTagTimeline, TagTimeline } from "@my/app-features";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
+import { TimelineComposer } from "../shell/composer-on-screen";
 import { ScreenHeading } from "../shell/heading";
 import { useVisitorSignIn } from "../shell/visitor";
 import { useBack } from "../shell/back";
@@ -33,6 +34,7 @@ function TagScreen() {
   return (
     <>
       <ScreenHeading>{t("app.tag", { name: tag })}</ScreenHeading>
+      {data !== null && <TimelineComposer />}
       <TagTimeline key={tag} name={tag} signIn={signIn} onBack={back} />
     </>
   );
