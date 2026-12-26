@@ -108,7 +108,7 @@ ne sont pas écrites en EMF ; utilisez à la place les métriques de CPU et de
 
 La section `monitoring` de [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) les crée sous forme d’alarmes portant les noms du tableau ci-dessous, et [le README du module qui la sous-tend](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) contient la même liste.
 
-<!-- source: the-alerts cee298274a72 -->
+<!-- source: the-alerts 75fb98a105e3 -->
 ## Les alertes
 
 Gravité : **page** = agir tout de suite, **ticket** = pendant les heures de travail. « – » dans la colonne de la règle signifie qu’il n’existe pas encore de métrique pour elle ; vérifiez-la comme décrit.
@@ -134,7 +134,7 @@ Gravité : **page** = agir tout de suite, **ticket** = pendant les heures de t
 | Ressources | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 3 redémarrages en une heure | ticket | Tué pour manque de mémoire (OOM), un panic, une sonde de vivacité en échec |
 | Ressources | [`MyMemoryNearLimit`](#mymemorynearlimit) | `go_memory_used_bytes` / `go_memory_limit_bytes` | plus de 90 % pendant 15 min | ticket | `GOMEMLIMIT` trop bas pour la charge, de nombreux flux ouverts, une fuite |
 | Ressources | [`MyDBPoolSaturated`](#mydbpoolsaturated) | `db_client_connection_count{db_client_connection_state="used"}` / `db_client_connection_max` | plus de 90 % pendant 15 min | ticket | Pool trop petit pour le trafic, des requêtes lentes qui retiennent des connexions |
-| Ressources | [`MyDBPoolWaiting`](#mydbpoolwaiting) | `db_client_connection_wait_time_seconds_total`, `db_client_connection_timeouts_total` | attente de plus de 0,5 s par seconde, ou tout délai dépassé, pendant 10 min | ticket | Idem ; la limite de connexions de la base de données elle-même est atteinte |
+| Ressources | [`MyDBPoolWaiting`](#mydbpoolwaiting) | `db_client_connection_wait_time_seconds_total`, `my_db_client_connection_waits_total`, `db_client_connection_timeouts_total` | attentes de plus de 50 ms chacune en moyenne, qui totalisent plus de 0,5 s par seconde, ou tout délai dépassé, pendant 10 min | ticket | Idem ; la limite de connexions de la base de données elle-même est atteinte |
 | Ressources | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | plus de la limite de votre formule moins une marge (exemple 8 Gio) pendant 1 h | ticket | Croissance des publications et du contenu distant en cache ; il est temps de relever la formule ou de raccourcir la rétention |
 | Ressources | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | plus de 80 % pendant 15 min | ticket | De nombreux flux et connexions ouverts, un `ulimit -n` bas |
 | Ressources | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | plus de 5 % des opérations d’un adaptateur pendant 15 min | ticket | Valkey, le répertoire de blobs ou le backend de flux en échec |
@@ -508,11 +508,15 @@ Correctif :
 - Augmentez la taille du pool dans `database_url` (pour PostgreSQL, `pool_max_conns`), en gardant le total de tous les processus sous la limite de connexions de la base de données.
 - Placez un pooler de connexions devant la base de données si beaucoup de processus la partagent.
 
-<!-- source: mydbpoolwaiting eacb1d75cd54 -->
+<!-- source: mydbpoolwaiting 47555dce25fd -->
 ### MyDBPoolWaiting
 
-Du travail attend une connexion de base de données libre, ou a renoncé à attendre après [`database_acquire_timeout`](../reference/configuration.md#database_acquire_timeout) (les délais d’attente ne concernent que PostgreSQL) : les requêtes répondent `503`, et les tâches s’exécutent de nouveau plus tard. Suivez [MyDBPoolSaturated](#mydbpoolsaturated) ;
-vérifiez aussi que la base de données elle-même n’est pas à sa limite de connexions.
+Du travail attend en moyenne plus de 50 ms une connexion de base de données libre, ou a renoncé à attendre après [`database_acquire_timeout`](../reference/configuration.md#database_acquire_timeout) (les délais d’attente ne concernent que PostgreSQL) : les requêtes répondent `503`, et les tâches s’exécutent de nouveau plus tard.
+
+**Vérifiez** que la base de données elle-même n’est pas à sa limite de connexions, et si `db_client_connection_count` pour `used` reste proche du maximum :
+
+- Oui : le pool est trop petit, ou des requêtes le retiennent. Suivez [MyDBPoolSaturated](#mydbpoolsaturated).
+- La valeur est basse et `MyDBPoolSaturated` ne se déclenche pas : beaucoup de travail démarre au même moment, et un `pool_max_conns` plus grand n’y met pas fin. Cherchez les instructions lentes dans le journal des requêtes lentes de la base de données, et réduisez [`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency) si les attentes suivent les tâches.
 
 <!-- source: mydatabasestoragelarge 2dd93b626b08 -->
 ### MyDatabaseStorageLarge

@@ -125,6 +125,11 @@ locals {
       field       = "db.client.connection.wait_time"
       unit        = "s"
     }
+    pool_waits = {
+      description = "Acquisitions of a connection of the database pool that waited, since the previous line of the process."
+      field       = "my.db.client.connection.waits"
+      unit        = "1"
+    }
     pool_timeouts = {
       description = "Acquisitions of a connection of the database pool that gave up, since the previous line of the process."
       field       = "db.client.connection.timeouts"
@@ -206,7 +211,7 @@ locals {
       MyDBPoolWaiting = {
         severity = "WARNING"
         for      = "600s"
-        query    = "sum(rate(${local.log}_pool_wait_time_sum{${local.resource}}[5m])) > 0.5 or sum(increase(${local.log}_pool_timeouts_sum{${local.resource}}[10m])) > 0"
+        query    = "(sum(rate(${local.log}_pool_wait_time_sum{${local.resource}}[5m])) > 0.5 and sum(rate(${local.log}_pool_wait_time_sum{${local.resource}}[5m])) / sum(rate(${local.log}_pool_waits_sum{${local.resource}}[5m])) > 0.05) or sum(increase(${local.log}_pool_timeouts_sum{${local.resource}}[10m])) > 0"
       }
       MyErrorReportsIncreasing = {
         severity = "WARNING"

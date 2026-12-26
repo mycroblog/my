@@ -107,7 +107,7 @@ werden nicht in EMF geschrieben; nutze stattdessen die CPU- und Speichermetriken
 
 Der Abschnitt `monitoring` von [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) erzeugt diese als Alarme mit den Namen aus der Tabelle unten, und [die README des Moduls dahinter](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) hat dieselbe Liste.
 
-<!-- source: the-alerts cee298274a72 -->
+<!-- source: the-alerts 75fb98a105e3 -->
 ## Die Alarme
 
 Schweregrad: **page** = sofort handeln, **ticket** = während der Arbeitszeit. „–“ in der Regelspalte bedeutet, dass es dafür noch keine Metrik gibt; prüfe es wie beschrieben.
@@ -133,7 +133,7 @@ Schweregrad: **page** = sofort handeln, **ticket** = während der Arbeitszeit. �
 | Ressourcen | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 3 Neustarts in einer Stunde | ticket | Wegen Speicher beendet (OOM), eine Panic, eine fehlschlagende Liveness-Probe |
 | Ressourcen | [`MyMemoryNearLimit`](#mymemorynearlimit) | `go_memory_used_bytes` / `go_memory_limit_bytes` | über 90 % für 15 Min. | ticket | `GOMEMLIMIT` zu niedrig für die Last, viele offene Streams, ein Leck |
 | Ressourcen | [`MyDBPoolSaturated`](#mydbpoolsaturated) | `db_client_connection_count{db_client_connection_state="used"}` / `db_client_connection_max` | über 90 % für 15 Min. | ticket | Pool zu klein für den Traffic, langsame Abfragen halten Verbindungen fest |
-| Ressourcen | [`MyDBPoolWaiting`](#mydbpoolwaiting) | `db_client_connection_wait_time_seconds_total`, `db_client_connection_timeouts_total` | Wartezeit über 0,5 s pro Sekunde oder irgendein Timeout, für 10 Min. | ticket | Wie oben; das eigene Verbindungslimit der Datenbank ist erreicht |
+| Ressourcen | [`MyDBPoolWaiting`](#mydbpoolwaiting) | `db_client_connection_wait_time_seconds_total`, `my_db_client_connection_waits_total`, `db_client_connection_timeouts_total` | Wartezeiten von im Schnitt über 50 ms, die zusammen über 0,5 s pro Sekunde ergeben, oder irgendein Timeout, für 10 Min. | ticket | Wie oben; das eigene Verbindungslimit der Datenbank ist erreicht |
 | Ressourcen | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | über dem Limit deines Tarifs abzüglich eines Puffers (Beispiel 8 GiB) für 1 Std. | ticket | Wachstum von Beiträgen und zwischengespeicherten entfernten Inhalten; Zeit, den Tarif zu erhöhen oder die Aufbewahrung zu verkürzen |
 | Ressourcen | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | über 80 % für 15 Min. | ticket | Viele offene Streams und Verbindungen, ein niedriges `ulimit -n` |
 | Ressourcen | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | über 5 % der Operationen eines Adapters für 15 Min. | ticket | Valkey, das Blob-Verzeichnis oder das Stream-Backend fällt aus |
@@ -507,11 +507,15 @@ Beheben:
 - Erhöhe die Pool-Größe in `database_url` (bei PostgreSQL `pool_max_conns`) und halte die Summe aller Prozesse unter dem Verbindungslimit der Datenbank.
 - Setze einen Connection-Pooler vor die Datenbank, wenn viele Prozesse sie teilen.
 
-<!-- source: mydbpoolwaiting eacb1d75cd54 -->
+<!-- source: mydbpoolwaiting 47555dce25fd -->
 ### MyDBPoolWaiting
 
-Arbeit wartet auf eine freie Datenbankverbindung oder hat das Warten nach [`database_acquire_timeout`](../reference/configuration.md#database_acquire_timeout) aufgegeben (Timeouts gibt es nur bei PostgreSQL): Anfragen antworten mit `503`, und Jobs laufen später erneut. Folge [MyDBPoolSaturated](#mydbpoolsaturated);
-prüfe außerdem, dass die Datenbank selbst nicht an ihrem Verbindungslimit ist.
+Arbeit wartet im Schnitt über 50 ms auf eine freie Datenbankverbindung oder hat das Warten nach [`database_acquire_timeout`](../reference/configuration.md#database_acquire_timeout) aufgegeben (Timeouts gibt es nur bei PostgreSQL): Anfragen antworten mit `503`, und Jobs laufen später erneut.
+
+**Prüfe**, dass die Datenbank selbst nicht an ihrem Verbindungslimit ist und ob `db_client_connection_count` für `used` nahe am Maximum bleibt:
+
+- Ja: Der Pool ist zu klein, oder Abfragen halten ihn belegt. Folge [MyDBPoolSaturated](#mydbpoolsaturated).
+- Der Wert ist niedrig, und `MyDBPoolSaturated` schweigt: Viel Arbeit beginnt im selben Moment, und ein größeres `pool_max_conns` beendet das nicht. Suche im Slow-Query-Log der Datenbank nach langsamen Anweisungen und senke [`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency), wenn die Wartezeiten den Jobs folgen.
 
 <!-- source: mydatabasestoragelarge 2dd93b626b08 -->
 ### MyDatabaseStorageLarge

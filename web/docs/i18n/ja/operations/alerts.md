@@ -104,7 +104,7 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 
 [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) の `monitoring` セクションは、これらを下の表の名前のアラームとして作ります。[その背後にあるモジュールの README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) にも同じ一覧があります。
 
-<!-- source: the-alerts cee298274a72 -->
+<!-- source: the-alerts 75fb98a105e3 -->
 ## アラートの一覧
 
 緊急度: **page** = 今すぐ対応する、**ticket** = 業務時間内に対応する。ルールの列の「–」は、それに対するメトリクスがまだないことを示します。説明のとおりに確認してください。
@@ -130,7 +130,7 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 | リソース | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 1 時間に 3 回の再起動 | ticket | メモリ不足による強制終了（OOM）、パニック、失敗する liveness プローブ |
 | リソース | [`MyMemoryNearLimit`](#mymemorynearlimit) | `go_memory_used_bytes` / `go_memory_limit_bytes` | 90% 超が 15 分続く | ticket | 負荷に対して `GOMEMLIMIT` が低い、開いているストリームが多い、リーク |
 | リソース | [`MyDBPoolSaturated`](#mydbpoolsaturated) | `db_client_connection_count{db_client_connection_state="used"}` / `db_client_connection_max` | 90% 超が 15 分続く | ticket | トラフィックに対してプールが小さい、遅いクエリが接続を占有している |
-| リソース | [`MyDBPoolWaiting`](#mydbpoolwaiting) | `db_client_connection_wait_time_seconds_total`、`db_client_connection_timeouts_total` | 1 秒あたり 0.5 秒超の待ち、または 1 件でもタイムアウトが 10 分続く | ticket | 上と同じ。データベース自身の接続数の上限に達している |
+| リソース | [`MyDBPoolWaiting`](#mydbpoolwaiting) | `db_client_connection_wait_time_seconds_total`、`my_db_client_connection_waits_total`、`db_client_connection_timeouts_total` | 1 件あたり平均 50 ms 超の待ちが合わせて 1 秒あたり 0.5 秒超、または 1 件でもタイムアウトが 10 分続く | ticket | 上と同じ。データベース自身の接続数の上限に達している |
 | リソース | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | プランの上限から余裕を引いた値（例: 8 GiB）超が 1 時間続く | ticket | 投稿とキャッシュしたリモートのコンテンツの増加。プランを上げるか保存期間を短くする時期 |
 | リソース | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | 80% 超が 15 分続く | ticket | 開いているストリームと接続が多い、`ulimit -n` が低い |
 | リソース | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | 1 つのアダプターの操作の 5% 超が 15 分続く | ticket | Valkey、ブロブのディレクトリ、ストリームのバックエンドの障害 |
@@ -503,11 +503,15 @@ Go ランタイムが `GOMEMLIMIT` の 90% を超えて使っています。上�
 - `database_url` でプールのサイズを上げます（PostgreSQL では `pool_max_conns`）。すべてのプロセスの合計がデータベースの接続数の上限を下回るようにしてください。
 - 多くのプロセスがデータベースを共有している場合は、その前にコネクションプーラーを置きます。
 
-<!-- source: mydbpoolwaiting eacb1d75cd54 -->
+<!-- source: mydbpoolwaiting 47555dce25fd -->
 ### MyDBPoolWaiting
 
-処理が空いたデータベース接続を待っているか、[`database_acquire_timeout`](../reference/configuration.md#database_acquire_timeout) のあとで待つのをやめています（タイムアウトは PostgreSQL だけ）。リクエストは `503` を返し、ジョブはあとでもう一度実行されます。[MyDBPoolSaturated](#mydbpoolsaturated) に従ってください。
-データベース自体が接続数の上限に達していないことも確認してください。
+処理が空いたデータベース接続を平均 50 ms を超えて待っているか、[`database_acquire_timeout`](../reference/configuration.md#database_acquire_timeout) のあとで待つのをやめています（タイムアウトは PostgreSQL だけ）。リクエストは `503` を返し、ジョブはあとでもう一度実行されます。
+
+**確認すること:** データベース自体が接続数の上限に達していないこと、そして `used` の `db_client_connection_count` が上限の近くにとどまっているかどうか。
+
+- とどまっている: プールが小さすぎるか、クエリが接続を占有しています。[MyDBPoolSaturated](#mydbpoolsaturated) に従ってください。
+- 低いままで、`MyDBPoolSaturated` も出ていない: 多くの処理が同じ瞬間に始まっています。`pool_max_conns` を大きくしても解消しません。データベースのスロークエリログで遅い文を探し、待ちがジョブに連動しているなら [`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency) を下げてください。
 
 <!-- source: mydatabasestoragelarge 2dd93b626b08 -->
 ### MyDatabaseStorageLarge
