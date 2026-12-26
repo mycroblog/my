@@ -34,14 +34,16 @@ En «Idioma y región»:
 
 Estas dos se guardan con tu cuenta, así que todos los dispositivos en los que inicias sesión las usan; «Igual que el navegador» sigue el navegador de cada dispositivo.
 
-<!-- source: choosing-how-it-looks 63567ce880be -->
+<!-- source: choosing-how-it-looks d31f9a122290 -->
 ## Elegir su aspecto
 
 En «Visualización»:
 
 - **«Claro u oscuro»**: «Igual que el dispositivo», «Claro» u «Oscuro». Se guarda solo en este dispositivo, no en tu cuenta, así que cada dispositivo puede tener el suyo.
 - **«Reducir el movimiento»**: «Igual que el dispositivo», «Reducir» o «No reducir». Al reducirlo, las pantallas cambian sin moverse, y los GIF y los emojis personalizados animados se quedan quietos, salvo mientras el puntero está sobre su publicación; el avatar, la imagen de cabecera y los emojis de un perfil siguen moviéndose. Como «Claro u oscuro», se guarda solo en este dispositivo.
+- **«Imágenes y videos en las publicaciones»**: «Grandes» o «Pequeños», que muestra cada uno como un mosaico pequeño que se abre al pulsarlo. Como «Claro u oscuro», se guarda solo en este dispositivo.
 - **«Vistas previas de enlaces en las publicaciones»**: «Grandes» o «Pequeñas», el tamaño de la tarjeta que muestra un enlace en una publicación.
+- **«Mantener el formulario de publicación en Inicio»**: en una tableta o un equipo, el formulario de publicación permanece en la parte superior de Inicio, también mientras lees más abajo. En un dispositivo móvil no cambia nada. Está desactivado hasta que lo actives, y se guarda solo en este dispositivo.
 
 <!-- source: ordering-the-navigation 1fc5d0b56799 -->
 ## Ordenar la navegación

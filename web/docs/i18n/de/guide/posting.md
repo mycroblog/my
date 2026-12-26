@@ -1,7 +1,7 @@
 <!-- source: posting-and-choosing-who-sees-a-post 5c4adb3025f6 -->
 # Beiträge verfassen und festlegen, wer sie sieht
 
-<!-- source: writing-a-post 4211be0f3dcd -->
+<!-- source: writing-a-post 5fb618731407 -->
 ## Einen Beitrag verfassen
 
 Wähle „Beitrag schreiben“, um das Formular „Neuer Beitrag“ zu öffnen. Schreibe in „Dein Beitrag“ und wähle „Beitrag veröffentlichen“. Das Formular zeigt, wie viele Zeichen noch übrig sind. Neben Text kannst du:
@@ -12,6 +12,8 @@ Wähle „Beitrag schreiben“, um das Formular „Neuer Beitrag“ zu öffnen. 
 - „Bilder ausblenden, bis Lesende sie anzeigen“ wählen, um die Medien als sensibel zu markieren.
 - Die Sprache des Beitrags festlegen und wer darauf antworten, ihn boosten und zitieren darf (siehe [Wer antworten, boosten und zitieren darf](#who-can-reply-boost-and-quote)).
 - Auf einen Beitrag antworten („Antworten“) oder einen zitieren („Zitieren“).
+
+Ist „Beitragsformular auf „Start“ behalten“ in den Einstellungen unter [„Anzeige und Beiträge“](app-and-display.md#choosing-how-it-looks) eingeschaltet, bleibt das Formular auf einem Tablet oder Computer oben auf „Start“: „Neuer Beitrag“ setzt den Cursor hinein, und Escape oder „Beitrag verwerfen“ unter „Entwürfe“ leert es.
 
 Ein Beitrag, der nicht gesendet werden konnte, bleibt unter „Beiträge, die gesendet werden“, wo du ihn „Erneut senden“, „Bearbeiten“ oder „Verwerfen“ kannst. Ein Server kann einen Beitrag nach einer automatischen Prüfung ablehnen. Lässt sich die Ablehnung anfechten, bietet der Beitrag „Einspruch“ an, was seinen Text an die Moderatoren sendet, zusammen mit dem, was du ihnen unter „Was die Moderatoren wissen sollten“ schreibst.
 

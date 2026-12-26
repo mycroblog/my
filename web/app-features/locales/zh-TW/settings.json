@@ -227,6 +227,14 @@
     "defaultMessage": "小",
     "description": "An option of Link previews in posts: the card has a small square picture beside its text."
   },
+  "settings.display.composer_on_screen": {
+    "defaultMessage": "在首頁一直顯示貼文表單",
+    "description": "The label of a switch, the last row of the Display section of the Display and posting page of the settings, off by default: on, where the screen is as wide as a tablet's or wider, the post form (the composer, which otherwise opens from New post, app.compose) is a part of the Home screen, at the top of the timeline, ready to write in, and stays in view while the timeline scrolls. On a phone the switch changes nothing. Post form is the composer's name to readers (compose.load_failed); Home is the place of the navigation (app.home). Short; the line under it says the rest (settings.display.composer_on_screen.about)."
+  },
+  "settings.display.composer_on_screen.about": {
+    "defaultMessage": "在平板電腦或電腦上，貼文表單會一直顯示在首頁頂端，往下閱讀時也不會消失。在手機上沒有變化。只保存在這台裝置上，不會隨帳號保存。",
+    "description": "The line under Keep the post form on Home (settings.display.composer_on_screen), in three sentences. First where the switch has an effect, said by the devices (the rule is the screen's width: as wide as a tablet's or wider), and what it does there: the post form stands at the top of the Home screen and does not scroll away with the timeline (read further down: the readers' guide's words for scrolling a timeline). Then that on a phone, where the row shows too, the switch changes nothing. Last, in the words of settings.display.theme.about: the choice is kept in this browser and does not follow the account to other devices."
+  },
   "settings.display.theme": {
     "defaultMessage": "淺色或深色",
     "description": "The label of the choice of whether the app is light or dark, on the Display and posting page of the settings: Same as the device, Light, or Dark. Not Theme: that is the server's colors, type and corners, which administrators set (staff.entry.theme); this choice picks the light or the dark colors of that theme."
@@ -266,6 +274,22 @@
   "settings.display.motion.full": {
     "defaultMessage": "不減少",
     "description": "An option of Reduce motion on the Display and posting page: everything moves, even when the device's system setting asks for less motion."
+  },
+  "settings.display.picture_size": {
+    "defaultMessage": "貼文中的圖片和影片",
+    "description": "The label of the choice of how large the images, GIFs and videos of a post are drawn wherever a post is shown (not its audio, the previews of a post it quotes, or the card of a link), on the Display and posting page of the settings, under Reduce motion (settings.display.motion) and over Link previews in posts (settings.display.link_cards), whose pattern and options it has: Large or Small. Images stands for GIFs too. Short, to stay on one line on a phone."
+  },
+  "settings.display.picture_size.about": {
+    "defaultMessage": "只保存在這台裝置上，不會隨帳號保存。",
+    "description": "The line under Images and videos in posts on the Display and posting page: as Light or dark and Reduce motion, and unlike the other settings of the page, which are the account's, this choice is kept in this browser and does not follow the account to other devices. Same words as settings.display.theme.about."
+  },
+  "settings.display.picture_size.large": {
+    "defaultMessage": "大",
+    "description": "An option of Images and videos in posts, the one in effect while no choice is made: the images and videos of a post share one box as wide as the post. Same word as settings.display.link_cards.large."
+  },
+  "settings.display.picture_size.small": {
+    "defaultMessage": "小",
+    "description": "An option of Images and videos in posts: each image or video of a post is a small tile, a quarter as wide as the post, in a row that starts where the post's text starts. Same word as settings.display.link_cards.small."
   },
   "settings.display.audience": {
     "defaultMessage": "誰能看到",

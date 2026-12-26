@@ -19626,12 +19626,12 @@ export interface components {
             items: components["schemas"]["Status"][];
         };
         /**
-         * @description The status that a status quotes. Quotes are shown one level deep:
+         * @description The status that a status quotes, in `quoted_status` when `state` is `accepted` or `legacy` and
+         *     left out otherwise. Quotes are shown one level deep:
          *     `quoted_status` has no `quote` of its own, and clients link to it instead.
          */
         StatusQuote: {
             state: components["schemas"]["QuoteState"];
-            /** @description The quoted status, when `state` is `accepted` or `legacy`; left out otherwise. */
             quoted_status?: components["schemas"]["Status"];
         };
         /** @description The reactions to a status with one emoji. */

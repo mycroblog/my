@@ -34,14 +34,16 @@ Sous « Langue et région » :
 
 Ces deux réglages sont conservés avec votre compte, de sorte que chaque appareil sur lequel vous vous connectez les utilise ; « Identique au navigateur » suit le navigateur de chaque appareil.
 
-<!-- source: choosing-how-it-looks 63567ce880be -->
+<!-- source: choosing-how-it-looks d31f9a122290 -->
 ## Choisir son apparence
 
 Sous « Affichage » :
 
 - **« Clair ou sombre »** : « Identique à l’appareil », « Clair » ou « Sombre ». Il n’est conservé que sur cet appareil, pas avec votre compte, de sorte que chaque appareil peut avoir le sien.
 - **« Réduire les animations »** : « Identique à l’appareil », « Réduire » ou « Ne pas réduire ». Réduites, les écrans changent sans mouvement, et les GIF et les émojis personnalisés animés restent immobiles, sauf lorsque le pointeur survole leur publication ; l’avatar, l’image d’en-tête et les émojis d’un profil bougent toujours. Comme « Clair ou sombre », il n’est conservé que sur cet appareil.
+- **« Images et vidéos dans les publications »** : « Grand », ou « Petit », qui affiche chacune sous forme d’une petite vignette qui s’ouvre lorsque vous appuyez dessus. Comme « Clair ou sombre », il n’est conservé que sur cet appareil.
 - **« Aperçus de liens dans les publications »** : « Grand » ou « Petit », la taille de la carte qui affiche un lien dans une publication.
+- **« Garder le formulaire de publication sur Accueil »** : sur une tablette ou un ordinateur, le formulaire de publication reste en haut d’Accueil, même lorsque vous lisez plus bas. Sur mobile, rien ne change. Désactivé jusqu’à ce que vous l’activiez, il n’est conservé que sur cet appareil.
 
 <!-- source: ordering-the-navigation 1fc5d0b56799 -->
 ## Ordonner la navigation

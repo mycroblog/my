@@ -7,12 +7,11 @@
 // scrolling inside while the row stays; the timeline does not move as it grows, shrinks or is cut; a post the keyboard
 // reaches lands whole under it, and the focus in the sidebar or the composer scrolls nothing; a post sent from further
 // down leaves the timeline where it is and says so with Show the post; New post, its key and Undo give the caret;
-// nothing scrolls sideways, in either direction, and axe finds nothing in either scheme.
+// right to left it is the mirror of itself. What holds in each of its states is screens-composer-on-screen.spec.ts's.
 
 import type { Locator, Page } from "@playwright/test";
 import { Composer } from "../../../specs/screens";
-import { expectNoComputedViolations, setTheme } from "../axe";
-import { expectNoSidewaysScroll, focusedUnder, mirrorOf, pageWidth, reachingOut, type Box } from "../boxes";
+import { expectNoSidewaysScroll, focusedUnder, mirrorOf, pageWidth, type Box } from "../boxes";
 import { expect, from, pc, test } from "../test";
 
 const screens = "screens-composer-on-screen--";
@@ -393,22 +392,6 @@ test("a post the keyboard reaches lands whole under the held composer, and the f
   });
 });
 
-for (const story of ["at-rest", "four-images", "poll", "content-warning", "post-unsent", "further-down-tallest"])
-  test(`the composer on Home scrolls nothing sideways and keeps what it holds inside it: ${story}`, async ({
-    page,
-    open,
-  }) => {
-    await open(`${screens}${story}`, { width: from.tablet, height: tall });
-    await staged(page);
-    for (const width of [from.tablet, from.desktop, pc, from.tablet - 1, 320]) {
-      await page.setViewportSize({ width, height: tall });
-      await expectNoSidewaysScroll(page);
-    }
-    await page.setViewportSize({ width: from.tablet, height: tall });
-    await staged(page);
-    await expect.poll(async () => (await reachingOut(page)).filter((line) => line.includes("composer"))).toEqual([]);
-  });
-
 test("right to left, the composer on Home is the mirror of itself", async ({ page, open }) => {
   /** The boxes of the parts whose size no word decides: the hold, the frame, the text, and the first two glyphs. */
   const boxes = (): Promise<Box[]> =>
@@ -444,27 +427,6 @@ test("right to left, the composer on Home is the mirror of itself", async ({ pag
     })
     .toEqual([]);
 });
-
-for (const story of [
-  "at-rest",
-  "writing",
-  "with-image",
-  "post-unsent",
-  "further-down-tallest",
-  "further-down-discarding",
-  "further-down-posted",
-])
-  test(`axe finds nothing in the composer on Home, in the light scheme and the dark: ${story}`, async ({
-    page,
-    open,
-  }) => {
-    await open(`${screens}${story}`, { width: pc, height: tall });
-    await staged(page);
-    for (const theme of ["light", "dark"] as const) {
-      await setTheme(page, theme);
-      await expectNoComputedViolations(page);
-    }
-  });
 
 test("a post sent from further down empties the composer in place, leaves the timeline where it is, and says Posted with Show the post, which goes to the head", async ({
   page,
