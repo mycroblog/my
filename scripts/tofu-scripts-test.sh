@@ -297,7 +297,7 @@ write_example() {
   printf 'terraform {\n  required_providers {\n    google = {\n      source = "hashicorp/google"\n    }\n  }\n}\nmodule "m" {\n  source = "%s"\n}\n' "$1" > "$tree/deploy/opentofu/examples/e/main.tf"
 }
 write_document() {
-  printf '```hcl\nmodule "m" {\n  source = "%s"\n}\n```\n' "$1" > "$tree/docs/operations/deploy-aws.md"
+  printf 'module "m" {\n  source = "%s"\n}\n' "$1" > "$tree/docs/operations/deploy-aws.md"
 }
 placeheld="${good/v0.1.0/vX.Y.Z}"
 write_document "$placeheld"
