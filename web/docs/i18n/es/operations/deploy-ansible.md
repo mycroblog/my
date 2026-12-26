@@ -310,12 +310,13 @@ y la clave HMAC como `blob_s3_access_key_id` y `blob_s3_secret_access_key` ([`bl
 Haz la copia de seguridad de un bucket con las herramientas propias de la nube ([multimedia en un bucket](backup.md#media-in-a-bucket)): una actualización archiva solo
 los directorios del host.
 
-<!-- source: on-the-host 4806a8718320 -->
+<!-- source: on-the-host 874027680af0 -->
 ## En el host
 
 | Ruta | Qué es |
 | --- | --- |
 | `/etc/systemd/system/my.service` | El servicio. Ejecuta `/opt/my/current/my serve` como el usuario `my`, que puede abrir los puertos 80 y 443 y escribir solo en `/var/lib/my`, y da al servidor 35 segundos para detenerse ([Detener el servidor](running.md#stop-the-server)) |
+| `/etc/systemd/system/my.socket` | Los puertos del servicio, desde v0.4.6: systemd los mantiene, de modo que las conexiones esperan mientras el servicio se reinicia ([Reiniciar sin rechazar conexiones](running.md#restart-without-refusing-connections)). Detenlo junto con el servicio: `sudo systemctl stop my.socket my` |
 | `/etc/my/my.toml` | Los ajustes de `my_config` |
 | `/etc/my/my.env` | `MY_CONFIG`, las variables de `my_environment` y el `MY_<KEY>_FILE` de cada secreto, leídos por el servicio |
 | `/etc/my/secrets/` | Un archivo por secreto, legible solo por `my` |
@@ -369,14 +370,14 @@ Si `my upgrade` falla, la ejecución se detiene con su salida, el nombre de la c
 en modo de mantenimiento si la actualización entró en él, y funcionando como antes si no. Corrige la causa y ejecuta el playbook de nuevo: los pasos que se completaron no encuentran nada que hacer. Una ejecución
 cuyo `my_version` ya se está ejecutando no toca el servidor.
 
-<!-- source: rolling-back fdff7ac1bc3d -->
+<!-- source: rolling-back 442c4739c579 -->
 ### Volver atrás
 
 No hay migraciones inversas ([Volver atrás](database.md#rolling-back)). Para volver, restaura la copia de seguridad que tomó la
 actualización y ejecuta la versión anterior:
 
 ```sh
-sudo systemctl stop my
+sudo systemctl stop my.socket my
 sudo find /var/lib/my -mindepth 1 -delete
 sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
 # with my_garage:

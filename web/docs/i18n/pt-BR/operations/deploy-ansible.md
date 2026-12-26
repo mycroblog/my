@@ -310,12 +310,13 @@ e a chave HMAC como `blob_s3_access_key_id` e `blob_s3_secret_access_key` ([`blo
 Faça o backup de um bucket com as ferramentas da própria nuvem ([mídia em um bucket](backup.md#media-in-a-bucket)): uma atualização arquiva apenas
 os diretórios do host.
 
-<!-- source: on-the-host 4806a8718320 -->
+<!-- source: on-the-host 874027680af0 -->
 ## No host
 
 | Caminho | O que é |
 | --- | --- |
 | `/etc/systemd/system/my.service` | O serviço. Executa `/opt/my/current/my serve` como o usuário `my`, que pode abrir as portas 80 e 443 e gravar apenas em `/var/lib/my`, e dá ao servidor 35 segundos para parar ([Parar o servidor](running.md#stop-the-server)) |
+| `/etc/systemd/system/my.socket` | As portas do serviço, a partir da v0.4.6: o systemd as mantém, então as conexões esperam enquanto o serviço reinicia ([Reiniciar sem recusar conexões](running.md#restart-without-refusing-connections)). Pare-o junto com o serviço: `sudo systemctl stop my.socket my` |
 | `/etc/my/my.toml` | As configurações de `my_config` |
 | `/etc/my/my.env` | `MY_CONFIG`, as variáveis de `my_environment` e o `MY_<KEY>_FILE` de cada segredo, lidos pelo serviço |
 | `/etc/my/secrets/` | Um arquivo por segredo, legível apenas por `my` |
@@ -368,14 +369,14 @@ Se `my upgrade` falhar, a execução para com a saída dele, o nome do backup e 
 manutenção quando a atualização entrou nele, e rodando como antes caso contrário. Corrija a causa e execute o playbook de novo: as etapas que foram concluídas não encontram mais nada a fazer. Uma execução
 cujo `my_version` já está em execução não toca no servidor.
 
-<!-- source: rolling-back fdff7ac1bc3d -->
+<!-- source: rolling-back 442c4739c579 -->
 ### Voltando atrás
 
 Não há migrações reversas ([Voltando atrás](database.md#rolling-back)). Para voltar, restaure o backup que a
 atualização fez e execute a versão anterior:
 
 ```sh
-sudo systemctl stop my
+sudo systemctl stop my.socket my
 sudo find /var/lib/my -mindepth 1 -delete
 sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
 # with my_garage:
