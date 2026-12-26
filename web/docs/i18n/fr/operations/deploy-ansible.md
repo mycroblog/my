@@ -44,7 +44,7 @@ démarrage ; en attendant, l’exécution continue d’interroger `/readyz`, p
 Conservez la clé de chiffrement de clés à part des sauvegardes de la base de données, en plus du coffre : une base restaurée en a besoin
 ([Gérer la clé](key-management.md)).
 
-<!-- source: variables 5b4dae0fe0d5 -->
+<!-- source: variables 7630b2154b05 -->
 ## Variables
 
 `my_version`, `my_host` et `my_kek` sont obligatoires ; l’exécution s’arrête aussitôt sans elles.
@@ -63,13 +63,13 @@ Conservez la clé de chiffrement de clés à part des sauvegardes de la base de 
 | `my_garage_admin_token` | aucune | Avec `my_garage` : le jeton de l’API d’administration de Garage (`openssl rand -base64 32`). Gardez-le dans Ansible Vault |
 | `my_garage_key_id` | aucune | Avec `my_garage` : l’identifiant de la clé d’accès du serveur (`echo "GK$(openssl rand -hex 12)"`) |
 | `my_garage_bucket` | `my-media` | Le bucket des médias |
-| `my_garage_version`, `my_garage_sha256` | `v2.1.0` et ses sommes de contrôle | La version de Garage, et le SHA-256 de son binaire pour `amd64` et `arm64` |
+| `my_garage_version`, `my_garage_sha256` | `v2.6.0` et ses sommes de contrôle | La version de Garage, et le SHA-256 de son binaire pour `amd64` et `arm64` |
 | `my_garage_dir` | `/var/lib/garage` | Les métadonnées et les données de Garage |
 | `my_valkey` | `false` | `true` exécute `kv` et `stream` sur Valkey sur l’hôte ([Valkey et Meilisearch](#valkey-and-meilisearch)) |
 | `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` et `noeviction` | Avec `my_valkey` : le `maxmemory` de Valkey, `0` pour aucune limite, et sa `maxmemory-policy` ([Valkey et Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch` | `false` | `true` exécute la recherche en texte intégral sur Meilisearch sur l’hôte ([Valkey et Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch_master_key` | aucune | Avec `my_meilisearch` : la clé maître, d’au moins 16 octets (`openssl rand -base64 32`). Gardez-la dans Ansible Vault |
-| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` et ses sommes de contrôle | La version de Meilisearch, et le SHA-256 de son binaire pour `amd64` et `arm64` |
+| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.60.2` et ses sommes de contrôle | La version de Meilisearch, et le SHA-256 de son binaire pour `amd64` et `arm64` |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | La base de données de Meilisearch |
 | `my_plugins` | `{}` | Les plugins officiels à installer, chacun avec les variables d’environnement de son fichier dans `/etc/default` ([Plugins](#plugins)) |
 | `my_sfu` | `false` | `true` exécute le chat vocal avec le nœud média propre au serveur ([Chat vocal](#voice-chat)). Nécessite `my_postgres` et `my_caddy` |
@@ -87,7 +87,7 @@ Conservez la clé de chiffrement de clés à part des sauvegardes de la base de 
 | `my_grafana` | `false` | `true` installe Grafana avec le tableau de bord, et Tempo avec `my_otlp`. Nécessite `my_prometheus` ([Surveillance](#monitoring)) |
 | `my_grafana_admin_password` | aucune | Avec `my_grafana` : le mot de passe de l’utilisateur `admin`, d’au moins 12 caractères. Gardez-le dans Ansible Vault |
 | `my_grafana_path` | aucune | Avec `my_grafana` et `my_caddy` : un chemin de `host`, comme `/grafana`, sous lequel Caddy sert Grafana |
-| `my_otelcol_version`, `my_tempo_version`, et leurs `_sha256` | `0.166.0`, `3.1.1`, et leurs sommes de contrôle | Les versions du Collector et de Tempo, et le SHA-256 de leurs paquets pour `amd64` et `arm64` |
+| `my_otelcol_version`, `my_tempo_version`, et leurs `_sha256` | `0.167.0`, `3.1.2`, et leurs sommes de contrôle | Les versions du Collector et de Tempo, et le SHA-256 de leurs paquets pour `amd64` et `arm64` |
 | `my_tempo_retention` | `168h` | Combien de temps Tempo conserve les traces |
 | `my_postgres` | `false` | `true` exécute la base de données sur PostgreSQL sur l’hôte au lieu de SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | La version majeure de PostgreSQL à installer |
@@ -138,7 +138,7 @@ Caddy obtient le certificat de cet hôte comme il obtient celui de `host`, si bi
 (sur Cloudflare, laissez « Always Use HTTPS » désactivé). Définissez `my_caddy_media: false` quand autre chose que ce Caddy
 sert l’hôte des médias.
 
-<!-- source: garage 21d56344d8d9 -->
+<!-- source: garage 35db33ebaad8 -->
 ## Garage
 
 Avec `my_garage: true`, l’exécution installe [Garage](https://garagehq.deuxfleurs.fr/) comme un seul nœud qui écoute sur la
@@ -148,11 +148,13 @@ le bucket et définit `blob = s3` et les paramètres `blob_s3_*`. Le serveur con
 n’est jamais joignable depuis Internet. Une mise à niveau arrête Garage un instant et archive `my_garage_dir` sous le nom
 `my-<previous>-to-<new>-garage.tar.gz`.
 
+Une exécution qui change la version de Garage archive d’abord ses métadonnées sous le nom `garage-<version>-meta.tar.gz` dans `/var/backups/my`. Garage 2.5 et les versions suivantes ne peuvent pas revenir à une version antérieure : laissez `my_garage_version` tel quel quand vous revenez en arrière avec `my`.
+
 Choisissez-le avant la première exécution : les médias ne passent pas d’eux-mêmes du répertoire au bucket. Pour un stockage
 ailleurs (Amazon S3, Cloudflare R2, MinIO, ...), laissez `my_garage` à false et définissez `blob: s3` et les paramètres `blob_s3_*`
 dans `my_config`, et `blob_s3_secret_access_key` dans `my_secrets` ([`blob`](../reference/configuration.md#blob)).
 
-<!-- source: valkey-and-meilisearch d13205f2e79e -->
+<!-- source: valkey-and-meilisearch 091af286ee66 -->
 ## Valkey et Meilisearch
 
 Avec `my_valkey: true`, l’exécution installe Valkey depuis la distribution, désactive
@@ -163,8 +165,7 @@ Avec `my_meilisearch: true`, l’exécution installe le binaire de `my_meilisear
 `my_meilisearch_sha256`, comme le service `meilisearch` sur `127.0.0.1:7700` en mode production avec la clé maître, crée
 une clé qui ne peut utiliser que l’index du serveur ([Meilisearch](search-engines.md#meilisearch)), et définit `search = meilisearch`
 avec cette clé. L’index peut être reconstruit à partir de la base de données (`sudo my search rebuild`, [Recherche en texte intégral](search.md)), si bien
-qu’une mise à niveau ne le sauvegarde pas. La base de données de Meilisearch ne s’ouvre pas d’elle-même dans une autre version : avant de changer
-`my_meilisearch_version`, lisez les notes de Meilisearch sur la mise à jour, ou videz `my_meilisearch_dir` et reconstruisez l’index.
+qu’une mise à niveau ne le sauvegarde pas. Un Meilisearch plus récent met à niveau sa base de données à son démarrage. Pour revenir à une version antérieure, videz `my_meilisearch_dir` et reconstruisez l’index.
 
 <!-- source: plugins 007c03af5c16 -->
 ## Plugins

@@ -277,12 +277,12 @@ Kuromoji découpe le japonais en mots avec un dictionnaire et rapproche les form
 
 Un mot que le dictionnaire découpe autrement que la requête n’est pas trouvé : kuromoji peut donc manquer ce que trouvent les paires intégrées, comme une partie d’un nom composé ou un mot nouveau. Un tokenizer n-gramme, intégré à OpenSearch, trouve n’importe quelle suite de caractères au prix d’un index plus gros et de correspondances à l’intérieur de mots plus longs ; avec `"min_gram": 2` et `"max_gram": 3` (et `"index": {"max_ngram_diff": 1}`), une requête d’un seul caractère ne trouve rien.
 
-<!-- source: meilisearch 51ac396ba9d0 -->
+<!-- source: meilisearch 65d7fd777cb5 -->
 ## Meilisearch
 
-`search = meilisearch` conserve l’index dans un serveur [Meilisearch](https://www.meilisearch.com/docs), autohébergé ou Meilisearch Cloud. C’est un processus unique, sans cluster à exploiter, ce qui convient à un petit serveur, et l’image officielle segmente le japonais, le chinois et le coréen sans plugin. Le serveur a été vérifié avec Meilisearch 1.56.
+`search = meilisearch` conserve l’index dans un serveur [Meilisearch](https://www.meilisearch.com/docs), autohébergé ou Meilisearch Cloud. C’est un processus unique, sans cluster à exploiter, ce qui convient à un petit serveur, et l’image officielle segmente le japonais, le chinois et le coréen sans plugin. Le serveur a été vérifié avec Meilisearch 1.60.
 
-<!-- source: running-meilisearch 4f7d5e17c255 -->
+<!-- source: running-meilisearch 35e300f82432 -->
 ### Exploiter Meilisearch
 
 Lancez l’image officielle avec une clé maîtresse d’au moins 16 octets, sur un réseau que seul `my` peut atteindre, et gardez son répertoire de données sur un volume persistant :
@@ -293,7 +293,7 @@ docker run -d --name meilisearch --restart unless-stopped \
   -e MEILI_ENV=production -e MEILI_NO_ANALYTICS=true \
   -e MEILI_MASTER_KEY="$(openssl rand -base64 32)" \
   -v meili_data:/meili_data \
-  getmeili/meilisearch:v1.56.1
+  getmeili/meilisearch:v1.60.2
 ```
 
 `MEILI_ENV=production` refuse de démarrer sans clé maîtresse et désactive l’aperçu de recherche intégré. Meilisearch parle en HTTP simple : placez-le derrière TLS, ou gardez-le sur un réseau privé, lorsque `my` l’atteint par autre chose qu’une liaison locale ou privée.

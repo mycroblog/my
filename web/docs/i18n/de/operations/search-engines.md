@@ -278,12 +278,12 @@ Kuromoji teilt Japanisch mit einem Wörterbuch in Wörter und gleicht gebeugte F
 
 Ein Wort, das das Wörterbuch anders teilt als die Suchanfrage, wird nicht gefunden, daher kann Kuromoji verpassen, was die eingebauten Paare finden, etwa einen Teil eines zusammengesetzten Substantivs oder ein neues Wort. Ein N-Gramm-Tokenizer, in OpenSearch eingebaut, findet jede Zeichenfolge, zum Preis eines größeren Index und von Treffern innerhalb längerer Wörter; mit `"min_gram": 2` und `"max_gram": 3` (und `"index": {"max_ngram_diff": 1}`) findet eine Suchanfrage mit einem einzelnen Zeichen nichts.
 
-<!-- source: meilisearch 51ac396ba9d0 -->
+<!-- source: meilisearch 65d7fd777cb5 -->
 ## Meilisearch
 
-`search = meilisearch` hält den Index auf einem [Meilisearch](https://www.meilisearch.com/docs)-Server, selbst gehostet oder Meilisearch Cloud. Es ist ein einzelner Prozess ohne Cluster, der zu betreiben wäre, was zu einem kleinen Server passt, und das offizielle Image segmentiert Japanisch, Chinesisch und Koreanisch ohne Plugin. Der Server wurde gegen Meilisearch 1.56 geprüft.
+`search = meilisearch` hält den Index auf einem [Meilisearch](https://www.meilisearch.com/docs)-Server, selbst gehostet oder Meilisearch Cloud. Es ist ein einzelner Prozess ohne Cluster, der zu betreiben wäre, was zu einem kleinen Server passt, und das offizielle Image segmentiert Japanisch, Chinesisch und Koreanisch ohne Plugin. Der Server wurde gegen Meilisearch 1.60 geprüft.
 
-<!-- source: running-meilisearch 4f7d5e17c255 -->
+<!-- source: running-meilisearch 35e300f82432 -->
 ### Meilisearch betreiben
 
 Betreibe das offizielle Image mit einem Master Key von mindestens 16 Byte, in einem Netzwerk, das nur `my` erreichen kann, und halte sein Datenverzeichnis auf einem persistenten Volume:
@@ -294,7 +294,7 @@ docker run -d --name meilisearch --restart unless-stopped \
   -e MEILI_ENV=production -e MEILI_NO_ANALYTICS=true \
   -e MEILI_MASTER_KEY="$(openssl rand -base64 32)" \
   -v meili_data:/meili_data \
-  getmeili/meilisearch:v1.56.1
+  getmeili/meilisearch:v1.60.2
 ```
 
 `MEILI_ENV=production` weigert sich, ohne Master Key zu starten, und schaltet die eingebaute Such-Vorschau aus. Meilisearch spricht einfaches HTTP: Setze es hinter TLS oder halte es in einem privaten Netzwerk, wenn `my` es über etwas anderes als eine lokale oder private Verbindung erreicht.

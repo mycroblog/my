@@ -44,7 +44,7 @@ Start; bis dahin fragt der Lauf weiter `/readyz` ab, standardmäßig 5 Minuten l
 Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzlich zum Vault: Eine wiederhergestellte Datenbank braucht ihn
 ([Den Schlüssel verwalten](key-management.md)).
 
-<!-- source: variables 5b4dae0fe0d5 -->
+<!-- source: variables 7630b2154b05 -->
 ## Variablen
 
 `my_version`, `my_host` und `my_kek` sind erforderlich; ohne sie bricht der Lauf sofort ab.
@@ -63,13 +63,13 @@ Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzli
 | `my_garage_admin_token` | keiner | Mit `my_garage`: das Token der Admin-API von Garage (`openssl rand -base64 32`). Bewahre es in Ansible Vault auf |
 | `my_garage_key_id` | keiner | Mit `my_garage`: die Zugriffsschlüssel-ID des Servers (`echo "GK$(openssl rand -hex 12)"`) |
 | `my_garage_bucket` | `my-media` | Der Bucket der Medien |
-| `my_garage_version`, `my_garage_sha256` | `v2.1.0` und seine Prüfsummen | Das Release von Garage und die SHA-256 seiner Binärdatei für `amd64` und `arm64` |
+| `my_garage_version`, `my_garage_sha256` | `v2.6.0` und seine Prüfsummen | Das Release von Garage und die SHA-256 seiner Binärdatei für `amd64` und `arm64` |
 | `my_garage_dir` | `/var/lib/garage` | Die Metadaten und die Daten von Garage |
 | `my_valkey` | `false` | `true` führt `kv` und `stream` auf Valkey auf dem Host aus ([Valkey und Meilisearch](#valkey-and-meilisearch)) |
 | `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` und `noeviction` | Mit `my_valkey`: `maxmemory` von Valkey, `0` für keine Grenze, und `maxmemory-policy` ([Valkey und Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch` | `false` | `true` führt die Volltextsuche auf Meilisearch auf dem Host aus ([Valkey und Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch_master_key` | keiner | Mit `my_meilisearch`: der Master-Key, mindestens 16 Bytes (`openssl rand -base64 32`). Bewahre ihn in Ansible Vault auf |
-| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` und seine Prüfsummen | Das Release von Meilisearch und die SHA-256 seiner Binärdatei für `amd64` und `arm64` |
+| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.60.2` und seine Prüfsummen | Das Release von Meilisearch und die SHA-256 seiner Binärdatei für `amd64` und `arm64` |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | Die Datenbank von Meilisearch |
 | `my_plugins` | `{}` | Die offiziellen Plugins, die installiert werden, jedes mit den Umgebungsvariablen seiner Datei in `/etc/default` ([Plugins](#plugins)) |
 | `my_sfu` | `false` | `true` betreibt den Sprachchat mit dem eigenen Medienknoten des Servers ([Sprachchat](#voice-chat)). Braucht `my_postgres` und `my_caddy` |
@@ -87,7 +87,7 @@ Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzli
 | `my_grafana` | `false` | `true` installiert Grafana mit dem Dashboard und, mit `my_otlp`, Tempo. Braucht `my_prometheus` ([Überwachung](#monitoring)) |
 | `my_grafana_admin_password` | keiner | Mit `my_grafana`: das Passwort des Nutzers `admin`, mindestens 12 Zeichen. Bewahre es in Ansible Vault auf |
 | `my_grafana_path` | keiner | Mit `my_grafana` und `my_caddy`: ein Pfad von `host`, etwa `/grafana`, unter dem Caddy Grafana ausliefert |
-| `my_otelcol_version`, `my_tempo_version` und ihre `_sha256` | `0.166.0`, `3.1.1` und ihre Prüfsummen | Die Releases des Collectors und von Tempo und die SHA-256 ihrer Pakete für `amd64` und `arm64` |
+| `my_otelcol_version`, `my_tempo_version` und ihre `_sha256` | `0.167.0`, `3.1.2` und ihre Prüfsummen | Die Releases des Collectors und von Tempo und die SHA-256 ihrer Pakete für `amd64` und `arm64` |
 | `my_tempo_retention` | `168h` | Wie lange Tempo die Traces aufbewahrt |
 | `my_postgres` | `false` | `true` betreibt die Datenbank auf PostgreSQL auf dem Host statt auf SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | Die Hauptversion von PostgreSQL, die installiert wird |
@@ -138,7 +138,7 @@ Caddy bezieht das Zertifikat dieses Hosts wie das von `host`, daher muss das CDN
 (bei Cloudflare lasse „Always Use HTTPS“ aus). Setze `my_caddy_media: false`, wenn etwas anderes als dieses Caddy
 den Medien-Host ausliefert.
 
-<!-- source: garage 21d56344d8d9 -->
+<!-- source: garage 35db33ebaad8 -->
 ## Garage
 
 Mit `my_garage: true` installiert der Lauf [Garage](https://garagehq.deuxfleurs.fr/) als einen Knoten, der auf dem
@@ -148,11 +148,13 @@ den Bucket an und setzt `blob = s3` und die `blob_s3_*`-Einstellungen. Der Serve
 nie aus dem Internet erreichbar ist. Ein Upgrade hält Garage kurz an und archiviert `my_garage_dir` als
 `my-<previous>-to-<new>-garage.tar.gz`.
 
+Ein Lauf, der die Version von Garage ändert, archiviert zuerst dessen Metadaten als `garage-<version>-meta.tar.gz` in `/var/backups/my`. Garage ab 2.5 kann nicht zu einer älteren Version zurück: Lass `my_garage_version` unverändert, wenn du `my` zurücksetzt.
+
 Wähle es vor dem ersten Lauf: Die Medien ziehen nicht von selbst vom Verzeichnis in den Bucket um. Für einen Speicher
 andernorts (Amazon S3, Cloudflare R2, MinIO, ...) lass `my_garage` auf false und setze `blob: s3` und die `blob_s3_*`-Einstellungen
 in `my_config` und `blob_s3_secret_access_key` in `my_secrets` ([`blob`](../reference/configuration.md#blob)).
 
-<!-- source: valkey-and-meilisearch d13205f2e79e -->
+<!-- source: valkey-and-meilisearch 091af286ee66 -->
 ## Valkey und Meilisearch
 
 Mit `my_valkey: true` installiert der Lauf Valkey aus der Distribution, schaltet
@@ -163,8 +165,7 @@ Mit `my_meilisearch: true` installiert der Lauf die Binärdatei von `my_meilisea
 `my_meilisearch_sha256`, als Dienst `meilisearch` auf `127.0.0.1:7700` im Produktionsmodus mit dem Master-Key, legt
 einen Schlüssel an, der nur den Index des Servers verwenden kann ([Meilisearch](search-engines.md#meilisearch)), und setzt `search = meilisearch`
 mit diesem Schlüssel. Der Index lässt sich aus der Datenbank neu aufbauen (`sudo my search rebuild`, [Volltextsuche](search.md)), daher
-sichert ein Upgrade ihn nicht. Die Datenbank von Meilisearch öffnet sich nicht von selbst in einer anderen Version: Lies vor dem Ändern von
-`my_meilisearch_version` die Hinweise von Meilisearch zum Aktualisieren, oder leere `my_meilisearch_dir` und baue den Index neu auf.
+sichert ein Upgrade ihn nicht. Ein neueres Meilisearch aktualisiert seine Datenbank beim Start. Um zu einer älteren Version zurückzugehen, leere `my_meilisearch_dir` und baue den Index neu auf.
 
 <!-- source: plugins 007c03af5c16 -->
 ## Plugins

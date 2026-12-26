@@ -42,6 +42,33 @@
     dest: "/usr/local/lib/garage/garage-{{ my_garage_version }}"
     mode: "0755"
 
+- name: Find the installed version of Garage
+  ansible.builtin.stat:
+    path: /usr/local/bin/garage
+  register: my_garage_link
+
+# A newer Garage changes its metadata for good, and an older one must not open them after that.
+- name: Keep the metadata of the installed version
+  when: my_garage_link.stat.exists and my_garage_link.stat.lnk_source | basename != 'garage-' ~ my_garage_version
+  vars:
+    my_garage_meta_backup: "{{ my_backup_dir }}/{{ my_garage_link.stat.lnk_source | basename }}-meta.tar.gz"
+  block:
+    - name: Create the backup directory
+      ansible.builtin.file:
+        path: "{{ my_backup_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Stop Garage
+      ansible.builtin.systemd_service:
+        name: garage
+        state: stopped
+
+    - name: Archive the metadata of Garage
+      ansible.builtin.command:
+        argv: [tar, -C, "{{ my_garage_dir }}", -czf, "{{ my_garage_meta_backup }}", meta]
+      changed_when: true
+
 - name: Point garage at the version
   ansible.builtin.file:
     path: /usr/local/bin/garage
