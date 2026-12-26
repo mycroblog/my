@@ -91,10 +91,16 @@ updates:
     cooldown:
       default-days: 3
     groups:
+      # Tags that stay while their image changes. An update of the digest alone is no minor or patch update, so a group
+      # with update-types leaves it out.
+      compose-digests:
+        applies-to: version-updates
+        patterns: [postgres, alpine]
       compose:
         applies-to: version-updates
         update-types: [minor, patch]
         patterns: ["*"]
+        exclude-patterns: [postgres, alpine]
       compose-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -114,9 +120,9 @@ updates:
     cooldown:
       default-days: 3
     groups:
+      # Without update-types, which would leave out the updates of a digest alone.
       docker:
         applies-to: version-updates
-        update-types: [minor, patch]
         patterns: ["*"]
       docker-security:
         applies-to: security-updates
