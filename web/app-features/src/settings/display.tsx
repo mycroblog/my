@@ -2,8 +2,9 @@
 
 // Display and posting, the entry of the settings at /settings/display (FR-007, FR-110, FR-114, FR-208): the language
 // and the time zone the app shows, each the account's choice or the browser's; the colour scheme, light, dark or the
-// device's, and how much the app moves, the device's, reduced or in full, each kept on this device alone (@my/platform's
-// theme.ts and motion.ts); how large a link's preview is; the door to the order of the navigation (navigation.tsx);
+// device's, how much the app moves, the device's, reduced or in full, and how large a post's pictures are drawn, large
+// or small, each kept on this device alone (@my/platform's theme.ts, motion.ts and picture-size.ts); how large a link's
+// preview is; the door to the order of the navigation (navigation.tsx);
 // what a new post starts with (who can see it, its language, whether media needs a description, and who can reply
 // to, boost and quote it, each with the choices the composer offers for one post); and what the timelines show (the languages, none chosen meaning all, and new posts as they arrive). Where the server itself
 // requires a description of media, the switch of it stands on and cannot be changed. Every control saves at
@@ -38,12 +39,16 @@ import {
 } from "@my/design-system";
 import {
   keepMotionChoice,
+  keepPictureSizeChoice,
   keepThemeChoice,
   readMotionChoice,
+  readPictureSizeChoice,
   readThemeChoice,
   watchMotionChoice,
+  watchPictureSizeChoice,
   watchThemeChoice,
   type MotionChoice,
+  type PictureSizeChoice,
   type ThemeChoice,
 } from "@my/platform";
 import { useId, useSyncExternalStore } from "react";
@@ -250,6 +255,31 @@ function Motion({ t }: { t: T }) {
   );
 }
 
+/**
+ * The device's choice of how large the pictures of a post are drawn (large, or small), kept on this device and applied
+ * at once (@my/platform's picture-size.ts).
+ */
+function PictureSize({ t }: { t: T }) {
+  const choice = useSyncExternalStore(watchPictureSizeChoice, readPictureSizeChoice, () => "large" as const);
+  const options: readonly { value: PictureSizeChoice; label: string }[] = [
+    { value: "large", label: t("settings.display.picture_size.large") },
+    { value: "small", label: t("settings.display.picture_size.small") },
+  ];
+  return (
+    <Choice
+      page={page}
+      label={t("settings.display.picture_size")}
+      about={t("settings.display.picture_size.about")}
+      options={options}
+      value={choice}
+      onChoose={(value) => {
+        keepPictureSizeChoice(options.find((o) => o.value === value)?.value ?? "large");
+        return Promise.resolve();
+      }}
+    />
+  );
+}
+
 /** The sections of the screen, once the preferences are read. */
 function Sections({ preferences, languages }: { preferences: Preferences; languages: readonly string[] }) {
   const { locale } = useLocale();
@@ -294,6 +324,7 @@ function Sections({ preferences, languages }: { preferences: Preferences; langua
       <SettingsSection heading={t("settings.display.section.display")}>
         <Theme t={t} />
         <Motion t={t} />
+        <PictureSize t={t} />
         <Choice
           page={page}
           label={t("settings.display.link_cards")}

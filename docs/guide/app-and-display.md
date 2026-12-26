@@ -52,6 +52,8 @@ Under "Display":
 - **"Reduce motion"**: "Same as the device", "Reduce", or "Don't reduce". Reduced, screens change without moving, and
   GIFs and animated custom emoji stay still, except while the pointer is over their post; a profile's avatar, header
   image and emoji still move. Kept on this device only, as "Light or dark" is.
+- **"Images and videos in posts"**: "Large", or "Small", which shows each as a small tile that opens when pressed.
+  Kept on this device only, as "Light or dark" is.
 - **"Link previews in posts"**: "Large" or "Small", the size of the card that shows a link in a post.
 
 ## Ordering the navigation

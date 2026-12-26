@@ -4,36 +4,19 @@
 // the app's frame, so that it reads at the phone, tablet and PC widths of the toolbar's viewport: posts with one
 // picture (a landscape, a portrait, a panorama), two (a video with its length and a portrait), three (one a GIF) and
 // four of mixed proportions (one a long video), some described (ALT), and two sensitive ones under their line, among
-// posts without pictures. Standard, the size with no choice kept, is the box as it is, drawn by `MediaGrid`.
-// Thumbnails is not built yet: it is drawn here, as what to build.
-//
-// Thumbnails:
-// - Each picture is a tile, in one row from the start of the text, in the post's order; a post has four pictures at
-//   most, so the row never wraps.
-// - A tile is a quarter of the column less the row's three gaps, at every width, and 4:3: the same tile whether the
-//   post has one picture or four. Its picture fills it, cut to it around its middle. The gap is the box's
-//   (`--media-gap`), and each tile has the corners of a control.
-// - The marks sit along a tile's lower edge, as far from it as in the box (`--media-badge-inset`): ALT and GIF from
-//   the start, a video's length at the end. Where the column is under 28rem (a tile under about 7rem), a tile with a
-//   kind's mark (GIF, a video's length) drops ALT; an image keeps it at every width.
-// - A video's play disc, at the size of a quoted post's tile, is in the middle of the room the marks' row leaves
-//   above it, and in the tile's middle where the tile has no mark: the disc and the marks never overlap.
-// - Sensitive pictures keep their tiles, each its blurhash alone, with no mark and no disc, under the line that names
-//   them; Show follows the line's words directly, so that it stays by the tiles, which end short of the column.
+// posts without pictures. Large, the size with no choice kept, is the one box as wide as the post; Small is a tile a
+// picture, in a row from the start of the text. Both are `MediaGrid` (media.tsx), told its size here as the device's
+// choice tells it in the app.
 
 import { color } from "@my/design-tokens";
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite";
-import { useId, useState } from "react";
 import { useLocale } from "react-aria-components";
 import { Avatar } from "./avatar";
-import { Button } from "./button";
 import { ActionRow, Byline, Entry, Stamp } from "./entry";
 import { IconButton } from "./icon-button";
-import { Icon } from "./icons";
-import { Box, Row } from "./layout";
-import { stringsIn, useReader } from "./locale";
-import { MediaGrid, playTime, sensitiveLabel, type MediaItem } from "./media";
+import { MediaGrid, type MediaItem } from "./media";
 import { sketches, type Sketch } from "./media-size.samples";
+import type { PictureSize } from "./picture-size";
 import { ago, images } from "./samples";
 import {
   Frame,
@@ -241,16 +224,6 @@ const posts: readonly Post[] = [
 
 // --- The pictures of a post at a size ---------------------------------------------------------------------------------
 
-/** The size of a post's pictures: `standard`, the box as it is; `thumbnails`, small tiles in a row. */
-type Size = "standard" | "thumbnails";
-
-const gap = "var(--media-gap)";
-const inset = "var(--media-badge-inset)";
-const mark = "rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media";
-
-/** A tile: a quarter of the column less the row's three gaps, and 4:3. */
-const tile = { flex: "none", width: `calc((100cqw - 3 * ${gap}) / 4)`, aspectRatio: "4 / 3" };
-
 const itemsOf = (post: Post): MediaItem[] =>
   (post.pictures ?? []).map(({ sketch, kind, duration, alt }, i) => ({
     id: `${post.key}-${String(i)}`,
@@ -263,113 +236,11 @@ const itemsOf = (post: Post): MediaItem[] =>
     blurhash: "IxHWWH%h01",
   }));
 
-/**
- * One picture as a tile, cut to it around its middle. Along the lower edge, ALT where it is described and GIF from the
- * start, a video's length at the end; in a column under 28rem a tile with a kind's mark drops ALT. A video has its
- * play disc, at the size of a quoted post's tile, in the middle of the room above the marks' row. `covered`, a
- * sensitive picture not yet shown: a blur of it, as its blurhash is, with no disc and no mark.
- */
-function Tile({ picture, covered }: { picture: Picture; covered: boolean }) {
-  const { t } = stringsIn(useReader(undefined).lang);
-  const { kind, duration, alt } = picture;
-  const kindMarked = kind === "gif" || duration !== undefined;
-  return (
-    <div className="rounded-control bg-surface-raised" style={{ position: "relative", overflow: "hidden", ...tile }}>
-      <img
-        src={picture.sketch.src}
-        alt={covered ? "" : (alt ?? "")}
-        className="object-cover"
-        style={{
-          display: "block",
-          width: "100%",
-          height: "100%",
-          ...(covered ? { filter: "blur(1.5rem)", transform: "scale(1.5)" } : {}),
-        }}
-      />
-      {!covered && (
-        <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
-          <span style={{ flex: "1 1 0", minHeight: 0, display: "grid", placeItems: "center" }}>
-            {kind === "video" && (
-              <span
-                className="rounded-full bg-media-badge p-media-mark text-caption text-on-media ring-1 ring-on-media/50"
-                style={{ display: "grid", placeItems: "center" }}
-              >
-                <Icon name="play" place="caption" />
-              </span>
-            )}
-          </span>
-          {(alt !== undefined || kindMarked) && (
-            <span style={{ display: "flex", alignItems: "flex-end", gap, marginInline: inset, marginBlockEnd: inset }}>
-              {alt !== undefined && (
-                <span className={kindMarked ? `${mark} @max-[28rem]:hidden` : mark}>{t("media.alt")}</span>
-              )}
-              {kind === "gif" && <span className={mark}>{t("media.gif")}</span>}
-              {duration !== undefined && (
-                <span className={`${mark} tabular-nums`} style={{ marginInlineStart: "auto" }}>
-                  {playTime(duration)}
-                </span>
-              )}
-            </span>
-          )}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/**
- * The pictures of a post as tiles in one row from the start. Sensitive ones stand under the line that names them, as
- * the box's does, but for Show, which follows the line's words directly: the tiles end short of the column, and Show
- * stays by them. The line's button shows and hides them.
- */
-function Tiles({ post, pictures }: { post: Post; pictures: readonly Picture[] }) {
-  const { lang } = useReader(undefined);
-  const { t } = stringsIn(lang);
-  const [shown, setShown] = useState(false);
-  const label = useId();
-  const sensitive = post.sensitive === true;
-  const row = (
-    <div style={{ containerType: "inline-size" }}>
-      <div style={{ display: "flex", gap }}>
-        {pictures.map((picture, i) => (
-          <Tile key={i} picture={picture} covered={sensitive && !shown} />
-        ))}
-      </div>
-    </div>
-  );
-  if (!sensitive) return row;
-  return (
-    <div style={{ display: "grid", gap }}>
-      <Row align="start" gap="entry-caption" className="font-sans text-caption text-muted-text">
-        <Row as="span" rigid align="center" className="h-control-timeline">
-          <Icon name="hidden" place="caption" />
-        </Row>
-        <Box as="span" id={label} className="py-media-line">
-          {sensitiveLabel(itemsOf(post), t)}
-        </Box>
-        <Button
-          kind="quiet"
-          size="timeline"
-          aria-expanded={shown}
-          aria-describedby={label}
-          onPress={() => {
-            setShown(!shown);
-          }}
-        >
-          <span lang={lang}>{t(shown ? "media.hide" : "media.show")}</span>
-        </Button>
-      </Row>
-      {row}
-    </div>
-  );
-}
-
-function Feed({ size, w }: { size: Size; w: Words }) {
+function Feed({ size, w }: { size: PictureSize; w: Words }) {
   return (
     <div className="grid gap-feed">
       {posts.map((post) => {
         const name = `picture-size-${post.key}`;
-        const pictures = post.pictures ?? [];
         return (
           <Entry key={post.key} lang={post.lang} labelledBy={name}>
             <Byline
@@ -380,12 +251,7 @@ function Feed({ size, w }: { size: Size; w: Words }) {
               end={<Stamp glyph={{ icon: "public", label: w.public }} date={ago(post.hours * 3_600_000)} />}
             />
             <p className="m-0">{post.text}</p>
-            {pictures.length > 0 &&
-              (size === "standard" ? (
-                <MediaGrid items={itemsOf(post)} sensitive={post.sensitive ?? false} />
-              ) : (
-                <Tiles post={post} pictures={pictures} />
-              ))}
+            <MediaGrid items={itemsOf(post)} sensitive={post.sensitive ?? false} pictureSize={size} onOpen={noop} />
             <ActionRow end={<IconButton icon="more" label={w.more} />}>
               <IconButton icon="reply" label={w.reply} count={post.counts[0]} />
               <IconButton icon="boost" label={w.boost} count={post.counts[1]} />
@@ -421,7 +287,7 @@ function PlaceItems({ w }: { w: Words }) {
   );
 }
 
-function Home({ size }: { size: Size }) {
+function Home({ size }: { size: PictureSize }) {
   const w = useWords();
   return (
     <Frame>
@@ -446,8 +312,8 @@ function Home({ size }: { size: Size }) {
   );
 }
 
-const sizeOf = (parameters: StoryContext["parameters"]): Size =>
-  (parameters as { pictureSize?: Size }).pictureSize ?? "standard";
+const sizeOf = (parameters: StoryContext["parameters"]): PictureSize =>
+  (parameters as { pictureSize?: PictureSize }).pictureSize ?? "large";
 
 // Tagged `themes`: the check of every story shows it in dark too.
 const meta = {
@@ -460,7 +326,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** The size with no choice kept: the box as it is. */
-export const Standard: Story = { parameters: { pictureSize: "standard" } };
+/** The size with no choice kept: one box as wide as the post. */
+export const Large: Story = { parameters: { pictureSize: "large" } };
 /** Small tiles in a row from the start of the text, each a quarter of the column. */
-export const Thumbnails: Story = { parameters: { pictureSize: "thumbnails" } };
+export const Small: Story = { parameters: { pictureSize: "small" } };

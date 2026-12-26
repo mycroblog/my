@@ -13,14 +13,14 @@
 // one's own post and another's, and on the post's own page, and another's on the submenu of how long to mute its author, the confirmations of delete and of delete and redraft, edited posts, and an edit
 // history; and what a post carries besides images: its link card in both sizes, without an image and with its author,
 // the card of the voice chat room it links to, open and ended,
-// a video, one without a poster, a GIF, a sound and a file, the kinds mixed, sensitive media covered and shown, and the media viewer opened
-// from it; and a post that the reader's keyword filters matched: folded under the filter's name, shown, behind a
+// a video, one without a poster, a GIF, a sound and a file, the kinds mixed, sensitive media covered and shown, the
+// pictures as the small tiles a reader may choose on the device, and the media viewer opened from it; and a post that the reader's keyword filters matched: folded under the filter's name, shown, behind a
 // content warning too, as a boost, matched by several filters, its quoted post alone, and in ja. Each post answers its
 // actions as the timeline's do, in a column of the timeline's width.
 
 import { I18nProvider, useLocale } from "@my/design-system";
 import { Preview, PreviewExpanded, type PreviewState } from "@my/design-system/preview";
-import { pickerSections, pickerStrings, reduceMotion, searchPicker } from "@my/design-system/samples";
+import { pickerSections, pickerStrings, reduceMotion, searchPicker, smallPictures } from "@my/design-system/samples";
 import { breakpoint, rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
@@ -841,5 +841,14 @@ export const MixedMedia: Story = { ...fixed, render: () => <Shown post={byId("mi
 export const Sensitive: Story = { ...fixed, render: () => <Posts ids={sensitiveIds} /> };
 /** The same, shown: the content warning open and the media shown, the line ending in Hide. */
 export const SensitiveShown: Story = { ...fixed, render: () => <Posts ids={sensitiveIds} defaultShown /> };
+/**
+ * Where the reader chose small pictures on this device: each picture of a post is a small tile that opens the viewer at
+ * it, a video's too; a sound stays a row; and sensitive ones are covered tiles under their line.
+ */
+export const SmallPictures: Story = {
+  ...fixed,
+  beforeEach: smallPictures,
+  render: () => <Posts ids={["ravi-two", "mixed", "video", "audio", ...sensitiveIds]} />,
+};
 /** The viewer open from a post at its first picture: the post's media one at a time, whole. */
 export const ViewerFromPost: Story = { ...fixed, render: () => <Shown post={byId("mixed")} defaultViewing={0} /> };
