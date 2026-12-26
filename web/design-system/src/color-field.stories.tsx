@@ -42,6 +42,7 @@ const names: Record<ColorName, string> = {
   "surface-hover": "Surface, hovered",
   "surface-pressed": "Surface, pressed",
   "avatar-backing": "Avatar backing",
+  "picture-backing": "Picture backing",
   "quote-bar": "Quote bar",
 };
 

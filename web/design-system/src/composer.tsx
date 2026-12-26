@@ -514,7 +514,8 @@ export function WarningField({
 
 const attachment = tv({
   slots: {
-    thumb: "size-composer-thumb rounded-control bg-surface-raised object-cover",
+    // On the picture-backing, so that a transparent picture, dark or pale, is seen while it is described.
+    thumb: "size-composer-thumb rounded-control bg-picture-backing object-cover",
     placeholder: "size-composer-thumb rounded-control bg-surface-raised text-muted-text",
     label: "font-label",
     description: [
