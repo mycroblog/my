@@ -310,12 +310,13 @@ et la clé HMAC comme `blob_s3_access_key_id` et `blob_s3_secret_access_key` ([`
 Sauvegardez un bucket avec les outils du cloud ([médias dans un bucket](backup.md#media-in-a-bucket)) : une mise à niveau n’archive que
 les répertoires de l’hôte.
 
-<!-- source: on-the-host 4806a8718320 -->
+<!-- source: on-the-host 874027680af0 -->
 ## Sur l’hôte
 
 | Chemin | Ce que c’est |
 | --- | --- |
 | `/etc/systemd/system/my.service` | Le service. Il exécute `/opt/my/current/my serve` sous l’utilisateur `my`, qui peut ouvrir les ports 80 et 443 et n’écrire que dans `/var/lib/my`, et laisse 35 secondes au serveur pour s’arrêter ([Arrêter le serveur](running.md#stop-the-server)) |
+| `/etc/systemd/system/my.socket` | Les ports du service, à partir de v0.4.6 : systemd les garde, si bien que les connexions attendent pendant que le service redémarre ([Redémarrer sans refuser de connexions](running.md#restart-without-refusing-connections)). Arrêtez-le avec le service : `sudo systemctl stop my.socket my` |
 | `/etc/my/my.toml` | Les paramètres de `my_config` |
 | `/etc/my/my.env` | `MY_CONFIG`, les variables de `my_environment` et le `MY_<KEY>_FILE` de chaque secret, lus par le service |
 | `/etc/my/secrets/` | Un fichier par secret, lisible seulement par `my` |
@@ -370,14 +371,14 @@ Si `my upgrade` échoue, l’exécution s’arrête avec sa sortie, le nom de la
 en mode maintenance quand la mise à niveau y est passée, et tournant comme avant sinon. Corrigez la cause et exécutez de nouveau le playbook : les étapes terminées n’ont plus rien à faire. Une exécution
 dont `my_version` tourne déjà ne touche pas au serveur.
 
-<!-- source: rolling-back fdff7ac1bc3d -->
+<!-- source: rolling-back 442c4739c579 -->
 ### Revenir en arrière
 
 Il n’y a pas de migrations inverses ([Revenir en arrière](database.md#rolling-back)). Pour revenir en arrière, restaurez la sauvegarde que la
 mise à niveau a prise, et exécutez la version précédente :
 
 ```sh
-sudo systemctl stop my
+sudo systemctl stop my.socket my
 sudo find /var/lib/my -mindepth 1 -delete
 sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
 # with my_garage:

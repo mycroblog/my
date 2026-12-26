@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# systemd holds the port, so that a connection waits while {{ unit.name }}.service restarts instead of being refused.
+[Unit]
+Description=The sockets of my, the mycroblog server{{ ' (role ' ~ unit.role ~ ')' if unit.role is defined else '' }}
+
+[Socket]
+{% for address in ([unit.listen] if unit.listen is defined else my_sockets) %}
+ListenStream={{ address | regex_replace('^:', '') }}
+{% endfor %}
+# An address of the host may come up after this unit at boot.
+FreeBind=true
+
+[Install]
+WantedBy=sockets.target

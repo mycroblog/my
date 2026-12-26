@@ -68,6 +68,16 @@ func runServe(args []string, stderr io.Writer) int {
 	logger.InfoContext(ctx, "starting", slog.String("version", v), slog.Any("config", cfg))
 	warnUnknownEnv(ctx, logger, src)
 	warnReadiness(ctx, logger, cfg)
+	// Before the app starts processes of its own, and before the work of assembling it.
+	var opts platform.ServeOptions
+	httpListen := ""
+	if cfg.ServesTLS() {
+		httpListen = cfg.TLSHTTPListen
+	}
+	if err := opts.TakeSystemdSockets(cfg.Listen, httpListen); err != nil {
+		logger.ErrorContext(ctx, "start failed", slog.Any("error", err))
+		return 1
+	}
 	app, err := newApp(ctx, cfg, platform.AppOptions{
 		Logger: logger, Version: v, DevViteOrigin: *devVite, PseudoLocales: *pseudo,
 	})
@@ -77,7 +87,7 @@ func runServe(args []string, stderr io.Writer) int {
 		return 1
 	}
 	defer func() { _ = app.Close() }()
-	if err := platform.Serve(ctx, app, platform.ServeOptions{}); err != nil {
+	if err := platform.Serve(ctx, app, opts); err != nil {
 		logger.ErrorContext(ctx, "serve failed", slog.Any("error", err))
 		return 1
 	}
@@ -98,12 +108,17 @@ func serveMaintenance(src config.Source, pseudo bool, stderr io.Writer) int {
 	defer stop()
 	logger.InfoContext(ctx, "starting in maintenance mode", slog.String("version", resolveVersion(version, debug.ReadBuildInfo)), slog.Any("config", cfg))
 	warnUnknownEnv(ctx, logger, src)
+	var opts platform.ServeOptions
+	if err := opts.TakeSystemdSockets(cfg.Listen, ""); err != nil {
+		logger.ErrorContext(ctx, "start failed", slog.Any("error", err))
+		return 1
+	}
 	app, err := platform.NewMaintenanceApp(cfg, platform.AppOptions{Logger: logger, PseudoLocales: pseudo})
 	if err != nil {
 		logger.ErrorContext(ctx, "start failed", slog.Any("error", err))
 		return 1
 	}
-	if err := platform.ServeMaintenance(ctx, app, platform.ServeOptions{}); err != nil {
+	if err := platform.ServeMaintenance(ctx, app, opts); err != nil {
 		logger.ErrorContext(ctx, "serve failed", slog.Any("error", err))
 		return 1
 	}

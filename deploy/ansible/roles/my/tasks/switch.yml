@@ -92,6 +92,14 @@
           loop_control:
             label: "{{ item.name }}"
 
+        # It serves on another port than HTTPS: a socket left open would take connections that nothing answers.
+        - name: Close the sockets of HTTPS
+          ansible.builtin.systemd_service:
+            name: "{{ item }}.socket"
+            state: stopped
+          loop: "{{ [] if my_tls_off else my_unit_names }}"
+          failed_when: false
+
         - name: Restart in the maintenance mode
           ansible.builtin.systemd_service:
             name: "{{ item.name }}"

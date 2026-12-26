@@ -119,7 +119,7 @@ Mit `metrics_exporter = emf` sind diese beiden Zeilen selbst die EMF-Zeilen. Die
 dazu die Direktive `_aws`, `service.name`, `service.version`, `my.role` und `service.namespace` (der `host`). Diese drei Metriken werden in keiner anderen Zeile geschrieben. Felder, die du in `metrics_emf_dimensions` wählst, werden als Strings geschrieben, wie EMF es verlangt (zum Beispiel ist die Dimension `http.response.status_code` `"200"`).
 Logs gehen auf die Standardfehlerausgabe und die anderen EMF-Zeilen auf die Standardausgabe. Der Log-Treiber `awslogs` von ECS sendet beide an CloudWatch Logs, sodass Metriken aus beiden extrahiert werden.
 
-<!-- source: docker-compose-files eab514676a87 -->
+<!-- source: docker-compose-files 097a7e58f3b1 -->
 ## Docker-Compose-Dateien
 
 `deploy/docker/` enthält, was eine Instanz bereitstellt. `compose.yaml` läuft allein, und die anderen Dateien werden darübergelegt.
@@ -166,6 +166,9 @@ indem sie dort gesetzt wird. Die Vorlage listet sie alle auf, mit je einem Satz 
 **TLS mit Caddy.** Setze `MY_HOST` auf eine Domain, deren DNS auf die Maschine zeigt, mit aus dem Internet erreichbaren Ports 80 und 443,
 und entferne `MY_WEB_ORIGIN` aus `.env`. Caddy besorgt und erneuert das Zertifikat bei der ersten Anfrage selbst.
 Der Server vertraut dem `X-Forwarded-For` der Standard-Adresspools von Docker; setze `MY_TRUSTED_PROXIES`, wenn deine abweichen.
+
+**Während der Server neu startet**, hält Caddy die Anfragen bis zu 30 Sekunden zurück und gibt sie weiter, sobald der Server lauscht, statt mit `502` zu antworten. Bleibt der Server aus,
+wartet ein Besucher diese 30 Sekunden auf den Fehler.
 
 **Das mitgelieferte Garage.** `compose.s3.yaml` mit `COMPOSE_PROFILES=garage` braucht die Werte, die `example.env` am Anfang auflistet.
 Der einmalige Dienst `garage-init` bereitet den Speicher bei jedem `up` vor. Er bleibt innerhalb des Compose-Netzwerks, da der Server
@@ -651,6 +654,38 @@ Ein Panic in einer der Hintergrundaufgaben des Servers löst dasselbe Herunterfa
 Die Logzeile `serve failed` nennt die Aufgabe, und der Prozess endet mit Exit-Code 1, damit die Plattform oder der Prozessmanager ihn neu startet.
 
 Starte für Arbeiten an der Datenbank, dem Key-Value-Speicher oder der Warteschlange statt eines Stopps im Wartungsmodus neu (`MY_MAINTENANCE=true`). Siehe [Wartung](maintenance.md).
+
+<!-- source: restart-without-refusing-connections a270f8f66fba -->
+### Neu starten, ohne Verbindungen abzulehnen
+
+Zwischen dem alten und dem neuen Prozess lauscht niemand, und Verbindungen werden abgelehnt: etwa eine Sekunde lang, oder länger, solange der alte Prozess auf seine
+Anfragen wartet. Stattdessen kann systemd den Port halten; eine Verbindung wartet dann, bis der neue Prozess sie annimmt. Lege neben `my.service` einen Socket mit demselben Namen an:
+
+```ini
+# /etc/systemd/system/my.socket
+[Socket]
+ListenStream=127.0.0.1:8080
+FreeBind=true
+
+[Install]
+WantedBy=sockets.target
+```
+
+Ein Socket öffnet sich nur, solange sein Dienst gestoppt ist. Führe deshalb einmal Folgendes aus:
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl stop my
+sudo systemctl enable --now my.socket
+sudo systemctl start my
+```
+
+Gib jeder Adresse ein eigenes `ListenStream`: der von `listen` und, wenn `tls` nicht `off` ist, auch der von `tls_http_listen` (standardmäßig `443` und `80`). Der Server
+erkennt die Sockets an ihren Ports und hält mit einem Fehler an, wenn ein Port keiner von beiden ist. In `my` ist nichts einzustellen.
+
+- Stoppe beide Units mit `sudo systemctl stop my.socket my`: Solange der Socket offen ist, startet die nächste Verbindung den Dienst wieder.
+- Im Wartungsmodus lauscht der Server auf einem anderen Port, wenn `tls` nicht `off` ist. Stoppe `my.socket` für diese Zeit.
+- Offene Event-Streams enden weiterhin und verbinden sich neu.
 
 <!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## Die Job-Queue und fehlgeschlagene (tote) Jobs

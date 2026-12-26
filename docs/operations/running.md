@@ -163,6 +163,9 @@ being set there. The template lists them all, with a sentence on each.
 internet, and remove `MY_WEB_ORIGIN` from `.env`. Caddy gets and renews the certificate by itself on the first request.
 The server trusts the `X-Forwarded-For` of Docker's default address pools; set `MY_TRUSTED_PROXIES` if yours differ.
 
+**While the server restarts**, Caddy holds the requests for up to 30 seconds and passes them on once the server listens, instead of answering `502`. When the server stays down, a visitor
+waits those 30 seconds for the error.
+
 **The bundled Garage.** `compose.s3.yaml` with `COMPOSE_PROFILES=garage` needs the values that `example.env` lists at its top.
 The one-off service `garage-init` prepares the store on each `up`. It stays inside the Compose network, since the server
 serves the media itself. One node is one disk: back up the volume `garage` or the bucket ([Backing up](backup.md#media-in-a-bucket)).
@@ -632,6 +635,37 @@ A panic in one of the server's background tasks starts the same shutdown, so tha
 The `serve failed` log line names the task, and the process exits with code 1 for the platform or the process manager to restart it.
 
 For work on the database, key-value store or queue, restart in maintenance mode (`MY_MAINTENANCE=true`) instead of stopping. See [Maintenance](maintenance.md).
+
+### Restart without refusing connections
+
+Between the old process and the new one, nothing listens, and connections are refused: for about a second, or longer while the old process waits
+for its requests. systemd can hold the port instead, and a connection then waits until the new process takes it. Next to a `my.service`, add a socket of the same name:
+
+```ini
+# /etc/systemd/system/my.socket
+[Socket]
+ListenStream=127.0.0.1:8080
+FreeBind=true
+
+[Install]
+WantedBy=sockets.target
+```
+
+A socket opens only while its service is stopped, so do this once:
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl stop my
+sudo systemctl enable --now my.socket
+sudo systemctl start my
+```
+
+Give each address its `ListenStream`: that of `listen`, and with `tls` other than `off` that of `tls_http_listen` too (`443` and `80` by default). The server
+finds the sockets by their ports, and stops with an error when a port is neither. There is nothing to set in `my`.
+
+- Stop both units, with `sudo systemctl stop my.socket my`: while the socket is open, the next connection starts the service again.
+- In the maintenance mode with `tls` other than `off`, the server listens on another port. Stop `my.socket` for that time.
+- Open event streams still end and reconnect.
 
 ## The job queue and failed (dead) jobs
 

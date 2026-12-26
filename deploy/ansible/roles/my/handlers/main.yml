@@ -4,6 +4,37 @@
     name: caddy
     state: reloaded
 
+# A socket opens only while its service is stopped, and a connection starts the service while the socket is open: the
+# sockets stop first. Handlers run in the order of this file, whatever notifies them.
+- name: Close the sockets of my
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}.socket"
+    state: stopped
+    daemon_reload: true
+  loop: "{{ my_socket_units }}"
+  loop_control:
+    label: "{{ item.name }}"
+  listen: Reopen the sockets of my
+
+- name: Stop my for its sockets
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}"
+    state: stopped
+  loop: "{{ my_socket_units }}"
+  loop_control:
+    label: "{{ item.name }}"
+  listen: Reopen the sockets of my
+
+- name: Open the sockets of my
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}.socket"
+    enabled: true
+    state: started
+  loop: "{{ my_socket_units }}"
+  loop_control:
+    label: "{{ item.name }}"
+  listen: Reopen the sockets of my
+
 - name: Restart my
   ansible.builtin.systemd_service:
     name: "{{ item.name }}"

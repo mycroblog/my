@@ -39,6 +39,16 @@ my_units: >-
       {'name': 'my-sfu', 'role': 'sfu', 'listen': '127.0.0.1:8082', 'metrics_listen': '127.0.0.1:9466'}]
      if my_sfu else [{'name': 'my'}] }}
 my_unit_names: [my, my-worker, my-sfu]
+# The addresses that systemd listens on for the server (templates/my.socket.j2): listen, and tls_http_listen next to
+# HTTPS. The releases before v0.4.6 cannot take a socket and fail to open a port that systemd holds, and systemd takes
+# no host name: then the server opens its ports itself.
+my_sockets: >-
+  {{ [my_config_all.listen | default(':8080' if my_tls_off else ':443')]
+     + ([my_config_all.tls_http_listen | default(':80')] | select | list if not my_tls_off else []) }}
+my_socket_units: >-
+  {{ my_units if my_tag[1:] is version('0.4.6', '>=')
+                 and my_sockets | reject('match', '^([0-9.]*|\\[[0-9A-Fa-f:.]+\\]):[0-9]+$') | list | length == 0
+     else [] }}
 
 my_config_all: >-
   {{ {'host': my_host, 'tls': 'acme', 'blob_fs_dir': my_data_dir ~ '/blobs'}

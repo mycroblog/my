@@ -217,12 +217,13 @@ my_credential_files:
 
 Google Cloud Storage 也能以 HMAC 金鑰回應 S3 API：`blob: s3`、`blob_s3_endpoint: https://storage.googleapis.com`，並把 HMAC 金鑰用作 `blob_s3_access_key_id` 和 `blob_s3_secret_access_key`（[`blob`](../reference/configuration.md#blob)）。請用雲端自己的工具備份 bucket（[bucket 中的媒體](backup.md#media-in-a-bucket)）：升級只會封存主機上的目錄。
 
-<!-- source: on-the-host 4806a8718320 -->
+<!-- source: on-the-host 874027680af0 -->
 ## 在主機上
 
 | 路徑 | 說明 |
 | --- | --- |
 | `/etc/systemd/system/my.service` | 服務。它以使用者 `my` 執行 `/opt/my/current/my serve`，該使用者可以開啟 80 和 443 連接埠，並且只能寫入 `/var/lib/my`，伺服器有 35 秒的時間停止（[停止伺服器](running.md#stop-the-server)） |
+| `/etc/systemd/system/my.socket` | 服務的連接埠（v0.4.6 起）：由 systemd 持有，因此服務重新啟動時連線會等待（[重新啟動時不拒絕連線](running.md#restart-without-refusing-connections)）。請與服務一起停止：`sudo systemctl stop my.socket my` |
 | `/etc/my/my.toml` | `my_config` 的設定 |
 | `/etc/my/my.env` | `MY_CONFIG`、`my_environment` 的變數，以及每個機密的 `MY_<KEY>_FILE`，由服務讀取 |
 | `/etc/my/secrets/` | 每個機密一個檔案，只有 `my` 能讀取 |
@@ -262,13 +263,13 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 
 如果 `my upgrade` 失敗，執行會連同它的輸出和備份的名稱一起停止，伺服器仍執行著先前的版本：升級進入了維護模式時，它仍處於維護模式，否則照常執行。請排除原因後再次執行 playbook：已經完成的步驟會發現沒有事情可做。如果 `my_version` 已經在執行，這次執行不會動到伺服器。
 
-<!-- source: rolling-back fdff7ac1bc3d -->
+<!-- source: rolling-back 442c4739c579 -->
 ### 回復
 
 沒有反向遷移（[回復](database.md#rolling-back)）。要回到先前的版本，請還原升級所製作的備份，並執行先前的版本：
 
 ```sh
-sudo systemctl stop my
+sudo systemctl stop my.socket my
 sudo find /var/lib/my -mindepth 1 -delete
 sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
 # with my_garage:

@@ -91,7 +91,7 @@ service:
 
 当 `metrics_exporter = emf` 时，这两行本身就是 EMF 行。`http request` 行携带 `http.server.request.duration` 的值，`job` 行携带 `my.job.duration` 和 `my.job.wait` 的值（键以指标命名），另外还有 `_aws` 指令、`service.name`、`service.version`、`my.role` 和 `service.namespace`（即 `host`）。这三个指标不会写在其他任何行上。你在 `metrics_emf_dimensions` 中选择的字段按 EMF 的要求以字符串写入（例如维度 `http.response.status_code` 为 `"200"`）。日志写入标准错误，其他 EMF 行写入标准输出。ECS 的 `awslogs` 日志驱动会把两者都发送到 CloudWatch Logs，因此会从两者中提取指标。
 
-<!-- source: docker-compose-files eab514676a87 -->
+<!-- source: docker-compose-files 097a7e58f3b1 -->
 ## Docker Compose 文件
 
 `deploy/docker/` 中存放着部署实例所需的文件。`compose.yaml` 可以单独运行，其他文件叠加在它之上。
@@ -127,6 +127,8 @@ cp example.env .env
 - `MY_LISTEN` 保持为 `:8080`，因为这些文件连接的是该端口，除非由服务器自己提供 HTTPS（[由服务器提供 HTTPS](#serving-https-from-the-server)）。
 
 **使用 Caddy 的 TLS。** 把 `MY_HOST` 设置为 DNS 指向这台机器的域名，并确保 80 和 443 端口可从互联网访问，然后从 `.env` 中删除 `MY_WEB_ORIGIN`。Caddy 会在第一次请求时自行获取并续期证书。服务器信任来自 Docker 默认地址池的 `X-Forwarded-For`；如果你的地址池不同，请设置 `MY_TRUSTED_PROXIES`。
+
+**服务器重启期间**，Caddy 会将请求保留最多 30 秒，并在服务器开始监听后转交，而不是返回 `502`。如果服务器一直没有启动，访问者要等满这 30 秒才会看到错误。
 
 **内置的 Garage。** 配合 `COMPOSE_PROFILES=garage` 使用 `compose.s3.yaml` 时，需要 `example.env` 顶部列出的那些值。一次性服务 `garage-init` 会在每次 `up` 时准备存储。它只留在 Compose 网络内部，因为媒体由服务器自己提供。一个节点就是一块磁盘：请备份卷 `garage` 或存储桶（[备份](backup.md#media-in-a-bucket)）。
 
@@ -499,6 +501,36 @@ curl 'http://127.0.0.1:6060/debug/pprof/heap?debug=1' | grep '^# '              
 服务器的某个后台任务发生 panic 时，也会开始同样的关闭过程，使服务器永远不会在损坏的状态下继续运行。`serve failed` 日志行会指出是哪个任务，进程以退出码 1 退出，由平台或进程管理器重新启动它。
 
 对数据库、键值存储或队列进行操作时，请以维护模式（`MY_MAINTENANCE=true`）重新启动，而不是停止服务器。参见[维护](maintenance.md)。
+
+<!-- source: restart-without-refusing-connections a270f8f66fba -->
+### 重启时不拒绝连接
+
+在旧进程和新进程之间，没有进程在监听，连接会被拒绝：通常约一秒，旧进程等待其请求完成时会更久。可以改由 systemd 持有端口，连接便会等待，直到新进程接收它。在 `my.service` 旁边添加一个同名的套接字：
+
+```ini
+# /etc/systemd/system/my.socket
+[Socket]
+ListenStream=127.0.0.1:8080
+FreeBind=true
+
+[Install]
+WantedBy=sockets.target
+```
+
+套接字只有在其服务停止时才能打开，因此请执行一次以下命令：
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl stop my
+sudo systemctl enable --now my.socket
+sudo systemctl start my
+```
+
+为每个地址写一个 `ListenStream`：`listen` 的地址，以及 `tls` 不为 `off` 时 `tls_http_listen` 的地址（默认为 `443` 和 `80`）。服务器按端口识别套接字，如果某个端口两者都不是，就会报错并停止。`my` 中无需任何设置。
+
+- 停止时请用 `sudo systemctl stop my.socket my` 同时停止两个单元：只要套接字开着，下一个连接就会再次启动服务。
+- `tls` 不为 `off` 时，维护模式的服务器在另一个端口上监听。请在此期间停止 `my.socket`。
+- 已打开的事件流仍会断开并重新连接。
 
 <!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## 任务队列与失败（dead）的任务

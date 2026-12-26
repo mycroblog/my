@@ -239,6 +239,34 @@
     label: "{{ unit.name }}"
   notify: Restart my
 
+- name: Install the sockets
+  ansible.builtin.template:
+    src: my.socket.j2
+    dest: "/etc/systemd/system/{{ unit.name }}.socket"
+    mode: "0644"
+  loop: "{{ my_socket_units }}"
+  loop_control:
+    loop_var: unit
+    label: "{{ unit.name }}"
+  notify: [Reopen the sockets of my, Restart my]
+
+# The running service keeps its own copy of the socket, and opens the port itself from its next start.
+- name: Close the sockets that the options or the release no longer use
+  ansible.builtin.systemd_service:
+    name: "{{ item }}.socket"
+    state: stopped
+    enabled: false
+  loop: "{{ my_unit_names | difference(my_socket_units | map(attribute='name')) }}"
+  # A unit that was never installed cannot be stopped; there is nothing to do then.
+  failed_when: false
+
+- name: Remove the sockets that the options or the release no longer use
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.socket"
+    state: absent
+  loop: "{{ my_unit_names | difference(my_socket_units | map(attribute='name')) }}"
+  notify: Restart my
+
 - name: Stop the services that the options no longer use
   ansible.builtin.systemd_service:
     name: "{{ item }}"
@@ -277,6 +305,18 @@
     state: absent
   loop: "{{ my_unit_names }}"
   notify: Restart my
+
+- name: Find the sockets that are not open
+  ansible.builtin.command:
+    argv: [systemctl, is-active, "{{ item.name }}.socket"]
+  loop: "{{ my_socket_units }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: my_socket_active
+  changed_when: my_socket_active.rc != 0
+  failed_when: false
+  check_mode: false
+  notify: [Reopen the sockets of my, Restart my]
 
 - name: Restart my if anything changed
   ansible.builtin.meta: flush_handlers

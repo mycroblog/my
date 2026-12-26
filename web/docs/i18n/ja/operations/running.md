@@ -118,7 +118,7 @@ HTTP リクエストとジョブの実行は、それぞれ終わったときに
 さらに `_aws` ディレクティブ、`service.name`、`service.version`、`my.role`、`service.namespace` (`host`) を持ちます。この 3 つのメトリクスはほかの行には書かれません。`metrics_emf_dimensions` で選んだフィールドは、EMF の求めるとおり文字列として書かれます (たとえばディメンション `http.response.status_code` は `"200"`)。
 ログは標準エラーに、ほかの EMF の行は標準出力に出ます。ECS のログドライバー `awslogs` は両方を CloudWatch Logs に送るので、メトリクスは両方から取り出されます。
 
-<!-- source: docker-compose-files eab514676a87 -->
+<!-- source: docker-compose-files 097a7e58f3b1 -->
 ## Docker Compose のファイル
 
 `deploy/docker/` には、インスタンスをデプロイするためのものが入っています。`compose.yaml` は単独で動き、ほかのファイルはその上に重ねます。
@@ -165,6 +165,8 @@ cp example.env .env
 **Caddy での TLS。** `MY_HOST` には、DNS がこのマシンを指し、インターネットからポート 80 と 443 に届くドメインを設定し、
 `.env` から `MY_WEB_ORIGIN` を削除します。Caddy は最初のリクエストで証明書をひとりでに取得し、更新します。
 サーバーは Docker の既定のアドレスプールからの `X-Forwarded-For` を信頼します。プールが異なるなら `MY_TRUSTED_PROXIES` を設定してください。
+
+**サーバーの再起動中**、Caddy は `502` を返す代わりにリクエストを最大 30 秒待たせ、サーバーが待ち受けを始めたら渡します。サーバーが止まったままだと、訪問者はエラーが出るまでその 30 秒を待ちます。
 
 **同梱の Garage。** `COMPOSE_PROFILES=garage` での `compose.s3.yaml` には、`example.env` の先頭に並ぶ値が必要です。
 一度だけ動くサービス `garage-init` が、`up` のたびにストアを準備します。サーバーがメディアを自分で配信するので、ストアは Compose のネットワークの
@@ -563,6 +565,38 @@ SIGTERM か SIGINT を受け取ると、サーバーは穏やかに停止しま�
 ログの `serve failed` の行がそのタスクを示し、プラットフォームやプロセスマネージャーが再起動できるように、プロセスは終了コード 1 で終わります。
 
 データベース、キーバリューストア、キューの作業をするときは、停止する代わりにメンテナンスモード (`MY_MAINTENANCE=true`) で再起動してください。[メンテナンス](maintenance.md)を参照してください。
+
+<!-- source: restart-without-refusing-connections a270f8f66fba -->
+### 接続を拒否せずに再起動する
+
+古いプロセスと新しいプロセスの間は、どちらもポートで待ち受けていないので、接続は拒否されます。普段は 1 秒ほどで、古いプロセスが処理中のリクエストを待つ間は長くなります。
+代わりに systemd がポートを持つようにすると、新しいプロセスが受け取るまで接続は待ちます。`my.service` の隣に、同じ名前のソケットを加えます。
+
+```ini
+# /etc/systemd/system/my.socket
+[Socket]
+ListenStream=127.0.0.1:8080
+FreeBind=true
+
+[Install]
+WantedBy=sockets.target
+```
+
+ソケットはサービスが止まっている間にしか開けないので、最初に一度だけ次を実行します。
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl stop my
+sudo systemctl enable --now my.socket
+sudo systemctl start my
+```
+
+待ち受けるアドレスごとに `ListenStream` を書きます。`listen` のアドレスと、`tls` が `off` 以外なら `tls_http_listen` のアドレスです（既定では `443` と `80`）。サーバーはポートでソケットを見分け、
+どちらでもないポートがあるとエラーで止まります。`my` に設定するものはありません。
+
+- 止めるときは、`sudo systemctl stop my.socket my` で両方のユニットを止めます。ソケットが開いている間は、次の接続がサービスをまた起動します。
+- `tls` が `off` 以外のとき、メンテナンスモードのサーバーは別のポートで待ち受けます。その間は `my.socket` を止めてください。
+- 開いているイベントストリームは、これまでどおり切れてつなぎ直されます。
 
 <!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## ジョブキューと失敗した (dead) ジョブ
