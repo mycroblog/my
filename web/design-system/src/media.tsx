@@ -16,8 +16,8 @@
 // tile's, stands in the middle of the room above the marks, or of the tile when it has none. Sounds and files stay
 // rows.
 //
-// A picture is a button: an image or a GIF opens the viewer at it (`onOpen`), a video plays where it is, with the
-// browser's controls, and opens whole from its corner. A GIF plays muted and looped where an animated image may move
+// A picture is a button: an image or a GIF opens the viewer at it (`onOpen`), a video plays where it is, whole
+// in the box at its own shape, with the browser's controls, and opens large from its corner. A GIF plays muted and looped where an animated image may move
 // (reduced-motion.tsx: while its post is hovered, when the app moves less), and stands still on its first frame
 // otherwise. Marks sit in a picture's corners on a dark backing, in white at any
 // scheme: ALT where it has a description, GIF, a video's length. Each picture's alternative text is its description;
@@ -84,6 +84,9 @@ const grid = tv({
   slots: {
     cell: "bg-surface-raised",
     picture: "object-cover",
+    // A video that plays shows whole, never cut to the box, on the viewer's near-opaque black. The browser's own full
+    // screen may keep the fit it has here.
+    player: "bg-viewer-scrim object-contain",
     press: ["cursor-zoom-in rounded-control border-0 bg-transparent p-0 outline-hidden", pictureShade],
     marks: "pointer-events-none",
     mark: "rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media",
@@ -358,7 +361,7 @@ function Cell({
           display="block"
           full="both"
           shrink="block"
-          className={s.picture()}
+          className={s.player()}
         />
         {whole}
       </Box>

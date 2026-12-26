@@ -7,6 +7,7 @@
 // small (#4213): a tile each, a quarter of the column wide and 4:3, in one row from the column's start; in a narrow
 // column a tile with its kind's mark leaves ALT out; covered, each tile is its blurhash in its place, under a line
 // whose Show follows its words; and in a post the row starts where the text starts.
+// A video that plays shows whole in the box its still filled, and in the browser's full screen (#4251).
 
 import { expectNoComputedViolations, setTheme } from "../axe";
 import {
@@ -531,4 +532,23 @@ test("in a post, the row of small tiles starts where the post's text starts, in 
       expect(Math.abs(rtl.first.right - rtl.text.right)).toBeLessThanOrEqual(slack);
       expect(rtl.second.right).toBeLessThan(rtl.first.left);
     });
+});
+
+test("a video taller than wide plays whole in the box of its still, and in the browser's full screen", async ({
+  page,
+  open,
+}) => {
+  await open("design-system-media--portrait-video");
+  // The press layer covers the box, before the video takes its place.
+  const play = page.getByRole("button", { name: "Play video: Dusk over dark hills", exact: true });
+  const { still } = await boxesAtRest({ still: play });
+
+  await play.click();
+  const player = page.getByLabel("Dusk over dark hills", { exact: true });
+  await expect(player).toHaveAttribute("controls");
+  await expect(player).toHaveCSS("object-fit", "contain");
+  expect((await boxesAtRest({ player })).player).toEqual(still);
+
+  await player.evaluate((video) => video.requestFullscreen());
+  await expect(player).toHaveCSS("object-fit", "contain");
 });
