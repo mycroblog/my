@@ -65,8 +65,9 @@
 // inside keeps the caret's line in view. While posts are under it the timeline stays: the feed anchors itself
 // (scroll.tsx; the browser's anchoring is off in a feed and Safari has none), so the composer's change of height
 // reaches the feed's `keep` before the paint, the anchor's place taken apart from the scroll padding, which changes
-// with the same height. At the head the posts move with it. Scrolled less far than it shrinks by, the timeline cannot
-// stay and ends at its head (Four images, scrolled 100px, Post).
+// with the same height (as must the margin of the observer that tells whether the feed's top is in view, read once
+// today). At the head the posts move with it. Scrolled less far than it shrinks by, the timeline cannot stay and
+// ends at its head (Four images, scrolled 100px, Post).
 //
 // Post. In flight Post is busy and the rest is the dialog's in flight: the text read-only with its caret, Escape and
 // Discard nothing. Landed with the timeline's head in view once the composer has emptied: the composer at rest and
