@@ -22,6 +22,7 @@ import {
   type Relationship,
 } from "./accounts";
 import type { AppData } from "./app-data";
+import { remoteAccountQuery } from "./search";
 import { fakeData } from "./test/data";
 import { probe } from "./test/probe";
 import { homeTimelineQuery } from "./timeline";
@@ -278,6 +279,26 @@ describe("cachedAccount", () => {
     await fetched.data.queryClient.query(accountByIdQuery(fetched.data, sora));
     expect(cachedAccount(fetched.data, remote)?.id).toBe(sora);
   });
+
+  test("finds the account a search looked up", async () => {
+    const { fake, data } = fakeData();
+    await data.queryClient.query(remoteAccountQuery(data, remote));
+    expect(cachedAccount(data, remote)?.id).toBe(fake.accountId(remote));
+  });
+
+  const refused = { type: "/api/v1/problems/federation-restricted", title: "Forbidden", status: 403 };
+  for (const [outcome, fail] of [
+    ["found no account", 404],
+    ["was refused", refused],
+  ] as const)
+    test(`passes over a search that ${outcome}, whose handle is still looked up for its profile`, async () => {
+      const { fake, data } = fakeData();
+      fake.script("GET /accounts/lookup", { fail, times: 1 });
+      await data.queryClient.query(remoteAccountQuery(data, remote));
+      expect(cachedAccount(data, "sam")).toBeUndefined();
+      expect(probe(data, () => useAccount(remote))).toMatchObject({ account: undefined, missing: false });
+      expect((await loadAccount(data, remote)).id).toBe(fake.accountId(remote));
+    });
 });
 
 // In the scenario the reader (yuki) and sam follow each other.

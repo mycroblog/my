@@ -78,11 +78,14 @@ export function tagResultsQuery({ queries }: AppData, q: string) {
  */
 export type RemoteLookup = Account | null | "restricted";
 
-/** The remote account of `acct` (a handle or a URL), fetched from its server when this one does not know it yet. */
+/**
+ * The remote account of `acct` (a handle or a URL), fetched from its server when this one does not know it yet. Its key
+ * is not the account's own lookup's (accountQuery): what the search did not find is no account that a profile may show.
+ */
 export function remoteAccountQuery(data: AppData, acct: string) {
   const init = { params: { query: { acct, resolve: true } } };
   return {
-    queryKey: data.queries.queryOptions("get", "/accounts/lookup", init).queryKey,
+    queryKey: [...data.queries.queryOptions("get", "/accounts/lookup", init).queryKey, "search"],
     queryFn: async ({ signal }: { signal: AbortSignal }): Promise<RemoteLookup> => {
       const found = await data.api.GET("/accounts/lookup", { ...init, signal }).catch((e: unknown) => {
         // An account that is not there is no failure: the search found none. Nor is a server that looks up nothing on
