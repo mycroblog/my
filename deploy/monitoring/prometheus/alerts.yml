@@ -250,7 +250,10 @@ groups:
           runbook_url: https://mycroblog.dev/latest/operations/alerts/#mydbpoolsaturated
       - alert: MyDBPoolWaiting
         expr: >-
-          rate(db_client_connection_wait_time_seconds_total[5m]) > 0.5
+          (
+            rate(db_client_connection_wait_time_seconds_total[5m]) > 0.5
+            and rate(db_client_connection_wait_time_seconds_total[5m]) / rate(my_db_client_connection_waits_total[5m]) > 0.05
+          )
           or increase(db_client_connection_timeouts_total[10m]) > 0
         for: 10m
         labels:

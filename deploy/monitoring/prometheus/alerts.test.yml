@@ -363,6 +363,58 @@ tests:
               description: 95% of the postgres pool is in use.
               runbook_url: https://mycroblog.dev/latest/operations/alerts/#mydbpoolsaturated
 
+  - name: waits for the database pool
+    interval: 1m
+    input_series:
+      # a: 500 waits a second of 4 ms each. b: 5 a second of 200 ms. c: one of 200 ms a minute. d: short waits, and an
+      # acquisition that gives up every 5 minutes.
+      - series: db_client_connection_wait_time_seconds_total{job="my", instance="a:9464", db_client_connection_pool_name="postgres"}
+        values: 0+120x30
+      - series: my_db_client_connection_waits_total{job="my", instance="a:9464", db_client_connection_pool_name="postgres"}
+        values: 0+30000x30
+      - series: db_client_connection_timeouts_total{job="my", instance="a:9464", db_client_connection_pool_name="postgres"}
+        values: 0x30
+      - series: db_client_connection_wait_time_seconds_total{job="my", instance="b:9464", db_client_connection_pool_name="postgres"}
+        values: 0+60x30
+      - series: my_db_client_connection_waits_total{job="my", instance="b:9464", db_client_connection_pool_name="postgres"}
+        values: 0+300x30
+      - series: db_client_connection_timeouts_total{job="my", instance="b:9464", db_client_connection_pool_name="postgres"}
+        values: 0x30
+      - series: db_client_connection_wait_time_seconds_total{job="my", instance="c:9464", db_client_connection_pool_name="postgres"}
+        values: 0+0.2x30
+      - series: my_db_client_connection_waits_total{job="my", instance="c:9464", db_client_connection_pool_name="postgres"}
+        values: 0+1x30
+      - series: db_client_connection_timeouts_total{job="my", instance="c:9464", db_client_connection_pool_name="postgres"}
+        values: 0x30
+      - series: db_client_connection_wait_time_seconds_total{job="my", instance="d:9464", db_client_connection_pool_name="postgres"}
+        values: 0+0.24x30
+      - series: my_db_client_connection_waits_total{job="my", instance="d:9464", db_client_connection_pool_name="postgres"}
+        values: 0+60x30
+      - series: db_client_connection_timeouts_total{job="my", instance="d:9464", db_client_connection_pool_name="postgres"}
+        values: 0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 4 4 4 4 4 5 5 5 5 5 6
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: MyDBPoolWaiting
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              job: my
+              instance: b:9464
+              db_client_connection_pool_name: postgres
+            exp_annotations:
+              summary: Requests on b:9464 wait for a database connection
+              description: Work on b:9464 waits for a free connection of the postgres pool.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#mydbpoolwaiting
+          - exp_labels:
+              severity: ticket
+              job: my
+              instance: d:9464
+              db_client_connection_pool_name: postgres
+            exp_annotations:
+              summary: Requests on d:9464 wait for a database connection
+              description: Work on d:9464 waits for a free connection of the postgres pool.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#mydbpoolwaiting
+
   - name: adapter latency
     interval: 1m
     input_series:

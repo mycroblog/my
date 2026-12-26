@@ -28,12 +28,6 @@ type publicEntriesBatch interface {
 	PublicEntryFor(ctx context.Context, viewers []apptimeline.StreamViewer, id string) (map[string]apptimeline.Entry, error)
 }
 
-// viewsBatch is a TimelineReader that presents statuses to many viewers at once, as
-// *appcontent.Reader does.
-type viewsBatch interface {
-	ViewsFor(ctx context.Context, viewers []appcontent.Viewer, ids []string) (map[string][]appcontent.StatusView, error)
-}
-
 // publicDispatch is the per-process dispatcher of the streams of the public timelines (#2684):
 // the first stream that handles the signal of a new entry decides it and presents its status for
 // every stream of the timeline open at that moment, with a number of queries that does not grow
@@ -124,8 +118,7 @@ func (d *publicDispatch) statuses(ctx context.Context, s *Server, ts *timelineSt
 func (s *Server) publicStatuses(ctx context.Context, tl stream.Timeline, id string, streams []*timelineStream) (map[*timelineStream][]Status, error) {
 	out := make(map[*timelineStream][]Status, len(streams))
 	entries, okE := s.o.PublicEntries.(publicEntriesBatch)
-	views, okV := s.o.TimelineReader.(viewsBatch)
-	if !okE || !okV {
+	if !okE {
 		return out, nil // each stream decides alone
 	}
 	settings := map[string]string{}
@@ -166,67 +159,17 @@ func (s *Server) publicStatuses(ctx context.Context, tl stream.Timeline, id stri
 		return out, nil
 	}
 	items := entryItems([]apptimeline.Entry{entry})
-	if items[0].BoostID != "" {
-		return map[*timelineStream][]Status{}, nil // the public timelines list posts; a boost decides alone
-	}
-	byViewer, err := s.statusesFor(ctx, views, shown, items)
+	presented, ok, err := s.presentFor(ctx, shown, timeline.FilterContextPublic, items)
 	if err != nil {
 		return nil, err
+	}
+	if !ok {
+		return map[*timelineStream][]Status{}, nil // each stream presents it alone
 	}
 	for _, st := range kept {
 		if _, ok := listed[st.viewer.AccountID]; ok {
-			out[st] = byViewer[st.viewer.AccountID]
+			out[st] = s.rows(presented[st.viewer.AccountID], items)
 		}
-	}
-	return out, nil
-}
-
-// statusesFor is statuses of the posts of items for each of viewers in the public timelines,
-// by viewer account, with the statuses presented to all of them through one ViewsFor, their
-// accounts read once, and the viewers' keyword filters of the public timelines read together: a
-// post that a hide filter of a viewer matches is left out of that viewer's (ADR-0157 §7).
-func (s *Server) statusesFor(ctx context.Context, views viewsBatch, viewers []appcontent.Viewer, items []statusItem) (map[string][]Status, error) {
-	ids := make([]string, len(items))
-	for i, it := range items {
-		ids[i] = it.StatusID
-	}
-	byViewer, err := views.ViewsFor(ctx, viewers, ids)
-	if err != nil {
-		return nil, err
-	}
-	var all []appcontent.StatusView
-	for _, v := range viewers {
-		all = append(all, byViewer[v.AccountID]...)
-	}
-	parts, err := s.statusParts(ctx, all)
-	if err != nil {
-		return nil, err
-	}
-	filters := map[string]*apptimeline.StatusFilter{}
-	if s.o.StatusFilters != nil {
-		accountIDs := make([]string, len(viewers))
-		for i, v := range viewers {
-			accountIDs[i] = v.AccountID
-		}
-		if filters, err = s.o.StatusFilters.StatusFiltersOf(ctx, accountIDs, timeline.FilterContextPublic); err != nil {
-			return nil, err
-		}
-	}
-	out := make(map[string][]Status, len(viewers))
-	for _, v := range viewers {
-		byID := map[string]Status{}
-		for _, view := range byViewer[v.AccountID] {
-			if st := s.newStatus(view, parts); applyJudgement(&st, filters[v.AccountID].Judge(view, ""), false) {
-				byID[view.Status.ID] = st
-			}
-		}
-		sts := make([]Status, 0, len(items))
-		for _, it := range items {
-			if st, ok := byID[it.StatusID]; ok {
-				sts = append(sts, st)
-			}
-		}
-		out[v.AccountID] = sts
 	}
 	return out, nil
 }

@@ -103,6 +103,7 @@ func (s *Server) serveTimelineStream(w http.ResponseWriter, r *http.Request) {
 	defer s.deleted.register(v.AccountID)()
 	defer s.edited.register(v.AccountID)()
 	defer s.changed.register(v.AccountID)()
+	defer s.shared.register(localContentViewer(v), timeline.FilterContextPublic)()
 	alive := func(ctx context.Context) bool {
 		denied, err := s.timelineDenied(ctx, tl.access)
 		return err != nil || denied == nil // a failed read keeps the stream until the next heartbeat

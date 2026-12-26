@@ -127,7 +127,7 @@ Severity: **page** = act now, **ticket** = during working hours. "–" in the ru
 | Resources | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 3 restarts in an hour | ticket | Killed for memory (OOM), a panic, a failing liveness probe |
 | Resources | [`MyMemoryNearLimit`](#mymemorynearlimit) | `go_memory_used_bytes` / `go_memory_limit_bytes` | over 90% for 15 min | ticket | `GOMEMLIMIT` too low for the load, many open streams, a leak |
 | Resources | [`MyDBPoolSaturated`](#mydbpoolsaturated) | `db_client_connection_count{db_client_connection_state="used"}` / `db_client_connection_max` | over 90% for 15 min | ticket | Pool too small for the traffic, slow queries holding connections |
-| Resources | [`MyDBPoolWaiting`](#mydbpoolwaiting) | `db_client_connection_wait_time_seconds_total`, `db_client_connection_timeouts_total` | waiting over 0.5 s per second, or any timeout, for 10 min | ticket | Same as above; the database's own connection limit reached |
+| Resources | [`MyDBPoolWaiting`](#mydbpoolwaiting) | `db_client_connection_wait_time_seconds_total`, `my_db_client_connection_waits_total`, `db_client_connection_timeouts_total` | waits of over 50 ms each on average that add up to over 0.5 s per second, or any timeout, for 10 min | ticket | Same as above; the database's own connection limit reached |
 | Resources | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | over your plan's limit less a margin (example 8 GiB) for 1 h | ticket | Growth of posts and cached remote content; time to raise the plan or shorten the retention |
 | Resources | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | over 80% for 15 min | ticket | Many open streams and connections, a low `ulimit -n` |
 | Resources | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | over 5% of one adapter's operations for 15 min | ticket | Valkey, the blob directory, or the stream backend failing |
@@ -488,8 +488,13 @@ Fix:
 
 ### MyDBPoolWaiting
 
-Work waits for a free database connection, or gave up waiting after [`database_acquire_timeout`](../reference/configuration.md#database_acquire_timeout) (timeouts are PostgreSQL only): requests answer `503`, and jobs run again later. Follow [MyDBPoolSaturated](#mydbpoolsaturated);
-also check that the database itself is not at its connection limit.
+Work waits over 50 ms on average for a free database connection, or gave up waiting after [`database_acquire_timeout`](../reference/configuration.md#database_acquire_timeout) (timeouts are PostgreSQL only): requests answer `503`, and jobs run again later.
+
+**Check** that the database itself is not at its connection limit, and whether `db_client_connection_count` of `used` stays near the maximum:
+
+- It does: the pool is too small, or queries hold it. Follow [MyDBPoolSaturated](#mydbpoolsaturated).
+- It is low, and `MyDBPoolSaturated` is quiet: much work starts at the same moment, and a larger `pool_max_conns` does not end that. Look for slow
+  statements in the database's slow query log, and lower [`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency) if the waits follow the jobs.
 
 ### MyDatabaseStorageLarge
 

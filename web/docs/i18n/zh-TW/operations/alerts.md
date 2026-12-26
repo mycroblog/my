@@ -80,7 +80,7 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 
 [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) 的 `monitoring` 區段會以下表中的名稱把這些建立為警示，而[它背後模組的 README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) 附有相同的清單。
 
-<!-- source: the-alerts cee298274a72 -->
+<!-- source: the-alerts 75fb98a105e3 -->
 ## 警報一覽
 
 嚴重程度：**page** = 立即處理，**ticket** = 上班時間處理。規則欄中的「–」表示目前還沒有對應的指標；請依說明檢查。
@@ -106,7 +106,7 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 | 資源 | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 一小時內重新啟動 3 次 | ticket | 因記憶體不足被終止（OOM）、panic、存活探測失敗 |
 | 資源 | [`MyMemoryNearLimit`](#mymemorynearlimit) | `go_memory_used_bytes` / `go_memory_limit_bytes` | 超過 90% 並持續 15 分鐘 | ticket | `GOMEMLIMIT` 對負載而言太低、許多開啟中的串流、記憶體洩漏 |
 | 資源 | [`MyDBPoolSaturated`](#mydbpoolsaturated) | `db_client_connection_count{db_client_connection_state="used"}` / `db_client_connection_max` | 超過 90% 並持續 15 分鐘 | ticket | 連線池對流量而言太小、緩慢的查詢佔用連線 |
-| 資源 | [`MyDBPoolWaiting`](#mydbpoolwaiting) | `db_client_connection_wait_time_seconds_total`、`db_client_connection_timeouts_total` | 每秒等待超過 0.5 秒，或有任何逾時，並持續 10 分鐘 | ticket | 同上；已達資料庫本身的連線上限 |
+| 資源 | [`MyDBPoolWaiting`](#mydbpoolwaiting) | `db_client_connection_wait_time_seconds_total`、`my_db_client_connection_waits_total`、`db_client_connection_timeouts_total` | 平均每次超過 50 毫秒的等待合計每秒超過 0.5 秒，或有任何逾時，並持續 10 分鐘 | ticket | 同上；已達資料庫本身的連線上限 |
 | 資源 | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | 超過你方案的上限減去餘裕（範例為 8 GiB）並持續 1 小時 | ticket | 貼文和快取的遠端內容增加；是時候升級方案或縮短保存期限了 |
 | 資源 | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | 超過 80% 並持續 15 分鐘 | ticket | 許多開啟中的串流和連線、`ulimit -n` 太低 |
 | 資源 | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | 超過單一轉接器操作的 5% 並持續 15 分鐘 | ticket | Valkey、blob 目錄或串流後端故障 |
@@ -449,10 +449,15 @@ Go 執行階段使用了超過 `GOMEMLIMIT` 的 90%。接近上限時，垃圾�
 - 提高 `database_url` 中的連線池大小（PostgreSQL 為 `pool_max_conns`），並讓所有處理程序的總數保持在資料庫的連線上限之下。
 - 如果許多處理程序共用資料庫，請在資料庫前方放置連線集區。
 
-<!-- source: mydbpoolwaiting eacb1d75cd54 -->
+<!-- source: mydbpoolwaiting 47555dce25fd -->
 ### MyDBPoolWaiting
 
-任務正在等待空閒的資料庫連線，或在 [`database_acquire_timeout`](../reference/configuration.md#database_acquire_timeout) 後放棄等待（逾時僅限 PostgreSQL）：請求會回應 `503`，任務則會稍後重新執行。請依照 [MyDBPoolSaturated](#mydbpoolsaturated) 處理；也請確認資料庫本身沒有達到連線上限。
+任務等待空閒資料庫連線的時間平均超過 50 毫秒，或在 [`database_acquire_timeout`](../reference/configuration.md#database_acquire_timeout) 後放棄等待（逾時僅限 PostgreSQL）：請求會回應 `503`，任務則會稍後重新執行。
+
+**檢查**資料庫本身是否已達到連線上限，以及 `used` 的 `db_client_connection_count` 是否一直接近最大值：
+
+- 是：連線集區太小，或查詢占用了連線。請依照 [MyDBPoolSaturated](#mydbpoolsaturated) 處理。
+- 數值很低，且 `MyDBPoolSaturated` 沒有觸發：大量工作在同一時刻開始，加大 `pool_max_conns` 無法解決。請在資料庫的慢查詢記錄中尋找緩慢的陳述式；如果等待隨任務出現，請調低 [`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency)。
 
 <!-- source: mydatabasestoragelarge 2dd93b626b08 -->
 ### MyDatabaseStorageLarge

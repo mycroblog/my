@@ -133,3 +133,20 @@ func (g *audienceGate) decide(ctx context.Context, key, accountID string, audien
 	}
 	return d.audience[accountID], nil
 }
+
+// audienceOf returns the accounts in the audience of the signal key, as decide decided it; nil when
+// it did not, or no longer remembers. The caller must not change it.
+func (g *audienceGate) audienceOf(key string) map[string]bool {
+	g.mu.Lock()
+	d := g.decisions[key]
+	g.mu.Unlock()
+	if d == nil {
+		return nil
+	}
+	select {
+	case <-d.done:
+		return d.audience
+	default:
+		return nil
+	}
+}

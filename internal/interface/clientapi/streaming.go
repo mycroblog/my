@@ -118,6 +118,7 @@ func (s *Server) serveStreaming(w http.ResponseWriter, r *http.Request) {
 	defer s.deleted.register(v.AccountID)()
 	defer s.edited.register(v.AccountID)()
 	defer s.changed.register(v.AccountID)()
+	defer s.shared.register(localContentViewer(v), timeline.FilterContextHome)()
 
 	home, err := s.timelineQuery(ctx, &v, nil, nil, true)
 	if err != nil {
@@ -177,7 +178,7 @@ func (s *Server) subscribeRefused(w http.ResponseWriter, r *http.Request, err er
 func (s *Server) runStream(w http.ResponseWriter, r *http.Request, st *streamState, sub stream.Subscription, kind string,
 	handle func(context.Context, stream.Event) error, alive func(context.Context) bool,
 ) {
-	ctx := r.Context()
+	ctx := kernel.WithSharedConnections(r.Context())
 	token, _, _ := bearerToken(r.Header)
 
 	// The stream outlives the server's read timeout, which would otherwise end it.
@@ -398,7 +399,11 @@ func (st *streamState) edited(ctx context.Context, e stream.Event, c timeline.Fi
 	} else if e.AccountID != id {
 		return nil
 	}
-	if err := st.statusUpdate(ctx, viewer, e.EntryID, c, true); err != nil {
+	var audience map[string]bool // a mentioned account's streams alone are told by a signal of its own
+	if e.AccountID == "" {
+		audience = st.s.edited.audienceOf(e.RevisionID)
+	}
+	if err := st.statusUpdate(ctx, viewer, e.EntryID, c, "edit "+e.RevisionID, audience, true); err != nil {
 		return err
 	}
 	st.sentEdits.add(e.RevisionID)
@@ -407,26 +412,33 @@ func (st *streamState) edited(ctx context.Context, e stream.Event, c timeline.Fi
 
 // statusUpdate sends the status id as the viewer sees it now (event status_update), with the
 // keyword filters of c; nothing when the viewer may not see it. When a hide filter of c matches
-// it, it sends its removal (event delete) if hidden is true, and nothing otherwise.
-func (st *streamState) statusUpdate(ctx context.Context, viewer appcontent.Viewer, id string, c timeline.FilterContext, hidden bool) error {
-	views, err := st.s.o.TimelineReader.Views(ctx, viewer, []string{id})
+// it, it sends its removal (event delete) if hidden is true, and nothing otherwise. The streams of
+// the accounts in audience read the status once together for the signal key (sharedStatuses).
+func (st *streamState) statusUpdate(ctx context.Context, viewer appcontent.Viewer, id string, c timeline.FilterContext, key string, audience map[string]bool, hidden bool) error {
+	items := []statusItem{{StatusID: id}}
+	p, ok, err := st.s.shared.read(ctx, st.s, viewer, c, key, audience, items)
 	if err != nil {
 		return fmt.Errorf("the status %s: %w", id, err)
 	}
-	if len(views) == 0 {
+	if !ok {
+		if p.views, err = st.s.o.TimelineReader.Views(ctx, viewer, []string{id}); err != nil {
+			return fmt.Errorf("the status %s: %w", id, err)
+		}
+	}
+	if len(p.views) == 0 {
 		return nil // the viewer may not see it, or it is gone
 	}
-	f, err := st.s.statusFilter(ctx, viewer, c)
-	if err != nil {
-		return err
+	if !ok {
+		if p.filter, err = st.s.statusFilter(ctx, viewer, c); err != nil {
+			return err
+		}
+		if p.parts, err = st.s.statusParts(ctx, p.views); err != nil {
+			return err
+		}
 	}
-	status, err := st.s.presentStatus(ctx, views[0])
-	if err != nil {
-		return err
-	}
-	switch {
-	case applyJudgement(&status, f.Judge(views[0], ""), false):
-		return st.event("status_update", status)
+	switch rows := st.s.rows(p, items); {
+	case len(rows) > 0:
+		return st.event("status_update", rows[0])
 	case hidden:
 		return st.event("delete", statusDeleted{ID: id})
 	}
@@ -457,12 +469,13 @@ func (st *streamState) changed(ctx context.Context, e stream.Event, c timeline.F
 	if appcontent.Visibility(e.Visibility) == appcontent.VisibilityDirect && viewer.DirectDenied {
 		return nil
 	}
+	seq := strconv.FormatUint(e.ChangeSeq, 10)
 	if batch, ok := st.s.o.TimelineReader.(statusAudienceBatch); ok && e.ChangeSeq != 0 {
 		audience := func(ctx context.Context, ids []string) (map[string]bool, error) {
 			return batch.VisibleToLocal(ctx, e.EntryID, ids)
 		}
 		id := st.viewer.AccountID
-		ok, err := st.s.changed.decide(ctx, strconv.FormatUint(e.ChangeSeq, 10), id, audience)
+		ok, err := st.s.changed.decide(ctx, seq, id, audience)
 		if errors.Is(err, errNotAsked) {
 			// The stream opened after the decision: Views decides for its viewer alone.
 			ok, err = true, nil
@@ -474,7 +487,7 @@ func (st *streamState) changed(ctx context.Context, e stream.Event, c timeline.F
 			return nil
 		}
 	}
-	return st.statusUpdate(ctx, viewer, e.EntryID, c, false)
+	return st.statusUpdate(ctx, viewer, e.EntryID, c, "change "+seq, st.s.changed.audienceOf(seq), false)
 }
 
 // conversation sends the conversation of e as the viewer's list of direct messages shows it
@@ -582,8 +595,16 @@ func (st *streamState) homeEntry(ctx context.Context, id string) error {
 	if err != nil || !ok {
 		return err
 	}
-	statuses, err := st.s.statuses(ctx, viewer, timeline.FilterContextHome, entryItems([]apptimeline.Entry{entry}))
+	items := entryItems([]apptimeline.Entry{entry})
+	// Whether home lists the entry is each viewer's own; the entry is read once for all of them.
+	p, ok, err := st.s.shared.read(ctx, st.s, viewer, timeline.FilterContextHome, "entry "+id, st.s.home.audienceOf(id), items)
 	if err != nil {
+		return fmt.Errorf("the entry %s: %w", id, err)
+	}
+	var statuses []Status
+	if ok {
+		statuses = st.s.rows(p, items)
+	} else if statuses, err = st.s.statuses(ctx, viewer, timeline.FilterContextHome, items); err != nil {
 		return err
 	}
 	var lists []string

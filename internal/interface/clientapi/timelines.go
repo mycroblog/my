@@ -69,57 +69,87 @@ func (s *Server) statuses(ctx context.Context, viewer appcontent.Viewer, c timel
 	if err != nil {
 		return nil, err
 	}
-	var statusIDs, boostIDs []string
+	views, err := s.o.TimelineReader.Views(ctx, viewer, statusIDsOf(items))
+	if err != nil {
+		return nil, err
+	}
+	b, err := s.readBoosts(ctx, items)
+	if err != nil {
+		return nil, err
+	}
+	parts, err := s.statusParts(ctx, views, b.found...)
+	if err != nil {
+		return nil, err
+	}
+	return s.rows(presentedItems{views: views, filter: f, boosts: b, parts: parts}, items), nil
+}
+
+func statusIDsOf(items []statusItem) []string {
+	ids := make([]string, len(items))
+	for i, it := range items {
+		ids[i] = it.StatusID
+	}
+	return ids
+}
+
+// itemBoosts are the boosts of the items of a page, by ID, and their boosters.
+type itemBoosts struct {
+	byID map[string]content.Boost
+	// boosters are by account ID, without those that no longer exist; found are the same.
+	boosters map[string]appaccount.Actor
+	found    []appaccount.Actor
+}
+
+// readBoosts reads the boosts of items and their boosters together.
+func (s *Server) readBoosts(ctx context.Context, items []statusItem) (itemBoosts, error) {
+	var ids []string
 	for _, it := range items {
-		statusIDs = append(statusIDs, it.StatusID)
 		if it.BoostID != "" {
-			boostIDs = append(boostIDs, it.BoostID)
+			ids = append(ids, it.BoostID)
 		}
 	}
-	views, err := s.o.TimelineReader.Views(ctx, viewer, statusIDs)
-	if err != nil {
-		return nil, err
+	if len(ids) == 0 {
+		return itemBoosts{}, nil
 	}
-	viewByID := make(map[string]appcontent.StatusView, len(views))
-	for _, v := range views {
+	bs, err := s.o.TimelineReader.Boosts(ctx, ids)
+	if err != nil {
+		return itemBoosts{}, err
+	}
+	out := itemBoosts{byID: make(map[string]content.Boost, len(bs))}
+	var boosters []string
+	for _, b := range bs {
+		out.byID[b.ID] = b
+		if !slices.Contains(boosters, b.BoosterAccountID) {
+			boosters = append(boosters, b.BoosterAccountID)
+		}
+	}
+	if out.boosters, err = s.o.Accounts.FindByIDs(ctx, boosters); err != nil {
+		return itemBoosts{}, err
+	}
+	for _, id := range boosters {
+		if a, ok := out.boosters[id]; ok {
+			out.found = append(out.found, a)
+		}
+	}
+	return out, nil
+}
+
+// presentedItems are what the rows of a page are made of for one viewer.
+type presentedItems struct {
+	// views are the statuses of the items that the viewer may see, as the viewer sees them.
+	views  []appcontent.StatusView
+	filter *apptimeline.StatusFilter
+	boosts itemBoosts
+	parts  accountParts
+}
+
+// rows presents items in order from what was read of them, leaving out those that statuses does.
+func (s *Server) rows(p presentedItems, items []statusItem) []Status {
+	viewByID := make(map[string]appcontent.StatusView, len(p.views))
+	byID := make(map[string]Status, len(p.views))
+	for _, v := range p.views {
 		viewByID[v.Status.ID] = v
-	}
-	boosts := map[string]content.Boost{}
-	// The boosters, read together; nil for one that no longer exists.
-	boosters := map[string]*appaccount.Actor{}
-	var found []appaccount.Actor
-	if len(boostIDs) > 0 {
-		bs, err := s.o.TimelineReader.Boosts(ctx, boostIDs)
-		if err != nil {
-			return nil, err
-		}
-		var ids []string
-		for _, b := range bs {
-			boosts[b.ID] = b
-			if !slices.Contains(ids, b.BoosterAccountID) {
-				ids = append(ids, b.BoosterAccountID)
-			}
-		}
-		actors, err := s.o.Accounts.FindByIDs(ctx, ids)
-		if err != nil {
-			return nil, err
-		}
-		for _, id := range ids {
-			if a, ok := actors[id]; ok {
-				boosters[id] = &a
-				found = append(found, a)
-			} else {
-				boosters[id] = nil
-			}
-		}
-	}
-	parts, err := s.statusParts(ctx, views, found...)
-	if err != nil {
-		return nil, err
-	}
-	byID := make(map[string]Status, len(views))
-	for _, v := range views {
-		byID[v.Status.ID] = s.newStatus(v, parts)
+		byID[v.Status.ID] = s.newStatus(v, p.parts)
 	}
 	out := make([]Status, 0, len(items))
 	for _, it := range items {
@@ -131,32 +161,32 @@ func (s *Server) statuses(ctx context.Context, viewer appcontent.Viewer, c timel
 			if len(it.FollowedTags) > 0 {
 				st.FollowedTags = &it.FollowedTags
 			}
-			if applyJudgement(&st, f.Judge(viewByID[it.StatusID], ""), false) {
+			if applyJudgement(&st, p.filter.Judge(viewByID[it.StatusID], ""), false) {
 				out = append(out, st)
 			}
 			continue
 		}
-		b, ok := boosts[it.BoostID]
+		b, ok := p.boosts.byID[it.BoostID]
 		if !ok {
 			continue
 		}
-		booster := boosters[b.BoosterAccountID]
-		if booster == nil {
+		booster, ok := p.boosts.boosters[b.BoosterAccountID]
+		if !ok {
 			continue
 		}
 		boosted := st
 		row := Status{
-			Id: b.ID, Uri: b.URI, CreatedAt: b.BoostedAt, Account: s.newAccount(*booster, parts),
+			Id: b.ID, Uri: b.URI, CreatedAt: b.BoostedAt, Account: s.newAccount(booster, p.parts),
 			Visibility: st.Visibility, Language: st.Language, Boost: &boosted,
 			MediaAttachments: []MediaAttachment{}, Mentions: []StatusMention{}, Tags: []StatusTag{}, Emojis: []CustomEmoji{},
 			Reactions: []StatusReaction{}, Filtered: []FilterResult{},
 		}
 		// A boost is judged by the boosted status, and its row carries the marks (ADR-0157 §3).
-		if applyJudgement(&row, f.Judge(viewByID[it.StatusID], b.BoosterAccountID), false) {
+		if applyJudgement(&row, p.filter.Judge(viewByID[it.StatusID], b.BoosterAccountID), false) {
 			out = append(out, row)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // timelineQuery is the query of a page; languages applies the viewer's timeline languages

@@ -3,10 +3,14 @@
 package platform_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
+	"time"
 
+	"github.com/mycroblog/my/internal/app/stream"
 	"github.com/mycroblog/my/internal/interface/clientapi"
 	"github.com/mycroblog/my/internal/platform"
 	"github.com/mycroblog/my/pkg/testkit"
@@ -220,5 +224,47 @@ func TestStatusVoiceRoomQueries(t *testing.T) {
 	t.Logf("%d queries for 2 rooms, %d for 6", small, large)
 	if large > small {
 		t.Errorf("%d queries for 6 rooms, more than the %d for 2", large, small)
+	}
+}
+
+// TestSignalCarriesTheVoiceRoomToEveryStream checks that a change of a status that links to a room
+// carries the room on the stream of each reader, not only on that of the one whose stream reads the
+// status first: each reads such a status as its own token allows.
+func TestSignalCarriesTheVoiceRoomToEveryStream(t *testing.T) {
+	t.Parallel()
+	c := newStatusesClientWith(t, map[string]string{"MY_VOICE": "p2p", "MY_VOICE_STUN_URLS": "stun:stun.example.org"},
+		platform.AppOptions{}, "alice", "bob", "carol", "dave")
+	var join clientapi.VoiceRoomJoin
+	if res := c.do("alice", http.MethodPost, "/voice/rooms", map[string]any{
+		"name": "Talk", "speakers": "everyone", "post": map[string]any{"text": "Come and talk"},
+	}, &join); res.StatusCode != http.StatusCreated {
+		t.Fatalf("open a room = %d", res.StatusCode)
+	}
+	var page clientapi.AccountStatusPage
+	if res := c.do("alice", http.MethodGet, "/accounts/"+c.ids["alice"]+"/statuses", nil, &page); res.StatusCode != http.StatusOK || len(page.Items) == 0 {
+		t.Fatalf("the start post: %d, %d statuses", res.StatusCode, len(page.Items))
+	}
+	start := page.Items[0].Id
+
+	srv := httptest.NewServer(c.h)
+	t.Cleanup(srv.Close)
+	ctx, cancel := context.WithCancel(t.Context())
+	t.Cleanup(cancel)
+	e := &timelineAPI{app: c.app, h: c.h, spec: c.spec}
+	streams := map[string]<-chan sseEvent{}
+	for _, name := range []string{"bob", "carol", "dave"} {
+		streams[name] = openTimelineStream(ctx, t, e, srv, timelineUser{accountID: c.ids[name], token: c.tokens[name]}, "/streaming")
+	}
+	if !testkit.Eventually(t, 5*time.Second, func() bool { return c.app.Streams.Len() >= len(streams) }) {
+		t.Fatal("the streams did not subscribe")
+	}
+	c.app.Streams.Publish(stream.Event{
+		Kind: stream.KindStatusChanged, EntryID: start, AuthorAccountID: c.ids["alice"], Visibility: string(page.Items[0].Visibility),
+	})
+	for name, events := range streams {
+		_, got := statusUpdates(t, e, name, events, start)
+		if v := got[start].VoiceRoom; v == nil || v.Id != join.Room.Id {
+			t.Errorf("voice_room on the stream of %s = %+v, want %s", name, v, join.Room.Id)
+		}
 	}
 }

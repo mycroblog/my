@@ -180,7 +180,7 @@ run "the_filters_compare_the_snapshot_with_the_limits" {
 
   assert {
     condition = alltrue([
-      for key in ["adapter_operations", "adapter_errors", "pool_wait_time", "pool_timeouts"] :
+      for key in ["adapter_operations", "adapter_errors", "pool_wait_time", "pool_waits", "pool_timeouts"] :
       strcontains(google_logging_metric.value[key].filter, "jsonPayload.msg=(\"http request\" OR \"job\")")
       && google_logging_metric.value[key].metric_descriptor[0].value_type == "DISTRIBUTION"
     ])
@@ -193,6 +193,11 @@ run "the_filters_compare_the_snapshot_with_the_limits" {
       contains(keys(google_monitoring_alert_policy.promql), name)
     ])
     error_message = "the adapter and pool alerts of the runbook exist"
+  }
+
+  assert {
+    condition     = strcontains(google_monitoring_alert_policy.promql["MyDBPoolWaiting"].conditions[0].condition_prometheus_query_language[0].query, "_pool_waits_sum")
+    error_message = "MyDBPoolWaiting reads how long an acquisition waits, not only the waits added up"
   }
 
   assert {
