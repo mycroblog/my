@@ -5,7 +5,7 @@ Was jede Bereitstellung mit den OpenTofu-Root-Modulen gemeinsam hat: [Auf Google
 [Auf AWS bereitstellen](deploy-aws.md) ergänzen, was ihre Plattform braucht. Beide Module brauchen
 [OpenTofu](https://opentofu.org) 1.11 oder neuer. Terraform wird nicht unterstützt.
 
-<!-- source: the-root-modules be02a6463bf6 -->
+<!-- source: the-root-modules 41ba8b625408 -->
 ## Die Root-Module
 
 Ein Block eines Root-Moduls stellt den ganzen Server bereit: den Dienst, seine Jobs und ein Backend für jede Rolle.
@@ -20,7 +20,7 @@ festgelegte Git-Quelle ist:
 
 ```hcl
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.4.5&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=vX.Y.Z&depth=1"
 
   host = "social.example.org"
   # the sections, below

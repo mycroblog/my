@@ -18,7 +18,7 @@ release:
 
 ```hcl
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.4.5&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=vX.Y.Z&depth=1"
 
   host = "social.example.org"
   # the sections, below

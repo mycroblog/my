@@ -2,17 +2,19 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # The examples of deploy/opentofu name their modules by Git source at a release, so that they work when copied out of the
-# repository and no module changes under an operator. deploy/opentofu/MODULE_REF is that release, the one place it is kept.
+# repository and no module changes under an operator. deploy/opentofu/MODULE_REF is that release. The documents write
+# vX.Y.Z in its place, so that a release changes none of them; the documentation site shows the release instead
+# (web/docs/scripts/import-docs.ts).
 # A public module (mycroblog-*) names the internal modules by relative path, which resolves inside the same Git package, and
 # reads MODULE_REF as the default version of the image, so that raising the ref of a stable release alone upgrades: the tag
 # of a stable release must have it name that release (check --release).
 #
 #   scripts/tofu-examples.sh check [--release VERSION]
-#       Fails when a source in an example or a document is relative, is not pinned, or has another ref, or when a public
-#       module names anything but an internal module by relative path. With --release, also when a stable VERSION is not
+#       Fails when a source in an example is relative or has a ref other than MODULE_REF, when one in a document is
+#       relative or has a ref other than vX.Y.Z, or when a public module names anything but an internal module by relative path. With --release, also when a stable VERSION is not
 #       MODULE_REF; a prerelease is not checked.
 #   scripts/tofu-examples.sh bump VERSION
-#       Sets MODULE_REF and every source to VERSION.
+#       Sets MODULE_REF and the sources of the examples to VERSION.
 #   scripts/tofu-examples.sh test
 #       Runs validate and the tests of each example on a temporary copy whose sources are the local modules of this commit.
 #   scripts/tofu-examples.sh lock
@@ -33,11 +35,17 @@ usage() {
   exit 2
 }
 
-# documents lists the files whose sources must follow MODULE_REF.
+# The ref that a document writes for the release.
+placeholder='vX.Y.Z'
+
+# examples lists the files whose sources must follow MODULE_REF.
+examples() {
+  find "$tofu_dir/examples" -type f -name '*.tf' -not -path '*/.terraform/*'
+}
+
+# documents lists the files whose sources must have the placeholder.
 documents() {
-  find "$tofu_dir/examples" "$tofu_dir/modules" "$tofu_dir"/mycroblog-* -type f \( -name '*.tf' -o -name '*.md' \) \
-    -not -path '*/.terraform/*' -not -path "$tofu_dir/modules/*/*.tf" -not -path "$tofu_dir/mycroblog-*/*.tf"
-  find "$tofu_dir" -maxdepth 1 -name '*.md'
+  find "$tofu_dir" -type f -name '*.md' -not -path '*/.terraform/*'
   for document in deploy-opentofu.md deploy-google-cloud.md deploy-aws.md; do
     if [ -f "$root/docs/operations/$document" ]; then
       echo "$root/docs/operations/$document"
@@ -60,13 +68,9 @@ source_value() {
   echo "$value"
 }
 
-check() {
-  local ref status=0 file line value name found
-  ref="$(cat "$tofu_dir/MODULE_REF")"
-  if ! [[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-    echo "$tofu_dir/MODULE_REF: not a version: $ref" >&2
-    return 1
-  fi
+# check_sources REF fails when a source in the files on standard input is not a module of this repository at REF.
+check_sources() {
+  local ref="$1" status=0 file line value name found
   while IFS= read -r file; do
     while IFS= read -r line; do
       value="$(source_value "$line")"
@@ -87,7 +91,23 @@ check() {
           ;;
       esac
     done < <(sources "$file")
-  done < <(documents)
+  done
+  if [ -z "${found:-}" ]; then
+    echo "tofu-examples: no module source at $ref found" >&2
+    return 1
+  fi
+  return "$status"
+}
+
+check() {
+  local ref status=0 file line value
+  ref="$(cat "$tofu_dir/MODULE_REF")"
+  if ! [[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+    echo "$tofu_dir/MODULE_REF: not a version: $ref" >&2
+    return 1
+  fi
+  check_sources "$ref" < <(examples) || status=1
+  check_sources "$placeholder" < <(documents) || status=1
   # A public module names its internal modules by relative path, which tofu resolves inside the Git package of its ref.
   while IFS= read -r file; do
     while IFS= read -r line; do
@@ -99,10 +119,6 @@ check() {
       fi
     done < <(sources "$file")
   done < <(find "$tofu_dir" -path "$tofu_dir/mycroblog-*/*.tf" -not -path '*/.terraform/*')
-  if [ -z "${found:-}" ]; then
-    echo "tofu-examples: no module source found" >&2
-    return 1
-  fi
   return "$status"
 }
 
@@ -123,7 +139,7 @@ bump() {
   old="$(cat "$tofu_dir/MODULE_REF")"
   while IFS= read -r file; do
     sed -i "s|?ref=$old&depth=1|?ref=$version\&depth=1|g" "$file"
-  done < <(documents)
+  done < <(examples)
   echo "$version" > "$tofu_dir/MODULE_REF"
 }
 

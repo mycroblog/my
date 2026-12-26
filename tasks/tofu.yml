@@ -104,7 +104,7 @@ tasks:
       - scripts/tofu-aws-plan-test.sh
 
   sources:
-    desc: Fail when an example or a document of deploy/opentofu has a relative module source, or a ref other than MODULE_REF
+    desc: Fail when an example or a document of deploy/opentofu has a relative module source or the wrong ref
     cmds:
       - scripts/tofu-examples.sh check
 

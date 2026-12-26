@@ -10,7 +10,9 @@
 //   - relative links to a file with a page of its own (sitePages), which become that page;
 //   - relative links to an image of a published directory (docs/operations/images/architecture.svg), which is copied
 //     to the same place beside the page so that Astro serves it, and stay relative (GitHub URLs in the plain Markdown);
-//   - relative links to any other file of the repository, which become GitHub URLs at DOCS_SITE_REF.
+//   - relative links to any other file of the repository, which become GitHub URLs at DOCS_SITE_REF;
+//   - the vX.Y.Z of an OpenTofu module source, which becomes the release of deploy/opentofu/MODULE_REF
+//     (scripts/tofu-examples.sh), so that a block can be copied as it is.
 // Each page is also written, with the same rewritten links but absolute (https://mycroblog.dev/next/...), as plain
 // Markdown to public/<slug>.md, which the build serves at the URL of the page without its trailing slash plus .md (the
 // convention of https://llmstxt.org/). The generated files under public/ are git-ignored.
@@ -153,10 +155,17 @@ function rewriteLine(from: string, line: string, out: Output): string {
   });
 }
 
-/** The lines of a document's body with the links outside fenced code rewritten, as written in the document at `from`. */
+/** The release that the module sources of the documents name. */
+const moduleRef = readFileSync(join(repoRoot, "deploy/opentofu/MODULE_REF"), "utf8").trim();
+
+/**
+ * The lines of a document's body with the release in its module sources, and the links outside fenced code rewritten,
+ * as written in the document at `from`.
+ */
 function rewriteBody(from: string, lines: string[], out: Output): string[] {
   let fence = "";
-  return lines.map((line) => {
+  return lines.map((source) => {
+    const line = source.replace("?ref=vX.Y.Z&", `?ref=${moduleRef}&`);
     const marker = /^\s{0,3}(`{3,}|~{3,})/.exec(line)?.[1];
     if (marker !== undefined && (fence === "" || (marker[0] === fence[0] && marker.length >= fence.length))) {
       fence = fence === "" ? marker : "";
