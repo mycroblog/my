@@ -7,10 +7,13 @@
 // the revocation or at the start page, leaves the reader a way on, with two tabs open (#4068), in the tab that follows
 // too (#4072). Each reader is a fresh person: the
 // scenario's people keep their sessions and their language. What each control of the settings saves is a component
-// test on the fake (app-features, settings/display.dom.test.tsx).
+// test on the fake (app-features, settings/display.dom.test.tsx). How large a post's pictures are drawn (#4213) is
+// the browser's alone: the choice shows in the reader's other tab at once and after a reload of the app, and the
+// server is told nothing of it and holds what it held.
 
 import type { BrowserContext, Request, Route } from "@playwright/test";
-import { Frame, Landing, ProfileForm, Settings, SignIn } from "./screens";
+import type { Drawing } from "../src/drawing";
+import { Frame, homeTimeline, Landing, ProfileForm, Settings, SignIn } from "./screens";
 import { expect, test } from "./test";
 
 /** Whether `request` is one of the client API that carries the session's access token. */
@@ -230,4 +233,97 @@ test("a reader's display language, chosen in the settings, is theirs again when 
   await japanese.goTo();
   const kept = await japanese.openDisplay();
   await expect(kept.language).toHaveValue("ja");
+});
+
+/** A landscape picture, which a post draws as wide as itself where no size is chosen. */
+const ridge: Drawing = {
+  width: 1600,
+  height: 1000,
+  top: [250, 190, 140],
+  bottom: [60, 70, 110],
+  shapes: [{ kind: "wave", y: 600, amplitude: 60, period: 700, phase: 0, color: [40, 50, 60] }],
+};
+
+/**
+ * What `request` says of the size of a post's pictures: the choice's name anywhere in its address, its headers or
+ * its body, or the size itself in a request of the API; empty when it says nothing.
+ */
+function saysTheSize(request: Request): string[] {
+  const url = new URL(request.url());
+  const whole = `${request.url()}\n${JSON.stringify(request.headers())}\n${request.postData() ?? ""}`;
+  const said: string[] = [];
+  if (/picture/i.test(whole)) said.push(`${request.method()} ${url.pathname} names the choice`);
+  const ofTheApi = url.pathname.startsWith("/api/") || url.pathname.startsWith("/oauth/");
+  if (ofTheApi && /small/i.test(`${url.pathname}${url.search}\n${request.postData() ?? ""}`))
+    said.push(`${request.method()} ${url.pathname} says small`);
+  return said;
+}
+
+test("small pictures, chosen in the settings, show in the reader's other tab at once and after a reload, and the server is told nothing and holds what it held", async ({
+  page,
+  context,
+  signIn,
+  fresh,
+}) => {
+  const alt = "A ridge at dawn";
+  const author = await fresh.person();
+  const post = await fresh.post(author, {
+    text: "The ridge this morning.",
+    image: { name: "ridge.png", description: alt, drawing: ridge },
+  });
+  const asked = page.waitForRequest(withToken);
+  await signIn(await fresh.person({ follows: [author] }));
+  const token = (await asked).headers()["authorization"] ?? "";
+  /**
+   * What the server keeps for the reader, by name: the members of their preferences. Their values are not compared:
+   * the app settles the language and the zone of an account that follows the browser by itself, when it opens.
+   */
+  const kept = async () => {
+    const answer = await page.request.get("/api/v1/preferences", { headers: { Authorization: token } });
+    const preferences = (await answer.json()) as Record<string, unknown>;
+    return Object.keys(preferences).sort();
+  };
+  const before = await kept();
+  expect(before).toContain("link_card_size");
+
+  // The reader's other tab, on the home timeline: with no choice kept, the picture is as wide as the post.
+  const other = await context.newPage();
+  await other.goto("/");
+  const there = homeTimeline(other).post(author.displayName, post.text);
+  await expect(there.image(alt)).toBeVisible();
+  const share = () => there.imageShare(alt, post.text);
+  await expect.poll(share).toBeGreaterThan(0.9);
+
+  // Every request of both tabs from here on.
+  const sent: Request[] = [];
+  context.on("request", (request) => sent.push(request));
+  const settings = new Settings(page);
+  await settings.goTo();
+  const display = await settings.openDisplay();
+  await expect(display.pictures).toHaveValue("large");
+
+  await display.choosePictures("small");
+
+  await expect(display.pictures).toHaveValue("small");
+  // The other tab follows with no reload: the picture is a tile, a quarter of the post's width.
+  await expect.poll(share).toBeLessThan(0.3);
+
+  // A reload of each tab: the app starts with the choice the browser kept.
+  await other.reload();
+  await expect(there.image(alt)).toBeVisible();
+  await expect.poll(share).toBeLessThan(0.3);
+  await page.reload();
+  await expect(display.pictures).toHaveValue("small");
+
+  // The tabs asked the server for their screens again, and nothing they sent says the choice.
+  const toTheApi = sent.filter((request) => new URL(request.url()).pathname.startsWith("/api/v1/"));
+  expect(toTheApi.length).toBeGreaterThan(0);
+  expect(sent.flatMap(saysTheSize)).toEqual([]);
+  const after = await kept();
+  expect(after).toEqual(before);
+
+  // Large again forgets it, in the other tab too.
+  await display.choosePictures("large");
+  await expect(display.pictures).toHaveValue("large");
+  await expect.poll(share).toBeGreaterThan(0.9);
 });

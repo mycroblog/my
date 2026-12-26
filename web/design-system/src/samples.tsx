@@ -107,3 +107,17 @@ export function reduceMotion(): () => void {
     else root.dataset["motion"] = was;
   };
 }
+
+/**
+ * A story's `beforeEach` under which a post's pictures are small tiles, as the reader's choice puts it on the root
+ * (picture-size.tsx); the cleanup it returns puts back what was there.
+ */
+export function smallPictures(): () => void {
+  const root = document.documentElement;
+  const was = root.dataset["pictureSize"];
+  root.dataset["pictureSize"] = "small";
+  return () => {
+    if (was === undefined) delete root.dataset["pictureSize"];
+    else root.dataset["pictureSize"] = was;
+  };
+}

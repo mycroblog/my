@@ -36,6 +36,16 @@ export class Post {
     return this.article.getByRole("img", { name: alt, exact: true });
   }
 
+  /**
+   * How wide the attached image whose alt text is `alt` is drawn, as a share of the width of the post's text, the
+   * paragraph that holds `text`: about 1 in the box as wide as the post, about a quarter as a small tile.
+   */
+  async imageShare(alt: string, text: string): Promise<number> {
+    const [image, words] = await Promise.all([this.image(alt).boundingBox(), this.paragraph(text).boundingBox()]);
+    if (image === null || words === null) throw new Error(`e2e: the post shows no image "${alt}" under its text`);
+    return image.width / words.width;
+  }
+
   /** The link card of the post's first link, named by its text: the site, the title, and so on. */
   card(name: RegExp): Locator {
     return this.article.getByRole("link", { name });

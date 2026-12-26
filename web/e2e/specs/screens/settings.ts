@@ -17,6 +17,7 @@ const words = {
     settings: "Settings",
     display: "Display and posting",
     language: "Display language",
+    pictures: "Images and videos in posts",
     signOutRow: "Sign out…",
     asks: "Sign out of this browser?",
     signOut: "Sign out",
@@ -25,6 +26,7 @@ const words = {
     settings: "設定",
     display: "表示と投稿",
     language: "表示言語",
+    pictures: "投稿の画像・動画",
     signOutRow: "ログアウト…",
     asks: "このブラウザからログアウトしますか？",
     signOut: "ログアウトする",
@@ -33,6 +35,12 @@ const words = {
 
 /** The display languages by their own names, each with the tag the server keeps. */
 const tags = { English: "en", 日本語: "ja" } as const;
+
+/** How large a post's pictures are drawn, by the choice's words in each language, each with the value the row holds. */
+const sizes = {
+  en: { large: "Large", small: "Small" },
+  ja: { large: "大きい", small: "小さい" },
+} as const satisfies Record<Language, Record<"large" | "small", string>>;
 
 /** Display and posting: the language, the time zone, how posts show and how a new post starts. */
 export class DisplaySettings {
@@ -52,6 +60,18 @@ export class DisplaySettings {
   /** The choice of the language the app reads in; its value is the language's tag, or empty for the browser's. */
   get language(): Locator {
     return this.page.getByRole("main").getByRole("combobox", { name: words[this.in].language, exact: true });
+  }
+
+  /**
+   * The choice of how large a post's pictures are drawn, which this browser keeps: its value is `large` or `small`.
+   */
+  get pictures(): Locator {
+    return this.page.getByRole("main").getByRole("combobox", { name: words[this.in].pictures, exact: true });
+  }
+
+  /** Chooses how large a post's pictures are drawn; the browser keeps it, so there is no answer to wait for. */
+  async choosePictures(size: "large" | "small"): Promise<void> {
+    await this.pictures.selectOption({ label: sizes[this.in][size] });
   }
 
   /**

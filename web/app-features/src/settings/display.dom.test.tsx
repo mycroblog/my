@@ -7,7 +7,8 @@
 // on and fixed where the server requires them of everyone. Before the preferences are read the screen says that it
 // loads them, and when they cannot be read, that too. What a change does to the app (its language, its times, its
 // timelines) is the app's test and each feature's; what shows while a change is on its way, preferences.dom.test.tsx.
-// The theme and the motion are this device's alone: each shows at once, is kept in the browser, and sends nothing.
+// The theme, the motion and the size of a post's pictures are this device's alone: each shows at once, is kept in the
+// browser, and sends nothing.
 
 import { describe, expect, onTestFinished, test } from "bun:test";
 import { instanceQuery, ruleOf, type PreferencesChange } from "@my/app-data";
@@ -672,5 +673,93 @@ describe("reducing motion is this device's, not the account's (#3797)", () => {
       return found;
     });
     expect(words(row)).toEqual(["端末と同じ", "減らす", "減らさない"]);
+  });
+});
+
+describe("how large a post's pictures are drawn is this device's, not the account's (#4213)", () => {
+  const pictures = "Images and videos in posts";
+  const key = "my:picture-size";
+  /** What the page's root says of the size: `small`, or nothing for Large. */
+  const rootSize = () => document.documentElement.getAttribute("data-picture-size");
+  /**
+   * The option the row is at, by its words: happy-dom's `selectedOptions` stays at the first choice after a second
+   * one, while each option's `selected` moves.
+   */
+  const at = () =>
+    within(choice(pictures))
+      .getAllByRole("option", { selected: true })
+      .map((option) => option.textContent);
+  /** Forgets the choice when the test ends, as the device had none before it. */
+  const forgetting = () => {
+    onTestFinished(() => {
+      localStorage.removeItem(key);
+      document.documentElement.removeAttribute("data-picture-size");
+    });
+  };
+
+  test("it stands between Reduce motion and Link previews in posts, and offers Large and Small, at Large", async () => {
+    forgetting();
+    await read();
+
+    const choices = screen.getAllByRole("combobox");
+    expect(section("Display").getAllByRole("combobox")).toContain(choice(pictures));
+    expect(choices.indexOf(choice(pictures))).toBe(choices.indexOf(choice("Reduce motion")) + 1);
+    expect(choices.indexOf(choice("Link previews in posts"))).toBe(choices.indexOf(choice(pictures)) + 1);
+    expect(offered(pictures)).toEqual(["Large", "Small"]);
+    expect(Array.from(choice(pictures).options, (option) => option.value)).toEqual(["large", "small"]);
+    expect(chosen(pictures)).toBe("Large");
+    expect(describedBy(choice(pictures))).toContain("Kept on this device only, not with your account.");
+  });
+
+  test("Small applies to the page at once and is kept here, with no PATCH; Large forgets it", async () => {
+    forgetting();
+    const { fake, user } = await read();
+    const sent = fake.script("PATCH /preferences");
+    expect(rootSize()).toBeNull();
+
+    await user.selectOptions(choice(pictures), "Small");
+    expect(at()).toEqual(["Small"]);
+    expect(localStorage.getItem(key)).toBe("small");
+    expect(rootSize()).toBe("small");
+
+    await user.selectOptions(choice(pictures), "Large");
+    expect(at()).toEqual(["Large"]);
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(rootSize()).toBeNull();
+    expect(sent.seen).toHaveLength(0);
+  });
+
+  test("the choice kept on the device shows when the screen opens again, as after a reload", async () => {
+    forgetting();
+    localStorage.setItem(key, "small");
+
+    await read();
+
+    expect(chosen(pictures)).toBe("Small");
+  });
+
+  test("a choice another tab keeps shows in the row", async () => {
+    forgetting();
+    await read();
+
+    // The other tab's write to the storage the tabs share, and the event the browser gives this one.
+    await act(async () => {
+      localStorage.setItem(key, "small");
+      window.dispatchEvent(Object.assign(new Event("storage"), { key, oldValue: null, newValue: "small" }));
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(at()).toEqual(["Small"]);
+    });
+  });
+
+  test("the row reads in the reader's locale", async () => {
+    forgetting();
+    await drawn(fakeData(), "ja");
+
+    const row = await screen.findByRole<HTMLSelectElement>("combobox", { name: "投稿の画像・動画" });
+    expect(Array.from(row.options, (option) => option.textContent)).toEqual(["大きい", "小さい"]);
+    expect(describedBy(row)).toContain("アカウントではなく、この端末にだけ保存します。");
   });
 });

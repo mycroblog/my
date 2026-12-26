@@ -433,8 +433,9 @@ export const poll = { padding: 0.25, optionInline: 0.5, resultBlock: 0.375 } as 
 
 /**
  * Media: in a grid at the full width, the gap between them, the height as a share of the width (16:9) and the most
- * it may reach in rem, so that the next entry shows on the same screen; as small previews, their width and height in
- * rem. Over a picture, a mark (ALT, GIF, a video's length) sits `badgeInset` rem from its corner on a backing of black
+ * it may reach in rem, so that the next entry shows on the same screen; as the small tiles a reader may choose in its
+ * place, how many of them share the width with their gaps (`tileAcross`) and a tile's height as a share of its width
+ * (4:3); as small previews, their width and height in rem. Over a picture, a mark (ALT, GIF, a video's length) sits `badgeInset` rem from its corner on a backing of black
  * at `badgeShare`, in white at any scheme, and a video's play disc is `play` rem wide. A link card's square image, in
  * its small size, is `cardThumb` rem wide, and its large image at most `cardMaxHeight` rem tall.
  */
@@ -442,6 +443,8 @@ export const media = {
   gap: 0.25,
   ratio: 0.5625,
   maxHeight: 20,
+  tileAcross: 4,
+  tileRatio: 0.75,
   previewWidth: 6,
   previewHeight: 4.5,
   badgeInset: 0.375,
@@ -930,6 +933,8 @@ export const properties: Readonly<Record<string, string>> = /* @__PURE__ */ Obje
   ["--media-gap", `${media.gap}rem`],
   ["--media-ratio", `${media.ratio}`],
   ["--media-max-height", `${media.maxHeight}rem`],
+  ["--media-tile-across", `${media.tileAcross}`],
+  ["--media-tile-ratio", `${media.tileRatio}`],
   ["--media-preview-width", `${media.previewWidth}rem`],
   ["--media-preview-height", `${media.previewHeight}rem`],
   ["--media-badge-inset", `${media.badgeInset}rem`],

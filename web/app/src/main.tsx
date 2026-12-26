@@ -23,6 +23,7 @@ import { claimPressableStyle, I18nProvider } from "@my/design-system";
 import {
   browserLanguages,
   followMotionChoice,
+  followPictureSizeChoice,
   followThemeChoice,
   readDeviceValue,
   registerServiceWorker,
@@ -44,9 +45,11 @@ import { createAppRouter } from "./router";
 import { followSignOut } from "./sign-out";
 import { loadStrings } from "./strings";
 
-// The colour scheme and the motion this device chose for the app, from the first paint (the shell's are the system's).
+// The colour scheme and the motion this device chose for the app, from the first paint (the shell's are the system's),
+// and the size it chose for a post's pictures.
 followThemeChoice();
 followMotionChoice();
+followPictureSizeChoice();
 const config = parseConfig(document.getElementById("config")?.textContent ?? null, location);
 // The browser's locale: what the requests name (Accept-Language), and what the app shows a reader whose account
 // chose no language.
