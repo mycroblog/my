@@ -61,14 +61,15 @@
 //
 // Size. It grows and shrinks at once with what is written and is at rest at once after Post or Discard; the edge's
 // shadow and the sign of a cut show and go at once. A tall one's lower edge is the scroll's own: in the same frame as
-// the posts, by layout or a scroll-driven animation, never by state set from a scroll listener, which trails by a
-// frame. Cut, what scrolls
-// inside keeps the caret's line in view. While posts are under it the timeline stays: the feed anchors itself
-// (scroll.tsx; the browser's anchoring is off in a feed and Safari has none), so the composer's change of height
-// reaches the feed's `keep` before the paint, the anchor's place taken apart from the scroll padding, which changes
-// with the same height (as must the margin of the observer that tells whether the feed's top is in view, read once
-// today). At the head the posts move with it. Scrolled less far than it shrinks by, the timeline cannot stay and
-// ends at its head (Four images, scrolled 100px, Post).
+// the posts, by layout, a scroll-driven animation, or the offset written to a custom property in the scroll's handler
+// (as here), never by state set from a scroll listener, which trails by a frame. Where it would still trail, the
+// composer is cut at once to half the viewport as it becomes held, and the room it leaves stays empty until the
+// timeline has scrolled up to it. Cut, what scrolls inside keeps the caret's line in view. While posts are under it
+// the timeline stays: the feed anchors itself (scroll.tsx; the browser's anchoring is off in a feed and Safari has
+// none), so the composer's change of height reaches the feed's `keep` before the paint, the anchor's place taken
+// apart from the scroll padding, which changes with the same height (as must the margin of the observer that tells
+// whether the feed's top is in view, read once today). At the head the posts move with it. Scrolled less far than it
+// shrinks by, the timeline cannot stay and ends at its head (Four images, scrolled 100px, Post).
 //
 // Post. In flight Post is busy and the rest is the dialog's in flight: the text read-only with its caret, Escape and
 // Discard nothing. Landed with the timeline's head in view once the composer has emptied: the composer at rest and
@@ -76,8 +77,8 @@
 // `keep` for the post gone in and the composer shrunk), and the notice stays its 6s, or until Show, or until the
 // reader reaches the head. Show does what the new posts' button does (the feed's `showNewest`): a glide to the head,
 // at once with reduced motion, the focus to the heading. Refused or unanswered (Post unsent): Post at rest again, the
-// dialog's alert directly over the row, outside what scrolls and counted in the half of the viewport, what is written
-// and the focus staying.
+// dialog's alert directly over the row, outside what scrolls and over the half of the viewport a cut one holds, so
+// that what is written keeps its room, what is written and the focus staying.
 //
 // Discard. Escape in the text or the warning, with something written, never in flight nor while an input method
 // composes: the composer is at rest, the caret still in it. Discard in the menu: the focus back on the menu's button.
