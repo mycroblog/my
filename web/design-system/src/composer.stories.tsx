@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
 import { useLocale } from "react-aria-components";
 import { Button } from "./button";
-import { CharCount, ComposerFrame, ComposerText, UndoNotice } from "./composer";
+import { AttachmentList, AttachmentRow, CharCount, ComposerFrame, ComposerText, UndoNotice } from "./composer";
 import { PlainTextEditor } from "./editor";
 import { sampleCustomEmoji } from "./emoji.samples";
 import { IconButton } from "./icon-button";
@@ -289,6 +289,27 @@ export const EndedRightToLeftText: Story = { render: () => <Ended text="rtl" /> 
 export const Loading: Story = { render: () => <Suggesting kind="accounts" status="loading" /> };
 /** None came. */
 export const Empty: Story = { render: () => <Suggesting kind="hashtags" status="empty" /> };
+/** Transparent pictures, a dark one and a pale one: both are seen in their thumbnails, in either scheme. */
+export const TransparentPictures: Story = {
+  render: () => (
+    <AttachmentList>
+      {[images.logo, images.paleLogo].map((src, i) => (
+        <AttachmentRow
+          key={src}
+          src={src}
+          state="ready"
+          status=""
+          description={i === 0 ? "A dark logo" : "A pale logo"}
+          onDescription={() => undefined}
+          descriptionLabel={`Description of image ${String(i + 1)}`}
+          placeholder="What the image shows"
+          removeLabel={`Remove image ${String(i + 1)}`}
+          onRemove={() => undefined}
+        />
+      ))}
+    </AttachmentList>
+  ),
+};
 /** The notice at the bottom of the page after a write that failed: what failed, and its action. */
 export const NoticeWithAction: Story = { render: () => <Noticed /> };
 /** The notice of a refusal the reader can appeal: the server's sentence, and a link to Account status. */

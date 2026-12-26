@@ -115,6 +115,12 @@ test("contrast follows WCAG 2", () => {
   expect(contrast("#ff6b6b", "#ffffff")).toBeCloseTo(2.78, 2);
 });
 
+test("a dark mark and a pale one both reach 3:1 on the backing of a picture's thumbnail", () => {
+  for (const scheme of ["light", "dark"] as const)
+    for (const mark of ["#1d1d1f", "#ffffff"])
+      expect(contrast(mark, color["picture-backing"][scheme])).toBeGreaterThanOrEqual(3);
+});
+
 test("every color is #rrggbb", () => {
   for (const c of [...Object.values(color).flatMap((c) => [c.light, c.dark]), press.shade]) {
     expect(c).toMatch(/^#[0-9a-f]{6}$/);

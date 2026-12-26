@@ -18,6 +18,8 @@ type Rule = { pattern: RegExp; kind?: ThemeTokenKind; min?: number; max?: number
 const rules: readonly Rule[] = [
   // Fixed: a pair with an avatar holds its contrast only with this value.
   { pattern: /^--color-avatar-/ },
+  // Fixed: it lies between black and white, so that a dark picture and a pale one are both seen on it.
+  { pattern: /^--color-picture-/ },
   // Fixed: a role's badge has the same colors on every server (BadgeColor of the client API).
   { pattern: /^--color-(on-)?badge-/ },
   // Fixed: the stream's dot means the same on every server.

@@ -102,6 +102,9 @@ export const color = {
   "surface-pressed": { light: "#f7f3f2", dark: "#332624" },
   // The backing under an avatar's image: light in both schemes, so that a dark logo on transparency stays seen.
   "avatar-backing": { light: "#f4efed", dark: "#f4efed" },
+  // The backing under the thumbnail of a picture being written about, where the picture is transparent: between black and
+  // white in both schemes, so that a dark mark and a pale one both stay seen.
+  "picture-backing": { light: "#938882", dark: "#938882" },
   // The bar at the start of a quote in what people write: a mark, at 3:1 on every surface a post or a quoted post has.
   "quote-bar": { light: "#938882", dark: "#7e726f" },
 } as const satisfies Record<string, SchemeColor>;
