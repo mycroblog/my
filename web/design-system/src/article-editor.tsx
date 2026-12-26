@@ -481,7 +481,8 @@ export function ArticleTextArea({
 
 const cover = tv({
   slots: {
-    thumb: "size-composer-thumb rounded-control bg-surface-raised object-cover",
+    // As an image's in the composer.
+    thumb: "size-composer-thumb rounded-control bg-picture-backing object-cover",
     label: "font-label",
   },
 });

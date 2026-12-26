@@ -319,7 +319,7 @@ tasks:
   # generator reads no node_modules.
   tokens-gen:
     desc: Regenerate internal/domain/instance/theme_tokens.gen.go from @my/design-tokens (commit the result)
-    sources: [web/design-tokens/src/tokens.ts, web/design-tokens/src/theme-tokens.ts]
+    sources: [web/design-tokens/src/tokens.ts, web/design-tokens/src/theme.ts, web/design-tokens/src/theme-tokens.ts]
     generates: [internal/domain/instance/theme_tokens.gen.go]
     cmds:
       - bun web/design-tokens/src/theme-tokens.ts

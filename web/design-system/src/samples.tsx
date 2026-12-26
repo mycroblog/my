@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // What the stories of every layer share (ADR-0165 §1): generated avatar images, not photos of real people (a dusk
-// landscape, a bright snowfield whose edge meets a white surface, and a dark logo on transparency), and the name line
-// of a post header as the design system's parts draw it: the name at the start, the visibility glyph and the time
+// landscape, a bright snowfield whose edge meets a white surface, a dark logo and a pale one on
+// transparency), and the name line of a post header as the design system's parts draw it: the name at the start, the visibility glyph and the time
 // together at the end; and a whole story under the reader's choice of reduced motion. Only the subpath
 // @my/design-system/samples exports it; screens never use it.
 
@@ -29,6 +29,9 @@ export const images = {
   ),
   logo: svg(
     `<g fill="none" stroke="#1d1d1f" stroke-width="12" stroke-linecap="round"><circle cx="50" cy="64" r="26"/><path d="M84 40 L100 88"/><path d="M100 40 L116 88" opacity=".55"/></g><circle cx="50" cy="64" r="7" fill="#1d1d1f"/>`,
+  ),
+  paleLogo: svg(
+    `<g fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"><circle cx="50" cy="64" r="26"/><path d="M84 40 L100 88"/></g><circle cx="50" cy="64" r="7" fill="#ffffff"/>`,
   ),
 } as const;
 
