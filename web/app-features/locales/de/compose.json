@@ -43,6 +43,14 @@
     "defaultMessage": "Bearbeitung gespeichert",
     "description": "The notice at the bottom of the page after the composer saved an edit of the reader's post and closed; the post shows the edit everywhere."
   },
+  "compose.posted": {
+    "defaultMessage": "Veröffentlicht",
+    "description": "The notice at the bottom of the page after a post was sent from the post form kept on Home (settings.display.composer_on_screen) while the reader was further down the timeline: the new post went in at the top of Home, out of sight, and the timeline stayed where it was. The action Show the post (compose.posted.show) follows. Not shown when the post appears right under the form, nor after posting from the dialog. Same words as the share page's heading (app.share_posted)."
+  },
+  "compose.posted.show": {
+    "defaultMessage": "Beitrag anzeigen",
+    "description": "The action of the notice Posted (compose.posted): it takes the Home timeline to its top, where the reader's new post is. It names the post, as the actions of the composer's other notices name what they open (compose.draft_saved.open), since the button is also read apart from the notice."
+  },
   "compose.save_failed": {
     "defaultMessage": "Das Speichern wurde nicht abgeschlossen. Versuche es erneut.",
     "description": "The error before Save when an edit of the reader's post got no answer from the server (the network); pressing Save sends it again."
@@ -378,6 +386,10 @@
   "compose.failed": {
     "defaultMessage": "Das Veröffentlichen wurde nicht abgeschlossen. Versuche es erneut.",
     "description": "The error before Post when the post got no answer from the server (the network); pressing Post sends it again, once."
+  },
+  "compose.discard": {
+    "defaultMessage": "Beitrag verwerfen",
+    "description": "A menu item of the post form kept on Home (settings.display.composer_on_screen), alone in the last group of its Drafts menu (compose.later), there only while something is written: it empties the form, as Escape does, and the notice Post discarded (compose.discarded) with Undo (compose.undo) follows. The post is the text and all that is attached to it (images, a poll, a content warning). The verb of the notice."
   },
   "compose.discarded": {
     "defaultMessage": "Beitrag verworfen",
