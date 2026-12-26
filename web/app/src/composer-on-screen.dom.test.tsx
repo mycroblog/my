@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// A reader keeps the composer on Home (ADR-0110 §11, #4214): an option of this device, off by default. With it off,
-// on a phone, and on every screen but Home, the app is as without it: New post opens the dialog. With it on, from a
+// A reader keeps the composer on the timelines (ADR-0110 §11, #4214): an option of this device, off by default. With
+// it off, on a phone, and on every screen but a timeline, the app is as without it: New post opens the dialog. With it on, from a
 // tablet's width, Home has the composer at the head of its column, whole and live, and it does not take the caret on
 // arriving. A post written there is posted as from the dialog, and lands first under the composer at rest, the focus
 // on the heading; while it is sent Post is busy, the text read-only, and Escape and Discard do nothing; unsent or
@@ -237,8 +237,9 @@ test("on a phone the choice changes nothing: Home has no composer, and New post 
 });
 
 for (const [what, at] of [
-  ["another timeline", "/local"],
-  ["another screen", "/notifications"],
+  ["the notifications", "/notifications"],
+  ["the bookmarks", "/bookmarks"],
+  ["the lists", "/lists"],
 ] as const)
   test(`on ${what} the composer does not stand, and New post and its key open the dialog`, async () => {
     keeping();
@@ -264,7 +265,110 @@ test("a visitor's app has no composer, whatever the device keeps", async () => {
   expect(screen.queryAllByRole("region", { name: "New post" })).toEqual([]);
 });
 
-// At Home, from a tablet's width.
+// On every timeline, from a tablet's width.
+
+/** The app with the choice kept, at the timeline of the reader's first list. */
+async function atAList(): Promise<TestApp> {
+  const app = await renderApp("/lists");
+  const lists = await waitFor(() => {
+    const found = main()
+      .getAllByRole("link")
+      .filter((link) => /^\/lists\/[^/]+$/.test(link.getAttribute("href") ?? ""));
+    if (found[0] === undefined) throw new Error("test: the reader has no list");
+    return found[0];
+  });
+  await app.user.click(lists);
+  return app;
+}
+
+for (const [what, open] of [
+  ["the local timeline", () => renderApp("/local")],
+  ["the federated timeline", () => renderApp("/public")],
+  ["a hashtag's timeline", () => renderApp("/tags/photography")],
+  ["a list's timeline", atAList],
+] as const)
+  test(
+    `on ${what} the composer stands, New post gives it the caret, and a post sent there says so and opens`,
+    writing(async () => {
+      keeping();
+      const app = await open();
+      const c = await standing();
+      expect(standingNow()).toHaveLength(1);
+
+      // As on Home: a caret that was in the text once, since the simulation gives an editor none before that.
+      await app.user.click(c.text);
+      act(() => {
+        c.text.blur();
+      });
+      await app.user.click(within(rail()).getByRole("button", { name: "New post" }));
+      await focusOn(app, c.text, "the composer");
+      await noDialog();
+      const words = `Sent from ${what}.`;
+      await paste(app, c.text, words);
+      await app.user.click(button(c, "Post"));
+      await standingWith("");
+
+      // The timeline may not list it: the notice opens the post itself.
+      const posted = await notice("Posted");
+      await app.user.click(within(posted).getByRole("button", { name: "Show the post" }));
+      await main().findByText(words);
+      expect(standingNow()).toEqual([]);
+    }),
+  );
+
+test("a visitor's hashtag has no composer", async () => {
+  keeping();
+  await renderApp("/tags/photography", { visitor: true });
+  expect(standingNow()).toEqual([]);
+});
+
+test(
+  "what is written goes along from one timeline to the next",
+  writing(async () => {
+    const words = "Begun on Home, finished on the local timeline.";
+    const { app, text } = await home();
+    await paste(app, text, words);
+    for (const at of ["/local", "/public", "/home"]) {
+      await app.navigate(at);
+      const c = await standingWith(words);
+      expect(c.region.contains(app.focused())).toBe(false);
+      expect(said()).toEqual([]);
+    }
+    const c = await standingWith(words);
+    await app.user.click(c.text);
+    await app.user.keyboard("{Escape}");
+    await standingWith("");
+  }),
+);
+
+test(
+  "a post on its way goes along through the timelines, being sent, and is sent once",
+  writing(async () => {
+    const words = "On its way through the timelines.";
+    const { app, region, text } = await home();
+    await paste(app, text, words);
+    const drafts = app.fake.script("POST /drafts");
+    const posts = app.fake.script("POST /statuses", { hold: "request" });
+    await app.user.click(button({ region }, "Post"));
+    await posts.arrived();
+    for (const at of ["/local", "/public"]) {
+      await app.navigate(at);
+      const c = await standingWith(words);
+      expect(c.text.getAttribute("aria-readonly")).toBe("true");
+    }
+
+    posts.release();
+    await posts.served();
+    await standingWith("");
+    expect(posts.seen).toHaveLength(1);
+    expect(drafts.seen).toEqual([]);
+    await app.navigate("/home");
+    await standingWith("");
+    expect(timeline().filter((post) => post.includes(words))).toHaveLength(1);
+  }),
+);
+
+// At Home.
 
 test(
   "at Home the composer stands at the head of the column, whole and live, before the timeline, and does not take the caret",
@@ -876,7 +980,7 @@ test(
     });
     const on = recording();
     const app = await renderApp("/settings/display", { on });
-    const row = () => main().findByRole<HTMLInputElement>("switch", { name: "Keep the post form on Home" });
+    const row = () => main().findByRole<HTMLInputElement>("switch", { name: "Keep the post form on timelines" });
     expect((await row()).checked).toBe(false);
     const before = on.sent.length;
 

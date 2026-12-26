@@ -228,12 +228,12 @@
     "description": "An option of Link previews in posts: the card has a small square picture beside its text."
   },
   "settings.display.composer_on_screen": {
-    "defaultMessage": "ホームに投稿フォームを常に表示する",
-    "description": "The label of a switch, the last row of the Display section of the Display and posting page of the settings, off by default: on, where the screen is as wide as a tablet's or wider, the post form (the composer, which otherwise opens from New post, app.compose) is a part of the Home screen, at the top of the timeline, ready to write in, and stays in view while the timeline scrolls. On a phone the switch changes nothing. Post form is the composer's name to readers (compose.load_failed); Home is the place of the navigation (app.home). Short; the line under it says the rest (settings.display.composer_on_screen.about)."
+    "defaultMessage": "タイムラインに投稿フォームを常に表示する",
+    "description": "The label of a switch, the last row of the Display section of the Display and posting page of the settings, off by default: on, where the screen is as wide as a tablet's or wider, the post form (the composer, which otherwise opens from New post, app.compose) is a part of each timeline's screen (Home, the local and federated timelines, a list's, a hashtag's), at its top, ready to write in, and stays in view while the timeline scrolls. On a phone the switch changes nothing. Post form is the composer's name to readers (compose.load_failed); Short; the line under it says the rest (settings.display.composer_on_screen.about)."
   },
   "settings.display.composer_on_screen.about": {
-    "defaultMessage": "タブレットやパソコンでは、下の方を読んでいるときも、投稿フォームがホームの上部に表示されたままになります。モバイルでは変わりません。アカウントではなく、この端末にだけ保存します。",
-    "description": "The line under Keep the post form on Home (settings.display.composer_on_screen), in three sentences. First where the switch has an effect, said by the devices (the rule is the screen's width: as wide as a tablet's or wider), and what it does there: the post form stands at the top of the Home screen and does not scroll away with the timeline (read further down: the readers' guide's words for scrolling a timeline). Then that on a phone, where the row shows too, the switch changes nothing. Last, in the words of settings.display.theme.about: the choice is kept in this browser and does not follow the account to other devices."
+    "defaultMessage": "タブレットやパソコンでは、下の方を読んでいるときも、投稿フォームがホームやリストなどのタイムラインの上部に表示されたままになります。モバイルでは変わりません。アカウントではなく、この端末にだけ保存します。",
+    "description": "The line under Keep the post form on timelines (settings.display.composer_on_screen), in three sentences. First where the switch has an effect, said by the devices (the rule is the screen's width: as wide as a tablet's or wider), and what it does there: the post form stands at the top of Home (app.home), of a list and of every other timeline and does not scroll away with the timeline (read further down: the readers' guide's words for scrolling a timeline). Then that on a phone, where the row shows too, the switch changes nothing. Last, in the words of settings.display.theme.about: the choice is kept in this browser and does not follow the account to other devices."
   },
   "settings.display.theme": {
     "defaultMessage": "ライト・ダーク",

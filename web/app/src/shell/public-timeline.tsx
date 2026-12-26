@@ -10,6 +10,7 @@ import { FeedNotice } from "@my/design-system";
 import { useRouter } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { signInReturningTo } from "../sign-in";
+import { TimelineComposer } from "./composer-on-screen";
 import { ScreenHeading } from "./heading";
 import { SignedOut } from "./signed-out";
 
@@ -20,7 +21,12 @@ export function PublicTimelineScreen({ kind, signedIn }: { kind: PublicTimelineK
   const signIn = (returnTo: string) => {
     void router.navigate({ href: signInReturningTo(returnTo) });
   };
-  let body = <PublicTimeline kind={kind} signIn={signedIn ? undefined : signIn} />;
+  let body = (
+    <>
+      {signedIn && <TimelineComposer />}
+      <PublicTimeline kind={kind} signIn={signedIn ? undefined : signIn} />
+    </>
+  );
   if (audience === "off") body = <FeedNotice>{t("app.timeline_off")}</FeedNotice>;
   else if (!signedIn && audience === "signed_in") body = <SignedOut />;
   return (

@@ -8,6 +8,7 @@ import { useList } from "@my/app-data";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
+import { TimelineComposer } from "../shell/composer-on-screen";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
@@ -44,6 +45,7 @@ function ListScreen() {
   return (
     <>
       <ListHeading id={id} />
+      <TimelineComposer />
       <ListTimeline key={id} id={id} onBack={back} />
     </>
   );

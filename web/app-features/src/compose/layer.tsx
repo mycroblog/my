@@ -412,6 +412,8 @@ export function ComposeLayer({
   const [draftNotice, setDraftNotice] = useState<DraftNotice | undefined>(undefined);
   // A post went from the composer kept on the screen out of sight: said for a moment, or until told otherwise.
   const [posted, setPosted] = useState<"passing" | "staying" | undefined>(undefined);
+  // How its action shows that post, where it is not at the timeline's head.
+  const showPosted = useRef<(() => void) | undefined>(undefined);
   // The drafts and scheduled posts, opened from the composer kept on the screen: over the screen, with no target.
   const [listing, setListing] = useState(false);
   // What shows in place of the target's composer, for the target it was opened over.
@@ -593,7 +595,8 @@ export function ComposeLayer({
       closed: (d) => {
         part("close", d, false);
       },
-      sent: (outOfSight, stays = false) => {
+      sent: (outOfSight, stays = false, showPost) => {
+        showPosted.current = showPost;
         if (outOfSight) {
           setDiscarded(undefined);
           setSaved(false);
@@ -614,7 +617,7 @@ export function ComposeLayer({
     () =>
       serveStanding({
         closed: (d) => service.current?.closed(d),
-        sent: (outOfSight, stays) => service.current?.sent(outOfSight, stays),
+        sent: (outOfSight, stays, showPost) => service.current?.sent(outOfSight, stays, showPost),
         drafts: () => service.current?.drafts(),
         draft: (id) => service.current?.draft(id),
       }),
@@ -750,7 +753,8 @@ export function ComposeLayer({
           inline={inline}
           onAction={() => {
             setPosted(undefined);
-            showNewest(document);
+            if (showPosted.current) showPosted.current();
+            else showNewest(document);
           }}
         >
           {t("compose.posted")}

@@ -1,7 +1,7 @@
 {
   "compose.title.new": {
     "defaultMessage": "New post",
-    "description": "The title of the post composer when it writes a new post; also the name, for assistive technology, of the post form kept on Home (settings.display.composer_on_screen), which shows no title."
+    "description": "The title of the post composer when it writes a new post; also the name, for assistive technology, of the post form kept on the timelines (settings.display.composer_on_screen), which shows no title."
   },
   "compose.title.reply": {
     "defaultMessage": "Reply",
@@ -45,11 +45,11 @@
   },
   "compose.posted": {
     "defaultMessage": "Posted",
-    "description": "The notice at the bottom of the page after a post was sent from the post form kept on Home (settings.display.composer_on_screen) while the reader was further down the timeline: the new post went in at the top of Home, out of sight, and the timeline stayed where it was. The action Show the post (compose.posted.show) follows. Not shown when the post appears right under the form, nor after posting from the dialog. Same words as the share page's heading (app.share_posted)."
+    "description": "The notice at the bottom of the page after a post was sent from the post form kept on the timelines (settings.display.composer_on_screen) while the reader was further down the timeline: the new post went in at the top of Home, out of sight, and the timeline stayed where it was. The action Show the post (compose.posted.show) follows. On a timeline other than Home, which may not list the post, it is shown wherever the reader is. Not shown when the post appears right under the form on Home, nor after posting from the dialog. Same words as the share page's heading (app.share_posted)."
   },
   "compose.posted.show": {
     "defaultMessage": "Show the post",
-    "description": "The action of the notice Posted (compose.posted): it takes the Home timeline to its top, where the reader's new post is. It names the post, as the actions of the composer's other notices name what they open (compose.draft_saved.open), since the button is also read apart from the notice."
+    "description": "The action of the notice Posted (compose.posted): it takes the Home timeline to its top, where the reader's new post is; on another timeline, which may not list the post, it opens the post. It names the post, as the actions of the composer's other notices name what they open (compose.draft_saved.open), since the button is also read apart from the notice."
   },
   "compose.save_failed": {
     "defaultMessage": "Saving did not finish. Try again.",
@@ -389,15 +389,15 @@
   },
   "compose.discard": {
     "defaultMessage": "Discard the post",
-    "description": "A menu item of the post form kept on Home (settings.display.composer_on_screen), alone in the last group of its Drafts menu (compose.later), there only while something is written: it empties the form, as Escape does, and the notice Post discarded (compose.discarded) with Undo (compose.undo) follows. The post is the text and all that is attached to it (images, a poll, a content warning). The verb of the notice."
+    "description": "A menu item of the post form kept on the timelines (settings.display.composer_on_screen), alone in the last group of its Drafts menu (compose.later), there only while something is written: it empties the form, as Escape does, and the notice Post discarded (compose.discarded) with Undo (compose.undo) follows. The post is the text and all that is attached to it (images, a poll, a content warning). The verb of the notice."
   },
   "compose.discarded": {
     "defaultMessage": "Post discarded",
-    "description": "The notice at the bottom of the page after a written post was discarded, beside Undo (compose.undo): the composer was closed with it, or the post form kept on Home (settings.display.composer_on_screen) was emptied by Discard the post (compose.discard) or Escape."
+    "description": "The notice at the bottom of the page after a written post was discarded, beside Undo (compose.undo): the composer was closed with it, or the post form kept on the timelines (settings.display.composer_on_screen) was emptied by Discard the post (compose.discard) or Escape."
   },
   "compose.undo": {
     "defaultMessage": "Undo",
-    "description": "The action of the discarded post's notice: it opens the composer again with the post, or puts the post back in the post form kept on Home (settings.display.composer_on_screen)."
+    "description": "The action of the discarded post's notice: it opens the composer again with the post, or puts the post back in the post form kept on the timelines (settings.display.composer_on_screen)."
   },
   "compose.draft_saved": {
     "defaultMessage": "Changes saved to the draft",
@@ -413,7 +413,7 @@
   },
   "compose.later": {
     "defaultMessage": "Drafts",
-    "description": "The name of the drafts' menu, in the composer's head and the last tool of the post form kept on Home (settings.display.composer_on_screen): keep this post as a draft, or open the drafts and scheduled posts; on Home also, while something is written, Discard the post (compose.discard)."
+    "description": "The name of the drafts' menu, in the composer's head and the last tool of the post form kept on the timelines (settings.display.composer_on_screen): keep this post as a draft, or open the drafts and scheduled posts; in the kept form also, while something is written, Discard the post (compose.discard)."
   },
   "compose.schedule": {
     "defaultMessage": "Schedule",

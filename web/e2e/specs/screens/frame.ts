@@ -120,7 +120,7 @@ export class Frame {
 
   /**
    * The composer that stands at the head of Home's column for a reader who keeps it there (the settings' Keep the post
-   * form on Home), from a tablet's width: a region, where the other composers are dialogs.
+   * form on timelines), from a tablet's width: a region, where the other composers are dialogs.
    */
   get composerOnHome(): Composer {
     return new Composer(this.page.getByRole("region", { name: "New post", exact: true }));

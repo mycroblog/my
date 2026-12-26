@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Whether a reader keeps the composer on Home (#4214): off with no choice kept, or on, kept on this device alone, as
+// Whether a reader keeps the composer on the timelines (#4214): off with no choice kept, or on, kept on this device alone, as
 // the colour scheme is, so that it survives a reload and reaches every open tab of the app; the page's root says
 // nothing of it. Bun has no browser, so each test gets one of its own: a storage the tabs share, the window's events
 // and a document whose root would show an attribute put on it.

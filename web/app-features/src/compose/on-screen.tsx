@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The composer kept on the screen (ADR-0110 §11, #4214): the composer's own form and logic (composer.tsx,
-// use-composer.ts) in the frame held at the head of its column, where the app puts it for a reader who chose it (Home,
-// from `tablet`). It writes the page's one new post, the one the composer over the screen opens for New post
+// use-composer.ts) in the frame held at the head of its column, where the app puts it for a reader who chose it (each
+// timeline, from `tablet`). It writes the page's one new post, the one the composer over the screen opens for New post
 // (standing.ts, layer.tsx), and it is whole and live at every moment, so nothing opens or closes it; this decides what
 // each way of leaving does.
 //
 // - Post: the post goes into the home timeline at once (app-data), the composer is empty again in place, and the
 //   focus goes to the screen's heading. Sent from further down the timeline, where it lands out of sight, the layer
-//   says so with Show the post, until the reader is at the timeline's head.
+//   says so with Show the post, until the reader is at the timeline's head. On a timeline that may not list the post
+//   (`onShow`), the layer says so wherever the reader is, and Show the post opens it.
 // - Schedule, or Save as draft: the post is kept on the server, and the composer is empty again.
 // - Escape in what is written, or Discard the post in the drafts' menu, with a written post: it is discarded, and the
 //   layer's notice offers Undo for a moment, which puts it back here with the caret (in the composer over the screen
 //   once the reader is elsewhere); what was written since is kept as a post left by accident. Not while it is sent.
 // - The composer goes while something is written (the reader leaves the screen, turns the option off, or the window
 //   gets narrower than `tablet`): the post is kept as the layer keeps one left by accident, on this page and as a
-//   draft on the server, without a word, and it is here again when the composer is. Emptied by hand, it is forgotten.
+//   draft on the server, without a word, and it is here again when the composer is: at once in the one of the timeline
+//   the reader went to. Emptied by hand, it is forgotten.
 // - It goes while its post is sent (or scheduled, or saved): the post goes on, as the page's post on its way
 //   (standing.ts), no post to write meanwhile and never a draft, which would be posted twice. A composer of the new
 //   post that opens meanwhile, this one when it is back or the one over the screen from New post, holds it as being
@@ -30,7 +32,8 @@
 // New post, where a composer stands, gives its text the caret at its end (`giveComposerCaret`): the app asks before
 // it opens the composer over the screen.
 
-import { useComposeSettings, useComposeWrites, type ComposeSettings } from "@my/app-data";
+import { statusPath } from "@my/app-components";
+import { useComposeSettings, useComposeWrites, type ComposeSettings, type Status } from "@my/app-data";
 import { focusFrameHeading } from "@my/design-system";
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ComposerCaret, ComposerViewProps } from "./composer";
@@ -106,9 +109,14 @@ function leave(
 ): void {
   // On its way, the post goes on, as the page's: a draft of it on the server would be posted again.
   if (sent !== undefined) fly(sent);
+  // The composer of the timeline the reader went to stands already: it takes what this one held.
+  if (flying()?.key === draft.key) standingComposer()?.hold();
   // Held here on its way from the composer before, it goes on as it did; gone out, it was let go.
-  else if (flying()?.key === draft.key || out) return;
-  else if (written(draft)) void kept.keep(draft, writes, settings);
+  if (sent !== undefined || flying()?.key === draft.key || out) return;
+  if (written(draft)) {
+    void kept.keep(draft, writes, settings);
+    standingComposer()?.offer();
+  }
   // Emptied by hand, it is forgotten; a post the composer over the screen kept for a new one meanwhile stays.
   else if ((kept.get(key)?.key ?? draft.key) === draft.key) kept.forget(draft, writes);
 }
@@ -116,10 +124,26 @@ function leave(
 export type StandingComposerProps = {
   /** The emoji picker opens in a sheet (the app's choice on a phone's viewport), else in a popover. */
   pickerSheet?: boolean | undefined;
+  /** Opens the post at `href`: given on a timeline that may not list a post sent from it (any but Home). */
+  onShow?: ((href: string) => void) | undefined;
 };
 
 /** The composer kept on the screen, with the new post kept on this page, or an empty one. */
-export function StandingComposer({ pickerSheet = false }: StandingComposerProps) {
+export function StandingComposer(props: StandingComposerProps) {
+  // It stands anew to hold a post on its way that the composer of the timeline before left as it went.
+  const [stood, setStood] = useState(0);
+  return (
+    <Stands
+      key={stood}
+      {...props}
+      onHold={() => {
+        setStood((n) => n + 1);
+      }}
+    />
+  );
+}
+
+function Stands({ pickerSheet = false, onShow, onHold }: StandingComposerProps & { onHold: () => void }) {
   const given = use(Specimen);
   const [specimen] = useState(given.take);
   useEffect(() => {
@@ -136,15 +160,15 @@ export function StandingComposer({ pickerSheet = false }: StandingComposerProps)
   const [onWay] = useState(() => specimen.initial === undefined && flying() === initial);
   const caret = useRef<ComposerCaret>(null);
   // What follows a post that went out, said once the composer is there.
-  const after = useRef<(how: "posted" | "kept", draft: Draft) => void>(() => undefined);
+  const after = useRef<(draft: Draft, posted?: Status) => void>(() => undefined);
   const c = useComposer(
     initial,
     {
-      onPosted: (_status, draft) => {
-        after.current("posted", draft);
+      onPosted: (status, draft) => {
+        after.current(draft, status);
       },
       onKept: (draft) => {
-        after.current("kept", draft);
+        after.current(draft);
       },
       onLeftAnswer: (draft, answer) => {
         answered(draft, answer, writes, settings);
@@ -203,16 +227,23 @@ export function StandingComposer({ pickerSheet = false }: StandingComposerProps)
     if (brought > 0) caret.current?.take();
   }, [brought]);
 
-  const live = useRef({ c, writes, settings, anew });
+  const live = useRef({ c, writes, settings, anew, onHold });
   useEffect(() => {
-    live.current = { c, writes, settings, anew };
-    after.current = (how, draft) => {
+    live.current = { c, writes, settings, anew, onHold };
+    after.current = (draft, posted) => {
       out.current = draft.key;
       letGo(draft, writes);
       c.reset(anew());
-      if (how !== "posted") return;
+      if (posted === undefined) return;
       // The caret leaves it: Post waits again, a touch keyboard goes down, and the timeline's keys are free.
       focusFrameHeading(document);
+      if (onShow !== undefined) {
+        const href = statusPath(posted);
+        standingLayer()?.sent(true, false, () => {
+          onShow(href);
+        });
+        return;
+      }
       unsaid.current = true;
       setLandings((n) => n + 1);
     };
@@ -253,6 +284,11 @@ export function StandingComposer({ pickerSheet = false }: StandingComposerProps)
       },
       offer: () => {
         adopt();
+      },
+      hold: () => {
+        const { c: now, onHold: again } = live.current;
+        const onWay = flying();
+        if (onWay !== undefined && onWay.key !== now.draft.key && !written(now.draft)) again();
       },
       bring: (draft) => {
         const { c: now, writes: w, settings: s } = live.current;

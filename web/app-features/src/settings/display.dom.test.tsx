@@ -764,8 +764,8 @@ describe("how large a post's pictures are drawn is this device's, not the accoun
   });
 });
 
-describe("keeping the post form on Home is this device's, not the account's (#4214)", () => {
-  const keeping = "Keep the post form on Home";
+describe("keeping the post form on timelines is this device's, not the account's (#4214)", () => {
+  const keeping = "Keep the post form on timelines";
   const key = "my:composer-on-screen";
   /** Forgets the choice when the test ends, as the device had none before it. */
   const forgetting = () => {
@@ -786,7 +786,7 @@ describe("keeping the post form on Home is this device's, not the account's (#42
     expect(rows.at(-2)).toBe(choice("Link previews in posts"));
     expect(toggle(keeping).checked).toBe(false);
     expect(describedBy(toggle(keeping))).toEqual([
-      "On a tablet or a computer, the post form stays at the top of Home, also while you read further down. On a phone, nothing changes. Kept on this device only, not with your account.",
+      "On a tablet or a computer, the post form stays at the top of Home, lists, and the other timelines, also while you read further down. On a phone, nothing changes. Kept on this device only, not with your account.",
     ]);
   });
 
@@ -846,11 +846,13 @@ describe("keeping the post form on Home is this device's, not the account's (#42
   test("the row reads in the reader's locale", async () => {
     forgetting();
     await drawn(fakeData(), "ja");
-    const row = await screen.findByRole<HTMLInputElement>("switch", { name: "ホームに投稿フォームを常に表示する" });
+    const row = await screen.findByRole<HTMLInputElement>("switch", {
+      name: "タイムラインに投稿フォームを常に表示する",
+    });
 
     expect(section("表示").getAllByRole("switch").at(-1)).toBe(row);
     expect(describedBy(row)).toEqual([
-      "タブレットやパソコンでは、下の方を読んでいるときも、投稿フォームがホームの上部に表示されたままになります。モバイルでは変わりません。アカウントではなく、この端末にだけ保存します。",
+      "タブレットやパソコンでは、下の方を読んでいるときも、投稿フォームがホームやリストなどのタイムラインの上部に表示されたままになります。モバイルでは変わりません。アカウントではなく、この端末にだけ保存します。",
     ]);
   });
 });

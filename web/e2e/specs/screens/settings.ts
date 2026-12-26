@@ -18,7 +18,7 @@ const words = {
     display: "Display and posting",
     language: "Display language",
     pictures: "Images and videos in posts",
-    composer: "Keep the post form on Home",
+    composer: "Keep the post form on timelines",
     signOutRow: "Sign out…",
     asks: "Sign out of this browser?",
     signOut: "Sign out",
@@ -76,13 +76,13 @@ export class DisplaySettings {
     await this.pictures.selectOption({ label: sizes[this.in][size] });
   }
 
-  /** The switch that keeps the post form on Home from a tablet's width, which this browser keeps. */
+  /** The switch that keeps the post form on timelines from a tablet's width, which this browser keeps. */
   get composerOnHome(): Locator {
     return this.page.getByRole("main").getByRole("switch", { name: words[this.in].composer, exact: true });
   }
 
   /**
-   * Turns the switch that keeps the post form on Home to `on`, from the other state, with the keyboard: the switch's
+   * Turns the switch that keeps the post form on timelines to `on`, from the other state, with the keyboard: the switch's
    * input lies under its drawing, which is what a pointer meets. The browser keeps it, so there is no answer to wait
    * for.
    */

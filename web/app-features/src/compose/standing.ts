@@ -76,9 +76,10 @@ export type LayerService = {
   readonly closed: (draft: Draft) => void;
   /**
    * A post went from further down the timeline, out of sight (true): the layer says so for a moment, or, `stays`, until
-   * told otherwise (a story's specimen). The reader has reached it (false): it says so no longer.
+   * told otherwise (a story's specimen). The reader has reached it (false): it says so no longer. `show` shows the
+   * post, in place of the way to the timeline's head.
    */
-  readonly sent: (outOfSight: boolean, stays?: boolean) => void;
+  readonly sent: (outOfSight: boolean, stays?: boolean, show?: () => void) => void;
   /** Opens the reader's drafts and scheduled posts over the screen. */
   readonly drafts: () => void;
   /** Opens the reader's draft of `id` in the composer over the screen (the newer one, saved elsewhere). */
@@ -104,6 +105,8 @@ export type Standing = {
   readonly take: () => void;
   /** The page keeps a new post since it stood: with nothing written, it takes it, without the caret. */
   readonly offer: () => void;
+  /** The page has a post on its way since it stood: with nothing written, it holds it, as being sent. */
+  readonly hold: () => void;
   /**
    * Takes `draft` (a discarded post, by Undo) with the caret; what was written since is kept as a post left by
    * accident.

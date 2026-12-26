@@ -1,7 +1,7 @@
 <!-- source: posting-and-choosing-who-sees-a-post 5c4adb3025f6 -->
 # Publicar e escolher quem vê uma publicação
 
-<!-- source: writing-a-post 5fb618731407 -->
+<!-- source: writing-a-post 8341688746fc -->
 ## Escrevendo uma publicação
 
 Escolha “Escrever uma publicação” para abrir o formulário “Nova publicação”. Digite em “Sua publicação” e escolha “Publicar”. O formulário mostra quantos
@@ -14,7 +14,7 @@ caracteres restam. Além de texto, você pode:
 - Definir o idioma da publicação e quem pode responder, impulsionar e citar (veja [Quem pode responder, impulsionar e citar](#who-can-reply-boost-and-quote)).
 - Responder a uma publicação (“Responder”) ou citar uma (“Citar”).
 
-Com “Manter o formulário de publicação no Início” ativado, nas configurações de [“Exibição e publicação”](app-and-display.md#choosing-how-it-looks), o formulário fica no topo do Início em um tablet ou computador: “Nova publicação” coloca o cursor nele, e Escape, ou “Descartar a publicação” em “Rascunhos”, o esvazia.
+Com “Manter o formulário de publicação nas linhas do tempo” ativado, nas configurações de [“Exibição e publicação”](app-and-display.md#choosing-how-it-looks), o formulário fica no topo do Início, das listas e das outras linhas do tempo em um tablet ou computador: “Nova publicação” coloca o cursor nele, e Escape, ou “Descartar a publicação” em “Rascunhos”, o esvazia.
 
 Uma publicação que não pôde ser enviada fica em “Publicações sendo enviadas”, onde você pode “Enviar de novo”, “Editar” ou “Descartar” a publicação.
 Um servidor pode recusar uma publicação após uma análise automática. Quando a recusa pode ser contestada, a publicação oferece “Contestar”,

@@ -285,7 +285,7 @@ function PictureSize({ t }: { t: T }) {
 }
 
 /**
- * The device's choice to keep the post composer on Home from a tablet's width, off unless chosen, kept on this device
+ * The device's choice to keep the post composer on the timelines from a tablet's width, off unless chosen, kept on this device
  * and applied at once (@my/platform's composer-on-screen.ts). It shows on a phone too, where its line says that it
  * changes nothing.
  */

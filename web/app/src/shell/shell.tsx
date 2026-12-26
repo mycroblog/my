@@ -17,7 +17,7 @@
 // the marked place, and beside a report the page of the moderators' queue it was opened from (staff.tsx). Where the reader is comes from the router; the frame lays the regions out by the
 // viewport, and every menu and the emoji picker of a post and of the composer open as a sheet on a phone's, where a
 // timeline is read anew by a pull from its top (viewport.ts). Where the composer is kept on the screen
-// (composer-on-screen.ts), New post only gives it the caret, wherever it is asked from (the frame's action and its key,
+// (composer-on-screen.tsx), New post only gives it the caret, wherever it is asked from (the frame's action and its key,
 // a timeline's empty state, Undo of a discarded post), and the frame's action says so: it leads there, and Post is the
 // screen's primary action.
 
@@ -81,7 +81,7 @@ import { signInReturningTo } from "../sign-in";
 import { editArticlePath, newArticlePath } from "./article";
 import { Around, ServerFooter } from "./around";
 import { useCompose } from "./compose";
-import { holdsComposer, useKeepsComposer } from "./composer-on-screen";
+import { useHoldsComposer } from "./composer-on-screen";
 import { ServerBanners, UpdateToast } from "./notices";
 import { composesAt, isPlaceAt, navigationFor, phoneTabs, signInPlace, type Place } from "./places";
 import { SettingsAside, settingsEntryAt } from "./settings";
@@ -351,7 +351,7 @@ export function Shell({
     if (to.kind === "new" && giveComposerCaret()) return;
     openLayer(to);
   };
-  const stands = useKeepsComposer() && signedIn && holdsComposer(pathname);
+  const stands = useHoldsComposer(pathname) && signedIn;
   const narrow = useNarrowViewport();
   const router = useRouter();
   const writesArticles = useArticleAuthoring(signedIn) === true;

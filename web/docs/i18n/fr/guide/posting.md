@@ -1,7 +1,7 @@
 <!-- source: posting-and-choosing-who-sees-a-post 5c4adb3025f6 -->
 # Publier et choisir qui voit une publication
 
-<!-- source: writing-a-post 5fb618731407 -->
+<!-- source: writing-a-post 8341688746fc -->
 ## Rédiger une publication
 
 Choisissez « Écrire une publication » pour ouvrir le formulaire « Nouvelle publication ». Saisissez votre texte dans « Votre publication » et choisissez « Publier ». Le formulaire indique combien de caractères il vous reste. Outre le texte, vous pouvez :
@@ -13,7 +13,7 @@ Choisissez « Écrire une publication » pour ouvrir le formulaire « Nouv
 - Définir la langue de la publication, ainsi que qui peut y répondre, la booster et la citer (voir [Qui peut répondre, booster et citer](#who-can-reply-boost-and-quote)).
 - Répondre à une publication (« Répondre ») ou en citer une (« Citer »).
 
-Avec « Garder le formulaire de publication sur Accueil » activé, dans les paramètres [« Affichage et publication »](app-and-display.md#choosing-how-it-looks), le formulaire reste en haut d’Accueil sur une tablette ou un ordinateur : « Nouvelle publication » y place le curseur, et Échap, ou « Abandonner la publication » sous « Brouillons », le vide.
+Avec « Garder le formulaire de publication sur les chronologies » activé, dans les paramètres [« Affichage et publication »](app-and-display.md#choosing-how-it-looks), le formulaire reste en haut d’Accueil, des listes et des autres chronologies sur une tablette ou un ordinateur : « Nouvelle publication » y place le curseur, et Échap, ou « Abandonner la publication » sous « Brouillons », le vide.
 
 Une publication qui n’a pas pu être envoyée reste sous « Publications en cours d’envoi », où vous pouvez la « Renvoyer », la « Modifier » ou l’« Abandonner ». Un serveur peut refuser une publication après une revue automatisée. Lorsque le refus peut être contesté, la publication propose « Contester », qui envoie son texte aux modérateurs, avec ce que vous écrivez pour eux dans « Ce que les modérateurs doivent savoir ».
 
