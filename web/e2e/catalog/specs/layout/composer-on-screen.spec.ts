@@ -393,81 +393,78 @@ test("a post the keyboard reaches lands whole under the held composer, and the f
   });
 });
 
-test("the composer on Home scrolls nothing sideways and keeps what it holds inside it, read from the left or from the right", async ({
-  page,
-  open,
-}) => {
-  const stories = ["at-rest", "four-images", "poll", "content-warning", "post-unsent", "further-down-tallest"];
-  for (const story of stories)
-    await test.step(story, async () => {
-      await open(`${screens}${story}`, { width: from.tablet, height: tall });
-      await staged(page);
-      for (const width of [from.tablet, from.desktop, pc, from.tablet - 1, 320]) {
-        await page.setViewportSize({ width, height: tall });
-        await expectNoSidewaysScroll(page);
-      }
-      await page.setViewportSize({ width: from.tablet, height: tall });
-      await staged(page);
-      await expect.poll(async () => (await reachingOut(page)).filter((line) => line.includes("composer"))).toEqual([]);
-    });
-
-  await test.step("right to left, the composer is the mirror of itself", async () => {
-    /** The boxes of the parts whose size no word decides: the hold, the frame, the text, and the first two glyphs. */
-    const boxes = (): Promise<Box[]> =>
-      onlyText(page).evaluate((box) => {
-        const hold = box.closest("[data-composer-on-screen]");
-        const frame = box.closest("section");
-        if (hold === null || frame === null) throw new Error("the composer has no hold or no frame");
-        const glyphs = [...hold.querySelectorAll("button")].slice(0, 2);
-        return [hold, frame, box, ...glyphs].map((element) => {
-          const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
-          return { left, top, right, bottom, width, height };
-        });
-      });
-    await open(`${screens}at-rest`, { width: pc, height: tall });
+for (const story of ["at-rest", "four-images", "poll", "content-warning", "post-unsent", "further-down-tallest"])
+  test(`the composer on Home scrolls nothing sideways and keeps what it holds inside it: ${story}`, async ({
+    page,
+    open,
+  }) => {
+    await open(`${screens}${story}`, { width: from.tablet, height: tall });
     await staged(page);
-    const before = await boxes();
-    expect(before).toHaveLength(5);
-    await open(`${screens}at-rest`, { width: pc, height: tall, locale: "ar-XB" });
-    await staged(page, onlyText(page));
-    await expectNoSidewaysScroll(page);
-    await expect
-      .poll(async () => {
-        const width = await pageWidth(page);
-        const now = await boxes();
-        return before.flatMap((box, n) => {
-          const want = mirrorOf(box, width);
-          const got = now[n];
-          const off = (["left", "right", "top", "bottom"] as const).filter(
-            (edge) => got === undefined || Math.abs(want[edge] - got[edge]) > 0.75,
-          );
-          return off.map((edge) => `part ${String(n)}: ${edge} ${String(got?.[edge])}, mirrored ${String(want[edge])}`);
-        });
-      })
-      .toEqual([]);
+    for (const width of [from.tablet, from.desktop, pc, from.tablet - 1, 320]) {
+      await page.setViewportSize({ width, height: tall });
+      await expectNoSidewaysScroll(page);
+    }
+    await page.setViewportSize({ width: from.tablet, height: tall });
+    await staged(page);
+    await expect.poll(async () => (await reachingOut(page)).filter((line) => line.includes("composer"))).toEqual([]);
   });
+
+test("right to left, the composer on Home is the mirror of itself", async ({ page, open }) => {
+  /** The boxes of the parts whose size no word decides: the hold, the frame, the text, and the first two glyphs. */
+  const boxes = (): Promise<Box[]> =>
+    onlyText(page).evaluate((box) => {
+      const hold = box.closest("[data-composer-on-screen]");
+      const frame = box.closest("section");
+      if (hold === null || frame === null) throw new Error("the composer has no hold or no frame");
+      const glyphs = [...hold.querySelectorAll("button")].slice(0, 2);
+      return [hold, frame, box, ...glyphs].map((element) => {
+        const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+        return { left, top, right, bottom, width, height };
+      });
+    });
+  await open(`${screens}at-rest`, { width: pc, height: tall });
+  await staged(page);
+  const before = await boxes();
+  expect(before).toHaveLength(5);
+  await open(`${screens}at-rest`, { width: pc, height: tall, locale: "ar-XB" });
+  await staged(page, onlyText(page));
+  await expectNoSidewaysScroll(page);
+  await expect
+    .poll(async () => {
+      const width = await pageWidth(page);
+      const now = await boxes();
+      return before.flatMap((box, n) => {
+        const want = mirrorOf(box, width);
+        const got = now[n];
+        const off = (["left", "right", "top", "bottom"] as const).filter(
+          (edge) => got === undefined || Math.abs(want[edge] - got[edge]) > 0.75,
+        );
+        return off.map((edge) => `part ${String(n)}: ${edge} ${String(got?.[edge])}, mirrored ${String(want[edge])}`);
+      });
+    })
+    .toEqual([]);
 });
 
-test("axe finds nothing in the composer's states on Home, in the light scheme and the dark", async ({ page, open }) => {
-  const stories = [
-    "at-rest",
-    "writing",
-    "with-image",
-    "post-unsent",
-    "further-down-tallest",
-    "further-down-discarding",
-    "further-down-posted",
-  ];
-  for (const story of stories)
-    await test.step(story, async () => {
-      await open(`${screens}${story}`, { width: pc, height: tall });
-      await staged(page);
-      for (const theme of ["light", "dark"] as const) {
-        await setTheme(page, theme);
-        await expectNoComputedViolations(page);
-      }
-    });
-});
+for (const story of [
+  "at-rest",
+  "writing",
+  "with-image",
+  "post-unsent",
+  "further-down-tallest",
+  "further-down-discarding",
+  "further-down-posted",
+])
+  test(`axe finds nothing in the composer on Home, in the light scheme and the dark: ${story}`, async ({
+    page,
+    open,
+  }) => {
+    await open(`${screens}${story}`, { width: pc, height: tall });
+    await staged(page);
+    for (const theme of ["light", "dark"] as const) {
+      await setTheme(page, theme);
+      await expectNoComputedViolations(page);
+    }
+  });
 
 test("a post sent from further down empties the composer in place, leaves the timeline where it is, and says Posted with Show the post, which goes to the head", async ({
   page,
