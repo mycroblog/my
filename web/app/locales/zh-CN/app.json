@@ -73,7 +73,7 @@
   },
   "app.compose": {
     "defaultMessage": "发布新帖子",
-    "description": "The primary action of the app, under the logo or floating over the navigation, that starts writing a post; also its keyboard shortcut in the keyboard shortcuts dialog."
+    "description": "The primary action of the app, under the logo or floating over the navigation, that starts writing a post; also its keyboard shortcut in the keyboard shortcuts dialog. On Home, with the post form kept there (settings.display.composer_on_screen), it moves the caret into that form in place of opening the composer, under the same name."
   },
   "app.sign_in_action": {
     "defaultMessage": "登录",
