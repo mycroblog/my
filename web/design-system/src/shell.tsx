@@ -32,7 +32,7 @@ import {
 } from "react";
 import { Button as AriaButton, Link, Tooltip, TooltipTrigger } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
-import { ButtonBase, tooltipLook } from "./button";
+import { ButtonBase, heardPointerDown, pressTiming, tooltipLook } from "./button";
 import { Icon, type IconName } from "./icons";
 import { Box, Column, Row, Stack, type Gap } from "./layout";
 import { UnreadMark } from "./list";
@@ -79,9 +79,14 @@ const frame = tv({
     // The main column is the screen a change of screen moves (motion.tsx); the fixed bars stay over it. On a phone, its
     // end clears all the dock covers, the floating action too, so that what ends the screen (a post's More) can scroll
     // out from under it. A screen that ends in a `FrameFoot` keeps no room after it: the foot rests where it is held,
-    // on the dock or the viewport's bottom, with no band between the two once the end is reached.
+    // on the dock or the viewport's bottom, with no band between the two once the end is reached. What is scrolled
+    // into view in it (the focus, a match of find in page) stays clear of what is held at the column's head over what
+    // follows it (`--shell-head`, the height a composer kept on the screen holds there, composer-on-screen.tsx): a
+    // scroll margin of everything under it, since a padding of the page's scroller would scroll the page for the
+    // focus in the sidebar and in the composer itself, which stay where they are.
     main: [
       "box-border min-w-0 px-shell-edge pt-shell-gap",
+      "[:where(&)_*]:scroll-mt-[var(--shell-head,0px)]",
       "pb-[max(calc(var(--shell-bar)+var(--shell-call)+var(--shell-end)),var(--shell-dock,0px))]",
       "has-[[data-frame-foot]]:pb-[max(calc(var(--shell-bar)+var(--shell-call)),var(--shell-dock,0px))]",
       "[view-transition-name:screen]",
@@ -137,10 +142,20 @@ const nav = tv({
     // The neutral mark in the corner's place.
     dot: "absolute -top-[0.125rem] start-[calc(100%-0.25rem)]",
     end: "ms-auto items-center justify-center",
+    // The frame's action where it only leads to what the screen holds (`FrameAction`'s `leads`).
+    leads: "",
   },
   variants: {
     place: {
       side: {
+        // In the rail its glyph alone in the rail's middle, as the places under it; in the sidebar the glyph and the
+        // label in its middle, on the raised surface, as a second action.
+        leads: [
+          "box-border flex h-shell-item w-full flex-none items-center justify-center gap-shell-inset p-0",
+          "data-hovered:bg-surface-hover data-pressed:translate-y-press data-pressed:bg-surface-pressed",
+          "desktop:bg-surface-raised desktop:text-body desktop:leading-none desktop:font-label desktop:text-text",
+          "desktop:data-hovered:bg-surface-raised-hover desktop:data-pressed:bg-surface-raised-pressed",
+        ],
         item: [
           // At the full width of the rail or the sidebar, so that the menu's popover opens beside the navigation.
           "box-border h-shell-item w-full flex-none justify-center gap-shell-edge data-hovered:bg-surface-hover",
@@ -212,6 +227,29 @@ function EntryLabel({
     <span className={plain ? "" : nav({ place }).label()} aria-hidden={hidden ? "true" : undefined}>
       {children}
     </span>
+  );
+}
+
+/**
+ * The frame's action that only leads to what the screen holds, as the frame lays it out in the rail and the sidebar,
+ * as `as` (its button): in the rail its glyph alone, with no tile; in the sidebar the glyph and the label, tonal.
+ */
+function LeadEntry({
+  as,
+  glyph,
+  label,
+}: {
+  as: ReactElement<{ className?: unknown }>;
+  glyph: ReactNode;
+  label: string;
+}) {
+  return (
+    <Box as={as} className={nav({ place: "side" }).leads()}>
+      {glyph}
+      <EntryLabel place="side" hidden>
+        {label}
+      </EntryLabel>
+    </Box>
   );
 }
 
@@ -1134,7 +1172,10 @@ export function FrameMark({
  * in the sidebar, or floating over the tab bar: a glyph alone named by its label, or with its label when `labelled`
  * (signing in, which a glyph alone does not say). With `menu`, a long press, a right click or Alt+Down on it opens a
  * menu of what it can start (a new post, a new article), the one menu; a press still runs the action. `secondary`
- * is a second thing to start (a new article), tonal under the primary one in `FrameActions`.
+ * is a second thing to start (a new article), tonal under the primary one in `FrameActions`. `leads` is the action
+ * on a screen that holds what it starts already (a new post, where the composer is kept on the screen), so that it
+ * only leads there and the screen's own action is the primary one: in the sidebar tonal, and in the rail, where a
+ * tile beside the screen reads as a part of it, its glyph alone, muted, as the places under it; it holds no menu.
  */
 export function FrameAction({
   icon,
@@ -1142,6 +1183,7 @@ export function FrameAction({
   onPress,
   labelled = false,
   secondary = false,
+  leads = false,
   menu,
   "aria-keyshortcuts": keyshortcuts,
   "data-action": action,
@@ -1152,6 +1194,8 @@ export function FrameAction({
   labelled?: boolean;
   /** On the raised surface, tonal: a second action under the primary one, which keeps the accent. */
   secondary?: boolean;
+  /** It only leads to what the screen holds: tonal in the sidebar, its glyph alone in the rail. */
+  leads?: boolean;
   /** The menu the action holds besides itself: its name and its items (`MenuItem`s). */
   menu?: { label: string; children: ReactNode } | undefined;
   /** The keys that run the action (what `useAction` returns), for assistive technology. */
@@ -1162,6 +1206,31 @@ export function FrameAction({
   const place = use(PlaceContext);
   const float = place === "float";
   const [open, setOpen] = useState(false);
+  if (leads && place === "side")
+    return (
+      <LeadEntry
+        as={
+          <AriaButton
+            className={`${entry()} cursor-pointer border-0 bg-transparent font-sans`}
+            aria-label={label}
+            onPress={onPress}
+            render={(props, { isHovered, isPressed, isFocusVisible }) => (
+              <button
+                {...props}
+                {...pressTiming(action, props.disabled)}
+                onPointerDown={heardPointerDown(props)}
+                aria-keyshortcuts={keyshortcuts}
+                data-hovered={isHovered || undefined}
+                data-pressed={isPressed || undefined}
+                data-focus-visible={isFocusVisible || undefined}
+              />
+            )}
+          />
+        }
+        glyph={<Icon name={icon} place="navigation" />}
+        label={label}
+      />
+    );
   const button = (
     <ButtonBase
       kind={secondary ? "secondary" : "primary"}

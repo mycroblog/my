@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The settings (ADR-0110 §5), which the navigation's Settings leads to: the menu at /settings, the screen of its entry
-// Display and posting and the order of the navigation under it, with the menu beside it from the frame's `wide` and
+// Display and posting (on a device that keeps the post form on Home too) and the order of the navigation under it, with the menu beside it from the frame's `wide` and
 // its head with the way back under it, the confirmation of signing out, and an address that names no entry. What a control of Display and posting says of a
 // change (saving, saved, not saved) is the design system's own story (Settings parts, the save states of a control);
 // here the account's choices show as the server holds them.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, screenMeta } from "./app.samples";
+import { keepsComposerOnScreen } from "./composer-on-screen.samples";
 
 const menu = "/settings";
 const display = "/settings/display";
@@ -55,6 +56,11 @@ export const DisplayChosen: Story = {
       },
     },
   }),
+};
+/** Display and posting on a device whose reader keeps the post form on Home: the last switch of Display stands on. */
+export const DisplayComposerOnScreen: Story = {
+  parameters: screen({ at: display }),
+  beforeEach: keepsComposerOnScreen,
 };
 /** Display and posting on a server that requires media descriptions itself: the switch stands on and says why. */
 export const DisplayServerRequires: Story = {

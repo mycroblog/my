@@ -7,7 +7,11 @@
 // scroller's content. After a change, the scroller moves by as much as the anchor moved, before the change is painted.
 // At the top of the view nothing is kept, so that what is inserted shows. The browser's own anchoring
 // (`overflow-anchor`) is not relied on, since Safari has none; a list that anchors itself turns it off, so that the two
-// never correct the same change twice.
+// never correct the same change twice. What is held over the start of a view (a composer kept on the screen, which
+// grows and shrinks with what is written) says how much of the view it holds as its height changes (`holdViewStart`):
+// the view starts under it, as under the scroller's padding, and a list that anchors keeps its place then too, before
+// the change is painted; the anchor's place is taken apart from where the view starts, which changes with the same
+// height.
 //
 // A screen saves the page's position by a key as the reader scrolls, and restores it when it shows again: the element
 // with a `data-scroll-key` at the top of the view and its offset, so that what was inserted above while the screen was
@@ -36,15 +40,19 @@ export function scrollerOf(el: Element): Element {
   return doc.scrollingElement ?? doc.documentElement;
 }
 
+/** How much of the start of a scroller's view what stays there holds (`holdViewStart`), in px. */
+const heldOver = new WeakMap<Element, number>();
+
 /**
- * The top of the view of `scroller` in the viewport's coordinates, below its scroll padding (a sticky header's); the
- * page's scrolling element views from the top of the viewport. It does not move as the scroller scrolls.
+ * The top of the view of `scroller` in the viewport's coordinates, below its scroll padding (a sticky header's) and
+ * what is held at its start (`holdViewStart`), the larger of the two; the page's scrolling element views from the top
+ * of the viewport. It does not move as the scroller scrolls.
  */
 export function viewTopOf(scroller: Element): number {
   const doc = scroller.ownerDocument;
   const padding = Number.parseFloat(doc.defaultView?.getComputedStyle(scroller).scrollPaddingTop ?? "") || 0;
   const top = scroller === doc.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
-  return top + padding;
+  return top + Math.max(padding, heldOver.get(scroller) ?? 0);
 }
 
 /**
@@ -81,18 +89,22 @@ const leeway = 1;
 
 /**
  * The anchoring of `list` in `scroller`, whose view starts at `viewTop`, by its `items`. The anchor's place is taken in
- * the scroller's content, so that scrolling does not move it and only a change above it does.
+ * the scroller's content, from the scroller's own top (`edge`, in the viewport's coordinates; the viewport's top
+ * where not given), so that scrolling does not move it and only a change above it does: not from `viewTop`, which
+ * moves with the scroller's padding as what is held over the view grows.
  */
 export function anchoring<T extends Box>({
   list,
   items,
   scroller,
   viewTop,
+  edge = () => 0,
 }: {
   list: Box;
   items: () => Iterable<T>;
   scroller: Scroller;
   viewTop: () => number;
+  edge?: (() => number) | undefined;
 }): Anchoring {
   let anchor: { element: T; at: number } | undefined;
   let top = true;
@@ -101,7 +113,7 @@ export function anchoring<T extends Box>({
   // the next one, so that many insertions do not add up to a visible drift. It lasts until the reader scrolls.
   let short = 0;
   let corrected: number | undefined;
-  const placeOf = (el: Box, from: number) => el.getBoundingClientRect().top - from + scroller.scrollTop;
+  const placeOf = (el: Box) => el.getBoundingClientRect().top - edge() + scroller.scrollTop;
   const measure = () => {
     if (corrected !== scroller.scrollTop) {
       short = 0;
@@ -111,14 +123,14 @@ export function anchoring<T extends Box>({
     top = list.getBoundingClientRect().top >= from - leeway;
     if (top) holding = false;
     const first = firstInView(items(), from);
-    anchor = first && { element: first.element, at: placeOf(first.element, from) };
+    anchor = first && { element: first.element, at: placeOf(first.element) };
   };
   return {
     measure,
     keep() {
       // An anchor taken away keeps nothing: what stood under it moves up.
       if (anchor && anchor.element.isConnected !== false && !top && !holding) {
-        const moved = placeOf(anchor.element, viewTop()) - anchor.at;
+        const moved = placeOf(anchor.element) - anchor.at;
         if (moved !== 0) {
           const to = scroller.scrollTop + moved + short;
           scroller.scrollTop = to;
@@ -136,6 +148,34 @@ export function anchoring<T extends Box>({
       holding = false;
     },
   };
+}
+
+const viewStartListeners = new Set<() => boolean>();
+
+/**
+ * Calls `listener` when what is held over the start of a view changed its height (`holdViewStart`); it answers
+ * whether it keeps its place under it itself (a list away from its top, which its anchor keeps). Returns the call that
+ * stops it.
+ */
+export function watchViewStart(listener: () => boolean): () => void {
+  viewStartListeners.add(listener);
+  return () => {
+    viewStartListeners.delete(listener);
+  };
+}
+
+/**
+ * Says how much of the start of the view of `scroller` what stays there holds, in px (nothing any more: undefined),
+ * before the change is painted: the view starts under it (`viewTopOf`), and the lists that anchor keep their place.
+ * Answers whether one keeps its place itself; where none does (a list whose top is in view), the place is the caller's
+ * to keep.
+ */
+export function holdViewStart(scroller: Element, height: number | undefined): boolean {
+  if (height === undefined) heldOver.delete(scroller);
+  else heldOver.set(scroller, height);
+  let kept = false;
+  for (const listener of viewStartListeners) kept = listener() || kept;
+  return kept;
 }
 
 /** Scrolls `scroller` to its top, gliding unless the app moves less. */

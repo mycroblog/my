@@ -26,7 +26,11 @@
 // post the server's automated review refused offers its appeal in the error's place (refused.tsx), and one a restriction of
 // the reader's account refused leads to Account status, where it is appealed. A post on an event's
 // board names the board over the text, and has no audience, time or drafts: the board decides who reads it. Its state
-// is the hook's (use-composer.ts).
+// is the hook's (use-composer.ts). Kept on the screen (`standing`, on-screen.tsx, ADR-0110 §11) it is the same form in
+// the frame held at the head of its column: no head, the text a field that takes the caret only where the reader gives
+// it, and the drafts' menu the last of the tools, with Discard the post in a group of its own while something is
+// written; Escape in what is written discards it too, and with nothing written moves the focus on to the first post
+// under the composer.
 
 import { useHookAppeal } from "@my/app-data";
 import {
@@ -53,8 +57,10 @@ import {
   CheckField,
   ChoiceSelect,
   ComposerFrame,
+  ComposerOnScreen,
   ComposerText,
   ConfirmDialog,
+  focusUnderComposer,
   FormAlert,
   IconButton,
   MenuButton,
@@ -66,9 +72,10 @@ import {
   useLocale,
   useTimeZone,
   WarningField,
+  type ComposerFrameProps,
 } from "@my/design-system";
 import type { EditorHandle } from "@my/design-system/editor";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { fieldError } from "../field-errors";
 import { stringsIn } from "../locale";
 import { formatParts } from "../slots";
@@ -90,6 +97,7 @@ import {
   quotesRemote,
   usedChars,
   visibilities,
+  written,
   type PollDraft,
 } from "./model";
 import type { Composer } from "./use-composer";
@@ -298,9 +306,54 @@ function AfterPaint({ wait, children }: { wait: boolean; children: ReactNode }) 
   return shown ? children : null;
 }
 
+/** What gives the composer kept on the screen the caret from outside it. */
+export type ComposerCaret = {
+  /** Gives the text the caret at its end, the page not scrolling. */
+  readonly take: () => void;
+};
+
+/** How the composer stands where it is kept on the screen. */
+export type Standing = {
+  /** What gives its text the caret (New post, Undo). */
+  readonly caret: Ref<ComposerCaret>;
+  /** Hears whether the head of what follows it in the page is in view under it, when that changes. */
+  readonly onHeadChange: (atHead: boolean) => void;
+};
+
+/**
+ * The composer's frame: the dialog over the page, or, kept on the screen (`standing`), the frame held at the head of
+ * its column, which has no head: Escape in what is written is `onEscape`.
+ */
+function ViewFrame({
+  standing,
+  onEscape,
+  ...frame
+}: ComposerFrameProps & { standing: Standing | undefined; onEscape: () => void }) {
+  if (standing === undefined) return <ComposerFrame {...frame} />;
+  return (
+    <ComposerOnScreen
+      label={frame.title}
+      onEscape={onEscape}
+      busy={frame.busy}
+      note={frame.note}
+      alert={frame.alert}
+      tools={frame.tools}
+      count={frame.count}
+      action={frame.action}
+      drop={frame.drop}
+      onHeadChange={standing.onHeadChange}
+    >
+      {frame.children}
+    </ComposerOnScreen>
+  );
+}
+
 export type ComposerViewProps = {
   c: Composer;
-  /** Close or Escape: the reader means to leave. */
+  /**
+   * Close or Escape: the reader means to leave. Kept on the screen: Discard the post, or Escape with something
+   * written; the reader means to discard it.
+   */
   onClose: () => void;
   /** The backdrop: the reader left by accident. */
   onDismiss: () => void;
@@ -327,6 +380,8 @@ export type ComposerViewProps = {
   unloaded?: "composer" | "editor" | undefined;
   /** A line its opener hands it, first over the text (ComposeLayer's `note`). */
   note?: string | undefined;
+  /** Kept on the screen, in place of the dialog over it. */
+  standing?: Standing | undefined;
 };
 
 export function ComposerView({
@@ -343,7 +398,10 @@ export function ComposerView({
   opened,
   unloaded,
   note,
+  standing,
 }: ComposerViewProps) {
+  // Over the page, as the app opens it; kept on the screen it is in the page's flow.
+  const over = layer && standing === undefined;
   const { locale } = useLocale();
   const timeZone = useTimeZone();
   const textRef = useRef<EditorHandle>(null);
@@ -398,13 +456,13 @@ export function ComposerView({
   const handle = answered ? sentenceHandleOf((answered.boost ?? answered).account) : "";
   // A reply to a post whose author approves the reader's replies says so over the row, before it is sent.
   const waits = kind === "reply" && (answered?.boost ?? answered)?.permissions?.reply === "pending";
-  const over = problems.over > 0;
+  const tooLong = problems.over > 0;
   // What the server refused of an input it named, beside that input (field-errors.ts).
   const refused = c.phase.kind === "failed" ? c.phase : undefined;
   // The appeal of a post the server's review refused, as the server has it: while it holds the post back, Post waits.
   const appeal = useHookAppeal(refused?.appeal?.decision ?? "", refused?.appeal !== undefined);
   const textError =
-    over && !editorsDown ? t("compose.too_long", { max: settings.maxChars }) : fieldError(refused, "text");
+    tooLong && !editorsDown ? t("compose.too_long", { max: settings.maxChars }) : fieldError(refused, "text");
   const cwError = fieldError(refused, "cw");
   // A content warning with words marks the images too, as the post is sent (model.ts).
   const warned = (draft.cw?.trim() ?? "") !== "";
@@ -421,6 +479,8 @@ export function ComposerView({
   });
   const cwSuggest = useSuggestions({ field: cwRef, text: draft.cw ?? "", triggers: [":"], locale });
   const scheduled = draft.scheduledAt;
+  // Kept on the screen with nothing written, there is nothing to send: Post waits for the first thing written.
+  const idle = standing !== undefined && !written(draft);
   // Post: what the last files left out is no longer said.
   const submit = () => {
     setSkipped(0);
@@ -428,7 +488,7 @@ export function ComposerView({
   };
   // Ctrl+Enter or ⌘+Enter in the text or the content warning does what Post does, while Post can be pressed.
   const send = () => {
-    if (!busy && !editorsDown && !orphan && !postHeld(appeal)) submit();
+    if (!busy && !editorsDown && !orphan && !postHeld(appeal) && !idle) submit();
   };
   // Made a new post: what is written stays, with its content warning, audience and images; the reason goes with the
   // alert, and the text takes the focus, which was on the alert's action.
@@ -472,8 +532,16 @@ export function ComposerView({
   };
   // The drafts, a place apart from sending this post, in the head: keep this one as a draft, or open the list. An edit
   // is no draft: it is saved at once, and never scheduled; nor is a post on a board.
+  // Kept on the screen it is the last of the tools, and while something is written it discards it too, where there is
+  // no Escape (a touch tablet); not while what is written is sent.
   const draftsMenu = !editing && !onBoard && (
-    <MenuButton icon="drafts" label={t("compose.later")} align="end" open={draftsOpen} onOpenChange={setDraftsOpen}>
+    <MenuButton
+      icon="drafts"
+      label={t("compose.later")}
+      align={standing === undefined ? "end" : "start"}
+      open={draftsOpen}
+      onOpenChange={setDraftsOpen}
+    >
       <MenuGroup>
         <MenuItem id="save" icon="saveDraft" onAction={onSaveDraft}>
           {t("compose.drafts.save")}
@@ -482,11 +550,42 @@ export function ComposerView({
           {t("compose.drafts.open")}
         </MenuItem>
       </MenuGroup>
+      {standing !== undefined && written(draft) && (
+        <MenuGroup>
+          <MenuItem
+            id="discard"
+            icon="delete"
+            onAction={() => {
+              if (!busy) onClose();
+            }}
+          >
+            {t("compose.discard")}
+          </MenuItem>
+        </MenuGroup>
+      )}
     </MenuButton>
+  );
+  // New post and Undo give the text the caret at its end; what is written scrolls to it inside the composer.
+  const textLength = draft.text.length;
+  useImperativeHandle(
+    standing?.caret,
+    () => ({
+      take: () => {
+        textRef.current?.write(textLength, textLength, "");
+      },
+    }),
+    [textLength],
   );
   return (
     <>
-      <ComposerFrame
+      <ViewFrame
+        standing={standing}
+        // With something written Escape discards it; with nothing written it is the way past the composer, to the
+        // first post under it.
+        onEscape={() => {
+          if (written(draft)) onClose();
+          else focusUnderComposer(document);
+        }}
         title={title}
         closeLabel={t("compose.close")}
         onClose={onClose}
@@ -494,7 +593,7 @@ export function ComposerView({
         busy={busy}
         layer={layer}
         phone={phone}
-        headEnd={draftsMenu || undefined}
+        headEnd={(standing === undefined && draftsMenu) || undefined}
         drop={{
           label: refusal ?? t("compose.drop"),
           takes: refusal === undefined,
@@ -583,7 +682,7 @@ export function ComposerView({
         tools={
           // Over the page, the press that opens it draws the frame and the text, focused, alone; the tools come once
           // that has painted, their row as tall meanwhile.
-          <AfterPaint wait={layer}>
+          <AfterPaint wait={over}>
             <AttachButton
               label={t("compose.attach")}
               accept="image/*,video/*,audio/*"
@@ -649,6 +748,7 @@ export function ComposerView({
               // The setting of the language posts start from: the composer is left as by accident, nothing lost.
               settings={{ href: displaySettingsPath, onFollow: onDismiss }}
             />
+            {standing !== undefined && draftsMenu}
           </AfterPaint>
         }
         count={
@@ -665,7 +765,7 @@ export function ComposerView({
             kind="primary"
             size="timeline"
             busy={busy}
-            isDisabled={editorsDown || orphan || postHeld(appeal)}
+            isDisabled={editorsDown || orphan || postHeld(appeal) || idle}
             onPress={submit}
           >
             {t(
@@ -735,6 +835,7 @@ export function ComposerView({
           error={textError}
           errorId={errorId}
           roomy={roomy}
+          field={standing !== undefined}
           end={editorsDown ? undefined : <ComposerEmoji text={textRef} sheet={pickerSheet} disabled={busy} />}
         >
           {editorsDown ? (
@@ -757,7 +858,8 @@ export function ComposerView({
               invalid={textError !== undefined}
               readOnly={busy}
               roomy={roomy}
-              autoFocus={layer}
+              field={standing !== undefined}
+              autoFocus={over}
               late={textLate}
               ended
               handle={textRef}
@@ -847,7 +949,7 @@ export function ComposerView({
             }}
           />
         )}
-      </ComposerFrame>
+      </ViewFrame>
       {deleting && (
         // Delete… asks first, in the drafts' list's words; Cancel goes back to the draft.
         <ConfirmDialog

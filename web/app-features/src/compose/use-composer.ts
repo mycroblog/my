@@ -9,7 +9,9 @@
 // a save refused for a newer draft saved elsewhere is the conflict (§9). A draft no longer on the server may have been
 // posted (by its schedule, or by a publication whose answer was lost): it is not saved again as a new one, which would
 // post it twice, and what was written stays, to be posted as a new post only when the reader asks for it. A post on an
-// event's board (and a reply to one of its posts) goes to the board, and is never a draft of the server's.
+// event's board (and a reply to one of its posts) goes to the board, and is never a draft of the server's. A composer
+// that stays where it is after a post left it (the one kept on the screen, on-screen.tsx) starts anew in place
+// (`reset`), and one left while its post was sent hears of the post when it is posted after all (`onPostedLeft`).
 
 import {
   DraftConflictError,
@@ -88,6 +90,8 @@ export type Composer = {
   readonly submit: () => void;
   /** Keeps the draft on the server as it is, with its time if it has one; `onKept` hears it. */
   readonly keep: () => void;
+  /** Starts anew with `draft` in place of what it holds, being written, with no problem shown. */
+  readonly reset: (draft: Draft) => void;
 };
 
 /** What the composer tells of a post that left it. */
@@ -96,6 +100,8 @@ export type ComposerEvents = {
   readonly onPosted: (status: Status, draft: Draft) => void;
   /** It was kept on the server as a draft, or scheduled. */
   readonly onKept: (draft: Draft) => void;
+  /** It was posted once the composer had been left while it was sent: nothing else hears of it. */
+  readonly onPostedLeft?: ((status: Status, draft: Draft) => void) | undefined;
 };
 
 /**
@@ -133,7 +139,7 @@ const sameTime = (a: string | undefined, b: string | undefined) =>
 /** The composer of `initial`, which tells what left it to `events`. */
 export function useComposer(
   initial: Draft,
-  { onPosted, onKept }: ComposerEvents,
+  { onPosted, onKept, onPostedLeft }: ComposerEvents,
   initialPhase: Phase = { kind: "editing" },
 ): Composer {
   const settings = useComposeSettings();
@@ -272,6 +278,7 @@ export function useComposer(
     sent.then((status) => {
       rememberTags(d.text);
       if (mounted.current) onPosted(status, d);
+      else onPostedLeft?.(status, d);
     }, refused(d));
   };
 
@@ -330,6 +337,12 @@ export function useComposer(
       store(draft, true).then(() => {
         kept(draft);
       }, refused(draft));
+    },
+    reset: (next) => {
+      setDraft(next);
+      setFrom(next);
+      setPhase({ kind: "editing" });
+      setChecked(false);
     },
   };
 }

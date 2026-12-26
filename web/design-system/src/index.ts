@@ -52,6 +52,12 @@ export {
   type ComposerDrop,
   type ComposerFrameProps,
 } from "./composer";
+export {
+  ComposerOnScreen,
+  ComposerOnScreenRoom,
+  focusUnderComposer,
+  type ComposerOnScreenProps,
+} from "./composer-on-screen";
 export { SuggestionList, type Suggestion, type SuggestionListProps } from "./suggestions";
 export {
   ContentBody,

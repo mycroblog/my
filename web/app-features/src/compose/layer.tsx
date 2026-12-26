@@ -27,6 +27,12 @@
 // - While a post or a save is in flight, none of these leaves it, nor do the drafts open; a composer the app closed
 //   then hears nothing of its answer.
 //
+// - The composer kept on the screen (on-screen.tsx, ADR-0110 §11) is no composer of the layer's, but what leaves it
+//   leaves as from here (standing.ts): a post discarded there has this notice and Undo, which puts it back there, or
+//   opens the composer with it once the reader is elsewhere; one posted from further down the timeline, out of sight,
+//   has a notice with Show the post, which goes to the timeline's head, for the same moment or until the reader is
+//   there; and its drafts' menu opens the drafts here, over the screen, with no post to go back to.
+//
 // The composer's head opens the reader's drafts and scheduled posts in its place (drafts.tsx), which goes back to the
 // post being written, as it was, by Back or by its close, which gives the focus back to the head's menu that opened it
 // (with no post to go back to, its close closes the layer); a delete or a taking back that fails says so there, with
@@ -43,13 +49,21 @@ import {
   type ComposeWrites,
   type Status,
 } from "@my/app-data";
-import { ComposerFrame, ModalPresence, Placeholder, UndoNotice, useLocale, whenIdle } from "@my/design-system";
+import {
+  ComposerFrame,
+  ComposerOnScreenRoom,
+  ModalPresence,
+  Placeholder,
+  showNewest,
+  UndoNotice,
+  useLocale,
+  whenIdle,
+} from "@my/design-system";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { stringsIn } from "../locale";
 import { ChunkBoundary, retryingLazy } from "./chunk";
 import type { ComposerViewProps } from "./composer";
 import { DraftsView, useDraftWrites } from "./drafts";
-import { KeptDrafts } from "./kept";
 import {
   changed,
   emptyDraft,
@@ -61,9 +75,13 @@ import {
   type Left,
   type Opening,
 } from "./model";
+import { kept, serveStanding, type LayerService } from "./standing";
 import { useComposer, type Phase } from "./use-composer";
 
-/** How long the notice of a discarded post offers Undo, and that of a closed draft's save says how it went. */
+/**
+ * How long the notice of a discarded post offers Undo, that of a closed draft's save says how it went, and that of a
+ * post sent out of sight offers to show it.
+ */
 const undoMs = 6000;
 
 /**
@@ -97,7 +115,8 @@ const lazyComposerView = retryingLazy(() => loadView().then((m) => m.ComposerVie
 function ChosenView(props: ComposerViewProps) {
   const [View] = useState(() => loaded?.ComposerView ?? lazyComposerView.get());
   return (
-    <Suspense fallback={null}>
+    // Kept on the screen, its room is held while it comes, so that what follows it does not move when it does.
+    <Suspense fallback={props.standing === undefined ? null : <ComposerOnScreenRoom />}>
       <View {...props} />
     </Suspense>
   );
@@ -113,11 +132,17 @@ function ViewFailed({
   phone,
   onClose,
   onDismiss,
+  standing,
   retry,
   retrying,
 }: ComposerViewProps & { retry: () => void; retrying: boolean }) {
   const { t } = stringsIn(useLocale().locale);
   const kind = c.draft.target.kind;
+  const failed = (
+    <Placeholder place="section" state="failed" text={t("compose.load_failed")} onRetry={retry} retrying={retrying} />
+  );
+  // Kept on the screen it has no frame of its own: the placeholder stands in the screen, where the composer would.
+  if (standing !== undefined) return failed;
   return (
     <ComposerFrame
       title={t(`compose.title.${kind === "redraft" || kind === "board" ? "new" : kind}`)}
@@ -128,7 +153,7 @@ function ViewFailed({
       phone={phone}
       fit
     >
-      <Placeholder place="section" state="failed" text={t("compose.load_failed")} onRetry={retry} retrying={retrying} />
+      {failed}
     </ComposerFrame>
   );
 }
@@ -137,7 +162,7 @@ function ViewFailed({
  * The composer's view: drawn at once where its module came already, so that its text takes the focus inside the press
  * that opened it (a phone opens its keyboard only then), else as it comes; one that could not be fetched says so.
  */
-function ComposerView(props: ComposerViewProps) {
+export function ComposerView(props: ComposerViewProps) {
   if (props.unloaded === "composer") return <ViewFailed {...props} retry={() => undefined} retrying={false} />;
   return (
     <ChunkBoundary
@@ -149,9 +174,6 @@ function ComposerView(props: ComposerViewProps) {
     </ChunkBoundary>
   );
 }
-
-/** The drafts left by accident, by their target's key, with their writes on the server in order. */
-const kept = new KeptDrafts();
 
 /** The drafts read from the server, as they were read or last saved, by their key: what a closed one changed of them. */
 const asRead = new Map<string, Draft>();
@@ -369,6 +391,10 @@ export function ComposeLayer({
   const [undeleted, setUndeleted] = useState<Draft | undefined>(undefined);
   // How the save of a draft closed with changes went.
   const [draftNotice, setDraftNotice] = useState<DraftNotice | undefined>(undefined);
+  // A post went from the composer kept on the screen out of sight: said for a moment, or until told otherwise.
+  const [posted, setPosted] = useState<"passing" | "staying" | undefined>(undefined);
+  // The drafts and scheduled posts, opened from the composer kept on the screen: over the screen, with no target.
+  const [listing, setListing] = useState(false);
   // What shows in place of the target's composer, for the target it was opened over.
   const [screens, setScreens] = useState<{ key: string; screen: Screen } | undefined>(undefined);
   // The draft of the composer shown, as it was last drawn, by its target's key.
@@ -433,18 +459,20 @@ export function ComposeLayer({
   }, [draftId, key, draftSchedule]);
 
   useEffect(() => {
-    if ((discarded === undefined && !saved && undeleted === undefined && draftNotice === undefined) || inline)
-      return undefined;
+    const none =
+      discarded === undefined && !saved && undeleted === undefined && draftNotice === undefined && posted !== "passing";
+    if (none || inline) return undefined;
     const timer = setTimeout(() => {
       setDiscarded(undefined);
       setSaved(false);
       setUndeleted(undefined);
       setDraftNotice(undefined);
+      setPosted((p) => (p === "passing" ? undefined : p));
     }, undoMs);
     return () => {
       clearTimeout(timer);
     };
-  }, [discarded, saved, undeleted, draftNotice, inline]);
+  }, [discarded, saved, undeleted, draftNotice, posted, inline]);
 
   /** Deletes the reader's draft `d`, here and on the server; a failure says so, with Try again. */
   const deleteDraft = (d: Draft) => {
@@ -454,6 +482,7 @@ export function ComposeLayer({
         setDiscarded(undefined);
         setSaved(false);
         setDraftNotice(undefined);
+        setPosted(undefined);
         setUndeleted(d);
       }
     });
@@ -478,13 +507,16 @@ export function ComposeLayer({
       setDiscarded(undefined);
       setSaved(false);
       setUndeleted(undefined);
+      setPosted(undefined);
       setDraftNotice(notice);
     });
   };
 
-  const leave = (how: Leaving, d: Draft) => {
-    left.current = true;
-    const handed = target?.kind === "handed" ? target : undefined;
+  /**
+   * What becomes of `d` as it leaves a composer by `how`, here, on the server and in the notices; `handed`, it was
+   * handed from outside and is no draft of the server's.
+   */
+  const part = (how: Leaving, d: Draft, handed: boolean) => {
     const editing = d.target.kind === "edit";
     if (how === "posted" || how === "kept") {
       kept.settle(d, writes);
@@ -500,7 +532,7 @@ export function ComposeLayer({
       // post as it was.
       if (how === "dismiss") kept.set(targetKey(d.target), d);
       else kept.delete(targetKey(d.target));
-    } else if (handed !== undefined && d.stored !== true) {
+    } else if (handed && d.stored !== true) {
       // A handed post closed or left by accident is kept on this page alone, without a word, for its opener to open
       // again (its target without a fill): never a server draft, nor a discard with Undo.
       kept.set(targetKey(d.target), d);
@@ -514,11 +546,55 @@ export function ComposeLayer({
       else saveClosed(d);
     } else {
       kept.forget(d, writes);
-      if (written(d)) setDiscarded({ ...d, saved: undefined });
+      if (written(d)) {
+        setPosted(undefined);
+        setDiscarded({ ...d, saved: undefined });
+      }
     }
+  };
+
+  const leave = (how: Leaving, d: Draft) => {
+    left.current = true;
+    const handed = target?.kind === "handed" ? target : undefined;
+    part(how, d, handed !== undefined);
     close();
     handed?.onLeft?.(leftBy[how]);
   };
+
+  // What the composer kept on the screen has the layer do, while the layer is there.
+  const service = useRef<LayerService | undefined>(undefined);
+  useEffect(() => {
+    service.current = {
+      closed: (d) => {
+        part("close", d, false);
+      },
+      sent: (outOfSight, stays = false) => {
+        if (outOfSight) {
+          setDiscarded(undefined);
+          setSaved(false);
+          setUndeleted(undefined);
+          setDraftNotice(undefined);
+        }
+        setPosted(outOfSight ? (stays ? "staying" : "passing") : undefined);
+      },
+      drafts: () => {
+        setListing(true);
+      },
+      draft: (id) => {
+        onOpen({ kind: "draft", id });
+      },
+    };
+  });
+  useEffect(
+    () =>
+      serveStanding({
+        closed: (d) => service.current?.closed(d),
+        sent: (outOfSight, stays) => service.current?.sent(outOfSight, stays),
+        drafts: () => service.current?.drafts(),
+        draft: (id) => service.current?.draft(id),
+      }),
+    [],
+  );
 
   /** Opens the reader's draft of `id` in the composer once it is read; the post being written, `back`, is left. */
   const openDraft = (id: string, schedule: boolean, back: Draft | undefined) => {
@@ -608,7 +684,41 @@ export function ComposeLayer({
             }}
           />
         )}
+        {!target && listing && (
+          // Opened from the composer kept on the screen, which keeps its post: Back and close leave the list, and a
+          // draft opens in the composer over the screen, read from the server.
+          <Drafts
+            key="listing"
+            layer={!inline}
+            phone={phone}
+            onBack={() => {
+              setListing(false);
+            }}
+            onClose={() => {
+              setListing(false);
+            }}
+            onDismiss={() => {
+              setListing(false);
+            }}
+            onOpen={(id, schedule) => {
+              setListing(false);
+              onOpen({ kind: "draft", id, schedule });
+            }}
+          />
+        )}
       </ModalPresence>
+      {posted && (
+        <UndoNotice
+          action={t("compose.posted.show")}
+          inline={inline}
+          onAction={() => {
+            setPosted(undefined);
+            showNewest(document);
+          }}
+        >
+          {t("compose.posted")}
+        </UndoNotice>
+      )}
       {discarded && (
         <UndoNotice
           action={t("compose.undo")}

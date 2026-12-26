@@ -100,6 +100,13 @@ export { InPlaceReply, type InPlaceReplyProps } from "./compose/in-place";
 export { NewMessageBox, type NewMessageBoxProps } from "./compose/new-message";
 export { ComposeLayer, type ComposeLayerProps, type ComposeSpecimen } from "./compose/layer";
 export {
+  StandingComposer,
+  StandingComposerSpecimen,
+  type StandingComposerProps,
+  type StandingSpecimen,
+} from "./compose/on-screen";
+export { giveComposerCaret } from "./compose/standing";
+export {
   emptyDraft as emptyComposeDraft,
   filledDraft as filledComposeDraft,
   type Draft as ComposeDraft,

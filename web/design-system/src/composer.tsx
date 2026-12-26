@@ -105,7 +105,7 @@ const dropMark = tv({
  * What the frame says while files are dragged over it, in its middle: that a drop attaches them, or why it cannot. It
  * is a polite live region there from the start, empty while no files are over it.
  */
-function DropMark({ over, drop }: { over: boolean; drop: ComposerDrop }) {
+export function DropMark({ over, drop }: { over: boolean; drop: ComposerDrop }) {
   const s = dropMark({ over, refused: !drop.takes });
   return (
     <Column
@@ -423,20 +423,29 @@ export function CharCount({
 /** The room the text takes while its editor arrives, so that the composer does not jump when it comes. */
 const waiting = tv({
   variants: {
-    roomy: { true: "min-h-composer-room", false: "min-h-composer-line" },
+    room: { roomy: "min-h-composer-room", line: "min-h-composer-line", field: "min-h-composer-field" },
     line: { true: "h-control-form" },
   },
+});
+
+// The text in a field of its own, where the composer has no surface (the composer kept on the screen): on the raised
+// surface, starting where a timeline's control starts its words, the button at its first line's end an inset from its
+// edge.
+const textField = tv({
+  base: "rounded-control bg-surface-raised py-composer-field-block ps-control-timeline-inline pe-composer-inset",
 });
 
 /**
  * The text of a post on the composer's surface: its editor (`children`, the `PlainTextEditor` of
  * `@my/design-system/editor` with the composer's look, loaded lazily: its room is held while it arrives), a button at
  * the end of its first line, and what is wrong with it right under it, by `errorId`, which the editor is described by.
+ * `field` draws it as a field of its own, on the raised surface.
  */
 export function ComposerText({
   error,
   errorId,
   roomy = true,
+  field = false,
   end,
   children,
 }: {
@@ -444,16 +453,19 @@ export function ComposerText({
   errorId?: string | undefined;
   /** Three lines of room while nothing follows the text, while its editor arrives. */
   roomy?: boolean | undefined;
+  /** A field of its own on the raised surface, two lines of room (the editor's `field`). */
+  field?: boolean | undefined;
   /** A button at the end of the text's first line (the emoji picker's), which the editor keeps clear of (`ended`). */
   end?: ReactNode;
   children: ReactNode;
 }) {
+  const room = field ? "field" : roomy ? "roomy" : "line";
   return (
     <Stack gap="form-page-field-gap">
-      <Stack anchor>
-        <Suspense fallback={<div className={waiting({ roomy })} aria-busy="true" />}>{children}</Suspense>
+      <Stack anchor className={field ? textField() : undefined}>
+        <Suspense fallback={<div className={waiting({ room })} aria-busy="true" />}>{children}</Suspense>
         {end !== undefined && (
-          <Pin top="0" end="0" layer={10}>
+          <Pin top={field ? "composer-field-block" : "0"} end={field ? "composer-inset" : "0"} layer={10}>
             {end}
           </Pin>
         )}

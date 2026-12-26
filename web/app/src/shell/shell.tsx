@@ -16,7 +16,10 @@
 // holds what is around the reader, beside a screen of the settings their menu (settings.tsx), the settings staying
 // the marked place, and beside a report the page of the moderators' queue it was opened from (staff.tsx). Where the reader is comes from the router; the frame lays the regions out by the
 // viewport, and every menu and the emoji picker of a post and of the composer open as a sheet on a phone's, where a
-// timeline is read anew by a pull from its top (viewport.ts).
+// timeline is read anew by a pull from its top (viewport.ts). Where the composer is kept on the screen
+// (composer-on-screen.ts), New post only gives it the caret, wherever it is asked from (the frame's action and its key,
+// a timeline's empty state, Undo of a discarded post), and the frame's action says so: it leads there, and Post is the
+// screen's primary action.
 
 import wordmarkDark from "../../../brand/Wordmark-DarkBg.svg";
 import wordmarkLight from "../../../brand/Wordmark-Primary-Color.svg";
@@ -35,6 +38,7 @@ import {
 import {
   CallEnds,
   ComposeLayer,
+  giveComposerCaret,
   leaveCall,
   leaveNeedsChoice,
   askLeave,
@@ -46,6 +50,7 @@ import {
   useStaffWaiting,
   useVoiceCallState,
   type Call,
+  type ComposeOpening,
 } from "@my/app-features";
 import { useHeadcount, voiceRoomPath } from "@my/app-components";
 import {
@@ -76,6 +81,7 @@ import { signInReturningTo } from "../sign-in";
 import { editArticlePath, newArticlePath } from "./article";
 import { Around, ServerFooter } from "./around";
 import { useCompose } from "./compose";
+import { holdsComposer, useKeepsComposer } from "./composer-on-screen";
 import { ServerBanners, UpdateToast } from "./notices";
 import { composesAt, isPlaceAt, navigationFor, phoneTabs, signInPlace, type Place } from "./places";
 import { SettingsAside, settingsEntryAt } from "./settings";
@@ -339,7 +345,13 @@ export function Shell({
   const stream = useStreamState();
   const rights = useRights(signedIn);
   const call = useCall();
-  const { target, open, close } = useCompose();
+  const { target, open: openLayer, close } = useCompose();
+  // A new post is written in the composer kept on the screen where one stands: it takes the caret, and nothing opens.
+  const open = (to: ComposeOpening) => {
+    if (to.kind === "new" && giveComposerCaret()) return;
+    openLayer(to);
+  };
+  const stands = useKeepsComposer() && signedIn && holdsComposer(pathname);
   const narrow = useNarrowViewport();
   const router = useRouter();
   const writesArticles = useArticleAuthoring(signedIn) === true;
@@ -382,7 +394,14 @@ export function Shell({
       }
     : undefined;
   const newPost = (menu: typeof composeMenu) => (
-    <FrameAction icon="compose" label={t("app.compose")} onPress={openCompose} menu={menu} {...compose} />
+    <FrameAction
+      icon="compose"
+      label={t("app.compose")}
+      onPress={openCompose}
+      leads={stands}
+      menu={menu}
+      {...compose}
+    />
   );
   // In the rail and the sidebar, New article stands under New post, for a reader the server lets write articles.
   const primary = !signedIn ? (

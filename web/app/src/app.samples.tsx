@@ -310,7 +310,7 @@ const startPath = "/";
  * server's own web client), it starts anew there with no session, on a server of its own, as a page that loads anew
  * does: the data of the ended session reads nothing more.
  */
-function StoryApp(props: Fake & { stream: Stream | undefined }) {
+export function StoryApp(props: Fake & { stream: Stream | undefined }) {
   const [restarted, setRestarted] = useState(false);
   return restarted ? (
     <StoryPage key="restarted" {...props} at={startPath} signedOut onRestart={setRestarted} />
