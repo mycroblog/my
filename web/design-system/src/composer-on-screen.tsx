@@ -18,8 +18,9 @@
 // Edges. It is on the page's surface, an inset wider than the column at each side, so that nothing shows beside it,
 // and nothing marks its sides. At the head of the page it casts nothing; once the page has scrolled at all, a shadow
 // under its lower edge alone (`--shadow-composer-edge`), and, cut, its row casts one up over what scrolls under it
-// (`--shadow-composer-row`). Each is cast by a box behind, narrower than the column, so that it fades out toward the
-// column's edges: the column's edges fall on half pixels, and a shadow clipped at the composer's sides leaves a line.
+// (`--shadow-composer-row`), as wide and as firm. Each is cast by a box behind, half an inset narrower than the column
+// at each side, so that it is as wide as the column and fades out at its ends: the column's edges fall on half
+// pixels, and a shadow clipped at the composer's sides leaves a line.
 //
 // In the frame of the scroll. The cut follows the scroll without a state: the scroll's handler writes how far the
 // page has scrolled past where the composer is held to a custom property, and the layout does the rest. How tall it is
@@ -233,7 +234,7 @@ function ComposerHold({
               </div>
             </div>
             <div
-              className="pointer-events-none absolute inset-x-[calc(2*var(--shell-inset))] bottom-0 z-1 hidden h-control-timeline shadow-composer-row group-data-cut:block"
+              className="pointer-events-none absolute inset-x-[calc(0.5*var(--shell-inset))] bottom-0 z-1 hidden h-control-timeline shadow-composer-row group-data-cut:block"
               aria-hidden="true"
             />
             <div className="relative z-2 -mx-shell-inset -mb-shell-inset grid gap-entry bg-surface px-shell-inset pb-shell-inset">
