@@ -234,7 +234,7 @@ A `network-*` module is **no backend**: it returns no settings, it goes in no `b
 
 ```hcl
 module "network" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/network-gcp-vpc?ref=v0.4.5&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/network-gcp-vpc?ref=vX.Y.Z&depth=1"
   # ...
 }
 
@@ -498,7 +498,7 @@ apply against a local stub of Secret Manager, which shows the formats of the gen
 the state, and that another apply writes nothing; `tofu:db-state-test` does the same against a stub of Cloud SQL and shows that the database user and the URL get the same password. None of them reaches a cloud, so they show that the configuration is
 consistent, not that an apply on Google Cloud succeeds. Only the examples
 pin their providers (`.terraform.lock.hcl`). `tofu:sources` fails on a relative source in an example or a document, on a `ref`
-other than `MODULE_REF`, and on a source of a public module other than `../modules/internal/<name>`, and
+other than `MODULE_REF` in an example and `vX.Y.Z` in a document, and on a source of a public module other than `../modules/internal/<name>`, and
 `tofu:git-source-test` runs `tofu init` on a copy of each example against a local bare repository with the tag.
 `settings/settings.json` lists every configuration key with its `MY_` name and whether it is a secret.
 `scripts/task.sh go:config-docs` writes it from the configuration schema, and `go:test` fails when it is stale. The module

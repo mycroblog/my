@@ -296,6 +296,11 @@ write_public '../modules/internal/m'
 write_example() {
   printf 'terraform {\n  required_providers {\n    google = {\n      source = "hashicorp/google"\n    }\n  }\n}\nmodule "m" {\n  source = "%s"\n}\n' "$1" > "$tree/deploy/opentofu/examples/e/main.tf"
 }
+write_document() {
+  printf 'module "m" {\n  source = "%s"\n}\n' "$1" > "$tree/docs/operations/deploy-aws.md"
+}
+placeheld="${good/v0.1.0/vX.Y.Z}"
+write_document "$placeheld"
 examples() {
   TOFU_EXAMPLES_ROOT="$tree" "$root/scripts/tofu-examples.sh" "$@" > /dev/null 2>&1
 }
@@ -322,12 +327,21 @@ for bad in '../modules/internal/none' '../../modules/internal/m' \
   if examples check; then fail "check passed in a public module: $bad"; fi
 done
 write_public '../modules/internal/m'
+write_example "$placeheld"
+if examples check; then fail "check passed an example that names no release"; fi
+write_example "$good"
+for bad in "$good" '../../mycroblog-p'; do
+  write_document "$bad"
+  if examples check; then fail "check passed in a document: $bad"; fi
+done
+write_document "$placeheld"
 examples check --release v0.1.0 || fail "the release of MODULE_REF was refused"
 examples check --release v0.2.0-rc.1 || fail "a prerelease was checked"
 if examples check --release v0.2.0; then fail "a stable release passed with another ref"; fi
 examples bump v0.2.0 || fail "bump failed"
 examples check --release v0.2.0 || fail "bump left something behind"
 grep -qF 'ref=v0.2.0&depth=1' "$tree/deploy/opentofu/examples/e/main.tf" || fail "bump did not change the source"
+grep -qF "$placeheld" "$tree/docs/operations/deploy-aws.md" || fail "bump changed a document"
 
 # tofu-backend-fields-check: the real modules pass, and each way for a backend's field to vanish fails.
 "$root/scripts/tofu-backend-fields-check.sh" || fail "the fields check refused the repository"
