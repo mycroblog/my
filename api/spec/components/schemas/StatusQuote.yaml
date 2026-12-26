@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 description: |
-  The status that a status quotes. Quotes are shown one level deep:
+  The status that a status quotes, in `quoted_status` when `state` is `accepted` or `legacy` and
+  left out otherwise. Quotes are shown one level deep:
   `quoted_status` has no `quote` of its own, and clients link to it instead.
 type: object
 required: [state]
@@ -8,6 +9,4 @@ properties:
   state:
     $ref: ./QuoteState.yaml
   quoted_status:
-    description: The quoted status, when `state` is `accepted` or `legacy`; left out otherwise.
-    allOf:
-      - $ref: ./Status.yaml
+    $ref: ./Status.yaml
