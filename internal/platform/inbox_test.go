@@ -83,8 +83,9 @@ func TestInbox(t *testing.T) {
 }
 
 // TestInboxAccessLogLine checks that the access log line of a POST to an inbox carries the
-// labels of my.inbox.activities under the same names and values, the reason only on a refusal,
-// so that log-based metrics count what the inbox did (ADR-0055 §5); the line of another request
+// labels of my.inbox.activities under the same names and values, the rejection only on a refusal,
+// so that log-based metrics count what the inbox did (ADR-0055 §5), and the precise reason of a
+// refusal; the line of another request
 // carries none of them.
 func TestInboxAccessLogLine(t *testing.T) {
 	t.Parallel()
@@ -106,7 +107,7 @@ func TestInboxAccessLogLine(t *testing.T) {
 		t.Fatalf("GET /api/v1/instance = %d", resp.StatusCode)
 	}
 
-	labels := []string{appfederation.LabelActivityType, appfederation.LabelOutcome, appfederation.LabelInboxRejection}
+	labels := []string{appfederation.LabelActivityType, appfederation.LabelOutcome, appfederation.LabelInboxRejection, "my.inbox.rejection.reason"}
 	var inbox, other []map[string]any
 	testkit.Eventually(t, 10*time.Second, func() bool {
 		inbox, other = nil, nil
@@ -130,9 +131,9 @@ func TestInboxAccessLogLine(t *testing.T) {
 	}
 
 	// The lines may be written in another order than the requests: compare them as a set.
-	got := map[[3]string]int{}
+	got := map[[4]string]int{}
 	for _, m := range inbox {
-		var k [3]string
+		var k [4]string
 		for i, label := range labels {
 			if v, ok := m[label]; ok {
 				k[i], _ = v.(string)
@@ -143,13 +144,13 @@ func TestInboxAccessLogLine(t *testing.T) {
 		}
 		got[k]++
 	}
-	want := map[[3]string]int{
-		{"Follow", appfederation.InboxOutcomeAccepted, ""}:                                   1,
-		{"Follow", appfederation.InboxOutcomeDuplicate, ""}:                                  1,
-		{"other", appfederation.InboxOutcomeRejected, appfederation.InboxRejectionSignature}: 1,
+	want := map[[4]string]int{
+		{"Follow", appfederation.InboxOutcomeAccepted, "", ""}:                                                                    1,
+		{"Follow", appfederation.InboxOutcomeDuplicate, "", ""}:                                                                   1,
+		{"other", appfederation.InboxOutcomeRejected, appfederation.InboxRejectionSignature, appfederation.ReasonSignaturePolicy}: 1,
 	}
 	if !maps.Equal(got, want) {
-		t.Errorf("(activity.type, my.outcome, my.inbox.rejection) of the inbox lines = %v, want %v:\n%s", got, want, in.s.logs.String())
+		t.Errorf("(activity.type, my.outcome, my.inbox.rejection, its reason) of the inbox lines = %v, want %v:\n%s", got, want, in.s.logs.String())
 	}
 	for _, label := range labels {
 		if v, ok := other[0][label]; ok {

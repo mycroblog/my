@@ -293,7 +293,7 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 - 來自某個伺服器的請求受到速率限制：垃圾訊息發送者或突發流量；如果持續發生，請將該網域停權。
 - 來自某個伺服器的無效活動：該伺服器的軟體傳送了本伺服器無法讀取的內容；請附上該伺服器的軟體和版本回報它。
 
-<!-- source: myinboxsignaturefailures 85aa65f3247c -->
+<!-- source: myinboxsignaturefailures 0314fb1b1e66 -->
 ### MyInboxSignatureFailures
 
 其他伺服器 POST 到收件匣的活動中，有超過 10% 因簽章或完整性證明缺少或無法驗證，或因無法擷取發送者的金鑰而被拒絕。
@@ -303,6 +303,7 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 - 伺服器的時鐘：超出時間範圍的簽章會被拒絕。請檢查主機或容器執行環境的 NTP。
 - 擷取發送者的金鑰：`MyDeliveryAllFailing`，以及依 `error_type` 區分的 `http_client_request_duration_seconds_count{my_http_purpose="json"}`（對外網路、DNS、SSRF 防護）。
 - 拒絕是來自許多伺服器還是單一伺服器（狀態為 `401` 的 `http request` 行）：某個更換了金鑰、或以本伺服器不接受的方式簽章的伺服器，只會影響該伺服器本身。
+- 拒絕的原因：同一行中的 `my.inbox.rejection.reason`。`signature does not meet the policy` 表示時鐘或發送者的簽章方式有問題，`public key unavailable` 表示無法擷取金鑰，`public key not found` 通常是已刪除的帳號。
 
 處理：
 

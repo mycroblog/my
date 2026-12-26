@@ -216,6 +216,9 @@ const (
 	ReasonFederationOff = "federation off"
 )
 
+// logInboxRejectionReason is the InboxRejection.Reason on the line of a refused request.
+const logInboxRejectionReason = "my.inbox.rejection.reason"
+
 // Reason names why the request was refused, from a fixed vocabulary: the SignatureError
 // reasons and the ones above. Logs record it instead of the error itself, whose message quotes
 // values of the request's headers (ADR-0019).
@@ -277,7 +280,9 @@ func (i *Inbox) Receive(ctx context.Context, in InboxRequest) (Received, error) 
 	if outcome == InboxOutcomeRejected {
 		reason := rec.Rejection.MetricReason()
 		l = l.With(LabelInboxRejection, reason)
-		line = append(line, slog.String(LabelInboxRejection, reason))
+		// The precise reason is on the line alone. It is never the error, which quotes the request's
+		// signature headers (ADR-0019).
+		line = append(line, slog.String(LabelInboxRejection, reason), slog.String(logInboxRejectionReason, rec.Rejection.Reason()))
 	}
 	i.activities.Add(ctx, 1, l)
 	// The line of the request carries the labels of the metric, from which a log-based metric

@@ -345,7 +345,7 @@ Correctif :
 - Requêtes limitées en débit venant d’un seul serveur : un spammeur ou un pic ; suspendez le domaine si cela continue.
 - Activités invalides venant d’un seul serveur : le logiciel de ce serveur envoie quelque chose que ce serveur ne lit pas ; signalez-le avec le logiciel et la version du serveur.
 
-<!-- source: myinboxsignaturefailures 85aa65f3247c -->
+<!-- source: myinboxsignaturefailures 0314fb1b1e66 -->
 ### MyInboxSignatureFailures
 
 Plus de 10 % des activités que d’autres serveurs envoient en POST aux boîtes de réception sont refusées parce que leur signature ou leur preuve d’intégrité est absente ou ne se vérifie pas,
@@ -358,6 +358,8 @@ ou parce que la clé de l’expéditeur n’a pas pu être récupérée.
   (le réseau sortant, le DNS, la protection SSRF).
 - Si les refus viennent de nombreux serveurs ou d’un seul (les lignes `http request` avec le statut `401`) : un serveur qui a changé ses clés, ou qui signe
   d’une façon que ce serveur n’accepte pas, n’affecte que ce serveur.
+- La raison : `my.inbox.rejection.reason` sur les mêmes lignes. `signature does not meet the policy` évoque une horloge ou la façon de signer de l’expéditeur,
+  `public key unavailable` la récupération de la clé, et `public key not found` est souvent un compte supprimé.
 
 Correctif :
 

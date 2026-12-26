@@ -350,7 +350,7 @@ Corrija:
 - Requisições com limite de taxa vindas de um servidor: um spammer ou um pico; suspenda o domínio se continuar.
 - Atividades inválidas de um servidor: o software desse servidor envia algo que este servidor não lê; relate com o software e a versão do servidor.
 
-<!-- source: myinboxsignaturefailures 85aa65f3247c -->
+<!-- source: myinboxsignaturefailures 0314fb1b1e66 -->
 ### MyInboxSignatureFailures
 
 Mais de 10% das atividades que outros servidores enviam por POST às caixas de entrada são recusadas porque a assinatura ou a prova de integridade está ausente ou não é verificada,
@@ -363,6 +363,8 @@ Verifique:
   (a rede de saída, o DNS, a proteção contra SSRF).
 - Se as recusas vêm de muitos servidores ou de um só (as linhas `http request` com status `401`): um servidor que trocou de chaves, ou que assina
   de um jeito que este servidor não aceita, afeta apenas esse servidor.
+- O motivo: `my.inbox.rejection.reason` nas mesmas linhas. `signature does not meet the policy` aponta para um relógio ou para o modo como o remetente assina,
+  `public key unavailable` para a busca da chave, e `public key not found` costuma ser uma conta excluída.
 
 Corrija:
 

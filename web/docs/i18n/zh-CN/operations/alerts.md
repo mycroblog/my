@@ -294,7 +294,7 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 - 来自某个服务器的被限速请求：垃圾信息发送者或突发流量；如果持续，请停用该域名。
 - 来自某个服务器的无效活动：该服务器的软件发送了本服务器无法读取的内容；请附上该服务器的软件及版本进行报告。
 
-<!-- source: myinboxsignaturefailures 85aa65f3247c -->
+<!-- source: myinboxsignaturefailures 0314fb1b1e66 -->
 ### MyInboxSignatureFailures
 
 其他服务器 POST 到收件箱的活动中，有超过 10% 因签名或完整性证明缺失或无法验证，或者因无法获取发送方的密钥而被拒绝。
@@ -304,6 +304,7 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 - 服务器的时钟：超出时间窗口的签名会被拒绝。请检查主机或容器运行时的 NTP。
 - 获取发送方的密钥：`MyDeliveryAllFailing`，以及按 `error_type` 统计的 `http_client_request_duration_seconds_count{my_http_purpose="json"}`（出站网络、DNS、SSRF 防护）。
 - 拒绝来自许多服务器还是一个服务器（状态为 `401` 的 `http request` 行）：更换了密钥的服务器，或者以本服务器不接受的方式签名的服务器，只影响它自己。
+- 拒绝的原因：同一行中的 `my.inbox.rejection.reason`。`signature does not meet the policy` 表示时钟或发送方的签名方式有问题，`public key unavailable` 表示无法获取密钥，`public key not found` 通常是已删除的账号。
 
 处理：
 

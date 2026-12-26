@@ -89,9 +89,6 @@ func (h *Handler) receive(w http.ResponseWriter, r *http.Request) {
 		if rej.AcceptSignature != "" {
 			w.Header().Set("Accept-Signature", rej.AcceptSignature)
 		}
-		// The reason, not the error, which quotes the request's signature headers (ADR-0019).
-		h.o.Logger.DebugContext(r.Context(), "inbox refused a request", slog.String("path", r.URL.Path),
-			slog.Int("status", rej.Status), slog.String("reason", rej.Reason()))
 		h.o.Problem(w, r, rej.Status)
 	default:
 		w.WriteHeader(http.StatusAccepted)

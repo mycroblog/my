@@ -344,6 +344,8 @@ Check:
   (the outbound network, DNS, the SSRF guard).
 - Whether the refusals come from many servers or one (the `http request` lines with status `401`): one server that changed its keys, or that signs
   in a way this server does not accept, affects only that server.
+- Why: `my.inbox.rejection.reason` on the same lines. `signature does not meet the policy` points to a clock or to how the sender signs,
+  `public key unavailable` to fetching, and `public key not found` is often an account that was deleted.
 
 Fix:
 
