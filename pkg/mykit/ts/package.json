@@ -31,9 +31,9 @@
     "openapi-fetch": "0.17.0"
   },
   "devDependencies": {
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "openapi-typescript": "7.13.0",
-    "oxlint": "1.98.0",
+    "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   }
