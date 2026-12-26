@@ -11,6 +11,7 @@ import { useAppData } from "./provider";
 import { showList, useShadow } from "./shadow";
 import { copiesIn, type Status } from "./statuses";
 import { retryingOf, useKeptError } from "./reads";
+import type { RemoteLookup } from "./search";
 
 /** An account of the client API. */
 export type Account = components["schemas"]["Account"];
@@ -55,8 +56,9 @@ type AccountCopy = { readonly account: Account; readonly at: number };
 function* accountsIn(query: Query): Generator<Account> {
   const [method, path] = query.queryKey;
   if (method === "get" && (path === "/accounts/{id}" || path === "/accounts/lookup")) {
-    const account = query.state.data as Account | undefined;
-    if (account !== undefined) yield account;
+    // A search's lookup may hold what is no account (RemoteLookup).
+    const found = query.state.data as Account | RemoteLookup | undefined;
+    if (found !== undefined && found !== null && found !== "restricted") yield found;
     return;
   }
   for (const status of copiesIn(query)) yield status.account;
