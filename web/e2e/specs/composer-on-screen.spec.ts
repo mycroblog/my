@@ -17,6 +17,15 @@ import { expect, test, type FreshPerson } from "./test";
 const withToken = (request: Request) =>
   new URL(request.url()).pathname.startsWith("/api/v1/") && request.headers()["authorization"] !== undefined;
 
+/** The access token the page sent last: each load of the page takes a new one, and the one before is refused. */
+function lastToken(page: Page): () => string {
+  let token = "";
+  page.on("request", (request) => {
+    if (withToken(request)) token = request.headers()["authorization"] ?? token;
+  });
+  return () => token;
+}
+
 /** Turns Keep the post form on Home on in the settings, and goes to Home by the navigation, with no reload. */
 async function keptOnHome(page: Page): Promise<Frame> {
   const settings = new Settings(page);
@@ -30,8 +39,8 @@ async function keptOnHome(page: Page): Promise<Frame> {
 }
 
 /** The texts of the reader's drafts as the server holds them. */
-async function draftsOf(page: Page, token: string): Promise<string[]> {
-  const answer = await page.request.get("/api/v1/drafts", { headers: { Authorization: token } });
+async function draftsOf(page: Page, token: () => string): Promise<string[]> {
+  const answer = await page.request.get("/api/v1/drafts", { headers: { Authorization: token() } });
   const { items } = (await answer.json()) as { items: { text: string }[] };
   return items.map((draft) => draft.text);
 }
@@ -63,9 +72,10 @@ test("a reader keeps the post form on Home from the settings: a post sent at the
   const writer: FreshPerson = await fresh.person();
   // Enough of the writer's own posts for Home to scroll.
   for (let n = 0; n < 14; n += 1) await fresh.post(writer, { text: `Earlier note ${String(n)} of the walk.` });
+  const token = lastToken(page);
   const asked = page.waitForRequest(withToken);
   await signIn(writer);
-  const token = (await asked).headers()["authorization"] ?? "";
+  await asked;
   const frame = new Frame(page);
   const notice = new Notice(page);
   const composer = frame.composerOnHome;
@@ -74,7 +84,7 @@ test("a reader keeps the post form on Home from the settings: a post sent at the
   await expect(composer.text).toHaveCount(0);
   /** What the server keeps for the reader, by name: the members of their preferences. */
   const kept = async () => {
-    const answer = await page.request.get("/api/v1/preferences", { headers: { Authorization: token } });
+    const answer = await page.request.get("/api/v1/preferences", { headers: { Authorization: token() } });
     return Object.keys((await answer.json()) as Record<string, unknown>).sort();
   };
   const before = await kept();
@@ -120,7 +130,8 @@ test("a reader keeps the post form on Home from the settings: a post sent at the
 
     await expect(notice.action("Show the post")).toBeVisible();
     await expect(notice.text("Posted")).toBeVisible();
-    await expect.poll(watched).toBe(stood);
+    // Where it was to the pixel: the page scrolls by whole pixels, the composer's height holds a part of one.
+    await expect.poll(async () => Math.abs((await watched()) - stood)).toBeLessThan(1);
     await notice.action("Show the post").click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await expect(frame.heading("Home")).toBeFocused();
@@ -150,9 +161,10 @@ test("what a reader has written on Home when they leave it is a draft on the ser
   fresh,
 }) => {
   const writer = await fresh.person();
+  const token = lastToken(page);
   const asked = page.waitForRequest(withToken);
   await signIn(writer);
-  const token = (await asked).headers()["authorization"] ?? "";
+  await asked;
   const frame = await keptOnHome(page);
   const composer = frame.composerOnHome;
   const text = "Left on Home: the ferry timetable changes on Monday.";
@@ -215,7 +227,7 @@ test.describe("on a phone", () => {
     await expect(frame.composerOnHome.text).toHaveCount(0);
 
     const text = "Sent from a phone, by the dialog as before.";
-    const dialog = await frame.newPost();
+    const dialog = await frame.newPostOnPhone();
     await dialog.write(text);
     await dialog.post();
     await expect(homeTimeline(page).post(writer.displayName, text).article).toBeVisible();

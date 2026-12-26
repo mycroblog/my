@@ -112,6 +112,12 @@ export class Frame {
     return new Composer(this.page.getByRole("dialog", { name: "New post", exact: true }));
   }
 
+  /** Opens the composer of a new post on a phone, where New post floats over the page, outside the navigation. */
+  async newPostOnPhone(): Promise<Composer> {
+    await this.page.getByRole("button", { name: "New post", exact: true }).click();
+    return new Composer(this.page.getByRole("dialog", { name: "New post", exact: true }));
+  }
+
   /**
    * The composer that stands at the head of Home's column for a reader who keeps it there (the settings' Keep the post
    * form on Home), from a tablet's width: a region, where the other composers are dialogs.
