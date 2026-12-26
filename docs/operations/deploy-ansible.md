@@ -61,13 +61,13 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_garage_admin_token` | none | With `my_garage`: the token of Garage's admin API (`openssl rand -base64 32`). Keep it in Ansible Vault |
 | `my_garage_key_id` | none | With `my_garage`: the server's access key ID (`echo "GK$(openssl rand -hex 12)"`) |
 | `my_garage_bucket` | `my-media` | The bucket of the media |
-| `my_garage_version`, `my_garage_sha256` | `v2.1.0` and its checksums | The release of Garage, and the SHA-256 of its binary for `amd64` and `arm64` |
+| `my_garage_version`, `my_garage_sha256` | `v2.6.0` and its checksums | The release of Garage, and the SHA-256 of its binary for `amd64` and `arm64` |
 | `my_garage_dir` | `/var/lib/garage` | The metadata and the data of Garage |
 | `my_valkey` | `false` | `true` runs `kv` and `stream` on Valkey on the host ([Valkey and Meilisearch](#valkey-and-meilisearch)) |
 | `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` and `noeviction` | With `my_valkey`: Valkey's `maxmemory`, `0` for no bound, and `maxmemory-policy` ([Valkey and Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch` | `false` | `true` runs full-text search on Meilisearch on the host ([Valkey and Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch_master_key` | none | With `my_meilisearch`: the master key, at least 16 bytes (`openssl rand -base64 32`). Keep it in Ansible Vault |
-| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` and its checksums | The release of Meilisearch, and the SHA-256 of its binary for `amd64` and `arm64` |
+| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.60.2` and its checksums | The release of Meilisearch, and the SHA-256 of its binary for `amd64` and `arm64` |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | The database of Meilisearch |
 | `my_plugins` | `{}` | The official plugins to install, each with the environment variables of its `/etc/default` file ([Plugins](#plugins)) |
 | `my_sfu` | `false` | `true` runs voice chat with the server's own media node ([Voice chat](#voice-chat)). Needs `my_postgres` and `my_caddy` |
@@ -85,7 +85,7 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_grafana` | `false` | `true` installs Grafana with the dashboard, and Tempo with `my_otlp`. Needs `my_prometheus` ([Monitoring](#monitoring)) |
 | `my_grafana_admin_password` | none | With `my_grafana`: the password of the user `admin`, at least 12 characters. Keep it in Ansible Vault |
 | `my_grafana_path` | none | With `my_grafana` and `my_caddy`: a path of `host`, such as `/grafana`, under which Caddy serves Grafana |
-| `my_otelcol_version`, `my_tempo_version`, and their `_sha256` | `0.166.0`, `3.1.1`, and their checksums | The releases of the Collector and Tempo, and the SHA-256 of their packages for `amd64` and `arm64` |
+| `my_otelcol_version`, `my_tempo_version`, and their `_sha256` | `0.167.0`, `3.1.2`, and their checksums | The releases of the Collector and Tempo, and the SHA-256 of their packages for `amd64` and `arm64` |
 | `my_tempo_retention` | `168h` | How long Tempo keeps the traces |
 | `my_postgres` | `false` | `true` runs the database on PostgreSQL on the host instead of SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | The major version of PostgreSQL to install |
@@ -144,6 +144,10 @@ the bucket, and sets `blob = s3` and the `blob_s3_*` settings. The server keeps 
 never reachable from the internet. An upgrade stops Garage for a moment and archives `my_garage_dir` as
 `my-<previous>-to-<new>-garage.tar.gz`.
 
+A run that changes the version of Garage first archives its metadata as `garage-<version>-meta.tar.gz` in
+`/var/backups/my`. Garage 2.5 and later cannot go back to an older version: leave `my_garage_version` as it is when you
+roll back `my`.
+
 Choose it before the first run: the media do not move from the directory to the bucket by themselves. For a store
 elsewhere (Amazon S3, Cloudflare R2, MinIO, ...), leave `my_garage` false and set `blob: s3` and the `blob_s3_*` settings
 in `my_config`, and `blob_s3_secret_access_key` in `my_secrets` ([`blob`](../reference/configuration.md#blob)).
@@ -162,8 +166,8 @@ With `my_meilisearch: true`, the run installs the binary of `my_meilisearch_vers
 `my_meilisearch_sha256`, as the service `meilisearch` on `127.0.0.1:7700` in production mode with the master key, creates
 a key that can use only the server's index ([Meilisearch](search-engines.md#meilisearch)), and sets `search = meilisearch`
 with that key. The index can be rebuilt from the database (`sudo my search rebuild`, [Full-text search](search.md)), so
-an upgrade does not back it up. Meilisearch's database does not open in another version by itself: before changing
-`my_meilisearch_version`, read Meilisearch's notes on updating, or empty `my_meilisearch_dir` and rebuild the index.
+an upgrade does not back it up. A newer Meilisearch upgrades its database when it starts. To go back to an older one,
+empty `my_meilisearch_dir` and rebuild the index.
 
 ## Plugins
 

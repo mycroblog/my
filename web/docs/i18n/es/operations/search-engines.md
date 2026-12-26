@@ -278,12 +278,12 @@ Kuromoji divide el japonés en palabras con un diccionario y compara las formas 
 
 Una palabra que el diccionario divide de forma distinta a la consulta no se encuentra, así que kuromoji puede perder lo que encuentran los pares integrados, como una parte de un sustantivo compuesto o una palabra nueva. Un tokenizador de n-gramas, integrado en OpenSearch, encuentra cualquier serie de caracteres a costa de un índice más grande y de coincidencias dentro de palabras más largas; con `"min_gram": 2` y `"max_gram": 3` (y `"index": {"max_ngram_diff": 1}`), una consulta de un solo carácter no encuentra nada.
 
-<!-- source: meilisearch 51ac396ba9d0 -->
+<!-- source: meilisearch 65d7fd777cb5 -->
 ## Meilisearch
 
-`search = meilisearch` guarda el índice en un servidor [Meilisearch](https://www.meilisearch.com/docs), autoalojado o Meilisearch Cloud. Es un único proceso sin clúster que ejecutar, lo que conviene a un servidor pequeño, y la imagen oficial segmenta japonés, chino y coreano sin plugin. El servidor se ha comprobado con Meilisearch 1.56.
+`search = meilisearch` guarda el índice en un servidor [Meilisearch](https://www.meilisearch.com/docs), autoalojado o Meilisearch Cloud. Es un único proceso sin clúster que ejecutar, lo que conviene a un servidor pequeño, y la imagen oficial segmenta japonés, chino y coreano sin plugin. El servidor se ha comprobado con Meilisearch 1.60.
 
-<!-- source: running-meilisearch 4f7d5e17c255 -->
+<!-- source: running-meilisearch 35e300f82432 -->
 ### Ejecutar Meilisearch
 
 Ejecuta la imagen oficial con una clave maestra de al menos 16 bytes, en una red a la que solo pueda llegar `my`, y conserva su directorio de datos en un volumen persistente:
@@ -294,7 +294,7 @@ docker run -d --name meilisearch --restart unless-stopped \
   -e MEILI_ENV=production -e MEILI_NO_ANALYTICS=true \
   -e MEILI_MASTER_KEY="$(openssl rand -base64 32)" \
   -v meili_data:/meili_data \
-  getmeili/meilisearch:v1.56.1
+  getmeili/meilisearch:v1.60.2
 ```
 
 `MEILI_ENV=production` se niega a iniciarse sin una clave maestra y desactiva la vista previa de búsqueda integrada. Meilisearch habla HTTP sin cifrar: ponlo detrás de TLS, o mantenlo en una red privada, cuando `my` lo alcance por cualquier enlace que no sea local o privado.

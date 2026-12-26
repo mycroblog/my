@@ -77,6 +77,31 @@ updates:
       actions-security:
         applies-to: security-updates
         patterns: ["*"]
+  # The images of the Compose files, one pull request for all of them. Those of test/federation-live are the servers that
+  # the test pins on purpose. Garage, Meilisearch and the Collector are also in the Ansible role (its defaults, with the
+  # checksums), and the first two in pkg/testkit (DefaultImage): raise them there in the same pull request.
+  - package-ecosystem: docker-compose
+    labels: ["deps:docker"]
+    directories:
+      - /
+      - /deploy/docker
+      - /test/upgrade-test
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      compose:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
+      compose-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # Another major version of PostgreSQL does not open the data of the one before.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
   # The Go and Bun image tags in the Dockerfile must match .tool-versions (scripts/task.sh docker:dockerfile-check),
   # so they are raised by hand and their versions are ignored below; Dependabot raises the digests of the FROM lines.
   - package-ecosystem: docker

@@ -201,7 +201,7 @@ services:
   # deploy/docker/compose.s3.yaml. The server serves the media itself, so only the server reaches it.
   garage:
     # The image of the integration tests (DefaultImage of pkg/testkit/s3test).
-    image: dxflrs/garage:v2.1.0@sha256:4c9b34c113e61358466e83fd6e7d66e6d18657ede14b776eb78a93ee8da7cf6a
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
     configs:
       - source: garage
         target: /etc/garage.toml
@@ -252,10 +252,11 @@ services:
   # Meilisearch (https://www.meilisearch.com/, MIT), the full-text search of posts.
   meilisearch:
     # The image of the integration tests (DefaultImage of pkg/testkit/meilisearchtest).
-    image: getmeili/meilisearch:v1.56.1@sha256:b7ba431bf6f9b26cc86132798f3640964147a699cf23f026b74c6c05dbb1d60d
+    image: getmeili/meilisearch:v1.60.2@sha256:b157ba34b1b66bd0a9bfe88a67b50bcd75048a33eea23d5b3a421b42de9fcc64
     environment:
       MEILI_MASTER_KEY: *meili-key
       MEILI_ENV: development
+      MEILI_UPGRADE_DB: "true"
       MEILI_NO_ANALYTICS: "true"
     volumes:
       - meilisearch:/meili_data
@@ -288,7 +289,7 @@ services:
 
   # The OpenTelemetry Collector (Apache-2.0): receives the traces of the server over OTLP and sends them to Jaeger.
   otel-collector:
-    image: otel/opentelemetry-collector:0.165.0@sha256:34b24b740c3c88d3467740e8642a397c13898ef76d7295c5425164c482ed1b73
+    image: otel/opentelemetry-collector:0.167.0@sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83
     command: ["--config=/etc/otelcol/config.yaml"]
     depends_on:
       jaeger:

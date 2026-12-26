@@ -278,12 +278,12 @@ Kuromoji 用词典把日语拆分为词，并按原形匹配屈折形式。Amazo
 
 词典拆分方式与查询不同的词找不到，因此 kuromoji 可能漏掉内置字符对能找到的内容，例如复合名词的一部分或新词。OpenSearch 内置的 n-gram 分词器能找到任何连续的字符，代价是索引更大，并且会匹配更长词中的部分；使用 `"min_gram": 2` 和 `"max_gram": 3`（以及 `"index": {"max_ngram_diff": 1}`）时，单个字符的查询什么也找不到。
 
-<!-- source: meilisearch 51ac396ba9d0 -->
+<!-- source: meilisearch 65d7fd777cb5 -->
 ## Meilisearch
 
-`search = meilisearch` 把索引保存在 [Meilisearch](https://www.meilisearch.com/docs) 服务器中，可以自行托管，也可以使用 Meilisearch Cloud。它是单个进程，无需运行集群，适合小型服务器，官方镜像无需插件即可对日语、中文和韩语分词。服务器已在 Meilisearch 1.56 上验证过。
+`search = meilisearch` 把索引保存在 [Meilisearch](https://www.meilisearch.com/docs) 服务器中，可以自行托管，也可以使用 Meilisearch Cloud。它是单个进程，无需运行集群，适合小型服务器，官方镜像无需插件即可对日语、中文和韩语分词。服务器已在 Meilisearch 1.60 上验证过。
 
-<!-- source: running-meilisearch 4f7d5e17c255 -->
+<!-- source: running-meilisearch 35e300f82432 -->
 ### 运行 Meilisearch
 
 使用至少 16 字节的主密钥运行官方镜像，放在只有 `my` 能访问的网络上，并把它的数据目录放在持久卷上：
@@ -294,7 +294,7 @@ docker run -d --name meilisearch --restart unless-stopped \
   -e MEILI_ENV=production -e MEILI_NO_ANALYTICS=true \
   -e MEILI_MASTER_KEY="$(openssl rand -base64 32)" \
   -v meili_data:/meili_data \
-  getmeili/meilisearch:v1.56.1
+  getmeili/meilisearch:v1.60.2
 ```
 
 `MEILI_ENV=production` 在没有主密钥时拒绝启动，并关闭内置的搜索预览。Meilisearch 使用明文 HTTP：当 `my` 不是通过本地或私有链路访问它时，请把它放在 TLS 后面，或者让它留在私有网络中。

@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 鍵暗号化鍵は、vault に入れるだけでなく、データベースのバックアップとは別の場所にも保管してください。復元したデータベースにはこの鍵が必要です（[鍵暗号化鍵の管理](key-management.md)）。
 
-<!-- source: variables 5b4dae0fe0d5 -->
+<!-- source: variables 7630b2154b05 -->
 ## 変数
 
 `my_version`、`my_host`、`my_kek` は必須です。これらがないと、実行はすぐに止まります。
@@ -54,13 +54,13 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_garage_admin_token` | なし | `my_garage` のとき: Garage の管理 API のトークン（`openssl rand -base64 32`）。Ansible Vault に入れてください |
 | `my_garage_key_id` | なし | `my_garage` のとき: サーバーのアクセスキー ID（`echo "GK$(openssl rand -hex 12)"`） |
 | `my_garage_bucket` | `my-media` | メディアのバケット |
-| `my_garage_version`, `my_garage_sha256` | `v2.1.0` とそのチェックサム | Garage のリリースと、`amd64` と `arm64` のバイナリの SHA-256 |
+| `my_garage_version`, `my_garage_sha256` | `v2.6.0` とそのチェックサム | Garage のリリースと、`amd64` と `arm64` のバイナリの SHA-256 |
 | `my_garage_dir` | `/var/lib/garage` | Garage のメタデータとデータ |
 | `my_valkey` | `false` | `true` で `kv` と `stream` をホスト上の Valkey で動かします（[Valkey と Meilisearch](#valkey-and-meilisearch)） |
 | `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` と `noeviction` | `my_valkey` のとき、Valkey の `maxmemory`（`0` で上限なし）と `maxmemory-policy` です（[Valkey と Meilisearch](#valkey-and-meilisearch)） |
 | `my_meilisearch` | `false` | `true` で全文検索をホスト上の Meilisearch で動かします（[Valkey と Meilisearch](#valkey-and-meilisearch)） |
 | `my_meilisearch_master_key` | なし | `my_meilisearch` のとき: マスターキー。16 バイト以上（`openssl rand -base64 32`）。Ansible Vault に入れてください |
-| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` とそのチェックサム | Meilisearch のリリースと、`amd64` と `arm64` のバイナリの SHA-256 |
+| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.60.2` とそのチェックサム | Meilisearch のリリースと、`amd64` と `arm64` のバイナリの SHA-256 |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | Meilisearch のデータベース |
 | `my_plugins` | `{}` | インストールする公式プラグイン。それぞれに `/etc/default` のファイルの環境変数を添えます（[プラグイン](#plugins)） |
 | `my_sfu` | `false` | `true` でサーバー自身のメディアノードを使って音声チャットを動かします（[音声チャット](#voice-chat)）。`my_postgres` と `my_caddy` が必要です |
@@ -78,7 +78,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_grafana` | `false` | `true` で Grafana をダッシュボードとともに、`my_otlp` もあれば Tempo もインストールします。`my_prometheus` が必要です（[監視](#monitoring)） |
 | `my_grafana_admin_password` | なし | `my_grafana` のとき: ユーザー `admin` のパスワード。12 文字以上。Ansible Vault に入れてください |
 | `my_grafana_path` | なし | `my_grafana` と `my_caddy` のとき: Caddy が Grafana を提供する `host` のパス（`/grafana` など） |
-| `my_otelcol_version`, `my_tempo_version` とその `_sha256` | `0.166.0`、`3.1.1` とそのチェックサム | Collector と Tempo のリリースと、`amd64` と `arm64` のパッケージの SHA-256 |
+| `my_otelcol_version`, `my_tempo_version` とその `_sha256` | `0.167.0`、`3.1.2` とそのチェックサム | Collector と Tempo のリリースと、`amd64` と `arm64` のパッケージの SHA-256 |
 | `my_tempo_retention` | `168h` | Tempo がトレースを保持する期間 |
 | `my_postgres` | `false` | `true` でデータベースを SQLite ではなくホスト上の PostgreSQL で動かします（[PostgreSQL](#postgresql)） |
 | `my_postgres_version` | `18` | インストールする PostgreSQL のメジャーバージョン |
@@ -116,19 +116,21 @@ my_config:
 
 `my_config` の `media_origin` が、[メディアの前に置く CDN](cdn.md) 用の `https://media.example.org` のように別のホストを指しているときは、Caddy はそのホストも提供します。`/media/` はサーバーに渡し、それ以外のパスにはすべて `404` を返します。こうすると CDN は、Enterprise プランより下の Cloudflare がするように、その `Host` でリクエストを送れます。Caddy はそのホストの証明書も `host` と同じように取得するので、CDN はポート 80 の平文の HTTP をサーバーに渡す必要があります（Cloudflare では「Always Use HTTPS」をオフにしてください）。メディアのホストをこの Caddy 以外のものが提供するときは、`my_caddy_media: false` にしてください。
 
-<!-- source: garage 21d56344d8d9 -->
+<!-- source: garage 35db33ebaad8 -->
 ## Garage
 
 `my_garage: true` にすると、実行は [Garage](https://garagehq.deuxfleurs.fr/) を、ループバックで待ち受ける 1 つのノードとしてインストールします。`compose.s3.yaml` のプロファイル `garage` と同じです。`my_garage_version` のバイナリをダウンロードして `my_garage_sha256` と照合し、サービス `garage` として動かし、ノードに役割を与え、サーバーのキーをインポートし、バケットを作り、`blob = s3` と `blob_s3_*` の設定を行います。メディアは引き続きサーバー自身が提供するので、Garage にインターネットから届くことはありません。アップグレードは Garage を少しのあいだ止め、`my_garage_dir` を `my-<previous>-to-<new>-garage.tar.gz` としてアーカイブします。
 
+Garage のバージョンを変える実行は、先にそのメタデータを `/var/backups/my` に `garage-<version>-meta.tar.gz` としてアーカイブします。Garage 2.5 以降は、古いバージョンには戻せません。`my` を前のリリースに戻すときも、`my_garage_version` はそのままにしてください。
+
 これは最初の実行の前に選んでください。メディアはディレクトリからバケットへひとりでには移りません。ほかの場所のストア（Amazon S3、Cloudflare R2、MinIO など）を使うには、`my_garage` を false のままにして、`my_config` に `blob: s3` と `blob_s3_*` の設定を、`my_secrets` に `blob_s3_secret_access_key` を設定してください（[`blob`](../reference/configuration.md#blob)）。
 
-<!-- source: valkey-and-meilisearch d13205f2e79e -->
+<!-- source: valkey-and-meilisearch 091af286ee66 -->
 ## Valkey と Meilisearch
 
 `my_valkey: true` にすると、実行は Valkey をディストリビューションからインストールし、TCP のポートを閉じて Unix ソケット `/run/valkey/valkey-server.sock` だけで待ち受けるようにし、ユーザー `my` をソケットを使えるグループに加え、`kv = valkey`、`stream = valkey`、`valkey_url` を設定します。パスワードはありません。実行は `my_valkey_maxmemory` と `my_valkey_maxmemory_policy` を `/etc/valkey/valkey.conf` に書き込み（このファイルのほかの行には手を触れません）、これらが変わったときに Valkey を再起動します。この上限があるので [MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) が発火できます。`my_valkey_maxmemory: 0` で上限をなくせます。`noeviction` のままにしてください。サーバーは Valkey にリースやロックを置いており、キーを追い出すポリシーでは、保持している間にそれらが消えてしまいます。上限に達すると、Valkey はサーバーの書き込みを拒否し、エントリーが期限切れになるまで、書き込みはエラーで失敗します。
 
-`my_meilisearch: true` にすると、実行は `my_meilisearch_version` のバイナリを `my_meilisearch_sha256` と照合してインストールし、サービス `meilisearch` として `127.0.0.1:7700` で、マスターキー付きの本番モードで動かします。サーバーのインデックスだけを使えるキーを作り（[Meilisearch](search-engines.md#meilisearch)）、そのキーで `search = meilisearch` を設定します。インデックスはデータベースから作り直せる（`sudo my search rebuild`、[全文検索](search.md)）ので、アップグレードはこれをバックアップしません。Meilisearch のデータベースは、別のバージョンではそのままでは開けません。`my_meilisearch_version` を変える前に、Meilisearch の更新についての説明を読むか、`my_meilisearch_dir` を空にしてインデックスを作り直してください。
+`my_meilisearch: true` にすると、実行は `my_meilisearch_version` のバイナリを `my_meilisearch_sha256` と照合してインストールし、サービス `meilisearch` として `127.0.0.1:7700` で、マスターキー付きの本番モードで動かします。サーバーのインデックスだけを使えるキーを作り（[Meilisearch](search-engines.md#meilisearch)）、そのキーで `search = meilisearch` を設定します。インデックスはデータベースから作り直せる（`sudo my search rebuild`、[全文検索](search.md)）ので、アップグレードはこれをバックアップしません。新しいバージョンの Meilisearch は、起動するときに自分のデータベースを更新します。古いバージョンに戻すには、`my_meilisearch_dir` を空にしてインデックスを作り直してください。
 
 <!-- source: plugins 007c03af5c16 -->
 ## プラグイン

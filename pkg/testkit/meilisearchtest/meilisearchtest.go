@@ -42,7 +42,7 @@ const (
 )
 
 // DefaultImage is the container image of the tests, pinned by tag and digest.
-const DefaultImage = "getmeili/meilisearch:v1.56.1@sha256:b7ba431bf6f9b26cc86132798f3640964147a699cf23f026b74c6c05dbb1d60d"
+const DefaultImage = "getmeili/meilisearch:v1.60.2@sha256:b157ba34b1b66bd0a9bfe88a67b50bcd75048a33eea23d5b3a421b42de9fcc64"
 
 // masterKey is the master key of the container: Meilisearch requires one of 16 bytes or more.
 const masterKey = "meilisearchtest-master-key"

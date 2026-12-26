@@ -266,7 +266,7 @@ A word that the dictionary splits differently from the query is not found, so ku
 
 ## Meilisearch
 
-`search = meilisearch` keeps the index in a [Meilisearch](https://www.meilisearch.com/docs) server, self-hosted or Meilisearch Cloud. It is a single process with no cluster to run, which suits a small server, and the official image segments Japanese, Chinese, and Korean without a plugin. The server has been checked against Meilisearch 1.56.
+`search = meilisearch` keeps the index in a [Meilisearch](https://www.meilisearch.com/docs) server, self-hosted or Meilisearch Cloud. It is a single process with no cluster to run, which suits a small server, and the official image segments Japanese, Chinese, and Korean without a plugin. The server has been checked against Meilisearch 1.60.
 
 ### Running Meilisearch
 
@@ -278,7 +278,7 @@ docker run -d --name meilisearch --restart unless-stopped \
   -e MEILI_ENV=production -e MEILI_NO_ANALYTICS=true \
   -e MEILI_MASTER_KEY="$(openssl rand -base64 32)" \
   -v meili_data:/meili_data \
-  getmeili/meilisearch:v1.56.1
+  getmeili/meilisearch:v1.60.2
 ```
 
 `MEILI_ENV=production` refuses to start without a master key and turns off the built-in search preview. Meilisearch speaks plain HTTP: put it behind TLS, or keep it on a private network, when `my` reaches it over anything but a local or private link.

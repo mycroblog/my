@@ -278,12 +278,12 @@ Kuromoji は日本語を辞書で単語に分け、活用形をその辞書形�
 
 辞書がクエリと違う分け方をする語は見つからないので、kuromoji では、複合名詞の一部や新しい語など、組み込みの 2 文字の組なら見つかるものを見逃すことがあります。OpenSearch に組み込みの n-gram トークナイザーは、インデックスが大きくなり、長い語の中でも一致してしまう代わりに、どんな文字の並びも見つけます。`"min_gram": 2` と `"max_gram": 3`（と `"index": {"max_ngram_diff": 1}`）にすると、1 文字のクエリは何も見つけません。
 
-<!-- source: meilisearch 51ac396ba9d0 -->
+<!-- source: meilisearch 65d7fd777cb5 -->
 ## Meilisearch
 
-`search = meilisearch` は、自分でホストする [Meilisearch](https://www.meilisearch.com/docs) サーバー、または Meilisearch Cloud にインデックスを保持します。動かすクラスターのない単一のプロセスなので小規模なサーバーに向いており、公式イメージはプラグインなしで日本語、中国語、韓国語を分かち書きします。Meilisearch 1.56 で動作を確認しています。
+`search = meilisearch` は、自分でホストする [Meilisearch](https://www.meilisearch.com/docs) サーバー、または Meilisearch Cloud にインデックスを保持します。動かすクラスターのない単一のプロセスなので小規模なサーバーに向いており、公式イメージはプラグインなしで日本語、中国語、韓国語を分かち書きします。Meilisearch 1.60 で動作を確認しています。
 
-<!-- source: running-meilisearch 4f7d5e17c255 -->
+<!-- source: running-meilisearch 35e300f82432 -->
 ### Meilisearch を動かす
 
 公式イメージを 16 バイト以上のマスターキーとともに、`my` だけが到達できるネットワークで動かし、データディレクトリは永続ボリュームに置きます。
@@ -294,7 +294,7 @@ docker run -d --name meilisearch --restart unless-stopped \
   -e MEILI_ENV=production -e MEILI_NO_ANALYTICS=true \
   -e MEILI_MASTER_KEY="$(openssl rand -base64 32)" \
   -v meili_data:/meili_data \
-  getmeili/meilisearch:v1.56.1
+  getmeili/meilisearch:v1.60.2
 ```
 
 `MEILI_ENV=production` にすると、マスターキーがなければ起動を拒否し、組み込みの検索プレビューを無効にします。Meilisearch は平文の HTTP で通信します。`my` がローカルやプライベートのリンク以外を通って到達するときは、TLS の背後に置くか、プライベートネットワークに置いてください。

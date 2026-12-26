@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 密钥加密密钥除了放在保险库（vault）中，还要与数据库备份分开保管：恢复后的数据库需要它（[管理密钥加密密钥](key-management.md)）。
 
-<!-- source: variables 5b4dae0fe0d5 -->
+<!-- source: variables 7630b2154b05 -->
 ## 变量
 
 `my_version`、`my_host` 和 `my_kek` 是必需的；缺少它们时，运行会立即停止。
@@ -54,13 +54,13 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_garage_admin_token` | 无 | 配合 `my_garage`：Garage 管理 API 的令牌（`openssl rand -base64 32`）。请把它保存在 Ansible Vault 中 |
 | `my_garage_key_id` | 无 | 配合 `my_garage`：服务器的访问密钥 ID（`echo "GK$(openssl rand -hex 12)"`） |
 | `my_garage_bucket` | `my-media` | 媒体的存储桶 |
-| `my_garage_version`, `my_garage_sha256` | `v2.1.0` 及其校验和 | Garage 的版本，以及它在 `amd64` 和 `arm64` 上的二进制文件的 SHA-256 |
+| `my_garage_version`, `my_garage_sha256` | `v2.6.0` 及其校验和 | Garage 的版本，以及它在 `amd64` 和 `arm64` 上的二进制文件的 SHA-256 |
 | `my_garage_dir` | `/var/lib/garage` | Garage 的元数据和数据 |
 | `my_valkey` | `false` | `true` 会在主机上用 Valkey 运行 `kv` 和 `stream`（[Valkey 和 Meilisearch](#valkey-and-meilisearch)） |
 | `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` 和 `noeviction` | 配合 `my_valkey`：Valkey 的 `maxmemory`（`0` 表示不设上限）和 `maxmemory-policy`（[Valkey 和 Meilisearch](#valkey-and-meilisearch)） |
 | `my_meilisearch` | `false` | `true` 会在主机上用 Meilisearch 运行全文搜索（[Valkey 和 Meilisearch](#valkey-and-meilisearch)） |
 | `my_meilisearch_master_key` | 无 | 配合 `my_meilisearch`：主密钥，至少 16 字节（`openssl rand -base64 32`）。请把它保存在 Ansible Vault 中 |
-| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` 及其校验和 | Meilisearch 的版本，以及它在 `amd64` 和 `arm64` 上的二进制文件的 SHA-256 |
+| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.60.2` 及其校验和 | Meilisearch 的版本，以及它在 `amd64` 和 `arm64` 上的二进制文件的 SHA-256 |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | Meilisearch 的数据库 |
 | `my_plugins` | `{}` | 要安装的官方插件，每个都带上它的 `/etc/default` 文件中的环境变量（[插件](#plugins)） |
 | `my_sfu` | `false` | `true` 会用服务器自己的媒体节点运行语音聊天（[语音聊天](#voice-chat)）。需要 `my_postgres` 和 `my_caddy` |
@@ -78,7 +78,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_grafana` | `false` | `true` 会安装带仪表板的 Grafana，配合 `my_otlp` 时还会安装 Tempo。需要 `my_prometheus`（[监控](#monitoring)） |
 | `my_grafana_admin_password` | 无 | 配合 `my_grafana`：用户 `admin` 的密码，至少 12 个字符。请把它保存在 Ansible Vault 中 |
 | `my_grafana_path` | 无 | 配合 `my_grafana` 和 `my_caddy`：`host` 下的一个路径，例如 `/grafana`，Caddy 在该路径下提供 Grafana |
-| `my_otelcol_version`, `my_tempo_version`, 及其 `_sha256` | `0.166.0`、`3.1.1` 及其校验和 | Collector 和 Tempo 的版本，以及它们的软件包在 `amd64` 和 `arm64` 上的 SHA-256 |
+| `my_otelcol_version`, `my_tempo_version`, 及其 `_sha256` | `0.167.0`、`3.1.2` 及其校验和 | Collector 和 Tempo 的版本，以及它们的软件包在 `amd64` 和 `arm64` 上的 SHA-256 |
 | `my_tempo_retention` | `168h` | Tempo 保留追踪数据多久 |
 | `my_postgres` | `false` | `true` 会在主机上用 PostgreSQL 而不是 SQLite 运行数据库（[PostgreSQL](#postgresql)） |
 | `my_postgres_version` | `18` | 要安装的 PostgreSQL 主版本 |
@@ -116,19 +116,21 @@ my_config:
 
 当 `my_config` 中的 `media_origin` 指向另一个主机时，例如用于[媒体前面的 CDN](cdn.md) 的 `https://media.example.org`，Caddy 也会提供该主机：它把 `/media/` 传给服务器，并对其他所有路径应答 `404`。这样 CDN 就可以带着该 `Host` 发送请求，就像 Cloudflare 在企业版以下的套餐中所做的那样。Caddy 获取该主机证书的方式与获取 `host` 的证书相同，因此 CDN 必须把 80 端口上的明文 HTTP 传给服务器（在 Cloudflare 上，请关闭“Always Use HTTPS”）。当提供媒体主机的不是这个 Caddy 时，请设置 `my_caddy_media: false`。
 
-<!-- source: garage 21d56344d8d9 -->
+<!-- source: garage 35db33ebaad8 -->
 ## Garage
 
 设置 `my_garage: true` 后，运行会把 [Garage](https://garagehq.deuxfleurs.fr/) 安装为监听回环地址的单个节点，就像 `compose.s3.yaml` 用 `garage` profile 所做的那样：它下载 `my_garage_version` 的二进制文件并用 `my_garage_sha256` 校验，作为服务 `garage` 运行，给节点分配角色，导入服务器的密钥，创建存储桶，并设置 `blob = s3` 和 `blob_s3_*` 设置。媒体仍由服务器自己提供，所以 Garage 永远不会从互联网访问到。升级会让 Garage 短暂停止，并把 `my_garage_dir` 归档为 `my-<previous>-to-<new>-garage.tar.gz`。
 
+更改 Garage 版本的运行会先把它的元数据归档为 `/var/backups/my` 中的 `garage-<version>-meta.tar.gz`。Garage 2.5 及更高版本无法退回到旧版本：回退 `my` 时，请保持 `my_garage_version` 不变。
+
 请在首次运行之前选定：媒体不会自己从目录迁移到存储桶。如果要用别处的存储（Amazon S3、Cloudflare R2、MinIO 等），请让 `my_garage` 保持 false，在 `my_config` 中设置 `blob: s3` 和 `blob_s3_*` 设置，并在 `my_secrets` 中设置 `blob_s3_secret_access_key`（[`blob`](../reference/configuration.md#blob)）。
 
-<!-- source: valkey-and-meilisearch d13205f2e79e -->
+<!-- source: valkey-and-meilisearch 091af286ee66 -->
 ## Valkey 和 Meilisearch
 
 设置 `my_valkey: true` 后，运行会从发行版安装 Valkey，关闭它的 TCP 端口，使它只监听 Unix 套接字 `/run/valkey/valkey-server.sock`，把用户 `my` 加入可以使用该套接字的组，并设置 `kv = valkey`、`stream = valkey` 和 `valkey_url`。没有密码。运行会把 `my_valkey_maxmemory` 和 `my_valkey_maxmemory_policy` 写入 `/etc/valkey/valkey.conf`，不改动该文件的其他行，并在它们变化时重启 Valkey。有了这个上限，[MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) 才能触发；`my_valkey_maxmemory: 0` 会去掉上限。请保持 `noeviction`：服务器在 Valkey 中保存租约和锁，淘汰键的策略会在它们被持有时把它们删掉。到达上限后，Valkey 会拒绝服务器的写入，这些写入会以错误失败，直到条目过期。
 
-设置 `my_meilisearch: true` 后，运行会安装 `my_meilisearch_version` 的二进制文件并用 `my_meilisearch_sha256` 校验，把它作为服务 `meilisearch` 以带主密钥的生产模式运行在 `127.0.0.1:7700` 上，创建一个只能使用服务器索引的密钥（[Meilisearch](search-engines.md#meilisearch)），并用该密钥设置 `search = meilisearch`。索引可以从数据库重建（`sudo my search rebuild`，[全文搜索](search.md)），所以升级不会备份它。Meilisearch 的数据库不会自己在另一个版本中打开：更改 `my_meilisearch_version` 之前，请阅读 Meilisearch 关于更新的说明，或者清空 `my_meilisearch_dir` 并重建索引。
+设置 `my_meilisearch: true` 后，运行会安装 `my_meilisearch_version` 的二进制文件并用 `my_meilisearch_sha256` 校验，把它作为服务 `meilisearch` 以带主密钥的生产模式运行在 `127.0.0.1:7700` 上，创建一个只能使用服务器索引的密钥（[Meilisearch](search-engines.md#meilisearch)），并用该密钥设置 `search = meilisearch`。索引可以从数据库重建（`sudo my search rebuild`，[全文搜索](search.md)），所以升级不会备份它。较新的 Meilisearch 会在启动时升级自己的数据库。要退回到旧版本，请清空 `my_meilisearch_dir` 并重建索引。
 
 <!-- source: plugins 007c03af5c16 -->
 ## 插件
