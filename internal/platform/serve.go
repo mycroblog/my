@@ -186,12 +186,19 @@ func Serve(ctx context.Context, a *App, opts ServeOptions) error {
 			}
 		})
 	}
+	served := make(chan struct{}) // closed when srv takes no more connections
 	if tlsLn != nil {
-		kernel.Go(ctx, "http.serve", a.ErrorReporter, func(context.Context) { serveErr <- srv.ServeTLS(ln, "", "") })
+		kernel.Go(ctx, "http.serve", a.ErrorReporter, func(context.Context) {
+			defer close(served)
+			serveErr <- srv.ServeTLS(ln, "", "")
+		})
 		tlsLn.run(ctx, a, cmp.Or(opts.TLSFileCheckInterval, tlsserve.FileCheckInterval), serveErr)
 		a.startACME(ctx, verified)
 	} else {
-		kernel.Go(ctx, "http.serve", a.ErrorReporter, func(context.Context) { serveErr <- srv.Serve(ln) })
+		kernel.Go(ctx, "http.serve", a.ErrorReporter, func(context.Context) {
+			defer close(served)
+			serveErr <- srv.Serve(ln)
+		})
 	}
 	if metricsSrv != nil {
 		kernel.Go(ctx, "http.serve_metrics", a.ErrorReporter, func(context.Context) {
@@ -271,6 +278,10 @@ func Serve(ctx context.Context, a *App, opts ServeOptions) error {
 		a.VoiceNode.Drain(drainCtx)
 		stopDrain()
 	}
+	// Shutdown does not wait for a connection that Serve has accepted and not registered yet: let
+	// Serve return first, so that no connection is dropped unanswered.
+	_ = ln.Close()
+	<-served
 	if shutdownErr := srv.Shutdown(graceCtx); shutdownErr != nil {
 		err = errors.Join(err, fmt.Errorf("http server shutdown: %w", shutdownErr))
 	}
