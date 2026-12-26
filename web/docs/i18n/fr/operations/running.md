@@ -118,7 +118,7 @@ Les champs utilisés comme libellés ne prennent leurs valeurs que dans un ensem
 Avec `metrics_exporter = emf`, ces deux lignes sont les lignes EMF elles-mêmes. La ligne `http request` porte la valeur de `http.server.request.duration`, et la ligne `job` porte les valeurs de `my.job.duration` et `my.job.wait` (clés nommées d’après les métriques), plus la directive `_aws`, `service.name`, `service.version`, `my.role` et `service.namespace` (le `host`). Ces trois métriques ne sont écrites sur aucune autre ligne. Les champs que vous choisissez dans `metrics_emf_dimensions` sont écrits sous forme de chaînes, comme l’exige EMF (par exemple la dimension `http.response.status_code` vaut `"200"`).
 Les journaux vont vers la sortie d’erreur standard et les autres lignes EMF vers la sortie standard. Le pilote de journaux `awslogs` d’ECS envoie les deux à CloudWatch Logs ; les métriques sont donc extraites des deux.
 
-<!-- source: docker-compose-files eab514676a87 -->
+<!-- source: docker-compose-files 097a7e58f3b1 -->
 ## Fichiers Docker Compose
 
 `deploy/docker/` contient ce qui déploie une instance. `compose.yaml` s’exécute seul, et les autres fichiers s’empilent par-dessus.
@@ -165,6 +165,9 @@ en étant défini à cet endroit. Le modèle les liste tous, avec une phrase pou
 **TLS avec Caddy.** Définissez `MY_HOST` sur un domaine dont le DNS pointe vers la machine, avec les ports 80 et 443 accessibles depuis
 Internet, et retirez `MY_WEB_ORIGIN` de `.env`. Caddy obtient et renouvelle le certificat tout seul à la première requête.
 Le serveur fait confiance au `X-Forwarded-For` des plages d’adresses par défaut de Docker ; définissez `MY_TRUSTED_PROXIES` si les vôtres diffèrent.
+
+**Pendant que le serveur redémarre**, Caddy retient les requêtes jusqu’à 30 secondes et les transmet dès que le serveur écoute, au lieu de répondre `502`. Si le serveur reste arrêté,
+un visiteur attend ces 30 secondes avant l’erreur.
 
 **Le Garage inclus.** `compose.s3.yaml` avec `COMPOSE_PROFILES=garage` a besoin des valeurs que `example.env` liste en tête.
 Le service ponctuel `garage-init` prépare le stockage à chaque `up`. Il reste à l’intérieur du réseau Compose, puisque le serveur
@@ -643,6 +646,38 @@ Une panique dans l’une des tâches d’arrière-plan du serveur déclenche le 
 La ligne de journal `serve failed` nomme la tâche, et le processus se termine avec le code 1 pour que la plateforme ou le gestionnaire de processus le redémarre.
 
 Pour un travail sur la base de données, le magasin clé-valeur ou la file, redémarrez en mode maintenance (`MY_MAINTENANCE=true`) plutôt que de l’arrêter. Consultez [Maintenance](maintenance.md).
+
+<!-- source: restart-without-refusing-connections a270f8f66fba -->
+### Redémarrer sans refuser de connexions
+
+Entre l’ancien processus et le nouveau, rien n’écoute et les connexions sont refusées : pendant une seconde environ, ou plus tant que l’ancien processus attend
+ses requêtes. systemd peut garder le port à sa place : une connexion attend alors que le nouveau processus la prenne. À côté de `my.service`, ajoutez un socket du même nom :
+
+```ini
+# /etc/systemd/system/my.socket
+[Socket]
+ListenStream=127.0.0.1:8080
+FreeBind=true
+
+[Install]
+WantedBy=sockets.target
+```
+
+Un socket ne s’ouvre que lorsque son service est arrêté. Faites donc ceci une fois :
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl stop my
+sudo systemctl enable --now my.socket
+sudo systemctl start my
+```
+
+Donnez à chaque adresse son `ListenStream` : celle de `listen` et, si `tls` n’est pas `off`, celle de `tls_http_listen` aussi (`443` et `80` par défaut). Le serveur
+reconnaît les sockets à leurs ports et s’arrête avec une erreur lorsqu’un port n’est ni l’un ni l’autre. Il n’y a rien à régler dans `my`.
+
+- Arrêtez les deux unités avec `sudo systemctl stop my.socket my` : tant que le socket est ouvert, la connexion suivante relance le service.
+- En mode maintenance, si `tls` n’est pas `off`, le serveur écoute sur un autre port. Arrêtez `my.socket` pendant ce temps.
+- Les flux d’événements ouverts se terminent toujours et se reconnectent.
 
 <!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## La file de jobs et les jobs en échec (morts)

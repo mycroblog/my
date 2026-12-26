@@ -308,6 +308,7 @@ the host's directories.
 | Path | What it is |
 | --- | --- |
 | `/etc/systemd/system/my.service` | The service. It runs `/opt/my/current/my serve` as the user `my`, which may open ports 80 and 443 and write only to `/var/lib/my`, and gives the server 35 seconds to stop ([Stop the server](running.md#stop-the-server)) |
+| `/etc/systemd/system/my.socket` | The ports of the service, from v0.4.6 on: systemd holds them, so that connections wait while the service restarts ([Restart without refusing connections](running.md#restart-without-refusing-connections)). Stop it with the service: `sudo systemctl stop my.socket my` |
 | `/etc/my/my.toml` | The settings of `my_config` |
 | `/etc/my/my.env` | `MY_CONFIG`, the variables of `my_environment`, and the `MY_<KEY>_FILE` of each secret, read by the service |
 | `/etc/my/secrets/` | One file per secret, readable only by `my` |
@@ -368,7 +369,7 @@ There are no reverse migrations ([Rolling back](database.md#rolling-back)). To g
 upgrade took, and run the previous release:
 
 ```sh
-sudo systemctl stop my
+sudo systemctl stop my.socket my
 sudo find /var/lib/my -mindepth 1 -delete
 sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
 # with my_garage:

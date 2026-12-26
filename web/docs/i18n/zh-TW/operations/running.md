@@ -92,7 +92,7 @@ service:
 
 使用 `metrics_exporter = emf` 時，這兩行本身就是 EMF 行。`http request` 行帶有 `http.server.request.duration` 的值，`job` 行帶有 `my.job.duration` 和 `my.job.wait` 的值（鍵以指標命名），另外還有 `_aws` 指示詞、`service.name`、`service.version`、`my.role` 和 `service.namespace`（`host`）。這三個指標不會寫在其他任何行上。你在 `metrics_emf_dimensions` 中選擇的欄位會依 EMF 的要求以字串寫入（例如維度 `http.response.status_code` 為 `"200"`）。日誌輸出到標準錯誤，其他 EMF 行則輸出到標準輸出。ECS 的 `awslogs` 日誌驅動程式會把兩者都送到 CloudWatch Logs，所以會從兩者擷取指標。
 
-<!-- source: docker-compose-files eab514676a87 -->
+<!-- source: docker-compose-files 097a7e58f3b1 -->
 ## Docker Compose 檔案
 
 `deploy/docker/` 存放部署實例所需的檔案。`compose.yaml` 可以單獨執行，其他檔案則疊加在它之上。
@@ -127,6 +127,8 @@ cp example.env .env
 - `MY_LISTEN` 維持 `:8080`，因為這些檔案會連線到那個連接埠，除非伺服器自己提供 HTTPS（[由伺服器提供 HTTPS](#serving-https-from-the-server)）。
 
 **使用 Caddy 的 TLS**。把 `MY_HOST` 設為 DNS 指向這台機器的網域，讓連接埠 80 和 443 能從網際網路連線，並從 `.env` 中移除 `MY_WEB_ORIGIN`。Caddy 會在第一個請求時自行取得並更新憑證。伺服器會信任來自 Docker 預設位址集區的 `X-Forwarded-For`；如果你的位址集區不同，請設定 `MY_TRUSTED_PROXIES`。
+
+**伺服器重新啟動期間**，Caddy 會將請求保留最多 30 秒，並在伺服器開始監聽後轉交，而不是回傳 `502`。如果伺服器一直沒有啟動，訪客要等滿這 30 秒才會看到錯誤。
 
 **內附的 Garage**。搭配 `COMPOSE_PROFILES=garage` 的 `compose.s3.yaml` 需要 `example.env` 開頭所列的值。一次性的服務 `garage-init` 會在每次 `up` 時準備儲存空間。它只在 Compose 網路內部運作，因為媒體由伺服器自己提供。一個節點就是一顆硬碟：請備份磁碟區 `garage` 或儲存貯體（[備份](backup.md#media-in-a-bucket)）。
 
@@ -501,6 +503,36 @@ curl 'http://127.0.0.1:6060/debug/pprof/heap?debug=1' | grep '^# '              
 伺服器的背景作業發生 panic 時，也會啟動相同的關機流程，讓伺服器絕不會在損壞的狀態下繼續執行。`serve failed` 日誌行會指出該作業，程序會以代碼 1 結束，由平台或程序管理工具重新啟動它。
 
 若要對資料庫、鍵值儲存或佇列進行作業，請改以維護模式（`MY_MAINTENANCE=true`）重新啟動，而不是停止。請參閱[維護](maintenance.md)。
+
+<!-- source: restart-without-refusing-connections a270f8f66fba -->
+### 重新啟動時不拒絕連線
+
+在舊處理程序與新處理程序之間，沒有任何處理程序在監聽，連線會被拒絕：通常約一秒，舊處理程序等待其請求完成時會更久。可以改由 systemd 持有連接埠，連線便會等待，直到新處理程序接收它。在 `my.service` 旁邊新增一個同名的通訊端：
+
+```ini
+# /etc/systemd/system/my.socket
+[Socket]
+ListenStream=127.0.0.1:8080
+FreeBind=true
+
+[Install]
+WantedBy=sockets.target
+```
+
+通訊端只有在其服務停止時才能開啟，因此請執行一次以下指令：
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl stop my
+sudo systemctl enable --now my.socket
+sudo systemctl start my
+```
+
+為每個位址寫一個 `ListenStream`：`listen` 的位址，以及 `tls` 不為 `off` 時 `tls_http_listen` 的位址（預設為 `443` 和 `80`）。伺服器依連接埠辨識通訊端，如果某個連接埠兩者都不是，就會回報錯誤並停止。`my` 中不需要任何設定。
+
+- 停止時請用 `sudo systemctl stop my.socket my` 同時停止兩個單元：只要通訊端開著，下一個連線就會再次啟動服務。
+- `tls` 不為 `off` 時，維護模式的伺服器在另一個連接埠上監聽。請在這段期間停止 `my.socket`。
+- 已開啟的事件串流仍會中斷並重新連線。
 
 <!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## 任務佇列與失敗（dead）的任務

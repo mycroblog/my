@@ -1,4 +1,5 @@
 # {{ ansible_managed }}
+# lb_try_duration holds a request while the server restarts, instead of answering 502: it stops within 28 seconds.
 {{ my_host }} {
 {% if my_grafana and my_grafana_path %}
 	@grafana path {{ my_grafana_path }} {{ my_grafana_path }}/*
@@ -8,18 +9,24 @@
 {% endif %}
 {% if my_sfu %}
 	handle /voice/sfu {
-		reverse_proxy {{ my_units[2].listen }}
+		reverse_proxy {{ my_units[2].listen }} {
+			lb_try_duration 30s
+		}
 	}
 {% endif %}
 	handle {
-		reverse_proxy {{ my_upstream }}
+		reverse_proxy {{ my_upstream }} {
+			lb_try_duration 30s
+		}
 	}
 }
 {% if my_caddy_media and my_media_site %}
 
 {{ my_media_site }} {
 	handle /media/* {
-		reverse_proxy {{ my_upstream }}
+		reverse_proxy {{ my_upstream }} {
+			lb_try_duration 30s
+		}
 	}
 	handle {
 		respond 404

@@ -119,7 +119,7 @@ Com `metrics_exporter = emf`, essas duas linhas são as próprias linhas EMF. A 
 além da diretiva `_aws`, `service.name`, `service.version`, `my.role` e `service.namespace` (o `host`). Essas três métricas não são escritas em nenhuma outra linha. Os campos que você escolhe em `metrics_emf_dimensions` são escritos como strings, como o EMF exige (por exemplo a dimensão `http.response.status_code` é `"200"`).
 Os logs vão para a saída de erro padrão e as outras linhas EMF vão para a saída padrão. O driver de log `awslogs` do ECS envia ambas ao CloudWatch Logs, então as métricas são extraídas das duas.
 
-<!-- source: docker-compose-files eab514676a87 -->
+<!-- source: docker-compose-files 097a7e58f3b1 -->
 ## Arquivos do Docker Compose
 
 `deploy/docker/` guarda o que implanta uma instância. `compose.yaml` executa sozinho, e os outros arquivos se sobrepõem a ele.
@@ -166,6 +166,9 @@ sendo definida ali. O modelo lista todas, com uma frase sobre cada uma.
 **TLS com o Caddy.** Defina `MY_HOST` como um domínio cujo DNS aponta para a máquina, com as portas 80 e 443 acessíveis pela
 internet, e remova `MY_WEB_ORIGIN` de `.env`. O Caddy obtém e renova o certificado por conta própria na primeira requisição.
 O servidor confia no `X-Forwarded-For` dos pools de endereços padrão do Docker; defina `MY_TRUSTED_PROXIES` se os seus forem diferentes.
+
+**Enquanto o servidor reinicia**, o Caddy segura as requisições por até 30 segundos e as repassa quando o servidor escuta, em vez de responder `502`. Se o servidor continuar parado,
+um visitante espera esses 30 segundos até o erro.
 
 **O Garage incluído.** `compose.s3.yaml` com `COMPOSE_PROFILES=garage` precisa dos valores que `example.env` lista no topo.
 O serviço avulso `garage-init` prepara o armazenamento a cada `up`. Ele fica dentro da rede do Compose, já que o servidor
@@ -652,6 +655,38 @@ Um pânico em uma das tarefas em segundo plano do servidor inicia o mesmo deslig
 A linha de log `serve failed` nomeia a tarefa, e o processo termina com código 1 para que a plataforma ou o gerenciador de processos o reinicie.
 
 Para trabalhos no banco de dados, no armazenamento chave-valor ou na fila, reinicie em modo de manutenção (`MY_MAINTENANCE=true`) em vez de parar. Veja [Manutenção](maintenance.md).
+
+<!-- source: restart-without-refusing-connections a270f8f66fba -->
+### Reiniciar sem recusar conexões
+
+Entre o processo antigo e o novo, ninguém escuta, e as conexões são recusadas: por cerca de um segundo, ou mais enquanto o processo antigo espera
+suas requisições. O systemd pode manter a porta no lugar dele, e uma conexão espera até o novo processo recebê-la. Ao lado de `my.service`, adicione um socket com o mesmo nome:
+
+```ini
+# /etc/systemd/system/my.socket
+[Socket]
+ListenStream=127.0.0.1:8080
+FreeBind=true
+
+[Install]
+WantedBy=sockets.target
+```
+
+Um socket só abre enquanto o serviço dele está parado, então faça isto uma vez:
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl stop my
+sudo systemctl enable --now my.socket
+sudo systemctl start my
+```
+
+Dê a cada endereço o seu `ListenStream`: o de `listen` e, se `tls` não for `off`, também o de `tls_http_listen` (`443` e `80` por padrão). O servidor
+reconhece os sockets pelas portas e para com um erro quando uma porta não é nenhuma das duas. Não há nada a configurar no `my`.
+
+- Pare as duas unidades com `sudo systemctl stop my.socket my`: enquanto o socket está aberto, a próxima conexão inicia o serviço de novo.
+- No modo de manutenção, se `tls` não for `off`, o servidor escuta em outra porta. Pare `my.socket` durante esse tempo.
+- Os fluxos de eventos abertos continuam sendo encerrados e se reconectam.
 
 <!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## A fila de jobs e os jobs com falha (dead)

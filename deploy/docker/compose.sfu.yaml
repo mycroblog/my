@@ -82,10 +82,15 @@ configs:
   caddyfile:
     content: |
       ${MY_HOST:?set MY_HOST in .env} {
+        # lb_try_duration holds a request while the server restarts, instead of answering 502.
         handle /voice/sfu {
-          reverse_proxy sfu:8080
+          reverse_proxy sfu:8080 {
+            lb_try_duration 30s
+          }
         }
         handle {
-          reverse_proxy my:8080
+          reverse_proxy my:8080 {
+            lb_try_duration 30s
+          }
         }
       }

@@ -215,12 +215,13 @@ my_credential_files:
 
 Google Cloud Storage は HMAC キーで S3 API にも応答します。`blob: s3`、`blob_s3_endpoint: https://storage.googleapis.com` とし、HMAC キーを `blob_s3_access_key_id` と `blob_s3_secret_access_key` に設定します（[`blob`](../reference/configuration.md#blob)）。バケットはクラウド自身のツールでバックアップしてください（[バケットのメディア](backup.md#media-in-a-bucket)）。アップグレードがアーカイブするのはホストのディレクトリだけです。
 
-<!-- source: on-the-host 4806a8718320 -->
+<!-- source: on-the-host 874027680af0 -->
 ## ホスト上のファイル
 
 | パス | 内容 |
 | --- | --- |
 | `/etc/systemd/system/my.service` | サービス。`/opt/my/current/my serve` をユーザー `my` で動かします。このユーザーはポート 80 と 443 を開けて、`/var/lib/my` にだけ書き込めます。サーバーには停止までに 35 秒を与えます（[サーバーを止める](running.md#stop-the-server)） |
+| `/etc/systemd/system/my.socket` | サービスのポート（v0.4.6 以降）。systemd が持つので、サービスの再起動中も接続は待ちます（[接続を拒否せずに再起動する](running.md#restart-without-refusing-connections)）。サービスと一緒に止めます: `sudo systemctl stop my.socket my` |
 | `/etc/my/my.toml` | `my_config` の設定 |
 | `/etc/my/my.env` | `MY_CONFIG`、`my_environment` の変数、各シークレットの `MY_<KEY>_FILE`。サービスが読み込みます |
 | `/etc/my/secrets/` | シークレットごとに 1 つのファイル。`my` だけが読めます |
@@ -260,13 +261,13 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 
 `my upgrade` が失敗すると、実行はその出力とバックアップの名前を示して止まり、サーバーは前のリリースのままです。アップグレードがメンテナンスモードに入っていればメンテナンスモードにとどまり、そうでなければこれまでどおり動き続けます。原因を直して、もう一度 playbook を実行してください。完了した手順には、やることが残っていません。`my_version` がすでに動いている実行は、サーバーに触れません。
 
-<!-- source: rolling-back fdff7ac1bc3d -->
+<!-- source: rolling-back 442c4739c579 -->
 ### ロールバック
 
 逆方向のマイグレーションはありません（[ロールバック](database.md#rolling-back)）。元に戻すには、アップグレードが取ったバックアップを復元し、前のリリースを動かします。
 
 ```sh
-sudo systemctl stop my
+sudo systemctl stop my.socket my
 sudo find /var/lib/my -mindepth 1 -delete
 sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
 # with my_garage:
