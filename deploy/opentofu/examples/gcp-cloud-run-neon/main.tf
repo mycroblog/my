@@ -21,7 +21,7 @@ provider "google" {
 }
 
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.4.5&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.4.6&depth=1"
 
   host  = var.host
   media = { bucket_name = var.bucket_name }
