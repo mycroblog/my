@@ -59,7 +59,6 @@ import {
   useState,
   type ReactNode,
   type Ref,
-  type RefObject,
 } from "react";
 import { tv } from "tailwind-variants/lite";
 import { Box } from "./layout";
@@ -378,50 +377,83 @@ function SuggestPlugin({ suggest, onCaret }: FieldCaret & { suggest: FieldSugges
 }
 
 /**
- * A count that changes when the box `ref` is placed in may have moved what is measured in it: its width, the visual
- * viewport (a software keyboard), and the fonts that arrived (`font-display: swap` changes the glyphs' widths).
+ * The box the list is as wide as: the composer's text's own (`FieldBox`), or the band a line stands in. It is the text
+ * box's `offsetParent`: the list, in the top layer, has none.
  */
-function useRelayout(ref: RefObject<HTMLElement | null>): number {
-  const [count, setCount] = useState(0);
+const anchorOf = (editor: LexicalEditor): Element | null => editor.getRootElement()?.offsetParent ?? null;
+
+/**
+ * Renders again when what the list of `editor` is placed by may have moved in the viewport: the width of its box, a scroll
+ * of the page or of what holds the editor, the visual viewport (a software keyboard), and the fonts that arrived
+ * (`font-display: swap` changes the glyphs' widths).
+ */
+function useRelayout(editor: LexicalEditor): void {
+  const [, setCount] = useState(0);
   useEffect(() => {
-    const node = ref.current?.offsetParent;
-    if (!(node instanceof HTMLElement)) return;
+    const node = anchorOf(editor);
+    if (node === null) return;
     const bump = () => {
       setCount((n) => n + 1);
+    };
+    // In the frame of the scroll, after what else follows it (the composer kept on the screen) has laid itself out.
+    let frame: number | undefined;
+    const scrolled = () => {
+      frame ??= requestAnimationFrame(() => {
+        frame = undefined;
+        bump();
+      });
     };
     const observer = new ResizeObserver(bump);
     observer.observe(node);
     document.fonts.addEventListener("loadingdone", bump);
+    window.addEventListener("scroll", scrolled, { capture: true, passive: true });
     window.visualViewport?.addEventListener("resize", bump);
+    window.visualViewport?.addEventListener("scroll", scrolled);
     return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
       observer.disconnect();
       document.fonts.removeEventListener("loadingdone", bump);
+      window.removeEventListener("scroll", scrolled, { capture: true });
       window.visualViewport?.removeEventListener("resize", bump);
+      window.visualViewport?.removeEventListener("scroll", scrolled);
     };
-  }, [ref]);
-  return count;
+  }, [editor]);
 }
 
-/** Where the list stands in the box it is placed in: under a line, or over it where the viewport has no room under it. */
-type Place = { top: number } | { bottom: number };
+/** Where the list stands: its insets, and its width, that of the box it opens in. */
+type Place = { top: number; insetInlineStart: number; width: number };
 
 /**
- * The place of the list `pop` in `box` for a line from `lineTop` to `lineBottom` (viewport coordinates): under the
- * line, `gap` apart; over it when it does not fit under it within the visual viewport (above the software keyboard)
- * and there is more room over it.
+ * The place of the list `pop`, as wide as `box`, for a line from `lineTop` to `lineBottom` (viewport coordinates):
+ * under the line, `gap` apart; over it when it does not fit under it within the visual viewport (above the software
+ * keyboard) and there is more room over it. Its insets are those it has now, moved by how far it is from there: what
+ * they are measured from (the room a scrollbar takes, an ancestor that is transformed) is the browser's to know.
  */
-function placeOf(box: DOMRect, lineTop: number, lineBottom: number, gap: number, pop: HTMLElement | null): Place {
+function placeOf(box: DOMRect, lineTop: number, lineBottom: number, gap: number, pop: HTMLElement): Place {
   const view = window.visualViewport;
   const viewTop = view?.offsetTop ?? 0;
   const viewBottom = viewTop + (view?.height ?? window.innerHeight);
-  const height = pop?.offsetHeight ?? 0;
+  const height = pop.offsetHeight;
   const below = viewBottom - lineBottom - gap;
   const above = lineTop - gap - viewTop;
-  return below < height && above > below ? { bottom: box.bottom - lineTop + gap } : { top: lineBottom - box.top + gap };
+  const top = below < height && above > below ? lineTop - gap - height : lineBottom + gap;
+  const now = pop.getBoundingClientRect();
+  const style = getComputedStyle(pop);
+  const inset = (value: string) => parseFloat(value) || 0;
+  return {
+    top: inset(style.top) + top - now.top,
+    insetInlineStart:
+      inset(style.insetInlineStart) + (style.direction === "rtl" ? now.right - box.right : box.left - now.left),
+    width: box.width,
+  };
 }
 
+/** Whether two places are one but for what the layout rounds. */
 const samePlace = (a: Place | undefined, b: Place) =>
-  a !== undefined && ("top" in a ? "top" in b && a.top === b.top : "bottom" in b && a.bottom === b.bottom);
+  a !== undefined &&
+  Math.abs(a.top - b.top) < 0.5 &&
+  Math.abs(a.insetInlineStart - b.insetInlineStart) < 0.5 &&
+  Math.abs(a.width - b.width) < 0.5;
 
 /** The box of the character before `at` of the plain text (the end of the word at the caret), in the viewport. */
 function $rectBefore(editor: LexicalEditor, at: number): DOMRect | undefined {
@@ -441,38 +473,51 @@ function $rectBefore(editor: LexicalEditor, at: number): DOMRect | undefined {
 }
 
 /**
- * The suggestions' list under the line of the word at the caret, across the width of the box it is placed in (the
+ * The suggestions' list under the line of the word at the caret, across the width of the box it opens in (the
  * editor's, or the band's of a line), or over that line where the viewport has no room under it; measured unseen first.
+ * It is in the top layer, placed by the viewport, so that nothing that holds the editor and scrolls cuts it (the
+ * composer kept on the screen); a browser without popovers (Firefox before 125) places it the same, out of that layer.
  */
 function SuggestPopup({ suggest, line }: { suggest: FieldSuggest; line: boolean }) {
   const editor = useEditor();
   const pop = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Place>();
-  useRelayout(pop);
+  useRelayout(editor);
+  // Before it is measured: a popover that is not open has no box.
+  useLayoutEffect(() => {
+    const list = pop.current;
+    if (list === null || !("showPopover" in list)) return undefined;
+    list.popover = "manual";
+    list.showPopover();
+    return () => {
+      list.popover = null;
+    };
+  }, []);
   // Every render: the caret's line, and the list's height, may have changed.
   useLayoutEffect(() => {
-    const anchor = pop.current?.offsetParent;
+    const list = pop.current;
+    const anchor = anchorOf(editor);
     const root = editor.getRootElement();
-    if (!(anchor instanceof HTMLElement) || root === null) return;
+    if (list === null || anchor === null || root === null) return;
     const rect = anchor.getBoundingClientRect();
     const style = getComputedStyle(root);
     const gap = parseFloat(style.fontSize) / 4;
     let next: Place;
-    if (line) next = placeOf(rect, rect.top, rect.bottom, gap, pop.current);
+    if (line) next = placeOf(rect, rect.top, rect.bottom, gap, list);
     else {
       const mark = editor.getEditorState().read(() => $rectBefore(editor, suggest.at));
       if (mark === undefined) return;
       // The caret's line: its glyphs' box and half of the leading over and under it.
       const half = (parseFloat(style.lineHeight) - mark.height) / 2;
-      next = placeOf(rect, mark.top - half, mark.bottom + half, gap, pop.current);
+      next = placeOf(rect, mark.top - half, mark.bottom + half, gap, list);
     }
     setPlace((now) => (samePlace(now, next) ? now : next));
   });
   return (
     <div
       ref={pop}
-      className="absolute inset-x-0 z-20"
-      style={place === undefined ? { top: 0, visibility: "hidden" } : place}
+      className="fixed inset-auto z-20 m-0 overflow-visible border-0 bg-transparent p-0"
+      style={place ?? { top: 0, insetInlineStart: 0, visibility: "hidden" }}
     >
       {suggest.list}
     </div>
@@ -660,13 +705,13 @@ const field = tv({
   },
   variants: {
     look: {
-      // The composer's text: its size and leading, on the composer's surface; the suggestions open in its box.
+      // The composer's text: its size and leading, on the composer's surface; the suggestions open across its box.
       composer: {
         text: "text-[length:var(--composer-text-size)] leading-[var(--composer-text-leading)]",
         placeholder: "text-[length:var(--composer-text-size)] leading-[var(--composer-text-leading)]",
       },
-      // A line on a band (the content warning): the body's size, as tall as a form's control; the suggestions open in
-      // the band's box, which places them.
+      // A line on a band (the content warning): the body's size, as tall as a form's control; the suggestions open
+      // under the band, across its box.
       line: {
         wrap: "min-h-control-form pe-control-timeline-inline",
         text: "text-body",
@@ -703,7 +748,7 @@ const field = tv({
 
 /**
  * The box of the text: the text and its placeholder over each other, in one cell as large as the larger. The
- * composer's is where the suggestions are placed (`SuggestPopup`); a line on a band takes the room left in the band and
+ * composer's is what the suggestions are as wide as (`SuggestPopup`); a line on a band takes the room left in the band and
  * stands in the middle of its height.
  */
 function FieldBox({
