@@ -344,7 +344,7 @@ Beheben:
 - Ratenbegrenzte Anfragen eines Servers: ein Spammer oder ein Ansturm; sperre die Domain, wenn es anhält.
 - Ungültige Aktivitäten eines Servers: Die Software dieses Servers sendet etwas, das dieser Server nicht liest; melde es mit der Software und Version des Servers.
 
-<!-- source: myinboxsignaturefailures 85aa65f3247c -->
+<!-- source: myinboxsignaturefailures 0314fb1b1e66 -->
 ### MyInboxSignatureFailures
 
 Mehr als 10 % der Aktivitäten, die andere Server an die Inboxen POSTen, werden abgelehnt, weil ihre Signatur oder ihr Integritätsnachweis fehlt oder sich nicht prüfen lässt
@@ -357,6 +357,8 @@ Prüfen:
   (das ausgehende Netzwerk, DNS, der SSRF-Schutz).
 - Ob die Ablehnungen von vielen Servern oder von einem kommen (die `http request`-Zeilen mit Status `401`): Ein Server, der seine Schlüssel gewechselt hat oder auf eine
   Weise signiert, die dieser Server nicht akzeptiert, betrifft nur diesen Server.
+- Den Grund: `my.inbox.rejection.reason` in denselben Zeilen. `signature does not meet the policy` weist auf eine Uhr oder die Art der Signatur hin,
+  `public key unavailable` auf den Abruf, und `public key not found` ist oft ein gelöschtes Konto.
 
 Beheben:
 

@@ -340,7 +340,7 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 - 1 つのサーバーからのレート制限されたリクエスト: スパマーか急増です。続くようならそのドメインを停止します。
 - 1 つのサーバーからの無効なアクティビティ: そのサーバーのソフトウェアが、このサーバーが読めないものを送っています。そのサーバーのソフトウェアとバージョンを添えて報告してください。
 
-<!-- source: myinboxsignaturefailures 85aa65f3247c -->
+<!-- source: myinboxsignaturefailures 0314fb1b1e66 -->
 ### MyInboxSignatureFailures
 
 ほかのサーバーがインボックスに POST するアクティビティの 10% を超えて、署名や完全性の証明がない、または検証できない、
@@ -353,6 +353,8 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
   （外向きのネットワーク、DNS、SSRF ガード）。
 - 拒否が多くのサーバーから来ているか 1 つのサーバーから来ているか（ステータスが `401` の `http request` の行）: 鍵を変えたサーバーや、このサーバーが受け付けない
   方法で署名するサーバーは、そのサーバーにだけ影響します。
+- 拒否の理由: 同じ行の `my.inbox.rejection.reason`。`signature does not meet the policy` は時計か送信者の署名の方法、
+  `public key unavailable` は鍵の取得に原因があり、`public key not found` は削除されたアカウントであることが多いです。
 
 対処:
 

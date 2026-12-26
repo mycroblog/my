@@ -350,7 +350,7 @@ Soluciona:
 - Peticiones limitadas por frecuencia de un solo servidor: un spammer o una ráfaga; suspende el dominio si continúa.
 - Actividades no válidas de un solo servidor: el software de ese servidor envía algo que este servidor no lee; infórmalo con el software y la versión del servidor.
 
-<!-- source: myinboxsignaturefailures 85aa65f3247c -->
+<!-- source: myinboxsignaturefailures 0314fb1b1e66 -->
 ### MyInboxSignatureFailures
 
 Se rechaza más del 10% de las actividades que otros servidores envían por POST a los buzones de entrada porque falta su firma o su prueba de integridad o no se verifica,
@@ -363,6 +363,8 @@ Comprueba:
   (la red de salida, DNS, la protección SSRF).
 - Si los rechazos proceden de muchos servidores o de uno (las líneas `http request` con estado `401`): un servidor que cambió sus claves, o que firma
   de una forma que este servidor no acepta, afecta solo a ese servidor.
+- El motivo: `my.inbox.rejection.reason` en las mismas líneas. `signature does not meet the policy` apunta a un reloj o a la forma de firmar del remitente,
+  `public key unavailable` a la obtención de la clave, y `public key not found` suele ser una cuenta eliminada.
 
 Soluciona:
 
