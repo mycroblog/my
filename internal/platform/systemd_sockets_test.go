@@ -102,15 +102,17 @@ func TestTakeSystemdSockets(t *testing.T) {
 	}
 	t.Parallel()
 	for name, tc := range map[string]struct{ pid, taken string }{
-		"for this process":    {"$$", "yes"},
+		"for this process":    {"", "yes"},
 		"for another process": {"1", "no"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			ln, f := socket(t)
 			// LISTEN_PID is the ID of the process itself, which exec keeps.
-			cmd := exec.CommandContext(t.Context(), "/bin/sh", "-c", `LISTEN_PID=`+tc.pid+` LISTEN_FDS=1 exec "$0" -test.run='^TestTakeSystemdSockets$'`, os.Args[0])
-			cmd.Env = append(os.Environ(), "TEST_SYSTEMD_LISTEN="+port(t, ln), "TEST_SYSTEMD_TAKEN="+tc.taken)
+			cmd := exec.CommandContext(t.Context(), "/bin/sh", "-c",
+				`LISTEN_PID=${TEST_SYSTEMD_PID:-$$} LISTEN_FDS=1 exec "$TEST_SYSTEMD_BINARY" -test.run='^TestTakeSystemdSockets$'`)
+			cmd.Env = append(os.Environ(), "TEST_SYSTEMD_BINARY="+os.Args[0], "TEST_SYSTEMD_PID="+tc.pid,
+				"TEST_SYSTEMD_LISTEN="+port(t, ln), "TEST_SYSTEMD_TAKEN="+tc.taken)
 			cmd.ExtraFiles = []*os.File{f}
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Errorf("%v:\n%s", err, out)
