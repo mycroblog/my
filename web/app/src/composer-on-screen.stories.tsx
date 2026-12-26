@@ -1,27 +1,51 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The composer always on the screen (#4214): an option of the reader's, off by default, that from `tablet` keeps the
-// composer at the head of the home timeline, live at rest: its text takes the caret by a press in it or by New post,
-// its tools and Post are there, and nothing opens it. It stays at the head of the main column while the timeline
-// scrolls under it, on the page's surface, a shadow under its lower edge alone while posts pass under it. It wears no
-// head (no title, no close); an image's cross removes that image, and a written post is cleared by emptying it or by
-// Escape (discarded, with Undo), or kept by the drafts' menu, the last of its tools. It is never taller than half the
-// viewport: past that, what is written (the warning, the text, the images or the poll) scrolls inside it, over the row
-// of its tools and Post. It is Home's alone: on another screen, and on a phone, where nothing changes, New post opens
-// the app's own composer, as today; on Home New post only gives it the caret, so it is tonal there. Not built yet:
-// the frame is the design system's, with sample places and sample posts; the composer is drawn from the parts of the
-// app's own and writes nothing: a press in its text writes the sample, a press on the timeline takes the caret out,
-// Post posts. The page scrolls inside the story, a screenful tall, so that what is held in view shows where it is.
+// composer at the head of the home timeline, whole and live at every moment. Not built yet: the frame is the design
+// system's, with sample places and posts; the composer is drawn from the parts of the app's own and writes nothing (a
+// press in its text writes the sample, a press on the timeline takes the caret out, Post posts). The page scrolls
+// inside the story, a screenful tall, so that what is held in view shows where it is. For the one who builds it:
 //
-// What it is while the reader is further down the timeline and the caret is not in it is the decider's pick
-// (`composer-on-screen-rest`):
+// Where. Home only, from `tablet` (40rem); another timeline, another screen and a phone are as today. It is the first
+// thing of the main column, on the column's own edges, the feed's gap (1.75rem) over the first post.
 //
-// - whole: as at the top, at every moment: the text's room of two lines and the row under it, and all that is written.
-// - row: one row, the text's first line, the tools and Post; whole again while the caret is in it, and the first press
-//   on the timeline under it then only folds it to its row again, opening nothing.
+// What. No head (no title, no close) and no surface of its own. The text, a field on the raised surface, two lines
+// tall at rest (62px), the emoji picker's button at its first line's end; 0.5rem under it the row (2rem): from the
+// start the tools (attach with its count, poll, content warning, audience, schedule, language, the drafts' menu the
+// last), at the end the count and Post, the one primary action, disabled while nothing is written. At rest 102px.
+// A content warning stands over the text; images (a row each, the sensitive check under them) or the poll under it.
+// It takes the caret by a press in the text or by New post; nothing opens it, and it is the same with and without the
+// caret, at the head and further down.
 //
-// A post sent from further down lands out of sight: the composer empties in place, the timeline does not move, and a
-// notice in the dock says the post went, for a moment, with the way to it.
+// Growing. The field grows with the text (500 characters: 186px at the column's 37.5rem). The whole (the room over
+// it, the composer, 0.5rem under it) is never taller than half the viewport (50dvh): past that, what is written (the
+// warning, the text, the images or the poll) scrolls inside it, and the row stays, 0.5rem more over it, casting
+// `--shadow-bar` up over what scrolls. At 800px high four images or the poll scroll; at 1024px only a long text with
+// four images does.
+//
+// Held. It stays at the head of the main column while the timeline scrolls under it: of the column's room over it
+// (1.5rem) all but 0.5rem scrolls away, so at rest it holds 118px of the viewport (0.5rem, 102px, 0.5rem), and at most
+// 50dvh less 1rem. It is on the page's surface, 0.5rem wider than the column at each side, so that nothing of a post
+// shows beside it. At the head of the timeline it casts nothing; once the timeline has scrolled at all, a shadow under
+// its lower edge alone (none down its sides), firmer than a menu's: drawn as `--shadow-overlay` twice, it needs a
+// token of its own, the mirror of `--shadow-bar`. The timeline never moves as it grows or shrinks.
+//
+// Posting. At the head of the timeline the post lands right under the composer, which is empty again. Further down
+// it lands out of sight: the composer empties in place, the timeline stays where it is, and a toast in the dock says
+// "Posted" with "Show", which goes to the head of Home; it passes after 6s, as the composer's other notices do.
+//
+// Clearing. A written post leaves by Post, by emptying it, by Escape, or, where there is no Escape (a touch tablet),
+// by Discard, a group of its own in the drafts' menu, there only while something is written; both discard it with the
+// app's notice and Undo. Until then it holds what the cap leaves it, half the screen at most.
+//
+// New post. On Home it only gives the composer the caret, wherever the timeline is, so Post alone is the primary
+// action there: in the sidebar (from `desktop`) the labelled action, tonal; in the rail its glyph alone, muted and with
+// no tile, as the places under it, since a tile beside the field reads as a part of the composer. On every other
+// screen and on a phone it is the accent's and opens the app's own composer, as do reply, quote, edit and a draft.
+//
+// Under it. A post's actions lie partly under the held composer at some scroll positions, as they do over a phone's
+// tab bar, which axe reads as too small a target (`target-size`). Home's scroller takes a scroll padding at its start
+// of the composer's held height, so that a post reached by the keyboard or by Show is whole under it, never behind.
 
 import { PollCard, PollOption, PollOptions } from "@my/app-components";
 import { AppDataProvider, createAppData } from "@my/app-data";
@@ -47,6 +71,9 @@ import {
   FrameSide,
   Icon,
   IconButton,
+  MenuButton,
+  MenuGroup,
+  MenuItem,
   MenuSheet,
   NavItem,
   NavList,
@@ -54,25 +81,21 @@ import {
   Row,
   SectionLine,
   SectionList,
-  Toast,
   Stamp,
+  Toast,
   ToolText,
   useLocale,
   WarningField,
 } from "@my/design-system";
 import { images } from "@my/design-system/samples";
 import { breakpoint } from "@my/design-tokens";
-import { Options } from "@my/devtools/options";
 import { createFakeApi, fakeHost, fakeOrigin } from "@my/e2e/fake";
 import { createClient } from "@mycroblog/mykit";
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import wordmarkDark from "../../brand/Wordmark-DarkBg.svg";
 import wordmarkLight from "../../brand/Wordmark-Primary-Color.svg";
 import { useNarrowViewport } from "./shell/viewport";
-
-/** What the composer is while the reader is further down the timeline and the caret is not in it. */
-type Lowers = "whole" | "row";
 
 /**
  * What the composer holds: nothing; a text; a text and an image; a text and four images; a poll; a content warning
@@ -81,10 +104,10 @@ type Lowers = "whole" | "row";
 type Holds = "rest" | "writing" | "image" | "images" | "poll" | "warning" | "long" | "tallest" | "posted";
 
 /**
- * A scene of a story: what the composer holds, whether the caret is in it, the screen the reader is on, and whether
- * they scrolled further down it.
+ * A scene of a story: what the composer holds, whether the caret is in it, the screen the reader is on, whether they
+ * scrolled further down it, and whether the drafts' menu is open.
  */
-type Scene = { holds: Holds; caret?: true; at: "home" | "local" | "notifications"; down?: true };
+type Scene = { holds: Holds; caret?: true; at: "home" | "local" | "notifications"; down?: true; menu?: true };
 
 // Placeholders of the copy role's words, the catalog's where it has them.
 const words = {
@@ -97,6 +120,11 @@ const words = {
     sent: "Posted",
     show: "Show",
     drafts: "Drafts",
+    saveDraft: "Save as draft",
+    openDrafts: "Drafts and scheduled posts",
+    discard: "Discard",
+    discarded: "Post discarded",
+    undo: "Undo",
     emoji: "Add emoji",
     attach: "Add images",
     poll: "Add a poll",
@@ -184,6 +212,11 @@ const words = {
     sent: "投稿しました",
     show: "見る",
     drafts: "下書き",
+    saveDraft: "下書きに保存",
+    openDrafts: "下書きと予約投稿",
+    discard: "破棄",
+    discarded: "投稿を破棄しました",
+    undo: "元に戻す",
     emoji: "絵文字を入れる",
     attach: "画像を添付",
     poll: "投票を付ける",
@@ -281,11 +314,8 @@ const pictures = [images.dusk, images.snow, images.logo, images.dusk];
 /** How far down the timeline the reader of a scene further down scrolled. */
 const downPx = 1400;
 
-/** How long the notice of a post sent from further down stays. */
+/** How long the notice of a post sent from further down, or of a discarded one, stays. */
 const noticeMs = 6000;
-
-/** How far the timeline scrolls under the composer before it lowers to one row: about the room that frees. */
-const lowersPx = 64;
 
 /** The character limit the count counts down from. */
 const limit = 500;
@@ -293,7 +323,10 @@ const limit = 500;
 // --- The composer, drawn ------------------------------------------------------------------------------------------
 
 /** What the drawn composer hears: a press in its text, and its Post. */
-type Hears = { onCaret: () => void; onPost: () => void };
+type Hears = { onCaret: () => void; onPost: () => void; onDiscard: () => void };
+
+/** The drafts' menu: whether it is open, and what hears it open and close. */
+type Drafts = { open: boolean; onOpenChange: (open: boolean) => void };
 
 /** The text the composer holds. */
 function textOf(w: Words, holds: Holds): string {
@@ -358,45 +391,36 @@ const caretStyle: CSSProperties = {
 };
 
 /**
- * The text of the post, a field on the raised surface that starts where it starts at rest: the placeholder, muted, or
- * what is written, the caret where it is; `lines`, the room it keeps, or, on one line, its first line alone.
+ * The text of the post, a field on the raised surface that starts where the posts start: the placeholder, muted, or
+ * what is written, the caret where it is, in the room of two lines at least, the emoji picker's button at its first
+ * line's end.
  */
-function Text({
-  w,
-  text,
-  caret,
-  lines,
-  onCaret,
-}: {
-  w: Words;
-  text: string;
-  caret: boolean;
-  lines: 1 | 2;
-  onCaret: () => void;
-}) {
-  const one: CSSProperties = lines === 1 ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } : {};
+function Text({ w, text, caret, onCaret }: { w: Words; text: string; caret: boolean; onCaret: () => void }) {
   return (
-    <div style={{ ...fieldStyle, alignItems: lines === 1 ? "center" : "start" }}>
+    <div style={fieldStyle}>
       <p
         role="textbox"
         aria-multiline="true"
         aria-label={w.newPost}
         aria-placeholder={w.placeholder}
         tabIndex={0}
-        style={{ ...textStyle, ...one, minBlockSize: linesOf(lines) }}
+        style={{ ...textStyle, minBlockSize: linesOf(2) }}
         onPointerDown={onCaret}
       >
         {text === "" && !caret && <span style={{ color: "var(--color-muted-text)" }}>{w.placeholder}</span>}
         {text}
         {caret && <span style={caretStyle} aria-hidden="true" />}
       </p>
-      {lines > 1 && <IconButton icon="emoji" label={w.emoji} />}
+      <IconButton icon="emoji" label={w.emoji} />
     </div>
   );
 }
 
-/** The tools of the composer's row, the drafts' menu the last: what a post holds marks its tool. */
-function Glyphs({ w, holds }: { w: Words; holds: Holds }) {
+/**
+ * The tools of the composer's row: what a post holds marks its tool. The drafts' menu is the last: it keeps the post
+ * as a draft, opens the drafts and, while something is written, discards it (with Undo, as Escape does).
+ */
+function Glyphs({ w, holds, drafts, onDiscard }: { w: Words; holds: Holds; drafts: Drafts; onDiscard: () => void }) {
   const count = picturesOf(holds);
   return (
     <>
@@ -406,7 +430,23 @@ function Glyphs({ w, holds }: { w: Words; holds: Holds }) {
       <IconButton icon="public" label={w.audience} />
       <IconButton icon="schedule" label={w.schedule} />
       <ToolText label={w.language}>{w.language}</ToolText>
-      <IconButton icon="drafts" label={w.drafts} />
+      <MenuButton icon="drafts" label={w.drafts} align="start" open={drafts.open} onOpenChange={drafts.onOpenChange}>
+        <MenuGroup>
+          <MenuItem id="save" icon="saveDraft">
+            {w.saveDraft}
+          </MenuItem>
+          <MenuItem id="drafts" icon="drafts">
+            {w.openDrafts}
+          </MenuItem>
+        </MenuGroup>
+        {textOf(w, holds) !== "" && (
+          <MenuGroup>
+            <MenuItem id="discard" icon="delete" onAction={onDiscard}>
+              {w.discard}
+            </MenuItem>
+          </MenuGroup>
+        )}
+      </MenuButton>
     </>
   );
 }
@@ -533,7 +573,19 @@ const rowOverStyle: CSSProperties = {
  * images or the poll, and the row of the tools, the count and Post. No head and no surface of its own: its text's
  * field marks it.
  */
-function Whole({ w, holds, caret, hears }: { w: Words; holds: Holds; caret: boolean; hears: Hears }) {
+function Whole({
+  w,
+  holds,
+  caret,
+  drafts,
+  hears,
+}: {
+  w: Words;
+  holds: Holds;
+  caret: boolean;
+  drafts: Drafts;
+  hears: Hears;
+}) {
   const text = textOf(w, holds);
   const count = picturesOf(holds);
   const body = useRef<HTMLDivElement>(null);
@@ -560,14 +612,14 @@ function Whole({ w, holds, caret, hears }: { w: Words; holds: Holds; caret: bool
             <span style={{ flex: "1 1 0", minInlineSize: 0 }}>{w.warned}</span>
           </WarningField>
         )}
-        <Text w={w} text={text} caret={caret} lines={2} onCaret={hears.onCaret} />
+        <Text w={w} text={text} caret={caret} onCaret={hears.onCaret} />
         {count > 0 && <Pictures w={w} count={count} />}
         {holds === "poll" && <Asked w={w} />}
       </div>
       <div style={more ? rowOverStyle : undefined}>
         <Row align="center" gap="entry-caption">
           <Row grow wrap align="center" bleedStart="icon-button-inline">
-            <Glyphs w={w} holds={holds} />
+            <Glyphs w={w} holds={holds} drafts={drafts} onDiscard={hears.onDiscard} />
           </Row>
           <Sends w={w} text={text} onPost={hears.onPost} />
         </Row>
@@ -577,34 +629,8 @@ function Whole({ w, holds, caret, hears }: { w: Words; holds: Holds; caret: bool
 }
 
 /**
- * The composer on one row, held over the timeline while the caret is not in it: the first line of its text, the
- * tools, and Post; the count comes back with the caret. A press in the text gives it the caret, and it is whole again.
- */
-function OneRow({ w, holds, hears }: { w: Words; holds: Holds; hears: Hears }) {
-  const text = textOf(w, holds);
-  return (
-    <section
-      className="text-body"
-      style={{ display: "flex", alignItems: "center", gap: "var(--entry-caption-gap)" }}
-      aria-label={w.newPost}
-    >
-      <Text w={w} text={text} caret={false} lines={1} onCaret={hears.onCaret} />
-      <Row as="span" inline rigid align="center">
-        <Glyphs w={w} holds={holds} />
-      </Row>
-      <Button kind="primary" size="timeline" isDisabled={text === ""} onPress={hears.onPost}>
-        {w.post}
-      </Button>
-    </section>
-  );
-}
-
-/** The room the composer takes at rest, whole, with the room it keeps over and under it. */
-const restRoom = `calc(var(--shell-gap) + 2 * var(--composer-field-block) + ${linesOf(2)} + var(--entry-gap) + var(--control-timeline-height) + var(--shell-inset))`;
-
-/**
  * Where the composer is held: at the head of the main column, while the timeline scrolls under it; of the room over
- * it, all but an inset scrolls away. It keeps a press off what shows under the room it frees on one row.
+ * it, all but an inset scrolls away.
  */
 const pinStyle: CSSProperties = {
   position: "sticky",
@@ -613,7 +639,6 @@ const pinStyle: CSSProperties = {
   marginBlockStart: "calc(-1 * var(--shell-gap))",
   marginBlockEnd: "calc(var(--feed-gap) - var(--shell-inset))",
   marginInline: "calc(-1 * var(--shell-inset))",
-  pointerEvents: "none",
 };
 
 /** The composer's bar, on the page's surface, an inset wider than the column, never taller than half the viewport. */
@@ -626,7 +651,6 @@ const barStyle: CSSProperties = {
   paddingBlockEnd: "var(--shell-inset)",
   paddingInline: "var(--shell-inset)",
   background: "var(--color-surface)",
-  pointerEvents: "auto",
 };
 
 /**
@@ -778,28 +802,26 @@ const glyphStyle: CSSProperties = {
   cursor: "pointer",
 };
 
-/** Over the timeline while the composer is open over it: a press there only folds the composer. */
-const foldStyle: CSSProperties = { position: "absolute", inset: 0, zIndex: 1 };
-
 /**
  * The state of the composer on the screen: what it holds, whether the caret is in it, whether posts pass under it,
- * and whether the reader is further down the timeline.
+ * and the notice in the dock: that a post went from further down, or that one was discarded.
  */
-type Composing = { holds: Holds; caret: boolean; under: boolean; down: boolean; sent: boolean };
+type Composing = { holds: Holds; caret: boolean; under: boolean; notice: "sent" | "discarded" | undefined };
 
 /** A screen of the app in the frame: on Home, from `tablet`, the composer held at the head of the main column. */
 function Screen({
-  lowers,
   at,
   composing,
+  drafts,
   hears,
   onBlur,
   onNewPost,
   onShow,
+  onUndo,
 }: {
-  lowers: Lowers;
   at: Scene["at"];
   composing: Composing;
+  drafts: Drafts;
   hears: Hears;
   /** A press on the timeline: the caret leaves the composer. */
   onBlur: () => void;
@@ -807,16 +829,15 @@ function Screen({
   onNewPost: (reaches: boolean) => void;
   /** Show of the notice of a post sent from further down: to the head of the timeline, where the post is. */
   onShow: () => void;
+  /** Undo of the notice of a discarded post: the post is in the composer again. */
+  onUndo: () => void;
 }) {
   const { locale } = useLocale();
   const w = words[locale.startsWith("ja") ? "ja" : "en"];
   const phone = useNarrowViewport();
   const rail = useRail();
-  const { holds, caret, under, down, sent } = composing;
+  const { holds, caret, under, notice } = composing;
   const stands = !phone && at === "home";
-  const row = lowers === "row" && down && !caret;
-  // Open over the timeline, where one row would do: the first press on the timeline only folds it.
-  const folds = stands && lowers === "row" && down && caret;
   const press = () => {
     onNewPost(stands);
   };
@@ -840,20 +861,14 @@ function Screen({
       <FrameMain>
         <FrameHeading>{w.places[at]}</FrameHeading>
         {stands && (
-          // On one row it keeps the room it takes whole at rest, so that the timeline does not move as it lowers.
-          <div style={row ? { ...pinStyle, minBlockSize: restRoom } : pinStyle}>
+          <div style={pinStyle}>
             <div style={under ? overStyle : barStyle}>
-              {row ? (
-                <OneRow w={w} holds={holds} hears={hears} />
-              ) : (
-                <Whole w={w} holds={holds} caret={caret} hears={hears} />
-              )}
+              <Whole w={w} holds={holds} caret={caret} drafts={drafts} hears={hears} />
             </div>
           </div>
         )}
-        <div style={{ position: "relative" }} onPointerDown={onBlur}>
+        <div onPointerDown={onBlur}>
           {at === "notifications" ? <Notifications w={w} /> : <Timeline w={w} own={stands && holds === "posted"} />}
-          {folds && <div style={foldStyle} />}
         </div>
       </FrameMain>
       <FrameAside label={w.around}>
@@ -864,10 +879,16 @@ function Screen({
         tabs={<PlaceItems w={w} at={at} />}
         action={at === "home" ? newPost : undefined}
         toasts={
-          sent && (
+          notice === "sent" ? (
             <Toast action={w.show} onAction={onShow}>
               {w.sent}
             </Toast>
+          ) : (
+            notice === "discarded" && (
+              <Toast action={w.undo} onAction={onUndo}>
+                {w.discarded}
+              </Toast>
+            )
           )
         }
       />
@@ -875,34 +896,25 @@ function Screen({
   );
 }
 
-// --- The story: the screen as the variant scrolls it, and the app's composer over it -------------------------------
-
-/** Grays only while the arrangement is settled: the whole page, the composer over it too. */
-function useGrays() {
-  useEffect(() => {
-    const root = document.documentElement;
-    const before = root.style.filter;
-    root.style.filter = "grayscale(1)";
-    return () => {
-      root.style.filter = before;
-    };
-  }, []);
-}
+// --- The story: the screen as the reader scrolled it, and the app's composer over it ------------------------------
 
 const target: ComposeTarget = { kind: "new" };
 
 function OnScreen({ scene }: { scene: Scene }) {
-  useGrays();
   const phone = useNarrowViewport();
   const [holds, setHolds] = useState(scene.holds);
   const [caret, setCaret] = useState(scene.caret === true);
-  // Whether posts pass under the composer, and whether the reader is further down than the room it frees on one row.
+  // Whether posts pass under the composer: the reader is not at the head of the timeline.
   const [under, setUnder] = useState(scene.down === true);
-  const [down, setDown] = useState(scene.down === true);
-  // The notice of a post sent from further down, where it lands out of sight.
-  const [sent, setSent] = useState(scene.down === true && scene.holds === "posted");
+  // The notice in the dock: of a post sent from further down, where it lands out of sight, or of a discarded one.
+  const [notice, setNotice] = useState<Composing["notice"]>(
+    scene.down === true && scene.holds === "posted" ? "sent" : undefined,
+  );
   // Whether that notice came of a press, and so passes; a scene's stays to be looked at.
   const passes = useRef(false);
+  // What a discarded post held, for Undo.
+  const [discarded, setDiscarded] = useState<Holds>("rest");
+  const [menu, setMenu] = useState(scene.menu === true);
   // The app's own composer, over the page: where New post does not lead to the one on the screen.
   const [dialog, setDialog] = useState(false);
   const [data] = useState(() => {
@@ -911,9 +923,7 @@ function OnScreen({ scene }: { scene: Scene }) {
   });
   const page = useRef<HTMLDivElement>(null);
   const follow = () => {
-    const top = page.current?.scrollTop ?? 0;
-    setUnder(top > 0);
-    setDown(top > lowersPx);
+    setUnder((page.current?.scrollTop ?? 0) > 0);
   };
   // A scene further down the timeline starts there.
   useLayoutEffect(() => {
@@ -928,44 +938,52 @@ function OnScreen({ scene }: { scene: Scene }) {
       passes.current = true;
       setCaret(false);
       setHolds("posted");
-      setSent(down);
+      setNotice(under ? "sent" : undefined);
+    },
+    onDiscard: () => {
+      passes.current = true;
+      setCaret(false);
+      setDiscarded(holds);
+      setHolds("rest");
+      setNotice("discarded");
     },
   };
   // The post lands at the head of the timeline; further down, what the reader reads stays where it is, as the
   // browser anchors the scroll. The notice passes.
   useEffect(() => {
-    if (!sent || !passes.current) return;
+    if (notice === undefined || !passes.current) return;
     const passing = setTimeout(() => {
-      setSent(false);
+      setNotice(undefined);
     }, noticeMs);
     return () => {
       clearTimeout(passing);
     };
-  }, [sent]);
-  const shows = (lowers: Lowers): ReactNode => (
-    <Screen
-      lowers={lowers}
-      at={scene.at}
-      composing={{ holds, caret, under, down, sent }}
-      hears={hears}
-      onBlur={() => {
-        setCaret(false);
-      }}
-      onNewPost={(reaches) => {
-        if (reaches) hears.onCaret();
-        else setDialog(true);
-      }}
-      onShow={() => {
-        setSent(false);
-        page.current?.scrollTo({ top: 0 });
-      }}
-    />
-  );
+  }, [notice]);
   return (
     <AppDataProvider data={data}>
       <MenuSheet sheet={phone}>
         <div ref={page} style={{ blockSize: "100dvh", overflowY: "auto" }} onScroll={follow}>
-          <Options id="composer-on-screen-rest" variants={{ whole: shows("whole"), row: shows("row") }} />
+          <Screen
+            at={scene.at}
+            composing={{ holds, caret, under, notice }}
+            drafts={{ open: menu, onOpenChange: setMenu }}
+            hears={hears}
+            onBlur={() => {
+              setCaret(false);
+            }}
+            onNewPost={(reaches) => {
+              if (reaches) hears.onCaret();
+              else setDialog(true);
+            }}
+            onShow={() => {
+              setNotice(undefined);
+              page.current?.scrollTo({ top: 0 });
+            }}
+            onUndo={() => {
+              setNotice(undefined);
+              setHolds(discarded);
+            }}
+          />
         </div>
         <ComposeLayer
           target={dialog ? target : undefined}
@@ -986,6 +1004,7 @@ const sceneOf = (parameters: StoryContext["parameters"]): Scene =>
 
 const meta = {
   title: "Composer on screen",
+  tags: ["themes"],
   parameters: { screen: true, layout: "fullscreen" },
   render: (_, { id, parameters }) => <OnScreen key={id} scene={sceneOf(parameters)} />,
 } satisfies Meta;
@@ -1009,7 +1028,7 @@ export const ContentWarning: Story = { parameters: { scene: { holds: "warning", 
 export const LongPost: Story = { parameters: { scene: { holds: "long", caret: true, at: "home" } } };
 /** Just after posting: the composer at rest again, the post right under it. */
 export const Posted: Story = { parameters: { scene: { holds: "posted", at: "home" } } };
-/** Further down the home timeline, nothing written, the caret not in it: how much of the composer stays. */
+/** Further down the home timeline, nothing written, the caret not in it: the composer whole, as at the top. */
 export const FurtherDown: Story = { parameters: { scene: { holds: "rest", at: "home", down: true } } };
 /** Further down, a post with four images written and left there: the caret is not in the composer. */
 export const FurtherDownWritten: Story = { parameters: { scene: { holds: "images", at: "home", down: true } } };
@@ -1020,6 +1039,10 @@ export const FurtherDownWriting: Story = {
 /** Further down, the tallest post there is, the caret in it: a long text and four images, in half the viewport. */
 export const FurtherDownTallest: Story = {
   parameters: { scene: { holds: "tallest", caret: true, at: "home", down: true } },
+};
+/** Further down, the drafts' menu open on that post: Discard empties the composer, with Undo in the dock. */
+export const FurtherDownDiscarding: Story = {
+  parameters: { scene: { holds: "images", at: "home", down: true, menu: true } },
 };
 /** Further down, just after posting: the composer empty in place, the timeline where it was, and the notice. */
 export const FurtherDownPosted: Story = { parameters: { scene: { holds: "posted", at: "home", down: true } } };
