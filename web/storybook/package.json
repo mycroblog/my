@@ -18,15 +18,15 @@
   },
   "devDependencies": {
     "@my/devtools": "workspace:*",
-    "@storybook/addon-a11y": "11.0.7",
-    "@storybook/react-vite": "11.0.7",
+    "@storybook/addon-a11y": "11.1.0",
+    "@storybook/react-vite": "11.1.0",
     "@tailwindcss/vite": "4.3.5",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react": "6.4.0",
     "playwright": "1.66.1",
-    "storybook": "11.0.7",
-    "vite": "8.4.4"
+    "storybook": "11.1.0",
+    "vite": "8.4.5"
   }
 }

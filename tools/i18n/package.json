@@ -12,11 +12,11 @@
     "check": "bun run src/check.ts"
   },
   "dependencies": {
-    "@formatjs/cli-lib": "10.6.8",
+    "@formatjs/cli-lib": "10.7.8",
     "@formatjs/icu-messageformat-parser": "3.5.23",
-    "intl-messageformat": "12.2.1"
+    "intl-messageformat": "13.0.0"
   },
   "devDependencies": {
-    "@types/bun": "1.4.5"
+    "@types/bun": "1.5.0"
   }
 }

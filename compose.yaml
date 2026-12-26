@@ -153,7 +153,7 @@ services:
     # The variables are those of the task db:up. On the first start of the volume, deploy/dev/postgres-init.sh creates
     # the dev databases my_dev and my_lint, and runs the bootstrap SQL of the schema on every database.
     container_name: ${PG_CONTAINER:-my-postgres}
-    image: ${PG_IMAGE:-postgres:18-alpine@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873}
+    image: ${PG_IMAGE:-postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5}
     environment:
       POSTGRES_USER: my
       POSTGRES_PASSWORD: my
@@ -177,7 +177,7 @@ services:
   # authentication.
   mailpit:
     # The image of the integration tests (DefaultImage of pkg/testkit/mailpittest).
-    image: axllent/mailpit:v1.31.4@sha256:b68349e3a014b90c5610bfb26b2ae36f3892d7b8cf25ee140c6c71c98d2fcf48
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     depends_on:
       prepare:
         condition: service_completed_successfully
@@ -219,7 +219,7 @@ services:
   # Prepares Garage on every `up`: the node's role, the key of the server, and its bucket, as in
   # deploy/docker/compose.s3.yaml. The image of Garage has no shell, so this one calls its admin API.
   garage-init:
-    image: alpine:3.22@sha256:2e0b81d60597f449baa56dc25d355367869d2dca4cd57e866f1e2b52af3eb55f
+    image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     depends_on:
       garage:
         condition: service_healthy
@@ -272,7 +272,7 @@ services:
   # LibreTranslate (https://libretranslate.com/, AGPL-3.0), a translation provider, with English and Japanese only.
   # The first start downloads their models into the volume.
   libretranslate:
-    image: libretranslate/libretranslate:v1.9.6@sha256:1de2d7056bb8ad607a412f4563d9abe324ff632b43b5be9428bcc8e213aebb32
+    image: libretranslate/libretranslate:v1.11.0@sha256:0fc2e45e252c94adb64046e8f21a6635f860bdeceeff1a15283434a7b7f98c30
     environment:
       LT_LOAD_ONLY: en,ja
       LT_UPDATE_MODELS: "true"
@@ -301,7 +301,7 @@ services:
   # Jaeger (Apache-2.0), the store and UI of the traces, in memory.
   jaeger:
     # Not later: Jaeger 2.21 removed the HTTP API under /api/ that the Jaeger data source of Grafana reads.
-    image: jaegertracing/jaeger:2.20.0@sha256:46a886260e04002d8f45e213fc39063fa11a50446048fdaa64786fc0840cb9f8
+    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
     ports:
       - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
     restart: unless-stopped
@@ -309,7 +309,7 @@ services:
   # Prometheus (Apache-2.0) scrapes the metrics of the server and evaluates the alerting rules of deploy/monitoring.
   prometheus:
     # The image of docker:alert-rules.
-    image: prom/prometheus:v3.15.0@sha256:efd719c99d83b060d9daefdcf00360461adf279f45ef5391f8d111892118753e
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -325,7 +325,7 @@ services:
   # Grafana (AGPL-3.0) with Prometheus and Jaeger as data sources and the dashboards of deploy/monitoring/grafana,
   # open to anyone on this machine without signing in.
   grafana:
-    image: grafana/grafana:13.2.5@sha256:9f7aa1e1e3246aade5792d35a738049f7f32f89cd51d1956cf426a4e86268a84
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
     depends_on:
       prometheus:
         condition: service_started
