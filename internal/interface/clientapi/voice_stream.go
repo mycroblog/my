@@ -75,7 +75,7 @@ func (s *Server) writeProblemOf(w http.ResponseWriter, r *http.Request, p proble
 // when the client goes, the subscription ends, a write times out, the access token is no
 // longer valid, or another stream of the session opened, which every heartbeat checks again.
 func (s *Server) serveVoiceStream(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
+	ctx := kernel.WithSharedConnections(r.Context())
 	v, ok := ViewerFrom(ctx)
 	if !ok {
 		s.responseError(w, r, errNoViewer)

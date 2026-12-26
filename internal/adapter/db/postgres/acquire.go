@@ -27,19 +27,45 @@ type connections struct {
 	// timeouts counts the acquisitions that the bound ended: pgx counts those with the ones whose
 	// caller gave up (CanceledAcquireCount), which are not the database's doing.
 	timeouts atomic.Int64
+	// shared holds a slot for each connection that the work of kernel.WithSharedConnections has.
+	shared chan struct{}
 	// tracer puts the queries of a transaction under the span of its attempt (BeginTx).
 	tracer *tracerRef
 }
 
-// acquire returns a connection of the pool. It fails with an error wrapping kernel.ErrDatabaseBusy
-// when none became free within the bound, and notes that on ctx.
-func (c *connections) acquire(ctx context.Context) (*pgxpool.Conn, error) {
-	if c.wait <= 0 {
-		return c.pool.Acquire(ctx)
+// newConnections returns the connections of pool, half of which, and at least one, the work of
+// kernel.WithSharedConnections may have at once.
+func newConnections(pool *pgxpool.Pool, tracer *tracerRef) *connections {
+	return &connections{pool: pool, tracer: tracer, shared: make(chan struct{}, max(1, pool.Config().MaxConns/2))}
+}
+
+type poolConn = pgxpool.Conn
+
+// pooledConn is a connection of the pool and, for shared work, its slot.
+type pooledConn struct {
+	*poolConn
+	slot <-chan struct{}
+}
+
+// Release gives the connection back, and then the slot.
+func (c *pooledConn) Release() {
+	c.poolConn.Release()
+	if c.slot != nil {
+		<-c.slot
 	}
-	waiting, cancel := context.WithTimeoutCause(ctx, c.wait, kernel.ErrDatabaseBusy)
-	defer cancel()
-	conn, err := c.pool.Acquire(waiting)
+}
+
+// acquire returns a connection of the pool. It fails with an error wrapping kernel.ErrDatabaseBusy
+// when none became free within the bound, and notes that on ctx. Shared work waits for a slot
+// first, within the same bound, and that wait takes no place in the pool's queue.
+func (c *connections) acquire(ctx context.Context) (*pooledConn, error) {
+	waiting := ctx
+	if c.wait > 0 {
+		var cancel context.CancelFunc
+		waiting, cancel = context.WithTimeoutCause(ctx, c.wait, kernel.ErrDatabaseBusy)
+		defer cancel()
+	}
+	conn, err := c.take(waiting)
 	if err == nil {
 		return conn, nil
 	}
@@ -50,6 +76,27 @@ func (c *connections) acquire(ctx context.Context) (*pgxpool.Conn, error) {
 		return nil, fmt.Errorf("postgres: waited %s: %w", c.wait, kernel.ErrDatabaseBusy)
 	}
 	return nil, err
+}
+
+// take returns a connection of the pool, with a slot of shared for shared work.
+func (c *connections) take(ctx context.Context) (*pooledConn, error) {
+	var slot chan struct{}
+	if kernel.SharesConnections(ctx) {
+		slot = c.shared
+		select {
+		case slot <- struct{}{}:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	conn, err := c.pool.Acquire(ctx)
+	if err != nil {
+		if slot != nil {
+			<-slot
+		}
+		return nil, err
+	}
+	return &pooledConn{poolConn: conn, slot: slot}, nil
 }
 
 // attempts bounds how often a statement starts again on another connection: once per connection of
@@ -150,7 +197,7 @@ func (c *connections) BeginTx(ctx context.Context, opts pgx.TxOptions) (pgx.Tx, 
 // already read the first row when first is set.
 type releasedRows struct {
 	pgx.Rows
-	conn  *pgxpool.Conn
+	conn  *pooledConn
 	once  sync.Once
 	first bool
 }
@@ -206,7 +253,7 @@ func (r failedRow) Scan(...any) error { return r.err }
 // be rolled back, which finds the transaction closed and releases nothing twice.
 type releasedTx struct {
 	pgx.Tx
-	conn   *pgxpool.Conn
+	conn   *pooledConn
 	tracer *tracerRef
 	once   sync.Once
 }

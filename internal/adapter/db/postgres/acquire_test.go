@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"strconv"
 	"testing"
 	"time"
 
@@ -17,15 +18,16 @@ import (
 	"github.com/mycroblog/my/schema"
 )
 
-// newBoundedDB opens a database with a pool of one connection and the bound on waiting for it.
-func newBoundedDB(t *testing.T, wait time.Duration) *DB {
+// newBoundedDB opens a database with a pool of one connection, or of size, and the bound on waiting
+// for one.
+func newBoundedDB(t *testing.T, wait time.Duration, size ...int) *DB {
 	t.Helper()
 	u, err := url.Parse(pgtest.NewDatabase(t))
 	if err != nil {
 		t.Fatal(err)
 	}
 	q := u.Query()
-	q.Set("pool_max_conns", "1")
+	q.Set("pool_max_conns", strconv.Itoa(append(size, 1)[0]))
 	u.RawQuery = q.Encode()
 	db, err := Open(t.Context(), u.String(), uow.Options{})
 	if err != nil {
@@ -229,5 +231,50 @@ func TestAcquireGivesTheConnectionBack(t *testing.T) {
 	}
 	if got := db.pool.Stat().AcquiredConns(); got != 0 {
 		t.Errorf("%d connections still acquired", got)
+	}
+}
+
+// The work of kernel.WithSharedConnections takes at most half of the pool however much of it runs,
+// and takes its turn without standing in the pool's queue, so other work finds a free connection.
+func TestSharedWorkLeavesHalfOfThePool(t *testing.T) {
+	db := newBoundedDB(t, time.Minute, 4)
+	shared := kernel.WithSharedConnections(t.Context())
+	var held []*pooledConn
+	for range 2 {
+		conn, err := db.conns.acquire(shared)
+		if err != nil {
+			t.Fatal(err)
+		}
+		held = append(held, conn)
+	}
+	got := make(chan error, 1)
+	go func() {
+		conn, err := db.conns.acquire(shared)
+		if err == nil {
+			conn.Release()
+		}
+		got <- err
+	}()
+	short, cancel := context.WithTimeout(shared, 50*time.Millisecond)
+	defer cancel()
+	if conn, err := db.conns.acquire(short); err == nil {
+		conn.Release()
+		t.Fatal("shared work took more than half of the pool")
+	}
+	for range 2 {
+		conn, err := db.conns.acquire(t.Context())
+		if err != nil {
+			t.Fatalf("other work found no connection: %v", err)
+		}
+		defer conn.Release()
+	}
+	if n := db.pool.Stat().EmptyAcquireCount(); n > 4 {
+		t.Errorf("%d acquisitions found the pool empty, want only the 4 that opened its connections", n)
+	}
+	for _, conn := range held {
+		conn.Release()
+	}
+	if err := <-got; err != nil {
+		t.Errorf("shared work got no turn once a connection was given back: %v", err)
 	}
 }
