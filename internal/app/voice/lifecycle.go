@@ -242,9 +242,10 @@ type evaluation struct {
 	endReason voice.EndReason
 	live      liveness
 	eligible  map[string]bool
-	// blocks are the block relations of the participants with the eligible co-hosts, and left the
-	// participants whom those with the new host took out.
+	// blocks are the block relations of the participants with the eligible co-hosts, next the new
+	// host, "" for none, and left the participants whom those with it took out.
 	blocks keeperBlocks
+	next   *string
 	left   *[]previous
 	// host is the host that the evaluation read before its transaction.
 	host string
@@ -367,7 +368,7 @@ func (s *Service) evaluate(ctx context.Context, roomID string, sweep bool) error
 		}
 	}
 	err = s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, rec RoomRecord) error {
-		e.ended, e.left = map[string]bool{}, new([]previous)
+		e.ended, e.next, e.left = map[string]bool{}, new(string), new([]previous)
 		return s.evaluateTx(ctx, tx, rec, e, now)
 	})
 	if err != nil {
@@ -383,7 +384,10 @@ func (s *Service) evaluate(ctx context.Context, roomID string, sweep bool) error
 		return err
 	}
 	s.forgetLeft(ctx, *e.left)
-	return nil
+	if *e.next == "" {
+		return nil
+	}
+	return s.recheckKeeper(ctx, roomID, *e.next)
 }
 
 // trueKeys returns the keys of m whose value is true, in order.
@@ -522,6 +526,7 @@ func (s *Service) succeedTx(ctx context.Context, tx uow.Tx, roomID, host string,
 		return err
 	}
 	if next, ok := successorTx(ps, host, e.eligible); ok {
+		*e.next = next.AccountID
 		*e.left, err = s.replaceHostTx(ctx, tx, roomID, next, voice.HostDisconnected, host, e.blocks, now)
 		return err
 	}
@@ -559,9 +564,10 @@ func (s *Service) hostIneligible(ctx context.Context, roomID, host string, suspe
 		}
 	}
 	now := s.now()
+	newHost := ""
 	var left []previous
 	err = s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, rec RoomRecord) error {
-		left = nil
+		newHost, left = "", nil
 		switch {
 		case rec.Head.State != voice.StateOpen:
 			return nil
@@ -578,6 +584,7 @@ func (s *Service) hostIneligible(ctx context.Context, roomID, host string, suspe
 			_, err := s.endRoomTx(ctx, tx, roomID, voice.EndHostIneligible, "", now)
 			return err
 		}
+		newHost = next.AccountID
 		if left, err = s.replaceHostTx(ctx, tx, roomID, next, voice.HostIneligible, leaving, blocks, now); err != nil {
 			return err
 		}
@@ -600,5 +607,8 @@ func (s *Service) hostIneligible(ctx context.Context, roomID, host string, suspe
 		return err
 	}
 	s.forgetLeft(ctx, left)
-	return nil
+	if newHost == "" {
+		return nil
+	}
+	return s.recheckKeeper(ctx, roomID, newHost)
 }

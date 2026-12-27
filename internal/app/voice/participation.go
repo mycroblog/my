@@ -319,12 +319,28 @@ func (s *Service) recheckBlocks(ctx context.Context, roomID, accountID string) e
 	if !slices.ContainsFunc(v.Participants, func(p Participant) bool { return p.AccountID == accountID && p.Cohost() }) {
 		return nil
 	}
-	b, err := s.readKeeperBlocks(ctx, v.Participants, accountID)
+	return s.recheckKeeper(ctx, roomID, accountID)
+}
+
+// recheckKeeper reads, after a change that made keeper the host or a co-host of a room committed,
+// the blocks of keeper with the participants again, and applies each (CheckBlock). The JobCheckBlock
+// of a block that committed after the change read the blocks may have decided on the roles before
+// the change, and made nobody leave.
+func (s *Service) recheckKeeper(ctx context.Context, roomID, keeper string) error {
+	ps, err := s.d.Repository.Participants(ctx, nil, roomID)
 	if err != nil {
 		return err
 	}
-	for _, id := range trueKeys(b.blocked[accountID]) {
-		if err := s.CheckBlock(ctx, accountID, id); err != nil {
+	ids := make([]string, len(ps))
+	for i, p := range ps {
+		ids[i] = p.AccountID
+	}
+	blocked, err := s.blockedAmong(ctx, keeper, ids)
+	if err != nil {
+		return err
+	}
+	for _, id := range trueKeys(blocked) {
+		if err := s.CheckBlock(ctx, keeper, id); err != nil {
 			return err
 		}
 	}
@@ -483,7 +499,10 @@ func (s *Service) Leave(ctx context.Context, accountID, roomID string, in LeaveI
 	}
 	s.forget(ctx, &previous{Participant: *me, session: session})
 	s.forgetLeft(ctx, left)
-	return nil
+	if next == nil {
+		return nil
+	}
+	return s.recheckKeeper(ctx, roomID, next.AccountID)
 }
 
 // eligibleParticipant returns the participant accountID of a room, other than its host, when
@@ -507,8 +526,9 @@ func (s *Service) eligibleParticipant(ctx context.Context, v RoomView, accountID
 
 // HandOver makes accountID, an eligible participant, the host of a room that byAccountID
 // hosts (handed_over, ADR-0100 §5). The former host stays in the room, and the participants in a
-// block relation, either way, with the new host leave (blocked, §18); a participant who joined
-// after the blocks were read fails it with ErrConflict.
+// block relation, either way, with the new host leave (blocked, §18), also by a block that committed
+// meanwhile (recheckKeeper); a participant who joined after the blocks were read fails it with
+// ErrConflict.
 func (s *Service) HandOver(ctx context.Context, byAccountID, roomID, accountID string) (RoomView, error) {
 	v, err := s.hostRoom(ctx, byAccountID, roomID, true)
 	if err != nil {
@@ -548,6 +568,9 @@ func (s *Service) HandOver(ctx context.Context, byAccountID, roomID, accountID s
 		return RoomView{}, err
 	}
 	s.forgetLeft(ctx, left)
+	if err := s.recheckKeeper(ctx, roomID, accountID); err != nil {
+		return RoomView{}, err
+	}
 	return s.view(ctx, roomID)
 }
 

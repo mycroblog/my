@@ -272,7 +272,7 @@ func (e *roomsEnv) slipIn(t *testing.T, account, room string) {
 }
 
 // roomsHostChangeRaces has someone in a block relation with the new host join during each read of the
-// blocks that a change of host makes. The change either saw them and takes them out, or changes
+// blocks that a change of host makes before its commit. The change either saw them and takes them out, or changes
 // nothing: the host's own command fails with ErrConflict, and an automatic change waits for the
 // next evaluation, after which they are out.
 func roomsHostChangeRaces(t *testing.T, e *roomsEnv) {
@@ -287,6 +287,9 @@ func roomsHostChangeRaces(t *testing.T, e *roomsEnv) {
 				newcomer := e.account(false)
 				fired := false
 				e.members.after("block_reads", n, func() {
+					if e.room(t, c.room).Head.HostAccountID == c.next {
+						return // read after the commit: a join now decides on the new host itself
+					}
 					fired = true
 					e.slipIn(t, newcomer, c.room)
 					e.silently(c.next, newcomer)
@@ -323,6 +326,61 @@ func roomsHostChangeRaces(t *testing.T, e *roomsEnv) {
 			}
 			if refused == 0 {
 				t.Error("no join between the reads and the change held the change back")
+			}
+		})
+	}
+}
+
+// roomsKeeperBlockedMeanwhile commits blocks between the read of the blocks that a change of host or
+// a new co-host makes and its commit, whose voice.check_block makes nobody leave: once the change
+// committed, those in a block relation with the new host or co-host, either way, are out, and the
+// others stay.
+func roomsKeeperBlockedMeanwhile(t *testing.T, e *roomsEnv) {
+	changes := append(hostChanges(), hostChange{name: "a new co-host", change: func(t *testing.T, e *roomsEnv, c *hostChangeCast) error {
+		_, err := e.svc.AssignCohost(t.Context(), c.host, c.room, c.next)
+		return err
+	}})
+	for _, h := range changes {
+		t.Run(h.name, func(t *testing.T) {
+			blocks, blocked := e.account(false), e.account(false)
+			c := e.cast(t, h, blocks, blocked)
+			if h.approach != nil {
+				h.approach(t, e, c)
+			}
+			leavers := map[string]string{blocks: "who blocks the new keeper meanwhile", blocked: "whom the new keeper blocks meanwhile"}
+			watched := map[string]roomsLeaver{}
+			for a := range leavers {
+				watched[a] = e.watch(t, c.room, a, c.sessions[a])
+			}
+			fired := false
+			e.members.after("blocked_among", 1, func() {
+				fired = true
+				block := func(blocker, blocked string) { e.block(t, blocker, blocked) }
+				if h.auto {
+					// The job runs on a co-host, and decides on the co-host while the change commits:
+					// it then finds the new host as the one to leave, and does nothing.
+					block = e.silently
+				}
+				block(blocks, c.next)
+				block(c.next, blocked)
+				e.wantParticipant(t, c.room, blocks, true)
+				e.wantParticipant(t, c.room, blocked, true)
+			})
+			if err := h.change(t, e, c); err != nil {
+				t.Fatalf("the change: %v", err)
+			}
+			if !fired {
+				t.Fatal("the change read no blocks")
+			}
+			if p := e.wantParticipant(t, c.room, c.next, true); !p.Cohost() && e.room(t, c.room).Head.HostAccountID != c.next {
+				t.Fatalf("%+v is neither the host nor a co-host", p)
+			}
+			for a, what := range leavers {
+				e.wantOutByBlock(t, what, c.room, a, watched[a])
+			}
+			e.wantParticipant(t, c.room, c.bystander, true)
+			if err := e.svc.End(t.Context(), e.room(t, c.room).Head.HostAccountID, c.room); err != nil {
+				t.Fatal(err)
 			}
 		})
 	}

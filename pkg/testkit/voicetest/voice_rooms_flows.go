@@ -60,6 +60,7 @@ func VoiceRoomsFlows(t *testing.T, newHarness VoiceFactory) {
 		{"MarksTheBlockedAndTheMuted", roomsMarks, ""},
 		{"TakesOutTheBlockedAsTheHostChanges", roomsHostChangeBlocks, ""},
 		{"HoldsAChangeOfHostWhileSomeoneJoins", roomsHostChangeRaces, ""},
+		{"TakesOutWhoIsBlockedWhileAHostOrCohostChanges", roomsKeeperBlockedMeanwhile, ""},
 		{"TakesOutTheBlockedAsACandidateJoins", roomsCandidateBlocks, ""},
 		{"ListsNoRoomOfAMutedHost", roomsMutedHosts, ""},
 		{"DecidesInTheTransaction", roomsRaces, ""},
@@ -128,7 +129,8 @@ type roomsHook struct {
 	fn func()
 }
 
-// after runs fn once, when the call of name (follows, blocked, block_reads) n calls from now starts.
+// after runs fn once, when the call of name (follows, blocked, block_reads) n calls from now starts,
+// or when that of blocked_among has read its answer.
 func (m *roomsMembers) after(name string, n int, fn func()) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -186,6 +188,7 @@ func (m *roomsMembers) Blocked(_ context.Context, a, b string) (bool, error) {
 
 func (m *roomsMembers) BlockedAmong(_ context.Context, a string, ids []string) (map[string]bool, error) {
 	m.fire("block_reads")
+	defer m.fire("blocked_among") // after the lock is released, with the answer already read
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := map[string]bool{}

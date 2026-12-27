@@ -431,6 +431,7 @@ func (s *Service) waitTx(ctx context.Context, tx uow.Tx, roomID string, e evalua
 		return err
 	}
 	if next, ok := successorTx(ps, e.host, e.eligible); ok {
+		*e.next = next.AccountID
 		*e.left, err = s.replaceHostTx(ctx, tx, roomID, next, voice.HostAbsent, e.host, e.blocks, now)
 		return err
 	}

@@ -408,8 +408,8 @@ func (s *Service) Remove(ctx context.Context, byAccountID, roomID, accountID str
 // AssignCohost makes accountID, a participant of a room that byAccountID hosts, a co-host
 // (ADR-0100 §5): at most voice.MaxCohosts (ErrTooManyCohosts). The participants in a block
 // relation, either way, with the new co-host leave (blocked, §11), as the transaction reads
-// them; a participant who joined after the blocks were read fails it with ErrConflict. A co-host
-// stays one.
+// them, also by a block that committed meanwhile (recheckKeeper); a participant who joined after
+// the blocks were read fails it with ErrConflict. A co-host stays one.
 func (s *Service) AssignCohost(ctx context.Context, byAccountID, roomID, accountID string) (RoomView, error) {
 	v, err := s.hostRoom(ctx, byAccountID, roomID, true)
 	if err != nil {
@@ -468,6 +468,9 @@ func (s *Service) AssignCohost(ctx context.Context, byAccountID, roomID, account
 		return RoomView{}, err
 	}
 	s.forgetLeft(ctx, left)
+	if err := s.recheckKeeper(ctx, roomID, accountID); err != nil {
+		return RoomView{}, err
+	}
 	return s.view(ctx, roomID)
 }
 
