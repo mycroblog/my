@@ -218,7 +218,7 @@ func (s *Service) RegisterBlockJobs(reg *queue.JobHandlerRegistry) {
 // nothing. It is safe to repeat.
 func (s *Service) ApplyBlock(ctx context.Context, blocker, blocked string) error {
 	pair := []string{blocker, blocked}
-	return s.eachUpcoming(ctx, func(now time.Time, after string) ([]string, error) {
+	return s.eachUpcoming(func(now time.Time, after string) ([]string, error) {
 		return s.d.Repository.HostedUpcomingIDs(ctx, nil, pair, now, after, applyBlocksEvents)
 	}, func(id string) error {
 		return s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
@@ -235,13 +235,13 @@ func (s *Service) ApplyBlock(ctx context.Context, blocker, blocked string) error
 // step for the answers that the blocks made before JobApplyBlocks existed left behind. It tells
 // nobody: those events left the attendees' sight when the block was made. It is safe to repeat.
 func (s *Service) UpgradeBlockedAttendances(ctx context.Context) error {
-	return s.eachUpcoming(ctx, func(now time.Time, after string) ([]string, error) {
+	return s.eachUpcoming(func(now time.Time, after string) ([]string, error) {
 		return s.d.Repository.UpcomingIDs(ctx, nil, now, after, applyBlocksEvents)
 	}, func(id string) error { return s.applyBlocksTo(ctx, id, blockScope{quiet: true}) })
 }
 
 // eachUpcoming calls apply with each event of the pages that list returns.
-func (s *Service) eachUpcoming(ctx context.Context, list func(now time.Time, after string) ([]string, error), apply func(id string) error) error {
+func (s *Service) eachUpcoming(list func(now time.Time, after string) ([]string, error), apply func(id string) error) error {
 	now := s.now()
 	for after := ""; ; {
 		ids, err := list(now, after)
