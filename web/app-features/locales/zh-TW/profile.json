@@ -131,6 +131,18 @@
     "defaultMessage": "你已將此帳號靜音。它的貼文不會出現在你的時間軸中。",
     "description": "The line of a profile of an account the reader mutes."
   },
+  "profile.hide_boosts": {
+    "defaultMessage": "隱藏轉發",
+    "description": "The item of a profile's more menu, for an account the reader follows, that hides the account's boosts from the reader's home timeline and lists. While they are hidden, profile.show_boosts takes its place."
+  },
+  "profile.show_boosts": {
+    "defaultMessage": "顯示轉發",
+    "description": "The item of a profile's more menu in the place of profile.hide_boosts while the account's boosts are hidden, and the action at the end of the line that says so (profile.boosts_hidden). It shows the boosts in the reader's home timeline and lists again."
+  },
+  "profile.boosts_hidden": {
+    "defaultMessage": "你已在首頁時間軸和列表中隱藏此帳號的轉發。它自己的貼文仍會顯示。",
+    "description": "The line above the bio of a profile of an account the reader follows, while the reader hides its boosts; profile.show_boosts follows it. Boosts are the posts of others that the account boosted."
+  },
   "profile.locked_posts": {
     "defaultMessage": "只有它的追蹤者能看到它的其他貼文。",
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."
