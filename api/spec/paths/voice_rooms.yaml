@@ -5,7 +5,8 @@ get:
   description: |
     The open voice chat rooms that the user sees: the rooms where the user follows the host or
     a speaker first, then by the most participants. With `tag`, only the rooms with that
-    hashtag.
+    hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+    those the user is invited to.
   tags: [voice]
   security:
     - oauth2: ["read:voice"]

@@ -28516,7 +28516,9 @@ type ClientInterface interface {
 	//
 	// The events that the user sees and that have not ended, the nearest start first; with
 	// `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-	// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+	// the user sees and that have ended, the latest start first. Neither lists a canceled event.
+	// Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+	// that the user answered, co-organizes, or is invited to. A
 	// page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
 	// list that it came from, so send it with the same `ended`.
 	//
@@ -28631,7 +28633,8 @@ type ClientInterface interface {
 	// search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
 	// vote in it by its ID with the operations of statuses, and its author edits and deletes it
 	// there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-	// not see). A post whose author and the user block each other is left out.
+	// not see). A post is left out when its author or the user blocks the
+	// other, or the user mutes its author.
 	//
 	// Corresponds with GET /events/{id}/board (the `ListEventBoard` operationId).
 	ListEventBoard(ctx context.Context, id EventId, params *ListEventBoardParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -31417,7 +31420,8 @@ type ClientInterface interface {
 	//
 	// The open voice chat rooms that the user sees: the rooms where the user follows the host or
 	// a speaker first, then by the most participants. With `tag`, only the rooms with that
-	// hashtag.
+	// hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+	// those the user is invited to.
 	//
 	// Corresponds with GET /voice/rooms (the `ListVoiceRooms` operationId).
 	ListVoiceRooms(ctx context.Context, params *ListVoiceRoomsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -39950,7 +39954,9 @@ func (c *Client) ScheduleDraft(ctx context.Context, id DraftId, body ScheduleDra
 //
 // The events that the user sees and that have not ended, the nearest start first; with
 // `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+// the user sees and that have ended, the latest start first. Neither lists a canceled event.
+// Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+// that the user answered, co-organizes, or is invited to. A
 // page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
 // list that it came from, so send it with the same `ended`.
 //
@@ -40155,7 +40161,8 @@ func (c *Client) ApproveEventAttendee(ctx context.Context, id EventId, accountId
 // search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
 // vote in it by its ID with the operations of statuses, and its author edits and deletes it
 // there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-// not see). A post whose author and the user block each other is left out.
+// not see). A post is left out when its author or the user blocks the
+// other, or the user mutes its author.
 //
 // Corresponds with GET /events/{id}/board (the `ListEventBoard` operationId).
 func (c *Client) ListEventBoard(ctx context.Context, id EventId, params *ListEventBoardParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -45191,7 +45198,8 @@ func (c *Client) ListVoiceHistory(ctx context.Context, params *ListVoiceHistoryP
 //
 // The open voice chat rooms that the user sees: the rooms where the user follows the host or
 // a speaker first, then by the most participants. With `tag`, only the rooms with that
-// hashtag.
+// hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+// those the user is invited to.
 //
 // Corresponds with GET /voice/rooms (the `ListVoiceRooms` operationId).
 func (c *Client) ListVoiceRooms(ctx context.Context, params *ListVoiceRoomsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -72357,7 +72365,9 @@ type ClientWithResponsesInterface interface {
 	//
 	// The events that the user sees and that have not ended, the nearest start first; with
 	// `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-	// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+	// the user sees and that have ended, the latest start first. Neither lists a canceled event.
+	// Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+	// that the user answered, co-organizes, or is invited to. A
 	// page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
 	// list that it came from, so send it with the same `ended`.
 	//
@@ -72482,7 +72492,8 @@ type ClientWithResponsesInterface interface {
 	// search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
 	// vote in it by its ID with the operations of statuses, and its author edits and deletes it
 	// there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-	// not see). A post whose author and the user block each other is left out.
+	// not see). A post is left out when its author or the user blocks the
+	// other, or the user mutes its author.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -75520,7 +75531,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// The open voice chat rooms that the user sees: the rooms where the user follows the host or
 	// a speaker first, then by the most participants. With `tag`, only the rooms with that
-	// hashtag.
+	// hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+	// those the user is invited to.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -114440,7 +114452,9 @@ func (c *ClientWithResponses) ScheduleDraftWithResponse(ctx context.Context, id 
 //
 // The events that the user sees and that have not ended, the nearest start first; with
 // `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+// the user sees and that have ended, the latest start first. Neither lists a canceled event.
+// Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+// that the user answered, co-organizes, or is invited to. A
 // page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
 // list that it came from, so send it with the same `ended`.
 //
@@ -114619,7 +114633,8 @@ func (c *ClientWithResponses) ApproveEventAttendeeWithResponse(ctx context.Conte
 // search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
 // vote in it by its ID with the operations of statuses, and its author edits and deletes it
 // there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-// not see). A post whose author and the user block each other is left out.
+// not see). A post is left out when its author or the user blocks the
+// other, or the user mutes its author.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -119007,7 +119022,8 @@ func (c *ClientWithResponses) ListVoiceHistoryWithResponse(ctx context.Context, 
 //
 // The open voice chat rooms that the user sees: the rooms where the user follows the host or
 // a speaker first, then by the most participants. With `tag`, only the rooms with that
-// hashtag.
+// hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+// those the user is invited to.
 //
 // Returns a wrapper object for the known response body format(s).
 //

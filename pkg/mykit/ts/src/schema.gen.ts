@@ -4861,7 +4861,8 @@ export interface paths {
          * List the open voice chat rooms
          * @description The open voice chat rooms that the user sees: the rooms where the user follows the host or
          *     a speaker first, then by the most participants. With `tag`, only the rooms with that
-         *     hashtag.
+         *     hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+         *     those the user is invited to.
          */
         get: operations["listVoiceRooms"];
         put?: never;
@@ -5507,7 +5508,9 @@ export interface paths {
          * List the upcoming or the ended events
          * @description The events that the user sees and that have not ended, the nearest start first; with
          *     `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-         *     the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+         *     the user sees and that have ended, the latest start first. Neither lists a canceled event.
+         *     Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+         *     that the user answered, co-organizes, or is invited to. A
          *     page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
          *     list that it came from, so send it with the same `ended`.
          */
@@ -5692,7 +5695,8 @@ export interface paths {
          *     search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
          *     vote in it by its ID with the operations of statuses, and its author edits and deletes it
          *     there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-         *     not see). A post whose author and the user block each other is left out.
+         *     not see). A post is left out when its author or the user blocks the
+         *     other, or the user mutes its author.
          */
         get: operations["listEventBoard"];
         put?: never;
