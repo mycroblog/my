@@ -188,7 +188,7 @@ func (r *Repository) AllListMembers(ctx context.Context) ([]apptimeline.ListMemb
 
 // ListListEntries implements timeline.Repository.
 func (r *Repository) ListListEntries(ctx context.Context, lq apptimeline.ListTimelineQuery) ([]apptimeline.Entry, error) {
-	langs := languages(lq.Languages)
+	langs := languages(lq.Window)
 	limit, err := postgres.ToInt32(lq.Limit, "page limit")
 	if err != nil {
 		return nil, err

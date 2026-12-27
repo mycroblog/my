@@ -184,7 +184,7 @@ func (r *Repository) AllListMembers(ctx context.Context) ([]apptimeline.ListMemb
 
 // ListListEntries implements timeline.Repository.
 func (r *Repository) ListListEntries(ctx context.Context, lq apptimeline.ListTimelineQuery) ([]apptimeline.Entry, error) {
-	langs, err := languages(lq.Languages)
+	langs, err := languages(lq.Window)
 	if err != nil {
 		return nil, err
 	}

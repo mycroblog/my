@@ -15,7 +15,6 @@ import (
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/timeline"
-	"github.com/mycroblog/my/internal/i18n"
 )
 
 // Repository implements timeline.Repository on SQLite.
@@ -457,7 +456,7 @@ func (r *Repository) FeedFollowersAmong(ctx context.Context, followeeID string, 
 
 // ListHome implements timeline.Repository.
 func (r *Repository) ListHome(ctx context.Context, hq apptimeline.HomeQuery) ([]apptimeline.Entry, error) {
-	langs, err := languages(hq.Languages)
+	langs, err := languages(hq.Window)
 	if err != nil {
 		return nil, err
 	}
@@ -470,7 +469,7 @@ func (r *Repository) ListHome(ctx context.Context, hq apptimeline.HomeQuery) ([]
 
 // ListLocal implements timeline.Repository.
 func (r *Repository) ListLocal(ctx context.Context, lq apptimeline.LocalQuery) ([]apptimeline.Entry, error) {
-	langs, err := languages(lq.Languages)
+	langs, err := languages(lq.Window)
 	if err != nil {
 		return nil, err
 	}
@@ -483,7 +482,7 @@ func (r *Repository) ListLocal(ctx context.Context, lq apptimeline.LocalQuery) (
 
 // ListPublic implements timeline.Repository.
 func (r *Repository) ListPublic(ctx context.Context, pq apptimeline.PublicQuery) ([]apptimeline.Entry, error) {
-	langs, err := languages(pq.Languages)
+	langs, err := languages(pq.Window)
 	if err != nil {
 		return nil, err
 	}
@@ -496,7 +495,7 @@ func (r *Repository) ListPublic(ctx context.Context, pq apptimeline.PublicQuery)
 
 // ListTag implements timeline.Repository.
 func (r *Repository) ListTag(ctx context.Context, tq apptimeline.TagQuery) ([]apptimeline.Entry, error) {
-	langs, err := languages(tq.Languages)
+	langs, err := languages(tq.Window)
 	if err != nil {
 		return nil, err
 	}
@@ -509,7 +508,7 @@ func (r *Repository) ListTag(ctx context.Context, tq apptimeline.TagQuery) ([]ap
 
 // ListProfile implements timeline.Repository.
 func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuery) ([]apptimeline.Entry, error) {
-	langs, err := languages(pq.Languages)
+	langs, err := languages(pq.Window)
 	if err != nil {
 		return nil, err
 	}
@@ -700,13 +699,14 @@ func entriesFrom(rows []timelinegen.FeedEntry, err error, what string) ([]apptim
 	return out, nil
 }
 
-// languageArgs are the arguments of the queries for an i18n.LanguageFilter; the lists are JSON.
+// languageArgs are the arguments of the queries for the languages of a window; the lists are JSON.
 type languageArgs struct {
 	all                        int64
 	heads, bases, otherRegions string
 }
 
-func languages(f i18n.LanguageFilter) (languageArgs, error) {
+func languages(w apptimeline.Window) (languageArgs, error) {
+	f := w.Languages
 	heads, err := sqlite.JSONList(f.Heads)
 	if err != nil {
 		return languageArgs{}, err

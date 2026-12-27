@@ -78,7 +78,7 @@ func tagFollowsFrom(rows []timelinegen.FeedTagFollow, err error, what string) ([
 
 // ListHomeTags implements timeline.TagFollowRepository.
 func (r *Repository) ListHomeTags(ctx context.Context, hq apptimeline.HomeQuery) ([]apptimeline.Entry, error) {
-	langs, err := languages(hq.Languages)
+	langs, err := languages(hq.Window)
 	if err != nil {
 		return nil, err
 	}

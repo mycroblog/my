@@ -14,7 +14,6 @@ import (
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/timeline"
-	"github.com/mycroblog/my/internal/i18n"
 )
 
 // Repository implements timeline.Repository on PostgreSQL.
@@ -438,7 +437,7 @@ func (r *Repository) FeedFollowersAmong(ctx context.Context, followeeID string, 
 
 // ListHome implements timeline.Repository.
 func (r *Repository) ListHome(ctx context.Context, hq apptimeline.HomeQuery) ([]apptimeline.Entry, error) {
-	langs := languages(hq.Languages)
+	langs := languages(hq.Window)
 	limit, err := postgres.ToInt32(hq.Limit, "page limit")
 	if err != nil {
 		return nil, err
@@ -452,7 +451,7 @@ func (r *Repository) ListHome(ctx context.Context, hq apptimeline.HomeQuery) ([]
 
 // ListLocal implements timeline.Repository.
 func (r *Repository) ListLocal(ctx context.Context, lq apptimeline.LocalQuery) ([]apptimeline.Entry, error) {
-	langs := languages(lq.Languages)
+	langs := languages(lq.Window)
 	limit, err := postgres.ToInt32(lq.Limit, "page limit")
 	if err != nil {
 		return nil, err
@@ -466,7 +465,7 @@ func (r *Repository) ListLocal(ctx context.Context, lq apptimeline.LocalQuery) (
 
 // ListPublic implements timeline.Repository.
 func (r *Repository) ListPublic(ctx context.Context, pq apptimeline.PublicQuery) ([]apptimeline.Entry, error) {
-	langs := languages(pq.Languages)
+	langs := languages(pq.Window)
 	limit, err := postgres.ToInt32(pq.Limit, "page limit")
 	if err != nil {
 		return nil, err
@@ -480,7 +479,7 @@ func (r *Repository) ListPublic(ctx context.Context, pq apptimeline.PublicQuery)
 
 // ListTag implements timeline.Repository.
 func (r *Repository) ListTag(ctx context.Context, tq apptimeline.TagQuery) ([]apptimeline.Entry, error) {
-	langs := languages(tq.Languages)
+	langs := languages(tq.Window)
 	limit, err := postgres.ToInt32(tq.Limit, "page limit")
 	if err != nil {
 		return nil, err
@@ -494,7 +493,7 @@ func (r *Repository) ListTag(ctx context.Context, tq apptimeline.TagQuery) ([]ap
 
 // ListProfile implements timeline.Repository.
 func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuery) ([]apptimeline.Entry, error) {
-	langs := languages(pq.Languages)
+	langs := languages(pq.Window)
 	limit, err := postgres.ToInt32(pq.Limit, "page limit")
 	if err != nil {
 		return nil, err
@@ -665,13 +664,14 @@ func entriesFrom(rows []timelinegen.FeedEntry, err error, what string) ([]apptim
 	return out, nil
 }
 
-// languageArgs are the arguments of the queries for an i18n.LanguageFilter.
+// languageArgs are the arguments of the queries for the languages of a window.
 type languageArgs struct {
 	all                        bool
 	heads, bases, otherRegions []string
 }
 
-func languages(f i18n.LanguageFilter) languageArgs {
+func languages(w apptimeline.Window) languageArgs {
+	f := w.Languages
 	return languageArgs{
 		all: !f.Limited, heads: postgres.TextArray(f.Heads), bases: postgres.TextArray(f.Bases), otherRegions: postgres.TextArray(f.OtherRegions),
 	}

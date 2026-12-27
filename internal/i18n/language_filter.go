@@ -48,9 +48,10 @@ func NewLanguageFilter(tags []string) LanguageFilter {
 			f.Bases = append(f.Bases, base.String())
 		}
 		for _, r := range regions {
-			if script == likely {
+			switch script {
+			case likely:
 				f.OtherRegions = append(f.OtherRegions, r.head)
-			} else if script == r.script {
+			case r.script:
 				f.Heads = append(f.Heads, r.head)
 			}
 		}

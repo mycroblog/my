@@ -77,7 +77,7 @@ func tagFollowsFrom(rows []timelinegen.FeedTagFollow, err error, what string) ([
 
 // ListHomeTags implements timeline.TagFollowRepository.
 func (r *Repository) ListHomeTags(ctx context.Context, hq apptimeline.HomeQuery) ([]apptimeline.Entry, error) {
-	langs := languages(hq.Languages)
+	langs := languages(hq.Window)
 	limit, err := postgres.ToInt32(hq.Limit, "page limit")
 	if err != nil {
 		return nil, err
