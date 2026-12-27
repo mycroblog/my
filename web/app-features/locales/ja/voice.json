@@ -147,6 +147,10 @@
     "defaultMessage": "話すのをやめる",
     "description": "The control of a speaker of a voice chat room that makes them a listener again."
   },
+  "voice.listen_again": {
+    "defaultMessage": "話すのをやめて聞き手に戻る",
+    "description": "The button at the end of a voice chat room's sound settings, for a speaker: makes them a listener again. A whole phrase, so that it is not taken for Mute, which only turns the microphone off."
+  },
   "voice.raise_hand": {
     "defaultMessage": "挙手",
     "description": "The control of a listener of a voice chat room who may not speak without asking: pressing it asks the hosts to let them speak."
@@ -154,6 +158,18 @@
   "voice.lower_hand": {
     "defaultMessage": "挙手を取り下げる",
     "description": "The control of a listener of a voice chat room whose hand is raised: pressing it takes the request back."
+  },
+  "voice.hand_up": {
+    "defaultMessage": "挙手中です。ホストの画面に表示されています。",
+    "description": "Over a voice chat room's controls, for a listener whose hand is raised, until it is answered or lowered. The hosts are the host and the co-hosts."
+  },
+  "voice.hand_granted": {
+    "defaultMessage": "話せるようになりました。「話す」を押すとマイクがオンになります。",
+    "description": "Over a voice chat room's controls, for a listener a host or co-host let speak, until they press Speak (voice.speak): the permission alone does not make them a speaker."
+  },
+  "voice.hand_declined": {
+    "defaultMessage": "今回の挙手は見送られました。あとでもう一度挙手できます。",
+    "description": "Over a voice chat room's controls, for a listener whose raised hand a host or co-host declined. Gentle: it blames no one and names no one."
   },
   "voice.react": {
     "defaultMessage": "リアクション",
@@ -171,6 +187,10 @@
     "defaultMessage": "ルームを終了",
     "description": "The button beside the notice that the host must choose before leaving: it ends the voice chat room for everyone."
   },
+  "voice.sound": {
+    "defaultMessage": "音の設定",
+    "description": "The control of a voice chat room that opens the settings of its sound, and the title of what it opens: the microphone, the sound output, the microphone's adjustments, the sound of a raised hand. Short: it stands under an icon."
+  },
   "voice.input": {
     "defaultMessage": "マイク",
     "description": "The name of the choice, in a voice chat room, of the microphone the call takes the reader's voice from."
@@ -182,6 +202,14 @@
   "voice.input_unnamed": {
     "defaultMessage": "マイク {number}",
     "description": "A choice of the microphone in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
+  },
+  "voice.input_level": {
+    "defaultMessage": "{state, select, heard {マイクが声を拾っています。} silent {いまは何も拾っていません。話しても変わらないときは、別のマイクを選んでください。} other {マイクはオフです。}}",
+    "description": "Beside the level under the choice of the microphone in a voice chat room's sound settings: state is heard (sound comes in), silent (the microphone is on and no sound comes in, also while the reader says nothing), or other (muted: the microphone is off)."
+  },
+  "voice.input_lost": {
+    "defaultMessage": "選んだマイクが外れたため、システムの既定のマイクに切り替えました。",
+    "description": "In a voice chat room, after the microphone the reader chose was unplugged or lost during the call and the device's default microphone took its place (voice.input_default)."
   },
   "voice.processing": {
     "defaultMessage": "マイクの調整",
@@ -222,6 +250,10 @@
   "voice.output_unnamed": {
     "defaultMessage": "出力先 {number}",
     "description": "A choice of the sound output in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
+  },
+  "voice.output_unavailable": {
+    "defaultMessage": "このブラウザーでは音声の出力先を選べません。端末の設定で変更してください。",
+    "description": "In a voice chat room's sound settings, under voice.output in place of its choice, where the browser lets no page choose the speakers or headphones."
   },
   "voice.end": {
     "defaultMessage": "{kind, select, removed {{reason, select, removed {ホストがあなたを「{room}」から退出させました。このルームにはもう参加できません。} unavailable {「{room}」に参加できなくなりました。} suspended {アカウントが凍結されたため「{room}」から退出しました。} disconnected {接続が切れたため「{room}」から退出しました。} other {「{room}」から退出しました。}}} replaced {別の端末で「{room}」に参加したため、この端末では退出しました。} ended {{reason, select, host {ホストが「{room}」を終了しました。} moderator {モデレーターが「{room}」を終了しました。} time_limit {「{room}」は時間の上限に達して終了しました。} disabled {このサーバーで通話が無効になったため、「{room}」は終了しました。} host_disconnected {ホストの接続が切れたため、「{room}」は終了しました。} other {「{room}」は終了しました。}}} lost {「{room}」への接続が切れました。} other {「{room}」の音声が使えなくなったため、退出しました。}}",
@@ -435,12 +467,44 @@
     "defaultMessage": "{name} への操作",
     "description": "The name of the menu a host or co-host opens on a participant of a voice chat room: name is the participant's."
   },
+  "voice.host.hands": {
+    "defaultMessage": "{count, plural, other {# 人}}が挙手中",
+    "description": "At the top of the band over a voice chat room's controls, for its host and co-hosts, while people wait with a raised hand: count is how many."
+  },
+  "voice.host.hands_name": {
+    "defaultMessage": "挙手",
+    "description": "The name of the list of those who raised a hand in a voice chat room, for assistive technology, and the heading over the sound of a raised hand (voice.host.hand_sound) in the sound settings. For the host and co-hosts."
+  },
+  "voice.host.hands_more": {
+    "defaultMessage": "ほか {count, plural, other {# 人}}",
+    "description": "The button at the end of the band of raised hands, which shows the first alone: it unfolds the others. count is how many others wait."
+  },
+  "voice.host.hands_fold": {
+    "defaultMessage": "畳む",
+    "description": "The button in the place of voice.host.hands_more while every raised hand shows: it leaves the first alone."
+  },
+  "voice.host.hand_answer": {
+    "defaultMessage": "{op, select, grant {許可する} other {断る}}",
+    "description": "The two buttons beside a person in the band of raised hands, for a host or co-host: op is grant (they may speak, and start when they press Speak) or other (dismiss: the hand is declined). Short: the person's name stands on the same line."
+  },
+  "voice.host.hand_answer_name": {
+    "defaultMessage": "{op, select, grant {許可する: {name}} other {断る: {name}}}",
+    "description": "The names of the two buttons voice.host.hand_answer for assistive technology: they start with the words on the button. name is the display name of the person who raised a hand."
+  },
+  "voice.host.hand_granted": {
+    "defaultMessage": "{name} が話せるようになりました。本人が「話す」を押すと話者になります。",
+    "description": "Said to a host or co-host of a voice chat room after they let {name} (a display name) speak: the permission alone does not make them a speaker. Speak is voice.speak, on that person's screen."
+  },
+  "voice.host.hand_sound": {
+    "defaultMessage": "挙手があったら音で知らせる",
+    "description": "Switch in a voice chat room's sound settings, for its host and co-hosts: a short sound that only they hear. Kept on this device."
+  },
   "voice.host.cohosts_full": {
     "defaultMessage": "共同ホストは {count, plural, other {# 人}}までです。",
     "description": "Under Make co-host in a participant's menu, when the room has as many co-hosts as it can: count is that number."
   },
   "voice.host.failed": {
-    "defaultMessage": "{cause, select, cohosts {共同ホストはこれ以上増やせません。先に誰かを外してください。} next_host {{name} はルームのホストになれません。別の人を選んでください。} other {{op, select, grant {{name} を話せるようにする操作} dismiss {{name} の挙手の却下} revoke {{name} を聞き手にする操作} mute {{name} のマイクをオフにする操作} remove {{name} の退出} cohost {{name} を共同ホストにする操作} uncohost {{name} を共同ホストから外す操作} other {{name} をホストにする操作}}を完了できませんでした。もう一度試してください。}}",
+    "defaultMessage": "{cause, select, cohosts {共同ホストはこれ以上増やせません。先に誰かを外してください。} next_host {{name} はルームのホストになれません。別の人を選んでください。} other {{op, select, grant {{name} を話せるようにする操作} dismiss {{name} の挙手を断る操作} revoke {{name} を聞き手にする操作} mute {{name} のマイクをオフにする操作} remove {{name} の退出} cohost {{name} を共同ホストにする操作} uncohost {{name} を共同ホストから外す操作} other {{name} をホストにする操作}}を完了できませんでした。もう一度試してください。}}",
     "description": "In a voice chat room, when what a host or co-host did to a participant was refused or did not finish: cause is cohosts (too many co-hosts), next_host (the participant may not host rooms), or other, which names the operation op (grant, dismiss, revoke, mute, remove, cohost, uncohost, or other: hand_over); name is the participant's."
   },
   "voice.host.cancel": {
