@@ -174,7 +174,7 @@
 | `voice_room_bans` | イベント | ルーム、アカウント、操作した人、時刻（退出させる操作が書く） |
 | `voice_room_endings` | イベント | ルーム、理由（`host` / `empty` / `host_disconnected` / `host_ineligible` / `moderator` / `time_limit` / `disabled` / `host_absent` / `unattended`（§16））、操作した人（NULL 可: 自動の終了）、理由の文 `note`（§11）、時刻。ルームごとに 1 つ（一意） |
 | `voice_room_heads` | 投影 | ルーム、最新の改版、今のホスト、状態（`open` / `ended`）、参加者の数。一覧はこれを引く |
-| `voice_room_participants` | 投影 | 今の参加: ルーム、アカウント、参加、役割（`speaker` / `listener`）、共同ホストか・その指名の順、挙手しているか。**アカウントで一意**（1 人 1 ルーム、§5） |
+| `voice_room_participants` | 投影 | 今の参加: ルーム、アカウント、参加、役割（`speaker` / `listener`）、共同ホストか・その指名の順、挙手しているか・その時刻。**アカウントで一意**（1 人 1 ルーム、§5） |
 | `voice_room_host_graces` | 現在値 | ホストの猶予の間だけある行: ルーム、猶予の終わり（決定の内容としての期限）。予定で開いたルームでは、開いたときから待機の終わりまでの行（§16） |
 | `voice_room_schedules` | リソース | 予定で開いたルームだけの行（§16）: ルーム（一意）、呼び出す側の予定のキー（一意）、待機の終わり（決定の内容としての期限） |
 | `voice_room_cohost_candidates` | リソース | 予定で開いたルームの共同ホストの候補（§16）: ルーム、アカウント、順序。（ルーム, アカウント）で一意 |

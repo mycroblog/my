@@ -401,6 +401,7 @@ func voiceParticipant(row voicegen.VoiceRoomParticipant) appvoice.Participant {
 	return appvoice.Participant{
 		AccountID: row.AccountID, RoomID: row.RoomID, ParticipationID: row.ParticipationID, Role: voice.Role(row.Role),
 		CohostChangeID: postgres.FromNullString(row.CohostChangeID), HandRaised: row.HandRaised,
+		HandRaisedAt: postgres.FromNullTime(row.HandRaisedAt),
 	}
 }
 

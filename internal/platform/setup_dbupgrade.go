@@ -55,6 +55,11 @@ func (a *App) dataUpgrades(income appfinance.IncomeRepository) DataUpgrades {
 					return a.Events.UpgradeBlockedAttendances(ctx)
 				},
 			},
+			{
+				Key:         "voice.hand_raise_times",
+				Description: "Rebuilds the participants of the voice chat rooms so that each raised hand records when it was raised, by which the hosts answer the hands in order.",
+				Projections: []string{"voice"},
+			},
 		},
 	}
 }

@@ -362,10 +362,11 @@ func voiceParticipants(t *testing.T, e *voiceEnv) {
 	e.role(t, pa, voice.RoleSpeaker, host)
 	assigned := e.cohost(t, busy.ID, bob, voice.CohostAssigned)
 	e.hand(t, pb, voice.HandRaised)
+	raisedAt := e.clock.Now()
 	want := []appvoice.Participant{
 		{AccountID: host, RoomID: busy.ID, ParticipationID: ph.ID, Role: voice.RoleSpeaker},
 		{AccountID: alice, RoomID: busy.ID, ParticipationID: pa.ID, Role: voice.RoleSpeaker},
-		{AccountID: bob, RoomID: busy.ID, ParticipationID: pb.ID, Role: voice.RoleListener, CohostChangeID: assigned.ID, HandRaised: true},
+		{AccountID: bob, RoomID: busy.ID, ParticipationID: pb.ID, Role: voice.RoleListener, CohostChangeID: assigned.ID, HandRaised: true, HandRaisedAt: raisedAt},
 	}
 	if got := e.participants(t, busy.ID); !reflect.DeepEqual(got, want) {
 		t.Errorf("Participants =\n%+v\nwant\n%+v", got, want)

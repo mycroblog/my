@@ -387,6 +387,7 @@ func voiceParticipant(row voicegen.VoiceRoomParticipant) appvoice.Participant {
 	return appvoice.Participant{
 		AccountID: row.AccountID, RoomID: row.RoomID, ParticipationID: row.ParticipationID, Role: voice.Role(row.Role),
 		CohostChangeID: row.CohostChangeID.String, HandRaised: row.HandRaised != 0,
+		HandRaisedAt: sqlite.FromNullTime(row.HandRaisedAt),
 	}
 }
 

@@ -183,14 +183,17 @@ CREATE INDEX voice_room_heads_state_room_id ON voice_room_heads (state, room_id)
 
 -- Projection: the participations that have not ended, one per account (one room per account,
 -- ADR-0100 §5), with the role, the newest co-host assignment of the account in the room when it
--- is a co-host (NULL otherwise; its ID orders the nominations), and whether the hand is up.
+-- is a co-host (NULL otherwise; its ID orders the nominations), and whether the hand is up
+-- and since when.
 CREATE TABLE voice_room_participants (
   account_id TEXT NOT NULL PRIMARY KEY,
   room_id TEXT NOT NULL,
   participation_id TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('speaker', 'listener')),
   cohost_change_id TEXT,
-  hand_raised INTEGER NOT NULL CHECK (hand_raised IN (0, 1))
+  hand_raised INTEGER NOT NULL CHECK (hand_raised IN (0, 1)),
+  -- when the hand that is up was raised; NULL while it is down.
+  hand_raised_at INTEGER
 ) STRICT;
 CREATE UNIQUE INDEX voice_room_participants_participation_id ON voice_room_participants (participation_id);
 CREATE INDEX voice_room_participants_room_id ON voice_room_participants (room_id, participation_id);

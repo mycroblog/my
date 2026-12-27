@@ -39,6 +39,7 @@ type VoiceRoomParticipant struct {
 	Role            string
 	CohostChangeID  *string
 	HandRaised      bool
+	HandRaisedAt    *time.Time
 }
 
 type VoiceRoomParticipationEnd struct {

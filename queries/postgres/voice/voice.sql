@@ -134,13 +134,13 @@ WHERE revision_id = ANY(sqlc.arg(revision_ids)::uuid[])
 ORDER BY revision_id, position;
 
 -- name: ListVoiceRoomParticipants :many
-SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised FROM voice_room_participants
+SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at FROM voice_room_participants
 WHERE room_id = $1
 ORDER BY participation_id;
 
 -- The participants of the rooms of room_ids, as ListVoiceRoomParticipants lists those of one.
 -- name: ListVoiceRoomParticipantsOf :many
-SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised FROM voice_room_participants
+SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at FROM voice_room_participants
 WHERE room_id = ANY(sqlc.arg(room_ids)::uuid[])
 ORDER BY room_id, participation_id;
 
@@ -148,7 +148,7 @@ ORDER BY room_id, participation_id;
 SELECT room_id, ends_at FROM voice_room_host_graces WHERE room_id = ANY(sqlc.arg(room_ids)::uuid[]);
 
 -- name: GetVoiceRoomParticipant :one
-SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised FROM voice_room_participants
+SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at FROM voice_room_participants
 WHERE account_id = $1;
 
 -- GetVoiceRoomInvitation returns the invitation of an account to a room and whether it was revoked.
@@ -254,7 +254,7 @@ DELETE FROM voice_room_participants WHERE room_id = $1 AND account_id = $2;
 -- participation started when it is an assignment and the account is not the current host, and
 -- the newest hand raise.
 -- name: InsertVoiceRoomParticipant :exec
-INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised)
+INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at)
 SELECT p.account_id, p.room_id, p.id,
   COALESCE((SELECT c.role FROM voice_room_role_changes c WHERE c.participation_id = p.id ORDER BY c.id DESC LIMIT 1), 'listener'),
   (SELECT n.id FROM (
@@ -263,7 +263,8 @@ SELECT p.account_id, p.room_id, p.id,
   ) n WHERE n.change = 'assigned' AND p.account_id <> (
     SELECT o.host_account_id FROM voice_room_host_changes o WHERE o.room_id = p.room_id ORDER BY o.id DESC LIMIT 1
   )),
-  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), false)
+  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), false),
+  (SELECT CASE WHEN h.change = 'raised' THEN h.changed_at END FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1)
 FROM voice_room_participations p
 WHERE p.room_id = $1 AND p.account_id = $2
   AND NOT EXISTS (SELECT 1 FROM voice_room_participation_ends e WHERE e.participation_id = p.id)
@@ -273,7 +274,7 @@ WHERE p.room_id = $1 AND p.account_id = $2
 DELETE FROM voice_room_participants WHERE room_id = $1;
 
 -- name: InsertVoiceRoomParticipants :exec
-INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised)
+INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at)
 SELECT p.account_id, p.room_id, p.id,
   COALESCE((SELECT c.role FROM voice_room_role_changes c WHERE c.participation_id = p.id ORDER BY c.id DESC LIMIT 1), 'listener'),
   (SELECT n.id FROM (
@@ -282,7 +283,8 @@ SELECT p.account_id, p.room_id, p.id,
   ) n WHERE n.change = 'assigned' AND p.account_id <> (
     SELECT o.host_account_id FROM voice_room_host_changes o WHERE o.room_id = p.room_id ORDER BY o.id DESC LIMIT 1
   )),
-  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), false)
+  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), false),
+  (SELECT CASE WHEN h.change = 'raised' THEN h.changed_at END FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1)
 FROM voice_room_participations p
 WHERE p.room_id = $1
   AND NOT EXISTS (SELECT 1 FROM voice_room_participation_ends e WHERE e.participation_id = p.id)
@@ -292,7 +294,7 @@ WHERE p.room_id = $1
 DELETE FROM voice_room_participants;
 
 -- name: RebuildVoiceRoomParticipants :exec
-INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised)
+INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at)
 SELECT p.account_id, p.room_id, p.id,
   COALESCE((SELECT c.role FROM voice_room_role_changes c WHERE c.participation_id = p.id ORDER BY c.id DESC LIMIT 1), 'listener'),
   (SELECT n.id FROM (
@@ -301,7 +303,8 @@ SELECT p.account_id, p.room_id, p.id,
   ) n WHERE n.change = 'assigned' AND p.account_id <> (
     SELECT o.host_account_id FROM voice_room_host_changes o WHERE o.room_id = p.room_id ORDER BY o.id DESC LIMIT 1
   )),
-  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), false)
+  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), false),
+  (SELECT CASE WHEN h.change = 'raised' THEN h.changed_at END FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1)
 FROM voice_room_participations p
 WHERE NOT EXISTS (SELECT 1 FROM voice_room_participation_ends e WHERE e.participation_id = p.id)
   AND NOT EXISTS (SELECT 1 FROM voice_room_endings x WHERE x.room_id = p.room_id);
