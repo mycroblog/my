@@ -108,6 +108,38 @@ export class Profile {
     });
   }
 
+  /** The bell of the person's new posts, pressed while the reader is notified of them. */
+  get bell(): Locator {
+    return this.card.getByRole("button", { name: "Notify me of new posts", exact: true });
+  }
+
+  /** Asks to be notified of the person's new posts with the bell, and returns once the server has answered. */
+  async subscribe(): Promise<void> {
+    await answered(this.page, { methods: ["POST"], path: /\/accounts\/[^/]+\/subscribe$/ }, async () => {
+      await this.bell.click();
+    });
+  }
+
+  /** The card's Show boosts, beside the line saying that the reader hid the person's boosts. */
+  get showBoostsButton(): Locator {
+    return this.card.getByRole("button", { name: "Show boosts", exact: true });
+  }
+
+  /** Hides the person's boosts from the card's More, and returns once the server has answered. */
+  async hideBoosts(): Promise<void> {
+    const item = await this.moreItem("Hide boosts");
+    await answered(this.page, { methods: ["POST"], path: /\/accounts\/[^/]+\/follow$/ }, async () => {
+      await item.click();
+    });
+  }
+
+  /** Shows the person's boosts again with the card's Show boosts, and returns once the server has answered. */
+  async showBoosts(): Promise<void> {
+    await answered(this.page, { methods: ["POST"], path: /\/accounts\/[^/]+\/follow$/ }, async () => {
+      await this.showBoostsButton.click();
+    });
+  }
+
   /** The checkbox of the reader's list `name` in the submenu Add to list, checked while the list holds the person. */
   listChoice(name: string): Locator {
     return this.page
