@@ -77,11 +77,20 @@ type Members interface {
 	EveryoneCreates(ctx context.Context) (bool, error)
 }
 
+// Block is the block of an account on another.
+type Block struct {
+	BlockerAccountID string
+	BlockedAccountID string
+}
+
 // Relations reads the follows, blocks, and mutes between accounts from the graph module; the
 // composition root implements it. Follows count only when accepted.
 type Relations interface {
 	// BlockedAmong returns which of ids are in a block relation, either way, with accountID.
 	BlockedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
+	// BlocksBetween returns the blocks of an account of blockers on an account of blocked, in tx, or
+	// outside any transaction when tx is nil.
+	BlocksBetween(ctx context.Context, tx uow.Tx, blockers, blocked []string) ([]Block, error)
 	// MutedAmong returns which of ids accountID mutes now. A mute hides events from the list alone
 	// (Service.List): it never decides who sees an event (ADR-0161 §18).
 	MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error)

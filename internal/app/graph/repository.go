@@ -257,6 +257,10 @@ type Repository interface {
 	// RelationsAmong returns the relations of accountID with the accounts among ids, with the
 	// mutes that have not expired at now.
 	RelationsAmong(ctx context.Context, accountID string, ids []string, now time.Time) (RelationsAmong, error)
+	// BlocksBetween returns the blocks in force of an account of blockers on an account of blocked,
+	// ordered by the blocked account, with one query; in tx, or outside any transaction when tx is
+	// nil.
+	BlocksBetween(ctx context.Context, tx uow.Tx, blockers, blocked []string) ([]graph.BlockEdge, error)
 	// NotificationRelationsTx reads inside tx, of sourceID and each of recipientIDs, what
 	// HidesNotifications and Follows read of one recipient: the blocks between them either way,
 	// the recipient's mute of the source that has not expired at now, and the recipient's follow

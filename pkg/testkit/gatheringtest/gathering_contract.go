@@ -168,6 +168,20 @@ func (r *relations) BlockedAmong(_ context.Context, id string, ids []string) (ma
 	return out, nil
 }
 
+func (r *relations) BlocksBetween(_ context.Context, _ uow.Tx, blockers, blocked []string) ([]appgathering.Block, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []appgathering.Block
+	for _, on := range blocked {
+		for _, by := range blockers {
+			if r.blocks[[2]string{by, on}] {
+				out = append(out, appgathering.Block{BlockerAccountID: by, BlockedAccountID: on})
+			}
+		}
+	}
+	return out, nil
+}
+
 func (r *relations) MutedAmong(_ context.Context, id string, ids []string) (map[string]bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

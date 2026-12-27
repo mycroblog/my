@@ -291,6 +291,18 @@ func (r gatheringRelations) BlockedAmong(ctx context.Context, accountID string, 
 	return voiceRelations(r).BlockedAmong(ctx, accountID, ids)
 }
 
+func (r gatheringRelations) BlocksBetween(ctx context.Context, tx uow.Tx, blockers, blocked []string) ([]appgathering.Block, error) {
+	edges, err := r.a.Graph.BlocksBetween(ctx, tx, blockers, blocked)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]appgathering.Block, len(edges))
+	for i, e := range edges {
+		out[i] = appgathering.Block{BlockerAccountID: e.BlockerAccountID, BlockedAccountID: e.BlockedAccountID}
+	}
+	return out, nil
+}
+
 func (r gatheringRelations) MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
 	return r.a.Graph.MutedAmong(ctx, accountID, ids)
 }

@@ -210,3 +210,9 @@ LIMIT sqlc.arg(page_limit);
 -- name: GetBlocksVersion :one
 SELECT COALESCE((SELECT string_agg(b.id::text, ',' ORDER BY b.id DESC) FROM (SELECT id FROM blocks ORDER BY id DESC LIMIT 16) b), '')::text AS newest_blocks,
   COALESCE((SELECT string_agg(r.block_id::text, ',' ORDER BY r.retracted_at DESC, r.block_id DESC) FROM (SELECT block_id, retracted_at FROM block_retractions ORDER BY retracted_at DESC, block_id DESC LIMIT 16) r), '')::text AS newest_retractions;
+
+-- ListBlocksBetween returns the blocks in force of an account of blockers on an account of blocked.
+-- name: ListBlocksBetween :many
+SELECT blocker_account_id, blocked_account_id, block_id FROM block_edges
+WHERE blocker_account_id = ANY(sqlc.arg(blockers)::uuid[]) AND blocked_account_id = ANY(sqlc.arg(blocked)::uuid[])
+ORDER BY blocked_account_id, blocker_account_id;

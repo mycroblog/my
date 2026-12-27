@@ -27,7 +27,7 @@ CREATE TABLE notifications (
     'admin_hook_appeal', 'hook_appeal_decided', 'auto_delete_limit', 'scheduled_status_failed',
     'reply_request', 'boost_request', 'quote_request', 'interaction_accepted', 'interaction_rejected',
     'event_invited', 'event_schedule_confirmed', 'event_changed', 'event_canceled', 'event_reminder', 'event_started',
-    'event_room_unavailable', 'event_board_posted'
+    'event_room_unavailable', 'event_board_posted', 'event_blocked_attendee'
   )),
   source_account_id TEXT,
   -- the domain of a remote source account; NULL for a local source or none.
@@ -76,8 +76,8 @@ CREATE TABLE notifications (
   -- scheduled_status_failed: the draft_schedules row of the schedule that could not be published.
   draft_schedule_id TEXT,
   -- event_invited, event_schedule_confirmed, event_changed, event_canceled, event_reminder,
-  -- event_started, event_room_unavailable, event_board_posted: the gatherings row of the event
-  -- (and status_id the post of its board, of an event_board_posted).
+  -- event_started, event_room_unavailable, event_board_posted, event_blocked_attendee: the
+  -- gatherings row of the event (and status_id the post of its board, of an event_board_posted).
   gathering_id TEXT,
   -- reply_request, boost_request, quote_request, interaction_accepted, interaction_rejected: the
   -- interaction_requests row.
@@ -186,7 +186,7 @@ CREATE TABLE push_subscription_alerts (
     'admin_hook_appeal', 'hook_appeal_decided', 'auto_delete_limit', 'scheduled_status_failed',
     'reply_request', 'boost_request', 'quote_request', 'interaction_accepted', 'interaction_rejected',
     'event_invited', 'event_schedule_confirmed', 'event_changed', 'event_canceled', 'event_reminder', 'event_started',
-    'event_room_unavailable', 'event_board_posted'
+    'event_room_unavailable', 'event_board_posted', 'event_blocked_attendee'
   )),
   PRIMARY KEY (subscription_id, notification_type)
 ) STRICT;

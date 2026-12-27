@@ -819,6 +819,16 @@ func (s *Service) BlocksAmong(ctx context.Context, accountID string, ids []strin
 	return blocks, blockedBy, nil
 }
 
+// BlocksBetween returns the blocks in force of an account of blockers on an account of blocked, with
+// one query, in tx or outside any transaction when tx is nil. It tells each direction apart, which
+// BlockedAmong does not.
+func (s *Service) BlocksBetween(ctx context.Context, tx uow.Tx, blockers, blocked []string) ([]graph.BlockEdge, error) {
+	if len(blockers) == 0 || len(blocked) == 0 {
+		return nil, nil
+	}
+	return s.d.Repository.BlocksBetween(ctx, tx, blockers, blocked)
+}
+
 // MutedAmong returns which of the accounts ids accountID mutes now, a mute that has expired left
 // out. It reads the relations for all of ids at once.
 func (s *Service) MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {

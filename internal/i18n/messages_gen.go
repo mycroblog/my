@@ -4405,6 +4405,13 @@ func (l *Localizer) ServerPushCustomEmojiRequestDecided(instance string) string 
 	return l.format("server:push.custom_emoji_request_decided", map[string]any{"instance": instance})
 }
 
+// ServerPushEventBlockedAttendee formats "server:push.event_blocked_attendee". Web Push notification, and the subject of its email, telling a local user who is going or may go to an event that someone they block is going or may go too. It never says who, nor how many. {title} is the title of the event, as its organizers wrote it, or the words of push.event_untitled when it has none.
+//
+//	en: Someone you block is also going to {title}
+func (l *Localizer) ServerPushEventBlockedAttendee(title string) string {
+	return l.format("server:push.event_blocked_attendee", map[string]any{"title": title})
+}
+
 // ServerPushEventBoardPostedArgs holds the arguments of ServerPushEventBoardPosted, passed by name.
 //
 //exhaustruct:enforce

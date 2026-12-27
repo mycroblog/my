@@ -4,11 +4,13 @@ package graph
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/mycroblog/my/internal/adapter/db/sqlite"
 	"github.com/mycroblog/my/internal/adapter/db/sqlite/graphgen"
 	appgraph "github.com/mycroblog/my/internal/app/graph"
+	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/graph"
 )
 
@@ -39,6 +41,39 @@ func (r *Repository) RelationsAmong(ctx context.Context, accountID string, ids [
 	out.Counters = make([]graph.Counters, len(rows))
 	for i, row := range rows {
 		out.Counters[i] = graph.Counters(row)
+	}
+	return out, nil
+}
+
+// q returns the queries in tx, or on the reader when tx is nil.
+func (r *Repository) q(tx uow.Tx) (*graphgen.Queries, error) {
+	if tx == nil {
+		return r.db.reader(), nil
+	}
+	return r.db.queries(tx)
+}
+
+// BlocksBetween implements graph.Repository.
+func (r *Repository) BlocksBetween(ctx context.Context, tx uow.Tx, blockers, blocked []string) ([]graph.BlockEdge, error) {
+	q, err := r.q(tx)
+	if err != nil {
+		return nil, err
+	}
+	from, err := json.Marshal(blockers)
+	if err != nil {
+		return nil, err
+	}
+	on, err := json.Marshal(blocked)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.ListBlocksBetween(ctx, graphgen.ListBlocksBetweenParams{Blockers: string(from), Blocked: string(on)})
+	if err != nil {
+		return nil, sqlite.Wrap(err, "list blocks between accounts")
+	}
+	out := make([]graph.BlockEdge, len(rows))
+	for i, row := range rows {
+		out[i] = graph.BlockEdge(row)
 	}
 	return out, nil
 }

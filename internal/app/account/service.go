@@ -807,6 +807,28 @@ func (s *Service) LocalAmong(ctx context.Context, tx uow.Tx, ids []string) (map[
 	return out, nil
 }
 
+// ActiveAmong reports which of ids are active accounts of users: not the instance actor, and neither
+// deactivated, deleted, nor otherwise ended (Lifecycle.Active). It reads no profile.
+func (s *Service) ActiveAmong(ctx context.Context, ids []string) (map[string]bool, error) {
+	out := make(map[string]bool, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	accounts, err := s.d.Repository.FindAccounts(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	states, err := s.d.Repository.FindLifecycleStates(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for id, a := range accounts {
+		st, ok := states[id]
+		out[id] = a.ActorType != account.ActorApplication && (!ok || st.Active())
+	}
+	return out, nil
+}
+
 // NotifiableAmong reports, inside tx, which of ids are local accounts that their owners did not
 // deactivate, as IsLocal and DeactivatedTx report one, with one query each.
 func (s *Service) NotifiableAmong(ctx context.Context, tx uow.Tx, ids []string) (map[string]bool, error) {

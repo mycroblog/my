@@ -11,6 +11,7 @@ import (
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appgraph "github.com/mycroblog/my/internal/app/graph"
+	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/graph"
 	"github.com/mycroblog/my/internal/domain/identity"
 )
@@ -21,6 +22,8 @@ import (
 type Graph interface {
 	Relationship(ctx context.Context, accountID, targetID string) (appgraph.Relationship, error)
 	IsBlocking(ctx context.Context, blockerID, blockedID string) (bool, error)
+	BlocksBetween(ctx context.Context, tx uow.Tx, blockers, blocked []string) ([]graph.BlockEdge, error)
+	MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
 	Counters(ctx context.Context, accountID string) (graph.Counters, error)
 
 	Follow(ctx context.Context, followerID, followeeID string) (appgraph.Relationship, error)

@@ -16,7 +16,8 @@ import (
 // The notifications of the events of the local users (ADR-0161 §11): the gathering module calls
 // GatheringNotifier inside the transactions of its jobs, which decide the recipients when they
 // run and check that each one sees the event. Every notification of an event but
-// event_room_unavailable, the server's notice to the organizer of its own event, is from an
+// event_room_unavailable, the server's notice to the organizer of its own event, and
+// event_blocked_attendee, its notice of someone the recipient blocks, which names nobody, is from an
 // account (the organizer, or the account that invited), so the exclusions of the other
 // notifications from accounts apply: none to the source itself or to a remote or deactivated account, none when
 // either blocks the other or the recipient mutes the source with hide_notifications, none from a
@@ -53,6 +54,7 @@ const (
 	EventStarted           EventKind = "started"
 	EventRoomUnavailable   EventKind = "room_unavailable"
 	EventBoardPosted       EventKind = "board_posted"
+	EventBlockedAttendee   EventKind = "blocked_attendee"
 )
 
 // EventNotice is a notification of an event to many recipients: everything but the recipient.
@@ -63,7 +65,8 @@ type EventNotice struct {
 	SourceAccountID string
 	// Ref is what the notification is about, which its dedupe key names: the invitation of an
 	// invited, the revision or the confirmation of a changed, the post of a board_posted, which the
-	// notification is about too, and the confirmation of the others. The event of a canceled
+	// notification is about too, the attendee whom the recipients of a blocked_attendee block, and
+	// the confirmation of the others. The event of a canceled
 	// needs none.
 	Ref string
 	// Reason and Checkpoint are why the room of a room_unavailable cannot open and when the server
@@ -98,6 +101,8 @@ func (n EventNotice) typeAndKey() (notification.Type, string, bool) {
 		return notification.TypeEventRoomUnavailable, notification.EventRoomUnavailableKey(n.Ref, n.Reason, n.Checkpoint), true
 	case EventBoardPosted:
 		return notification.TypeEventBoardPosted, notification.EventBoardPostedKey(n.Ref), true
+	case EventBlockedAttendee:
+		return notification.TypeEventBlockedAttendee, notification.EventBlockedAttendeeKey(n.GatheringID, n.Ref), true
 	}
 	return "", "", false
 }
@@ -193,6 +198,8 @@ func describeEvent(l *i18n.Localizer, n Wording, name string) string {
 		return l.ServerPushEventStarted(title)
 	case notification.TypeEventBoardPosted:
 		return l.ServerPushEventBoardPosted(i18n.ServerPushEventBoardPostedArgs{Name: name, Title: title})
+	case notification.TypeEventBlockedAttendee:
+		return l.ServerPushEventBlockedAttendee(title)
 	default:
 		return l.ServerPushEventRoomUnavailable(title)
 	}

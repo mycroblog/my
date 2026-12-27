@@ -46,7 +46,8 @@ func (s *Server) presentableAmong(ctx context.Context, viewer *Viewer, ids []str
 }
 
 // presentableOf returns, by ID, the accounts of found, among ids, that presentable would present,
-// reading their profile restrictions and the viewer's blocks together.
+// reading their profile restrictions and the viewer's blocks together. listedAttendees decides the
+// same of the attendees of an event without their actors.
 func (s *Server) presentableOf(ctx context.Context, viewer *Viewer, found map[string]appaccount.Actor, ids []string, blockCheck bool) (map[string]appaccount.Actor, error) {
 	out := map[string]appaccount.Actor{}
 	// others are the accounts that the checks of moderation and blocks apply to: every one but

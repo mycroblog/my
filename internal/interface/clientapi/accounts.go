@@ -24,6 +24,8 @@ type Accounts interface {
 	// FindByIDs returns the actors of the account IDs that exist, by ID, with one query per part
 	// of an actor whatever the number of IDs.
 	FindByIDs(ctx context.Context, ids []string) (map[string]appaccount.Actor, error)
+	// ActiveAmong reports which of ids are active accounts of users, without reading the actors.
+	ActiveAmong(ctx context.Context, ids []string) (map[string]bool, error)
 	// FindByHandle returns the actor with a handle (domain is account.LocalDomain for local
 	// accounts), failing with appaccount.ErrNotFound when there is none.
 	FindByHandle(ctx context.Context, username, domain string) (appaccount.Actor, error)

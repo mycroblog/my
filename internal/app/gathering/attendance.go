@@ -70,7 +70,14 @@ func (s *Service) Answer(ctx context.Context, accountID, id string, answer gathe
 		if err := tx.Emit(ctx, Answered{RSVP: r}); err != nil {
 			return err
 		}
-		return s.approveAttendees(ctx, tx, rec, accountID, rec.OrganizerAccountID, now)
+		if err := s.approveAttendees(ctx, tx, rec, accountID, rec.OrganizerAccountID, now); err != nil {
+			return err
+		}
+		// Without an answer before, cur is the zero Attendee, which does not attend.
+		if !answer.Attending() || cur.Answer.Attending() {
+			return nil
+		}
+		return emitJoined(ctx, tx, id, []RSVP{r})
 	})
 	if err != nil {
 		return View{}, err

@@ -241,8 +241,8 @@ func TestValidateApprovalNotifications(t *testing.T) {
 func TestValidateEventNotifications(t *testing.T) {
 	for _, typ := range EventTypes {
 		ok := Notification{ID: idN, RecipientAccountID: idA, SourceAccountID: idB, Type: typ, GatheringID: idR, DedupeKey: "k"}
-		if typ == TypeEventRoomUnavailable {
-			// The server's notice to the organizer, from nobody.
+		if typ == TypeEventRoomUnavailable || typ == TypeEventBlockedAttendee {
+			// The server's notices, from nobody.
 			ok.SourceAccountID = ""
 		}
 		if typ == TypeEventBoardPosted {

@@ -226,6 +226,42 @@ func (q *Queries) ListGatheringPollAudience(ctx context.Context, arg ListGatheri
 	return items, nil
 }
 
+const listGatheringVoters = `-- name: ListGatheringVoters :many
+SELECT DISTINCT o.account_id::text AS account_id FROM gathering_votes o
+WHERE o.gathering_id = $1 AND o.account_id::text > $2::text
+  AND NOT EXISTS (SELECT 1 FROM gathering_candidate_withdrawals w WHERE w.candidate_id = o.candidate_id)
+ORDER BY o.account_id::text
+LIMIT $3
+`
+
+type ListGatheringVotersParams struct {
+	GatheringID string
+	AfterID     string
+	RowLimit    int32
+}
+
+// ListGatheringVoters returns the accounts after an ID (or from the first with ”) that answered a
+// candidate of an event that was not withdrawn, each once, in the order of their IDs.
+func (q *Queries) ListGatheringVoters(ctx context.Context, arg ListGatheringVotersParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listGatheringVoters, arg.GatheringID, arg.AfterID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var account_id string
+		if err := rows.Scan(&account_id); err != nil {
+			return nil, err
+		}
+		items = append(items, account_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGatheringVotes = `-- name: ListGatheringVotes :many
 SELECT account_id, vote FROM gathering_votes
 WHERE candidate_id = $1::uuid

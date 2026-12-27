@@ -65,3 +65,12 @@ SELECT CAST(x.account_id AS TEXT) AS account_id FROM (
 WHERE x.account_id > CAST(sqlc.arg(after_id) AS TEXT)
 ORDER BY x.account_id
 LIMIT sqlc.arg(row_limit);
+
+-- ListGatheringVoters returns the accounts after an ID (or from the first with '') that answered a
+-- candidate of an event that was not withdrawn, each once, in the order of their IDs.
+-- name: ListGatheringVoters :many
+SELECT DISTINCT o.account_id FROM gathering_votes o
+WHERE o.gathering_id = sqlc.arg(gathering_id) AND o.account_id > CAST(sqlc.arg(after_id) AS TEXT)
+  AND NOT EXISTS (SELECT 1 FROM gathering_candidate_withdrawals w WHERE w.candidate_id = o.candidate_id)
+ORDER BY o.account_id
+LIMIT sqlc.arg(row_limit);

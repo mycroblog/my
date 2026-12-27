@@ -25,6 +25,8 @@ const (
 	EventInvitationRevoked = "gathering.invitation_revoked"
 	// EventAnswered follows an answer.
 	EventAnswered = "gathering.answered"
+	// EventJoined follows the answers of accounts that newly answer going or maybe.
+	EventJoined = "gathering.joined"
 	// EventApprovalChanged follows an attendee approved or the approval revoked.
 	EventApprovalChanged = "gathering.approval_changed"
 	// EventCoorganizerChanged follows a co-organizer assigned or removed.
@@ -83,6 +85,25 @@ type Answered struct{ RSVP RSVP }
 
 // EventType implements uow.Event.
 func (Answered) EventType() string { return EventAnswered }
+
+// Joined carries the answers of the accounts that joined an event with one command: each answers
+// going or maybe now, and did not before. It follows the Answered of each of them. A change
+// between going and maybe joins nothing.
+type Joined struct {
+	GatheringID string
+	RSVPs       []RSVP
+}
+
+// EventType implements uow.Event.
+func (Joined) EventType() string { return EventJoined }
+
+// emitJoined emits the Joined of rsvps, or nothing without one.
+func emitJoined(ctx context.Context, tx uow.Tx, gatheringID string, rsvps []RSVP) error {
+	if len(rsvps) == 0 {
+		return nil
+	}
+	return tx.Emit(ctx, Joined{GatheringID: gatheringID, RSVPs: rsvps})
+}
 
 // ApprovalChanged carries an approval or its revocation.
 type ApprovalChanged struct{ Approval Approval }
