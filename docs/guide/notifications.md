@@ -43,7 +43,8 @@ it reaches you in no other way.
 - **Sound**: "Notification sound" plays a sound on this device while the app is open; "Play the sound" tries it.
 - **Email**: only on servers that send email. The link at the bottom of a notification email stops the emails of that kind ("Stop these emails"); the notifications still appear in the app. If emails to your address bounce or are marked as spam, the settings say so ("Email to your address is stopped").
 
-Accounts you mute do not notify you (see [Blocking and muting](safety.md)). A keyword filter that applies to
+Accounts you mute do not notify you (see [Blocking and muting](safety.md)), except about an event you answered: its date
+being set, changes, cancellation, reminder, and start still reach you. A keyword filter that applies to
 notifications leaves out a notification about a post it hides, from the list, the unread count, push notifications, and
 email; a notification about a post it only folds names the filter in its push notification and email instead of saying more.
 
