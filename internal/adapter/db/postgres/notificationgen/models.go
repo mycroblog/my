@@ -51,6 +51,7 @@ type Notification struct {
 	DraftScheduleID         *string
 	GatheringID             *string
 	InteractionRequestID    *string
+	PassesMute              bool
 	DedupeKey               string
 	CreatedAt               time.Time
 }

@@ -131,6 +131,18 @@
     "defaultMessage": "You muted this account. Its posts stay out of your timelines.",
     "description": "The line of a profile of an account the reader mutes."
   },
+  "profile.hide_boosts": {
+    "defaultMessage": "Hide boosts",
+    "description": "The item of a profile's more menu, for an account the reader follows, that hides the account's boosts from the reader's home timeline and lists. While they are hidden, profile.show_boosts takes its place."
+  },
+  "profile.show_boosts": {
+    "defaultMessage": "Show boosts",
+    "description": "The item of a profile's more menu in the place of profile.hide_boosts while the account's boosts are hidden, and the action at the end of the line that says so (profile.boosts_hidden). It shows the boosts in the reader's home timeline and lists again."
+  },
+  "profile.boosts_hidden": {
+    "defaultMessage": "You hid this account's boosts from your home timeline and lists. Its own posts still show.",
+    "description": "The line above the bio of a profile of an account the reader follows, while the reader hides its boosts; profile.show_boosts follows it. Boosts are the posts of others that the account boosted."
+  },
   "profile.locked_posts": {
     "defaultMessage": "Only its followers see its other posts.",
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."
@@ -188,8 +200,8 @@
     "description": "When the list of the accounts an account follows failed to load; Try again follows it."
   },
   "profile.action_failed": {
-    "defaultMessage": "{action, select, follow {The follow} unfollow {Unfollowing} mute {The mute} unmute {Unmuting} block {The block} unblock {Unblocking} remove_follower {Removing the follower} notify {The notification setting} note {Saving the note} mute_server {Muting the server} list_add {Adding to the list} list_remove {Removing from the list} other {Unmuting the server}} did not finish.",
-    "description": "The notice at the bottom of the page when the reader's action on an account, from its profile, a row of a list of accounts or a post's menu, got no answer from the server (the network), beside Try again: following it (or asking to) or unfollowing it (or taking the request back), muting or unmuting it, blocking or unblocking it, removing it from their followers, being notified of its new posts or not, saving their private note on it, muting or unmuting its server, putting it in one of their lists or taking it out. action is which of them."
+    "defaultMessage": "{action, select, follow {The follow} unfollow {Unfollowing} mute {The mute} unmute {Unmuting} block {The block} unblock {Unblocking} remove_follower {Removing the follower} notify {The notification setting} note {Saving the note} hide_boosts {Hiding the boosts} show_boosts {Showing the boosts} mute_server {Muting the server} list_add {Adding to the list} list_remove {Removing from the list} other {Unmuting the server}} did not finish.",
+    "description": "The notice at the bottom of the page when the reader's action on an account, from its profile, a row of a list of accounts or a post's menu, got no answer from the server (the network), beside Try again: following it (or asking to) or unfollowing it (or taking the request back), muting or unmuting it, blocking or unblocking it, removing it from their followers, being notified of its new posts or not, saving their private note on it, hiding its boosts or showing them again, muting or unmuting its server, putting it in one of their lists or taking it out. action is which of them."
   },
   "profile.note": {
     "defaultMessage": "Private note",

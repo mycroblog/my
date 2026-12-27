@@ -98,6 +98,7 @@ func NotificationFlows(t *testing.T, newHarness NotificationFactory) {
 		{"NotifiesTheServiceClosure", notificationServiceClosure},
 		{"NotifiesAnnouncements", notificationAnnouncement},
 		{"NotifiesVoiceRooms", notificationVoiceRooms},
+		{"NotifiesEvents", notificationEvents},
 		{"NotifiesErrorGroups", notificationErrorGroups},
 		{"KeepsSubscriptions", notificationSubscriptions},
 		{"NotifiesSubscribersOfNewPosts", notificationNewPosts},

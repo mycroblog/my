@@ -37,6 +37,7 @@ const labels = {
     boostWaits: "Your boost goes out once @layla approves it",
     quoteWaits: "Your quote shows this post once @layla approves it",
     addToList: "Add to list",
+    hideBoosts: "Hide boosts",
     mute: "Mute",
     block: "Block…",
     report: "Report…",
@@ -62,6 +63,7 @@ const labels = {
     boostWaits: "@laylaさんが承認すると、ブーストされます",
     quoteWaits: "@laylaさんが承認すると、引用にこの投稿が表示されます",
     addToList: "リストに追加",
+    hideBoosts: "ブーストを隠す",
     mute: "ミュート",
     block: "ブロック…",
     report: "通報…",
@@ -179,6 +181,9 @@ function ProfileMenu({ lang }: { lang: Lang }) {
       <MenuGroup title="@sora@photos.example">
         <MenuItem id="add-to-list" icon="list" opens="">
           {l.addToList}
+        </MenuItem>
+        <MenuItem id="boosts" icon="hidden">
+          {l.hideBoosts}
         </MenuItem>
         <MenuItem id="mute" icon="mute" opens="">
           {l.mute}

@@ -33,10 +33,12 @@ type Accounts interface {
 
 // Relationships is the part of the graph module's public API that the projectors read: whether
 // a block between the recipient and the source, or the recipient's mute of the source with
-// hide_notifications, keeps the notification from being created, and whether the recipient
-// follows the source. *appgraph.Service implements it.
+// hide_notifications, keeps the notification from being created, whether a block alone does, for
+// a notification that passes a mute (Notification.PassesMute), and whether the recipient follows
+// the source. *appgraph.Service implements it.
 type Relationships interface {
 	HidesNotifications(ctx context.Context, tx uow.Tx, recipientID, sourceID string) (bool, error)
+	BlockedEitherWay(ctx context.Context, tx uow.Tx, a, b string) (bool, error)
 	Follows(ctx context.Context, tx uow.Tx, followerID, followeeID string) (bool, error)
 }
 
@@ -121,7 +123,7 @@ type ProjectorDeps struct {
 //
 // A notification goes only to a local recipient other than its source, and not to a deactivated
 // recipient (ADR-0089 §16), or when either blocks the other, the recipient mutes the source with hide_notifications or mutes its domain
-// (FR-304), the source has unsolicited_reach (a limit on it or its domain) and the recipient
+// (FR-304; a notification that passes a mute reaches one who mutes the source, ADR-0161 §18), the source has unsolicited_reach (a limit on it or its domain) and the recipient
 // does not follow it, the recipient mutes the conversation of the status of a
 // notification.ThreadMuted type (the quoted status for a quote; ADR-0158 §8), or the recipient
 // turned the type's group off in the app (FR-210). Each notification
@@ -136,7 +138,7 @@ type ProjectorDeps struct {
 //
 // The exclusion projectors keep notification_exclusions, which the list and the unread count
 // apply at read time, so that a later block or mute also hides the notifications that came
-// before it:
+// before it (a mute, none with Notification.PassesMute):
 //
 //   - graph.blocked: block from the blocker to the blocked account, and blocked_by back.
 //   - graph.unblocked: deletes both.
@@ -645,7 +647,11 @@ func (p *projector) notifyWith(ctx context.Context, tx uow.Tx, n notification.No
 		return err
 	}
 	if n.SourceAccountID != "" {
-		hidden, err := p.d.Relationships.HidesNotifications(ctx, tx, n.RecipientAccountID, n.SourceAccountID)
+		hides := p.d.Relationships.HidesNotifications
+		if n.PassesMute {
+			hides = p.d.Relationships.BlockedEitherWay
+		}
+		hidden, err := hides(ctx, tx, n.RecipientAccountID, n.SourceAccountID)
 		if err != nil || hidden {
 			return err
 		}
@@ -752,7 +758,12 @@ func (p *projector) notifyAllWith(ctx context.Context, tx uow.Tx, n notification
 		if err != nil {
 			return err
 		}
-		ids = slices.DeleteFunc(ids, func(id string) bool { return rels[id].Hidden })
+		ids = slices.DeleteFunc(ids, func(id string) bool {
+			if n.PassesMute {
+				return rels[id].Blocked
+			}
+			return rels[id].Hidden
+		})
 		if n.Type != notification.TypeAccountMoved && p.d.Reach != nil && len(ids) > 0 {
 			restricted, err := p.d.Reach.UnsolicitedReachRestrictedTx(ctx, tx, n.SourceAccountID)
 			if err != nil {

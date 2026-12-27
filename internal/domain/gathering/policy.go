@@ -54,7 +54,8 @@ type Facts struct {
 // apply in this order, and the first that decides wins:
 //
 //  1. a viewer who is not logged in, remote, suspended, or deleted does not see it;
-//  2. a viewer with a block, either way, with the organizer or a co-organizer does not see it;
+//  2. a viewer other than the organizer with a block, either way, with the organizer or a
+//     co-organizer does not see it; an organizer always sees its own event (§18);
 //  3. the organizer and a co-organizer see it;
 //  4. a viewer invited and not revoked sees it, whatever the answer;
 //  5. a viewer who answered it or its date poll sees it, so that narrowing the visibility shuts
@@ -68,7 +69,7 @@ func CanSee(e Event, viewer Viewer, f Facts) bool {
 	switch {
 	case viewer.AccountID == "" || !viewer.Local || !viewer.Active:
 		return false
-	case f.Blocked:
+	case f.Blocked && viewer.AccountID != e.OrganizerAccountID:
 		return false
 	case Organizes(e, viewer, f):
 		return true
