@@ -148,7 +148,6 @@ func (s *Server) serveVoiceStream(w http.ResponseWriter, r *http.Request) {
 	// the last one; noticed is when the newest voice_room signal arrived.
 	pending := time.NewTimer(0)
 	<-pending.C
-	waiting := false
 	var noticed time.Time
 	for {
 		select {
@@ -179,7 +178,7 @@ func (s *Server) serveVoiceStream(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-pending.C:
-			waiting = false
+			vs.waiting = false
 			if done, err := vs.state(ctx, noticed); done || err != nil {
 				vs.fail(ctx, err)
 				return
@@ -188,8 +187,8 @@ func (s *Server) serveVoiceStream(w http.ResponseWriter, r *http.Request) {
 			if e.Kind == stream.KindVoiceRoom {
 				noticed = time.Now()
 				if wait := voiceStateInterval - time.Since(vs.lastState); wait > 0 {
-					if !waiting {
-						waiting = true
+					if !vs.waiting {
+						vs.waiting = true
 						pending.Reset(wait)
 					}
 					continue
@@ -218,6 +217,9 @@ type voiceStream struct {
 	lastState time.Time
 	blocked   map[string]bool
 	listed    map[string]bool
+	// waiting reports a signal whose state is held back (voiceStateInterval): blocked may miss a
+	// block made since, so each reaction asks for the block until the state is read.
+	waiting bool
 	// sent is the state of the last state event, which a heartbeat does not send again.
 	sent *appvoice.StreamState
 	// micAt is when the last voice_mic signal arrived: a state read before it, which another stream
@@ -308,8 +310,8 @@ func (vs *voiceStream) handle(ctx context.Context, e stream.Event) error {
 		return vs.event("mic", VoiceStreamMic{Participant: e.ParticipantID, On: e.On})
 	case stream.KindVoiceReaction:
 		blocked := vs.blocked[e.ParticipantID]
-		if !vs.listed[e.ParticipantID] {
-			// A participant who joined after the last state.
+		if vs.waiting || !vs.listed[e.ParticipantID] {
+			// A change since the last state, or a participant who joined after it.
 			var err error
 			if blocked, err = vs.rooms.Blocked(ctx, vs.viewer.AccountID, e.ParticipantID); err != nil {
 				return err
