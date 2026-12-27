@@ -73,16 +73,16 @@ Ces noms sont utilisés dans les activités ci-dessous. Listez chacun de ceux qu
 - La livraison fédérée envoie des données personnelles à des serveurs à l’étranger, dans des pays qui ne sont pas connus à l’avance et ne peuvent pas être limités. {{YOUR ASSESSMENT: whether this is a transfer under GDPR Chapter V, and on what basis. This template leaves it open.}}
 - Transferts vers les services ci-dessus : {{FOR EACH, THE THIRD COUNTRY, AND THE ADEQUACY DECISION OR THE SAFEGUARD}}.
 
-<!-- source: 1-accounts-and-signing-in 865bacb0785b -->
+<!-- source: 1-accounts-and-signing-in 025a83dd8829 -->
 ### 1. Comptes et connexion
 
 | | |
 | --- | --- |
 | Finalités | Créer des comptes, se connecter, récupérer l’accès, trancher les inscriptions |
 | Personnes concernées | Les personnes ayant un compte, les personnes qui en demandent un |
-| Données personnelles | Adresses e-mail, empreinte du mot de passe, secret à deux facteurs et codes de récupération hachés, clés d’accès, identifiant chez un fournisseur de connexion, préférences (langue, fuseau horaire, valeurs par défaut de publication), raison de l’inscription, invitation et décision, rôles, jetons de session et d’application hachés |
+| Données personnelles | Adresses e-mail, empreinte du mot de passe, secret à deux facteurs et codes de récupération hachés, clés d’accès, identifiant chez un fournisseur de connexion, préférences (langue, fuseau horaire, valeurs par défaut de publication), raison de l’inscription, invitation et décision, rôles, jetons de session et d’application hachés, stratégies d’approbation de leurs applications et identifiants des jobs qui les ont utilisées |
 | Destinataires | Hébergement, fournisseur d’e-mail, fournisseurs de connexion, équipe disposant de `manage_accounts` |
-| Effacement | Effacement du compte : 7 jours après la suppression. Un compte désactivé est supprimé après 30 jours. Sessions, jetons et codes : 30 jours après l’expiration. Les invitations et attributions de rôles, l’URI du compte et le nom d’utilisateur restent. Un compte que personne ne supprime reste |
+| Effacement | Effacement du compte : 7 jours après la suppression. Un compte désactivé est supprimé après 30 jours. Sessions, jetons et codes : 30 jours après l’expiration. Tentatives avec une stratégie d’approbation : 14 jours. Les invitations et attributions de rôles, l’URI du compte et le nom d’utilisateur restent. Un compte que personne ne supprime reste |
 | Base juridique | {{e.g. contract}} |
 
 <!-- source: 2-protecting-sign-in-and-registration 66d632cbf187 -->

@@ -252,9 +252,11 @@ demander une connexion récente ; un utilisateur qui y est toujours connecté 
 que le compte est celui qui est associé, mais c’est une preuve plus faible que la personne est devant le clavier. Préférez un fournisseur OpenID
 Connect, ou faites conserver un mot de passe ou une clé d’accès aux utilisateurs, lorsque cela compte.
 
-<!-- source: providers-on-an-internal-network 7f19e187a375 -->
+<!-- source: providers-on-an-internal-network 270e9c2187a4 -->
 ## Fournisseurs sur un réseau interne
 
 Le serveur joint les fournisseurs par sa protection HTTP sortante, qui refuse les adresses de boucle locale et privées. Pour utiliser un
 fournisseur sur votre propre réseau, comme un Keycloak à côté du serveur, listez son hôte ou sa plage d’adresses dans
 [`login_provider_allowed_destinations`](../reference/configuration.md#login_provider_allowed_destinations).
+
+La même liste détermine à quels émetteurs internes les utilisateurs peuvent se fier pour les automatisations de leurs propres applications ([documentation pour les développeurs](../developers/authentication.md#automations-without-a-stored-secret)). Toute personne qui peut enregistrer une application peut alors faire lire au serveur un document de découverte OpenID Connect et des clés sur une destination de la liste : indiquez donc des hôtes plutôt que de larges plages d’adresses.

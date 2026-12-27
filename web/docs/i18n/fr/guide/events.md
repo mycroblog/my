@@ -10,12 +10,16 @@ Choisissez « Événements » dans la navigation. « Événements à venir
 
 Chaque événement affiche sa date dans votre fuseau horaire. Lorsque l’événement se situe dans un autre fuseau horaire, son heure locale et le lieu qui donne son nom à ce fuseau suivent, par exemple « sam., 9:00 – 11:00 PM (Tokyo) ». Un événement dont les organisateurs choisissent encore parmi des dates candidates indique « Date à déterminer ».
 
-<!-- source: answering-an-event 7601baf062e3 -->
+<!-- source: answering-an-event a582b3876b4b -->
 ## Répondre à un événement
 
 Ouvrez un événement et choisissez « Je participe », « Peut-être » ou « Je ne participe pas » sous « Votre réponse ». La réponse est enregistrée immédiatement, et vous pouvez la modifier jusqu’au début de l’événement. Répondre « Je participe » ou « Peut-être » ajoute votre nom à la liste des « Participants », que lisent toutes les personnes qui peuvent voir l’événement. Lorsque l’événement a une capacité et qu’il est complet, vous pouvez tout de même répondre « Peut-être ».
 
 « Ajouter au calendrier (.ics) » enregistre l’événement sous forme de fichier à importer dans votre application d’agenda. Il ne contient que les lieux que vous pouvez voir.
+
+Jusqu’au début d’un événement, un blocage entre vous et son organisateur ou un co-organisateur, quel que soit l’auteur du blocage, vous en retire : votre réponse et vos votes sur ses dates sont retirés, votre place se libère et vous ne voyez plus l’événement. Vous en êtes notifié, sans motif, sauf si c’est vous qui avez bloqué. Débloquer ne rétablit pas votre réponse ; vous pouvez répondre de nouveau si vous voyez encore l’événement. Un blocage entre l’organisateur et un co-organisateur met aussi fin au rôle de ce dernier, et entre deux co-organisateurs, à celui de la personne bloquée.
+
+Lorsqu’une personne que vous bloquez ou avez mise en sourdine fait partie des participants, ou a répondu au sondage de dates, la page de l’événement le signale au-dessus de votre réponse, sans dire qui ni combien, et vous pouvez toujours répondre. Lorsque certains participants ne peuvent pas vous être listés, la page le signale aussi, sans motif.
 
 <!-- source: choosing-a-date-together 9702b035d4d0 -->
 ## Choisir une date ensemble
