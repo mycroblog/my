@@ -58,7 +58,7 @@ export { copyText, shareLink, type ShareOutcome } from "./share";
 export { takeSharedFiles } from "./shared-files";
 export { drawSvgPictures, type SvgPictureSpec } from "./svg-picture";
 export { adoptStyleSheet } from "./style-sheet";
-export { playSound, trySound } from "./sound";
+export { playHandSound, playSound, trySound } from "./sound";
 export { joinTabGroup, type TabGroup } from "./tabs";
 export { followThemeChoice, keepThemeChoice, readThemeChoice, watchThemeChoice, type ThemeChoice } from "./theme";
 export {

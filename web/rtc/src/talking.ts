@@ -29,14 +29,21 @@ export function sameSessions(a: ReadonlySet<string>, b: ReadonlySet<string>): bo
 export class TalkingDetector {
   readonly #createMeter: RoomEnvironment["createLevelMeter"];
   readonly #onChange: (sessions: ReadonlySet<string>) => void;
+  readonly #onLevel: (key: string, level: number) => void;
   readonly #entries = new Map<string, Entry>();
   #timer: ReturnType<typeof setInterval> | undefined;
   #reported: ReadonlySet<string> = new Set();
   #closed = false;
 
-  constructor(environment: RoomEnvironment, onChange: (sessions: ReadonlySet<string>) => void) {
+  /** `onLevel` hears each level as it is read, by the key of its stream, and 0 once the stream is not measured. */
+  constructor(
+    environment: RoomEnvironment,
+    onChange: (sessions: ReadonlySet<string>) => void,
+    onLevel: (key: string, level: number) => void = () => undefined,
+  ) {
     this.#createMeter = environment.createLevelMeter;
     this.#onChange = onChange;
+    this.#onLevel = onLevel;
   }
 
   /**
@@ -73,6 +80,7 @@ export class TalkingDetector {
     if (entry === undefined) return;
     entry.meter.close();
     this.#entries.delete(key);
+    this.#onLevel(key, 0);
     if (this.#entries.size === 0) this.#stopTimer();
     this.#report();
   }
@@ -91,8 +99,11 @@ export class TalkingDetector {
   }
 
   #sample(): void {
-    for (const entry of this.#entries.values()) {
-      if (entry.meter.level() >= talkingThreshold) {
+    // A copy: who hears a level may stop measuring.
+    for (const [key, entry] of [...this.#entries]) {
+      const level = entry.meter.level();
+      this.#onLevel(key, level);
+      if (level >= talkingThreshold) {
         entry.talking = true;
         entry.quiet = 0;
       } else if (entry.talking && ++entry.quiet >= holdSamples) {

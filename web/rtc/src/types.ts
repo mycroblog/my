@@ -126,11 +126,17 @@ export class RoomSessionFailure extends Error {
   }
 }
 
-/** What a session tells its caller; each listener hears only changes. */
+/** What a session tells its caller; each listener hears only changes, but for `level`. */
 export type RoomSessionEvents = {
   connection: (connection: RoomConnection) => void;
   /** The sessions talking now, this session's own among them while its microphone sends. */
   talking: (sessions: ReadonlySet<string>) => void;
+  /**
+   * How loud this session's microphone is, every `talkingSample` ms while it sends and the environment can measure it:
+   * the RMS that tells who is talking, 0–1; and 0 once it sends no more. A reading, not a change: `snapshot` leaves it
+   * out.
+   */
+  level: (rms: number) => void;
   /** True when the browser did not let the audio play (`resumePlayback` from a gesture), false once it plays. */
   playbackBlocked: (blocked: boolean) => void;
   /** The input the microphone is taken from changed (`""` for the default): chosen, or gone back to the default. */
@@ -139,7 +145,7 @@ export type RoomSessionEvents = {
   failed: (failure: RoomSessionFailure) => void;
 };
 
-/** Everything the events have said, as one value that changes identity only when something changed. */
+/** Everything the events but `level` have said, as one value that changes identity only when something changed. */
 export type RoomSessionSnapshot = {
   readonly connection: RoomConnection;
   readonly talking: ReadonlySet<string>;
