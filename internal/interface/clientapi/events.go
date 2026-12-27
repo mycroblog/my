@@ -46,6 +46,7 @@ type Events interface {
 	Get(ctx context.Context, accountID, id string) (appgathering.View, error)
 	VisibleAmong(ctx context.Context, accountID string, ids []string) ([]appgathering.View, error)
 	List(ctx context.Context, accountID string, q appgathering.ListQuery) ([]appgathering.View, *appgathering.ListKey, error)
+	TitlesAt(ctx context.Context, asked []appgathering.TitleAt) ([]string, error)
 	Update(ctx context.Context, accountID, id string, p appgathering.Patch) (appgathering.View, error)
 	Cancel(ctx context.Context, accountID, id, note string) (appgathering.View, error)
 	Answer(ctx context.Context, accountID, id string, answer gathering.Answer) (appgathering.View, error)

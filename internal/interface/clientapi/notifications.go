@@ -188,6 +188,10 @@ func (s *Server) newNotifications(ctx context.Context, viewer Viewer, ns []notif
 	if err != nil {
 		return nil, err
 	}
+	endedTitles, err := s.endedEventTitles(ctx, viewer, ns)
+	if err != nil {
+		return nil, err
+	}
 	var statusIDs []string
 	seen := map[string]bool{}
 	for _, n := range ns {
@@ -404,6 +408,9 @@ func (s *Server) newNotifications(ctx context.Context, viewer Viewer, ns []notif
 			item.EventId = &id
 			if e, ok := events[id]; ok {
 				item.Event = &e
+			}
+			if title, ok := endedTitles[n.ID]; ok {
+				item.EventTitle = &title
 			}
 		}
 		if n.InteractionRequestID != "" {

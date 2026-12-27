@@ -173,7 +173,7 @@
 | `gathering_confirmation_candidates` | リソース（確定の子） | 確定、候補（候補から確定したときだけ行がある） |
 | `gathering_invitations` | リソース | id、イベント、招待された人、招待した人、時刻。（イベント, 招待された人）で一意 |
 | `gathering_invitation_revocations` | イベント | 招待、取り消した人、時刻 |
-| `gathering_rsvps` | イベント | イベント、アカウント、答え（`going` / `maybe` / `declined`）、時刻 |
+| `gathering_rsvps` | イベント | イベント、アカウント、答え（`going` / `maybe` / `declined` / §18 の `withdrawn`）、時刻 |
 | `gathering_rsvp_approvals` | イベント | イベント、アカウント、`approved` / `revoked`、操作した人、時刻 |
 | `gathering_coorganizer_changes` | イベント | イベント、アカウント、`assigned` / `removed`、時刻 |
 | `gathering_cancellations` | イベント | イベント（一意）、理由（`organizer` / `moderator` / `organizer_suspended` / `organizer_deleted`）、操作した人（NULL 可: 自動の中止）、理由の文 `note`（500 文字まで）、時刻 |

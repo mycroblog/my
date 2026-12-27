@@ -162,7 +162,7 @@ func Catalog() []Entry {
 		}
 		entries = append(entries, Entry{JobType: appnotification.JobNotificationEmail, Variant: string(t), Draft: func(s Sample) (kernel.MailDraft, bool) {
 			p := appnotification.DescribeNotification(s.L, sampleNotification(t), sampleName)
-			if t.Event() {
+			if t.Event() && t != notification.TypeEventAttendanceEnded {
 				p.Details = appnotification.EventDetails(s.L, &sampleEvent, sampleEventHosts)
 			}
 			return appnotification.UnreadEmailDraft(s.L, sampleName, sampleTo, p, sampleWebOrigin, sampleUnsubscribeURL)

@@ -50,7 +50,7 @@ func TestEventOrganizerKeepsItsEventAcrossABlock(t *testing.T) {
 
 // TestEventRoomUnavailableReachesTheOrganizerAcrossABlock checks ADR-0161 §9 and §10 through the
 // app: after a block between the organizer and a co-organizer, either way, the organizer still gets
-// event_room_unavailable when the room of the event cannot open, and the co-organizer gets nothing.
+// event_room_unavailable when the room of the event cannot open, and the co-organizer nothing of the room.
 func TestEventRoomUnavailableReachesTheOrganizerAcrossABlock(t *testing.T) {
 	t.Parallel()
 	for name, pair := range map[string][2]string{
@@ -77,7 +77,12 @@ func TestEventRoomUnavailableReachesTheOrganizerAcrossABlock(t *testing.T) {
 				domainnotification.TypeEventRoomUnavailable,
 				domainnotification.EventRoomUnavailableKey(e.event.Confirmation.ID, string(gathering.RoomTooManyRooms), string(gathering.CheckpointStart)),
 			})
-			wantNotices(t, "carol", e.notices(t, "carol"))
+			for _, n := range e.notices(t, "carol") {
+				// She may hear that she can no longer attend (event_attendance_ended), and of no room.
+				if n.Type != domainnotification.TypeEventAttendanceEnded {
+					t.Errorf("carol: notification %+v, want none of the room", n)
+				}
+			}
 		})
 	}
 }

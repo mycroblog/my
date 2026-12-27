@@ -22,6 +22,12 @@ everyone who can see the event reads. When the event has a capacity and it is fu
 "Add to calendar (.ics)" saves the event as a file to import into your calendar app. It holds only the places you can
 see.
 
+Until an event starts, a block between you and its organizer or a co-organizer, whoever blocked whom, takes you out of
+it: your answer and your votes on its dates are withdrawn, your place becomes free, and you no longer see the event.
+You are notified, without a reason, unless you made the block. Unblocking does not bring your answer back; you can
+answer again if you still see the event. A block between the organizer and a co-organizer also ends the co-organizer's
+role, and between two co-organizers that of the blocked one.
+
 ## Choosing a date together
 
 An event whose date is not set yet has a "Date poll": a table of the candidate dates, one row each, with how many

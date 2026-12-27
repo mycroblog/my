@@ -171,6 +171,11 @@ const (
 	// block did too (ADR-0161 §18). It is the server's notice, with no source account, and says
 	// nothing of who.
 	TypeEventBlockedAttendee Type = "event_blocked_attendee"
+	// TypeEventAttendanceEnded tells someone who attended an event, answered its date poll, or
+	// co-organized it that they can no longer attend it, because of a block (ADR-0161 §18). It is the
+	// server's notice, with no source account, and says nothing of why. The recipient no longer sees
+	// the event.
+	TypeEventAttendanceEnded Type = "event_attendance_ended"
 )
 
 // PassesMute reports whether a notification of type t can reach a recipient who mutes its source:
@@ -189,7 +194,8 @@ func (t Type) PassesMute() bool {
 func (t Type) Event() bool {
 	switch t {
 	case TypeEventInvited, TypeEventScheduleConfirmed, TypeEventChanged, TypeEventCanceled, TypeEventReminder,
-		TypeEventStarted, TypeEventRoomUnavailable, TypeEventBoardPosted, TypeEventBlockedAttendee:
+		TypeEventStarted, TypeEventRoomUnavailable, TypeEventBoardPosted, TypeEventBlockedAttendee,
+		TypeEventAttendanceEnded:
 		return true
 	}
 	return false
@@ -198,13 +204,14 @@ func (t Type) Event() bool {
 // EventFromServer reports whether t is a notification of an event that comes from the server, with
 // no source account, so that no block or mute of an account hides it.
 func (t Type) EventFromServer() bool {
-	return t == TypeEventRoomUnavailable || t == TypeEventBlockedAttendee
+	return t == TypeEventRoomUnavailable || t == TypeEventBlockedAttendee || t == TypeEventAttendanceEnded
 }
 
 // EventTypes are the notifications of an event, in a stable order.
 var EventTypes = []Type{
 	TypeEventInvited, TypeEventScheduleConfirmed, TypeEventChanged, TypeEventCanceled, TypeEventReminder,
 	TypeEventStarted, TypeEventRoomUnavailable, TypeEventBoardPosted, TypeEventBlockedAttendee,
+	TypeEventAttendanceEnded,
 }
 
 // ErrorGroupChange is what an admin_error_group tells of (notifications.error_group_change).
@@ -311,6 +318,7 @@ var Types = []Type{
 	TypeAdminDomainListFailing,
 	TypeEventInvited, TypeEventScheduleConfirmed, TypeEventChanged, TypeEventCanceled, TypeEventReminder,
 	TypeEventStarted, TypeEventRoomUnavailable, TypeEventBoardPosted, TypeEventBlockedAttendee,
+	TypeEventAttendanceEnded,
 }
 
 // Valid reports whether t is a known notification type.
@@ -487,7 +495,7 @@ func (n Notification) Validate() error {
 	// (ADR-0161 §11).
 	if event := n.Type.Event(); event != (n.GatheringID != "") ||
 		(event && (n.SourceAccountID == "") != n.Type.EventFromServer()) {
-		return errors.New("notification: the notifications of an event, and only they, name an event, and they have a source account but an event_room_unavailable and an event_blocked_attendee, which have none")
+		return errors.New("notification: the notifications of an event, and only they, name an event, and they have a source account but those from the server, which have none")
 	}
 	if n.PassesMute && !n.Type.PassesMute() {
 		return errors.New("notification: only the notifications of the date of an event, its changes, and its cancellation pass a mute")
@@ -805,6 +813,12 @@ func EventBoardPostedKey(statusID string) string {
 // It names the attendee, so it stays in the server, as every dedupe key does.
 func EventBlockedAttendeeKey(gatheringID, attendeeAccountID string) string {
 	return string(TypeEventBlockedAttendee) + ":" + gatheringID + ":" + attendeeAccountID
+}
+
+// EventAttendanceEndedKey is the dedupe key of an event_attendance_ended notification: one per event,
+// time that the attendance ended, and recipient.
+func EventAttendanceEndedKey(gatheringID string, endedAt time.Time) string {
+	return string(TypeEventAttendanceEnded) + ":" + gatheringID + ":" + strconv.FormatInt(endedAt.UnixMilli(), 10)
 }
 
 // AdminHookAppealKey is the dedupe key of an admin_hook_appeal notification: one per appeal.

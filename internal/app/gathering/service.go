@@ -75,6 +75,8 @@ type Members interface {
 	Organizer(ctx context.Context, accountID string) (Organizer, error)
 	// EveryoneCreates reports the instance setting event_creators = everyone.
 	EveryoneCreates(ctx context.Context) (bool, error)
+	// LocalAmong returns which of ids are local accounts, in tx.
+	LocalAmong(ctx context.Context, tx uow.Tx, ids []string) (map[string]bool, error)
 }
 
 // Block is the block of an account on another.

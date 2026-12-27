@@ -8,7 +8,8 @@ Open "More" on the account's profile or one of its posts and choose "Block…". 
 what follows: you stop following each other, and neither of you can follow the other until you unblock them. The
 follows that the block ended do not come back when you unblock.
 
-A block also hides the posts of the two of you from each other.
+A block also hides the posts of the two of you from each other, and takes one of you out of the events that the other
+organizes and that have not started (see [Events](events.md#answering-an-event)).
 
 "Blocked accounts", under "Blocks, mutes, and hashtags" in the settings, lists the accounts you block and lets you
 "Unblock" them.

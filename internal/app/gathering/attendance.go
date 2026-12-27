@@ -51,6 +51,12 @@ func (s *Service) Answer(ctx context.Context, accountID, id string, answer gathe
 		if !now.Before(rec.Head.Schedule.StartsAt) {
 			return ErrClosed
 		}
+		// Under the lock: a block that committed since the check above (JobApplyBlocks).
+		if barred, err := s.barred(ctx, tx, rec, accountID); err != nil {
+			return err
+		} else if barred {
+			return ErrNotFound
+		}
 		cur, err := s.d.Repository.FindAttendee(ctx, tx, id, accountID)
 		switch {
 		case errors.Is(err, ErrNotFound):

@@ -145,6 +145,7 @@ flowchart TD
 | サービス終了の実行 | `instance.closure_delete_actors` → アカウントごとの `federation.fanout` → `federation.deliver` | ローカルの全アカウント × 既知のサーバーの数 |
 | 通話の開始 | `voice.notify_started` → 通知 → `notification.push` | ローカルのフォロワー（ADR-0004 §38） |
 | 通話の参加者の確認 | `voice.check_account`、`voice.check_block`、`voice.check_hosts` | アカウント・ブロックの変更ごとに 1、ロールの変更で開いている全ルーム |
+| イベントの主催者とのブロック | `gathering.apply_blocks` → 通知 | ローカルどうしのブロックと共同主催者の指名ごとに 1、2 人が主催する開始前のイベントの数 |
 | イベントの主催者の凍結・削除 | `gathering.cancel_organized` → イベントごとの中止 → `gathering.notify` | 主催者の開始前のイベントの数 |
 | 通報・登録の申請など | 通知 → `notification.push`、`notification.moderator_email` | その種類を受け取る権限を持つ人の数 |
 | 本人による無効化 | `identity.deactivation_email`、`federation.fanout` → `federation.deliver` | メール 1 通と、`Delete` と同じ宛先への `Update` |

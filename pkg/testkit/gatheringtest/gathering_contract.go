@@ -121,6 +121,20 @@ func (m *members) Organizer(ctx context.Context, id string) (appgathering.Organi
 	return appgathering.Organizer{Member: mem, MayCreate: m.permitted[id], MayHostVoice: !m.noVoice[id], TimeZone: "Asia/Tokyo"}, nil
 }
 
+func (m *members) LocalAmong(ctx context.Context, _ uow.Tx, ids []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	for _, id := range ids {
+		a, err := m.Member(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if a.Local {
+			out[id] = true
+		}
+	}
+	return out, nil
+}
+
 func (m *members) EveryoneCreates(context.Context) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

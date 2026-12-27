@@ -23,7 +23,7 @@ const (
 	EventInvited = "gathering.invited"
 	// EventInvitationRevoked follows the revocation of an invitation.
 	EventInvitationRevoked = "gathering.invitation_revoked"
-	// EventAnswered follows an answer.
+	// EventAnswered follows an answer, or its withdrawal.
 	EventAnswered = "gathering.answered"
 	// EventJoined follows the answers of accounts that newly answer going or maybe.
 	EventJoined = "gathering.joined"
@@ -80,7 +80,7 @@ type InvitationRevoked struct {
 // EventType implements uow.Event.
 func (InvitationRevoked) EventType() string { return EventInvitationRevoked }
 
-// Answered carries an answer.
+// Answered carries an answer, or its withdrawal (gathering.AnswerWithdrawn).
 type Answered struct{ RSVP RSVP }
 
 // EventType implements uow.Event.

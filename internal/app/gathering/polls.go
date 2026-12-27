@@ -341,8 +341,15 @@ func (s *Service) Vote(ctx context.Context, accountID, id, candidateID string, v
 	}
 	var out CandidateTally
 	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
-		if _, err := s.lockedPoll(ctx, tx, id); err != nil {
+		rec, err := s.lockedPoll(ctx, tx, id)
+		if err != nil {
 			return err
+		}
+		// Under the lock: a block that committed since the check above (JobApplyBlocks).
+		if barred, err := s.barred(ctx, tx, rec, accountID); err != nil {
+			return err
+		} else if barred {
+			return ErrNotFound
 		}
 		c, err := s.candidate(ctx, tx, accountID, id, candidateID)
 		if err != nil {
