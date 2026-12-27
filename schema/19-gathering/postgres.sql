@@ -54,7 +54,7 @@ CREATE TABLE gathering_revision_places (
   name text NOT NULL CHECK (length(name) <= 100),
   address text NOT NULL CHECK (length(address) <= 500),
   url text NOT NULL CHECK (length(url) <= 2000),
-  speakers text NOT NULL CHECK (speakers IN ('', 'everyone', 'followers', 'mutuals', 'manual')),
+  speakers text NOT NULL CHECK (speakers IN ('', 'everyone', 'followers', 'following', 'mutuals', 'manual')),
   PRIMARY KEY (revision_id, position)
 );
 CREATE UNIQUE INDEX gathering_revision_places_revision_kind ON gathering_revision_places (revision_id, kind);

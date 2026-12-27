@@ -33,6 +33,7 @@ func RoomContract(t *testing.T, newHarness Factory) {
 		run  func(t *testing.T, e *roomEnv)
 	}{
 		{"OpensTheRoomAtTheStart", opensRoom},
+		{"HandsEverySpeakersSettingToTheRoom", handsSpeakers},
 		{"RecordsARoomThatCannotOpen", roomFails},
 		{"ChecksBeforeTheStart", checksRoom},
 		{"TellsOfAnUnattendedRoom", unattendedRoom},
@@ -209,6 +210,37 @@ func voiceSettings(vis gathering.Visibility) gathering.Settings {
 	return gathering.Settings{
 		Title: "Voice night", Visibility: vis,
 		Places: []gathering.Place{{Kind: gathering.PlaceVoice, Speakers: gathering.SpeakersEveryone}},
+	}
+}
+
+// handsSpeakers checks each setting that a voice chat room has, given at the creation and by an edit.
+func handsSpeakers(t *testing.T, e *roomEnv) {
+	all := []gathering.Speakers{
+		gathering.SpeakersEveryone, gathering.SpeakersFollowers, gathering.SpeakersFollowing, gathering.SpeakersMutuals, gathering.SpeakersManual,
+	}
+	want := map[string]gathering.Speakers{}
+	var start time.Time
+	for i, speakers := range all {
+		s := voiceSettings(gathering.VisibilityPublic)
+		s.Places[0].Speakers = speakers
+		v := e.createLater(t, s)
+		want[appgathering.RoomKey(v.ID, v.Confirmation.ID)] = speakers
+
+		edited := e.createLater(t, voiceSettings(gathering.VisibilityPublic))
+		to := all[(i+1)%len(all)]
+		places := []gathering.Place{{Kind: gathering.PlaceVoice, Speakers: to}}
+		if _, err := e.svc.Update(t.Context(), alice, edited.ID, appgathering.Patch{Places: &places}); err != nil {
+			t.Fatalf("Update(speakers %s): %v", to, err)
+		}
+		want[appgathering.RoomKey(edited.ID, edited.Confirmation.ID)] = to
+		start = v.Confirmation.Schedule.StartsAt
+	}
+	e.drain(t)
+	e.at(t, start.Add(time.Minute))
+	for key, speakers := range want {
+		if in, ok := e.rooms.opened[key]; !ok || in.Speakers != speakers {
+			t.Errorf("opening = %+v, %v; want the speakers %s", in, ok, speakers)
+		}
 	}
 }
 
