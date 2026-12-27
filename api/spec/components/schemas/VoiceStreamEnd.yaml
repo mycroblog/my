@@ -3,10 +3,11 @@ title: removed, replaced, ended
 description: |
   The data of the `removed`, `replaced`, and `ended` events of a voice chat room stream, after
   which the stream ends. The `reason` of `removed` is why the session left the room (`left`,
-  `moved`, `disconnected`, `removed`, `blocked`, `suspended`, `room_ended`), the one of `replaced` is
+  `moved`, `disconnected`, `removed`, `unavailable`, `suspended`, `room_ended`), the one of `replaced` is
   `replaced`, and the one of `ended` is why the room ended (`host`, `empty`,
   `host_disconnected`, `host_ineligible`, `moderator`, `time_limit`, `disabled`, `host_absent`,
-  `unattended`).
+  `unattended`). `unavailable` is that the user can no longer be in the room, for a reason the
+  server does not tell. `blocked` is no longer sent.
 type: object
 required: [reason]
 properties:
@@ -18,6 +19,7 @@ properties:
       - disconnected
       - removed
       - blocked
+      - unavailable
       - suspended
       - room_ended
       - replaced
