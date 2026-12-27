@@ -3,22 +3,19 @@
 
 Tú decides qué lees y quién puede llegar a ti. Bloquear, silenciar y los filtros de palabras clave son solo tuyos.
 
-<!-- source: blocking-an-account 0cc37b281aed -->
+<!-- source: blocking-an-account 567e6e5a9414 -->
 ## Bloquear una cuenta
 
-Abre «Más» en el perfil de la cuenta o en una de sus publicaciones y elige «Bloquear…». El cliente pregunta «¿Bloquear a …?» y dice
-lo que ocurre: dejáis de seguiros, y ninguno de los dos puede seguir al otro hasta que lo desbloquees. Los
-seguimientos que el bloqueo terminó no vuelven cuando desbloqueas.
-
-Un bloqueo también oculta las publicaciones de ambos entre sí.
+Abre «Más» en el perfil de la cuenta o en una de sus publicaciones y elige «Bloquear…». El cliente pregunta «¿Bloquear a …?» y dice lo que ocurre: dejan de seguirse, y ninguna de las dos cuentas puede seguir a la otra ni ver sus publicaciones hasta que la desbloquees. Si la cuenta es de tu servidor, además sales de los eventos que organiza y que aún no han empezado, y esa cuenta sale de los tuyos (consulta [Eventos](events.md#answering-an-event)). Los seguimientos y las respuestas que terminó el bloqueo no vuelven cuando desbloqueas. Un bloqueo no impide que ambas cuentas coincidan en el mismo evento de otra persona ni en la misma [sala de chat de voz](voice-chat.md#finding-and-joining-a-room): la página te indica que alguien a quien bloqueas está ahí.
 
 «Cuentas bloqueadas», en «Bloqueos, silenciados y etiquetas» de la configuración, enumera las cuentas que bloqueas y te permite «Desbloquear» cada una.
 
-<!-- source: muting-an-account 31bc3732072c -->
+<!-- source: muting-an-account 42d88b4f9c13 -->
 ## Silenciar una cuenta
 
 «Silenciar» en el mismo menú te oculta las publicaciones de la cuenta, y sus notificaciones. No cambia quién sigue a
-quién. «Cuentas silenciadas», en «Bloqueos, silenciados y etiquetas» dentro de la configuración, las enumera, muestra cuándo termina un silencio («Hasta el …») y
+quién. Los eventos que organiza y las salas de chat de voz en las que es anfitrión desaparecen de tus listas, salvo aquellos en los que participas o a los que te invitaron.
+«Cuentas silenciadas», en «Bloqueos, silenciados y etiquetas» dentro de la configuración, las enumera, muestra cuándo termina un silencio («Hasta el …») y
 si «También se ocultan las notificaciones», y te permite «Dejar de silenciar».
 
 Para retener las notificaciones de personas que no conoces hasta que las aceptes, usa la política de notificaciones (consulta

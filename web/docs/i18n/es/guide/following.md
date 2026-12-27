@@ -120,7 +120,9 @@ moderador ha limitado o suspendido, y las cuentas que se han mudado, no tienen f
 «Listas» reúne a personas a las que sigues en una lista, para que leas sus publicaciones aparte de tu cronología de
 inicio. Solo tú ves tus listas, y nadie sabe que lo has puesto en una. Solo puedes añadir a personas a las que sigues.
 
-<!-- source: hiding-what-you-do-not-want-to-read 29d63089083e -->
+<!-- source: hiding-what-you-do-not-want-to-read 213076af0a18 -->
 ## Ocultar lo que no quieres leer
+
+Para leer las publicaciones propias de una cuenta sin lo que impulsa, abre «Más» en el perfil de una cuenta que sigues y elige «Ocultar impulsos». Sus impulsos desaparecen de tu cronología de inicio y de tus listas; la sigues igualmente, y la campana te sigue avisando de sus publicaciones nuevas. El perfil indica que los impulsos están ocultos, y «Mostrar impulsos», allí o en «Más», los recupera.
 
 Silencia cuentas, silencia servidores enteros o bloquea cuentas: consulta [Bloquear y silenciar](safety.md).

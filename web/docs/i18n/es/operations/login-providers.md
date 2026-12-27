@@ -252,9 +252,11 @@ pedir un inicio de sesión reciente, así que un usuario que sigue con la sesió
 que la cuenta es la vinculada, pero es una prueba más débil de que la persona está frente al teclado. Prefiere un proveedor OpenID
 Connect, o haz que los usuarios conserven una contraseña o una passkey, cuando esto importe.
 
-<!-- source: providers-on-an-internal-network 7f19e187a375 -->
+<!-- source: providers-on-an-internal-network 270e9c2187a4 -->
 ## Proveedores en una red interna
 
 El servidor llega a los proveedores a través de su protección de HTTP saliente, que rechaza las direcciones de bucle local y privadas. Para usar un
 proveedor de tu propia red, como un Keycloak junto al servidor, incluye su host o rango de direcciones en
 [`login_provider_allowed_destinations`](../reference/configuration.md#login_provider_allowed_destinations).
+
+La misma lista decide en qué emisores internos pueden confiar los usuarios para las automatizaciones de sus propias aplicaciones ([documentación para desarrolladores](../developers/authentication.md#automations-without-a-stored-secret)). Todo usuario que pueda registrar una aplicación puede entonces hacer que el servidor lea un documento de descubrimiento de OpenID Connect y sus claves en un destino de la lista, así que incluye hosts en lugar de rangos de direcciones amplios.
