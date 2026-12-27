@@ -91,3 +91,16 @@ func (r *Repository) MutesAnyDomain(ctx context.Context, accountID string, domai
 	muted, err := r.db.reader().MutesAnyDomain(ctx, graphgen.MutesAnyDomainParams{AccountID: accountID, Domains: list})
 	return muted, sqlite.Wrap(err, "look up domain mutes")
 }
+
+// MutedDomainsAmong implements graph.Repository.
+func (r *Repository) MutedDomainsAmong(ctx context.Context, accountID string, domains []string) ([]string, error) {
+	if len(domains) == 0 {
+		return nil, nil
+	}
+	list, err := sqlite.JSONList(domains)
+	if err != nil {
+		return nil, err
+	}
+	muted, err := r.db.reader().ListMutedDomainsAmong(ctx, graphgen.ListMutedDomainsAmongParams{AccountID: accountID, Domains: list})
+	return muted, sqlite.Wrap(err, "list muted domains")
+}

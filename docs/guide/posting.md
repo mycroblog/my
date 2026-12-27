@@ -134,6 +134,11 @@ Images, GIFs, video, and audio show in the post. Choose an image to open the vie
 read its description. Media marked sensitive stays hidden under a line such as "Sensitive image", until you choose "Show". A link in a
 post shows as a card. When the post ends with that link, the card takes its place at the end of the text.
 
+A link to a voice chat room, an event, a post, an article, or a profile on this server shows a card too, and selecting
+it opens the page here. Only those who can see the page get the card; for everyone else the link stays a plain link. A
+content warning or sensitive media of the linked post stay hidden on its card. A post has one card at most, and a post with
+images or other media, a poll, or a quote has none.
+
 ## Writing an article
 
 "Write an article" under the new-post form opens the article editor, a page of its own. Give the article a title, a

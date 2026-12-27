@@ -824,6 +824,38 @@ func (q *Queries) ListDomainMutesPage(ctx context.Context, arg ListDomainMutesPa
 	return items, nil
 }
 
+const listMutedDomainsAmong = `-- name: ListMutedDomainsAmong :many
+SELECT domain FROM account_domain_mutes
+WHERE account_id = $1 AND domain = ANY($2::text[])
+`
+
+type ListMutedDomainsAmongParams struct {
+	AccountID string
+	Domains   []string
+}
+
+// ListMutedDomainsAmong returns those of domains that the account mutes, as MutesAnyDomain
+// tells whether there is one.
+func (q *Queries) ListMutedDomainsAmong(ctx context.Context, arg ListMutedDomainsAmongParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listMutedDomainsAmong, arg.AccountID, arg.Domains)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var domain string
+		if err := rows.Scan(&domain); err != nil {
+			return nil, err
+		}
+		items = append(items, domain)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockAccountPair = `-- name: LockAccountPair :exec
 
 SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))

@@ -1418,26 +1418,92 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
   /** A room as a status that links to it has it: the voice rooms' own, once they are made below; none before. */
   let statusRoomOf: (id: string) => Schema<"StatusVoiceRoom"> | undefined = () => undefined;
 
+  /** An event as a status that links to it has it: the events' own, once they are made below; none before. */
+  let statusEventOf: (id: string) => Schema<"StatusEvent"> | undefined = () => undefined;
+
+  /** The start of a post as the card of a status that links to it has it (ADR-0062 §21). */
+  const linkedStatusOf = (p: ApprovalPost, id: string): Schema<"StatusLinkedStatus"> => {
+    const now = versionsOf(p).at(-1) ?? { text: p.text, spoiler: p.spoiler ?? "", at: 0 };
+    const article = articleOf(p, id);
+    const media = mediaOf(p, id, now);
+    const picture = article === undefined ? media.find((m) => m.type === "image") : article.cover;
+    const { width, height } = picture?.meta ?? {};
+    const text = (article?.summary ?? now.text).replace(/\s+/g, " ").trim();
+    const warned = now.spoiler !== "";
+    const sensitive = (warned || p.sensitive === true) && (media.length > 0 || article?.cover !== undefined);
+    return exact<Schema<"StatusLinkedStatus">>()({
+      id,
+      account: accountOf(p.author),
+      created_at: new Date(timeOf(postStep(p.key))).toISOString(),
+      language: p.language,
+      ...(article === undefined ? {} : { title: article.title }),
+      ...(warned ? { content_warning: now.spoiler } : {}),
+      excerpt: warned ? "" : text.length > 200 ? `${text.slice(0, 199).trimEnd()}…` : text,
+      sensitive,
+      ...(warned ||
+      p.sensitive === true ||
+      picture?.preview_url === undefined ||
+      width === undefined ||
+      height === undefined
+        ? {}
+        : {
+            image: exact<Schema<"LinkCardImage">>()({
+              url: picture.preview_url,
+              width,
+              height,
+              ...(picture.blurhash === undefined ? {} : { blurhash: picture.blurhash }),
+              ...(picture.description === undefined ? {} : { description: picture.description }),
+            }),
+          }),
+    });
+  };
+
   /**
-   * The room of the first link of `text` to a room's page on this server (ADR-0100 §17), as the reader sees it; none
-   * for a visitor, or when that room is one the reader does not see.
+   * The page of the first link of `text` to a room, an event, a post or a profile of this server (ADR-0062 §21,
+   * ADR-0100 §17), as the reader sees it; none when they do not see it, a visitor never a room or an event. `alone` is
+   * whether the status has no media, poll or quote, without which it has a room at most; `self` its own ID.
    */
-  const linkedRoomOf = (text: string): Schema<"StatusVoiceRoom"> | undefined => {
-    if (visitor) return undefined;
+  const linkedPageOf = (
+    text: string,
+    self: string,
+    alone: boolean,
+  ): Pick<Status, "voice_room" | "event" | "linked_status" | "linked_account"> => {
     for (const [link] of text.matchAll(/https?:\/\/\S+/g)) {
       if (!URL.canParse(link)) continue;
       const url = new URL(link);
-      const id = /^\/voice\/([0-9a-f-]{36})$/i.exec(url.pathname)?.[1];
-      if (url.host.toLowerCase() === fakeHost && id !== undefined) return statusRoomOf(id.toLowerCase());
+      if (url.host.toLowerCase() !== fakeHost) continue;
+      const [, place, id] = /^\/(voice|events|@[^/]+\/status)\/([0-9a-f-]{36})$/i.exec(url.pathname) ?? [];
+      if (place === "voice" && id !== undefined) {
+        const room = visitor ? undefined : statusRoomOf(id.toLowerCase());
+        return room === undefined ? {} : { voice_room: room };
+      }
+      if (place === "events" && id !== undefined) {
+        const event = visitor || !alone ? undefined : statusEventOf(id.toLowerCase());
+        return event === undefined ? {} : { event };
+      }
+      if (id !== undefined) {
+        const key = keyOf.get(id.toLowerCase());
+        if (!alone || key === undefined || id.toLowerCase() === self) return {};
+        const p = postOf(key);
+        return visible(p) && !hidden(p.author) && !mutedServer(p.author)
+          ? { linked_status: linkedStatusOf(p, id.toLowerCase()) }
+          : {};
+      }
+      const handle = /^\/@([a-z0-9_]+(?:@[^/@]+)?)$/i.exec(url.pathname)?.[1]?.toLowerCase();
+      if (handle === undefined) continue;
+      const username = handle.endsWith(`@${fakeHost}`) ? handle.slice(0, -fakeHost.length - 1) : handle;
+      return alone && idOf(username) !== "" && !hidden(username) && !mutedServer(username)
+        ? { linked_account: accountOf(username) }
+        : {};
     }
-    return undefined;
+    return {};
   };
 
   /**
    * A post as the API's Status; an article with its body only when `full`, as a status read alone gives it, and with
    * none in a list (ADR-0160 §8). A visitor's has none of a reader's own marks, as the server leaves them out of an
    * anonymous answer: whether they favourited, boosted, bookmarked, muted, pinned or reacted, their approvals, and
-   * what they may do with it, nor the room its text links to.
+   * what they may do with it, nor the room or the event its text links to.
    */
   function statusOf(p: ApprovalPost, depth = 0, full = false): Status {
     const id = statusId.get(p.key) ?? "";
@@ -1455,7 +1521,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     const favouriters = favouritersOf(p.key);
     const boosters = boostersOf(p.key);
     const poll = pollOf(p);
-    const room = linkedRoomOf(now.text);
+    const media = mediaOf(p, id, now);
+    const linked = linkedPageOf(now.text, id, media.length === 0 && poll === undefined && p.quote === undefined);
     const local = p.author.split("@")[0] ?? "";
     return exact<Status>()({
       id,
@@ -1472,10 +1539,10 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       ...(parent === undefined
         ? {}
         : { in_reply_to_id: statusId.get(parent.key) ?? "", in_reply_to_account_id: idOf(parent.author) }),
-      media_attachments: mediaOf(p, id, now),
+      media_attachments: media,
       // A card is of the text's first link: an edit that takes the link out takes the card with it.
       ...(p.card === undefined || !/https?:\/\/\S+/.test(now.text) ? {} : { card: cardOf(p.card, now.text) }),
-      ...(room === undefined ? {} : { voice_room: room }),
+      ...linked,
       mentions: mentionsOf(now.text),
       tags: statusTags(now.text, articleEdits.get(p.key)?.tags),
       filtered: [],
@@ -2020,6 +2087,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       ...(w.in_reply_to_id === undefined ? {} : { in_reply_to_id: w.in_reply_to_id }),
       ...(parent === undefined ? {} : { in_reply_to_account_id: parent.account.id }),
       media_attachments: (w.media ?? []).flatMap((item) => fileOf(item) ?? []),
+      ...linkedPageOf(text, id, (w.media ?? []).length === 0 && w.poll === undefined && quoted === undefined),
       mentions: mentionsOf(text),
       tags: statusTags(article === undefined ? text : "", article?.tags),
       filtered: [],
@@ -2732,6 +2800,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     },
     boardPosts,
   });
+  statusEventOf = events.events.statusEventOf;
 
   /** When the oldest open report was filed, as the counts say it: nothing while none is open. */
   const oldestOpen = (at: string | undefined) => (at === undefined ? {} : { oldest_open_report_filed_at: at });
@@ -3907,6 +3976,13 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
           tags: statusTags(body.text),
           edited_at: new Date().toISOString(),
         });
+        // What its text links to now, in place of what the text before linked to.
+        delete edited.voice_room;
+        delete edited.event;
+        delete edited.linked_status;
+        delete edited.linked_account;
+        const alone = own.media_attachments.length === 0 && own.quote === undefined;
+        Object.assign(edited, linkedPageOf(body.text, params.id, alone));
         made.set(params.id, edited);
         madeSources.set(params.id, { text: body.text, spoiler: body.spoiler_text ?? "" });
         const at = home.findIndex((s) => s.id === params.id);

@@ -267,7 +267,7 @@ func (s *Server) filteredStatuses(ctx context.Context, viewer appcontent.Viewer,
 	if err != nil {
 		return nil, err
 	}
-	sts, err := s.presentStatuses(ctx, views)
+	sts, err := s.presentStatuses(ctx, f, views)
 	if err != nil {
 		return nil, err
 	}

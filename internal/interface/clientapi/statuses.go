@@ -15,6 +15,7 @@ import (
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appcontent "github.com/mycroblog/my/internal/app/content"
+	apptimeline "github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/domain/content"
 	"github.com/mycroblog/my/internal/domain/identity"
 	"github.com/mycroblog/my/internal/domain/timeline"
@@ -300,7 +301,7 @@ func (s *Server) viewStatus(ctx context.Context, statusID string) (Status, error
 	if err != nil {
 		return Status{}, err
 	}
-	return s.presentStatus(ctx, view)
+	return s.presentStatus(ctx, nil, view)
 }
 
 // refuseUnseen fails with ErrNotFound when the token of v may not see statusID because it lacks
@@ -316,9 +317,10 @@ func (s *Server) refuseUnseen(ctx context.Context, v Viewer, statusID string) er
 	return err
 }
 
-// presentStatus presents one status as the Status schema, with its author's images.
-func (s *Server) presentStatus(ctx context.Context, view appcontent.StatusView) (Status, error) {
-	parts, err := s.statusParts(ctx, []appcontent.StatusView{view})
+// presentStatus presents one status as the Status schema, with its author's images; filter is as in
+// statusParts.
+func (s *Server) presentStatus(ctx context.Context, filter *apptimeline.StatusFilter, view appcontent.StatusView) (Status, error) {
+	parts, err := s.statusParts(ctx, filter, []appcontent.StatusView{view})
 	if err != nil {
 		return Status{}, err
 	}
@@ -326,9 +328,9 @@ func (s *Server) presentStatus(ctx context.Context, view appcontent.StatusView) 
 }
 
 // presentStatuses presents views in order as the Status schema, reading the images of their
-// authors together.
-func (s *Server) presentStatuses(ctx context.Context, views []appcontent.StatusView) ([]Status, error) {
-	parts, err := s.statusParts(ctx, views)
+// authors together; filter is as in statusParts.
+func (s *Server) presentStatuses(ctx context.Context, filter *apptimeline.StatusFilter, views []appcontent.StatusView) ([]Status, error) {
+	parts, err := s.statusParts(ctx, filter, views)
 	if err != nil {
 		return nil, err
 	}
@@ -342,8 +344,9 @@ func (s *Server) presentStatuses(ctx context.Context, views []appcontent.StatusV
 // statusParts reads the parts of the authors of views, of the statuses they quote, and of more
 // accounts, and the profile pages of the accounts that they mention, together
 // (Server.accountParts), the threads that the viewers of views mute (Server.threadMuted), and the
-// voice chat rooms that views link to (Server.readStatusVoiceRooms).
-func (s *Server) statusParts(ctx context.Context, views []appcontent.StatusView, more ...appaccount.Actor) (accountParts, error) {
+// pages of this server that views link to (Server.readStatusLinks), where filter is the keyword
+// filter of the viewer of ctx, nil for none.
+func (s *Server) statusParts(ctx context.Context, filter *apptimeline.StatusFilter, views []appcontent.StatusView, more ...appaccount.Actor) (accountParts, error) {
 	actors := slices.Clone(more)
 	var mentioned []appaccount.Actor
 	var emojis []string
@@ -365,16 +368,16 @@ func (s *Server) statusParts(ctx context.Context, views []appcontent.StatusView,
 			add(*v.Quote.Status)
 		}
 	}
-	rooms, err := s.readStatusVoiceRooms(ctx, views)
+	links, err := s.readStatusLinks(ctx, filter, views)
 	if err != nil {
 		return accountParts{}, err
 	}
-	actors = append(actors, rooms.actors()...)
+	actors = append(actors, links.actors()...)
 	parts, err := s.readAccountParts(ctx, actors, mentioned, emojis)
 	if err != nil {
 		return accountParts{}, err
 	}
-	parts.voiceRooms = rooms
+	parts.links = links
 	if parts.threadMuted, err = s.threadMuted(ctx, seen); err != nil {
 		return accountParts{}, err
 	}
@@ -472,7 +475,7 @@ func (s *Server) newStatus(v appcontent.StatusView, parts accountParts) Status {
 	if v.Card != nil {
 		out.Card = s.newLinkCard(*v.Card, parts)
 	}
-	out.VoiceRoom = s.newStatusVoiceRoom(v, parts)
+	s.addLinkCard(&out, v, parts)
 	if v.Poll != nil {
 		p := newPoll(*v.Poll, v.Relation != nil)
 		out.Poll = &p
@@ -672,7 +675,7 @@ func (s *Server) createdStatus(ctx context.Context, statusID string) (CreateStat
 	view, err := s.o.StatusReader.View(ctx, viewer, statusID)
 	var out Status
 	if err == nil {
-		out, err = s.presentStatus(ctx, view)
+		out, err = s.presentStatus(ctx, nil, view)
 		if err == nil {
 			err = s.withArticleBody(ctx, &out, view)
 		}
@@ -726,7 +729,11 @@ func (s *Server) GetStatus(ctx context.Context, req GetStatusRequestObject) (Get
 		}
 		return nil, err
 	}
-	body, err := s.presentStatus(ctx, view)
+	f, err := s.statusFilter(ctx, contentViewer(ctx), timeline.FilterContextThread)
+	if err != nil {
+		return nil, err
+	}
+	body, err := s.presentStatus(ctx, f, view)
 	if err != nil {
 		return nil, err
 	}
@@ -735,10 +742,6 @@ func (s *Server) GetStatus(ctx context.Context, req GetStatusRequestObject) (Get
 	}
 	// The status the viewer opened is folded even for a hide filter of threads: a link that
 	// shows nothing reads as a broken one (ADR-0157 §6).
-	f, err := s.statusFilter(ctx, contentViewer(ctx), timeline.FilterContextThread)
-	if err != nil {
-		return nil, err
-	}
 	applyJudgement(&body, f.Judge(view, ""), true)
 	return GetStatus200JSONResponse{
 		Body:    body,
@@ -816,12 +819,12 @@ func (s *Server) GetStatusContext(ctx context.Context, req GetStatusContextReque
 			s.o.Logger.WarnContext(ctx, "fetch remote thread", slog.String("status_id", req.Id), slog.Any("error", err))
 		}
 	}
-	parts, err := s.statusParts(ctx, slices.Concat(thread.Ancestors, thread.Descendants))
+	// The statuses around the one opened leave out those that a hide filter of threads matches.
+	f, err := s.statusFilter(ctx, contentViewer(ctx), timeline.FilterContextThread)
 	if err != nil {
 		return nil, err
 	}
-	// The statuses around the one opened leave out those that a hide filter of threads matches.
-	f, err := s.statusFilter(ctx, contentViewer(ctx), timeline.FilterContextThread)
+	parts, err := s.statusParts(ctx, f, slices.Concat(thread.Ancestors, thread.Descendants))
 	if err != nil {
 		return nil, err
 	}
@@ -953,7 +956,7 @@ func (s *Server) ListFavourites(ctx context.Context, req ListFavouritesRequestOb
 // markedStatusPage presents statuses as a page whose next page starts at the cursor next ("" on the
 // last page).
 func (s *Server) markedStatusPage(ctx context.Context, statuses []appcontent.StatusView, next string) (StatusPage, error) {
-	items, err := s.presentStatuses(ctx, statuses)
+	items, err := s.presentStatuses(ctx, nil, statuses)
 	if err != nil {
 		return StatusPage{}, err
 	}
@@ -1165,7 +1168,7 @@ func (s *Server) ListStatusQuotes(ctx context.Context, req ListStatusQuotesReque
 		}
 		return nil, err
 	}
-	items, err := s.presentStatuses(ctx, page.Statuses)
+	items, err := s.presentStatuses(ctx, nil, page.Statuses)
 	if err != nil {
 		return nil, err
 	}

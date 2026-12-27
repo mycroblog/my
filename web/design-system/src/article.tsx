@@ -61,14 +61,19 @@ const card = tv({
   },
 });
 
+/** What an article is ("Article"), in the reader's language, for a part that names it on its own (a page's card). */
+export function useArticleKind(): string {
+  return stringsIn(useReader(undefined).lang).t("article.kind");
+}
+
 /** The line that says what an article is, above its title: its glyph and "Article". */
 function Kind({ className }: { className: string }) {
   const { lang } = useReader(undefined);
-  const { t } = stringsIn(lang);
+  const kind = useArticleKind();
   return (
     <Row as="span" align="center" gap="entry-caption" className={className} lang={lang}>
       <Icon name="article" place="caption" />
-      {t("article.kind")}
+      {kind}
     </Row>
   );
 }

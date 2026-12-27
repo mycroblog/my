@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+description: |
+  A preview of the post or the article that a status's text links to by its page on this server,
+  as the user sees it when the status is read. It is omitted when the user may not see the post,
+  blocks or mutes its author, or has a keyword filter that matches it, whatever its action, since a
+  card has no fold. A post on the board of an event and a link of a status to itself have none
+  either. The link then stays a plain link. It is not a quote: it needs no approval, notifies
+  nobody, and is never federated. It holds no card of its own. See `StatusEvent` for which link
+  decides and how clients show it.
+type: object
+required: [id, account, created_at, excerpt, sensitive]
+properties:
+  id:
+    $ref: ./Id.yaml
+  account:
+    $ref: ./Account.yaml
+  created_at:
+    type: string
+    format: date-time
+  title:
+    description: The title of an article; omitted for any other post.
+    type: string
+  content_warning:
+    description: The content warning; `excerpt` is then empty and `image` omitted. Omitted for none.
+    type: string
+  excerpt:
+    description: |
+      The start of the text, or the summary of an article, as plain text of up to 200 characters;
+      empty for none.
+    type: string
+  language:
+    description: The language of the texts, BCP 47; omitted when unknown.
+    type: string
+  sensitive:
+    description: Whether the post has media that are marked sensitive; `image` is then omitted.
+    type: boolean
+  image:
+    description: The cover of an article, or the first image of the post; omitted for none.
+    allOf:
+      - $ref: ./LinkCardImage.yaml

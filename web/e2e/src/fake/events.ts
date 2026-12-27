@@ -294,6 +294,8 @@ export type FakeEvents = {
    * their answer and their votes withdrawn, and a co-organizer is one no more.
    */
   readonly blocked: (username: string) => void;
+  /** The event of `id` as a status that links to it has it (ADR-0062 §21); undefined for one the reader does not see. */
+  readonly statusEventOf: (id: string) => Schema<"StatusEvent"> | undefined;
 };
 
 /** What the event handlers take from the fake, by the people's usernames. */
@@ -1217,6 +1219,12 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
         e.rsvps = e.rsvps.filter((r) => r.by !== out);
         for (const byUser of e.votes.values()) byUser.delete(out);
       }
+    },
+    statusEventOf: (id) => {
+      const e = eventOf(id);
+      if (e === undefined || !sees(e)) return undefined;
+      const { title, starts_at, ends_at, time_zone, state, organizer } = shown(e);
+      return { id, title, starts_at, ends_at, time_zone, state, organizer };
     },
   };
   return { handlers, events };

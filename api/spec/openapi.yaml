@@ -2500,6 +2500,8 @@ components:
       $ref: ./components/schemas/StatusArticle.yaml
     StatusEditArticle:
       $ref: ./components/schemas/StatusEditArticle.yaml
+    StatusEvent:
+      $ref: ./components/schemas/StatusEvent.yaml
     StatusEventBoard:
       $ref: ./components/schemas/StatusEventBoard.yaml
     Status:
@@ -2512,6 +2514,8 @@ components:
       $ref: ./components/schemas/StatusHistory.yaml
     StatusLanguageInput:
       $ref: ./components/schemas/StatusLanguageInput.yaml
+    StatusLinkedStatus:
+      $ref: ./components/schemas/StatusLinkedStatus.yaml
     StatusMediaInput:
       $ref: ./components/schemas/StatusMediaInput.yaml
     StatusMediaItem:

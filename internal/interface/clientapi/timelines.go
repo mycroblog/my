@@ -77,7 +77,7 @@ func (s *Server) statuses(ctx context.Context, viewer appcontent.Viewer, c timel
 	if err != nil {
 		return nil, err
 	}
-	parts, err := s.statusParts(ctx, views, b.found...)
+	parts, err := s.statusParts(ctx, f, views, b.found...)
 	if err != nil {
 		return nil, err
 	}

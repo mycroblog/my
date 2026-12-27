@@ -1,7 +1,7 @@
 {
   "event.own_time": {
     "defaultMessage": "{time} ({zone})",
-    "description": "An event's time in the event's own time zone, after the same time in the reader's zone, shown when the two zones differ: time is the time as the reader's locale writes it (Sat 9:00 PM), zone the place name of the event's zone (Tokyo)."
+    "description": "An event's time in the event's own time zone, after the same time in the reader's zone, shown when the two zones differ, in a list, on the event's page and on its card in a post that links to it: time is the time as the reader's locale writes it (Sat 9:00 PM), zone the place name of the event's zone (Tokyo)."
   },
   "event.new_tab": {
     "defaultMessage": "(öffnet {host} in einem neuen Tab)",

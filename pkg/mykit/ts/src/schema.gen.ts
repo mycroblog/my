@@ -19436,6 +19436,37 @@ export interface components {
             summary: string;
         };
         /**
+         * @description The event of this server that a status's text links to (`/events/{id}` on the server's domain),
+         *     as the user sees it when the status is read. Present only for a signed-in user who sees the
+         *     event, with `read:events`; for anyone else it is omitted and the link stays a plain link. It
+         *     never tells where the event is. It does not change while the status is shown.
+         *
+         *     A status has at most one of `voice_room`, `event`, `linked_status`, and `linked_account`: the
+         *     first link of its text to a room, an event, a post, or a profile on this server decides, whether
+         *     or not the user sees what it names; a mention is no such link. A status with media, a poll, or a
+         *     quote has none of the last three. Clients show it in place of `card`, and may then leave the
+         *     trailing link to it out of the text, as for `card`.
+         */
+        StatusEvent: {
+            id: components["schemas"]["Id"];
+            title: string;
+            /**
+             * Format: date-time
+             * @description As `starts_at` of `Event`.
+             */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description As `ends_at` of `Event`; the event is over once it is past.
+             */
+            ends_at: string;
+            /** @description The IANA name of the event's time zone. */
+            time_zone: string;
+            state: components["schemas"]["EventState"];
+            /** @description As `organizer` of `Event`. */
+            organizer: components["schemas"]["Account"];
+        };
+        /**
          * @description The board of an event that a status is posted on (`listEventBoard`). A board post is seen only
          *     by the readers of the board, is never boosted or quoted, and is replied to only from the
          *     board, by the users who may post on it.
@@ -19575,6 +19606,15 @@ export interface components {
             poll?: components["schemas"]["Poll"];
             card?: components["schemas"]["LinkCard"];
             voice_room?: components["schemas"]["StatusVoiceRoom"];
+            event?: components["schemas"]["StatusEvent"];
+            linked_status?: components["schemas"]["StatusLinkedStatus"];
+            /**
+             * @description The account whose profile on this server the text links to, by a link that is not a mention,
+             *     as the user sees it when the status is read. Omitted when the user may not see the profile
+             *     or blocks or mutes the account. See `StatusEvent` for which link
+             *     decides and how clients show it.
+             */
+            linked_account?: components["schemas"]["Account"];
             /**
              * @description The status that this status quotes; omitted when it quotes none, and in a
              *     `quoted_status`.
@@ -19625,6 +19665,36 @@ export interface components {
         };
         /** @description A BCP 47 language tag; omitted means the user's default post language. */
         StatusLanguageInput: string;
+        /**
+         * @description A preview of the post or the article that a status's text links to by its page on this server,
+         *     as the user sees it when the status is read. It is omitted when the user may not see the post,
+         *     blocks or mutes its author, or has a keyword filter that matches it, whatever its action, since a
+         *     card has no fold. A post on the board of an event and a link of a status to itself have none
+         *     either. The link then stays a plain link. It is not a quote: it needs no approval, notifies
+         *     nobody, and is never federated. It holds no card of its own. See `StatusEvent` for which link
+         *     decides and how clients show it.
+         */
+        StatusLinkedStatus: {
+            id: components["schemas"]["Id"];
+            account: components["schemas"]["Account"];
+            /** Format: date-time */
+            created_at: string;
+            /** @description The title of an article; omitted for any other post. */
+            title?: string;
+            /** @description The content warning; `excerpt` is then empty and `image` omitted. Omitted for none. */
+            content_warning?: string;
+            /**
+             * @description The start of the text, or the summary of an article, as plain text of up to 200 characters;
+             *     empty for none.
+             */
+            excerpt: string;
+            /** @description The language of the texts, BCP 47; omitted when unknown. */
+            language?: string;
+            /** @description Whether the post has media that are marked sensitive; `image` is then omitted. */
+            sensitive: boolean;
+            /** @description The cover of an article, or the first image of the post; omitted for none. */
+            image?: components["schemas"]["LinkCardImage"];
+        };
         /** @description The media to attach, in order. */
         StatusMediaInput: components["schemas"]["StatusMediaItem"][];
         /** @description A media file to attach, with its alternative text. */
@@ -19753,7 +19823,8 @@ export interface components {
         /**
          * @description The voice chat room of the first link in a status's text to a room of this server
          *     (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-         *     that a start post announces, or one whose link a status shares. Present only for a signed-in
+         *     that a start post announces, or one whose link a status shares. An earlier link to an event, a
+         *     post, or a profile on this server takes its place (`StatusEvent`). Present only for a signed-in
          *     user of this server who sees the room; for anyone else it is omitted and the link stays a
          *     plain link. It does not change while the status is shown: the streams send no update of it.
          *

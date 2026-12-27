@@ -130,6 +130,39 @@ export type PostPoll = {
   own_votes?: readonly number[] | undefined;
 };
 
+/** The event a post links to, as its card reads it (the API's StatusEvent); it never tells where it is. */
+export type PostEvent = {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  time_zone: string;
+  state: "unscheduled" | "scheduled" | "canceled";
+  organizer: PostAccount;
+};
+
+/** The post or the article a post links to, as its card reads it (the API's StatusLinkedStatus). */
+export type PostLinkedStatus = {
+  id: string;
+  account: PostAccount;
+  /** The title of an article; absent for any other post. */
+  title?: string | undefined;
+  /** The content warning: the excerpt is then empty and the image absent. */
+  content_warning?: string | undefined;
+  /** The start of the text, or an article's summary, as plain text; empty for none. */
+  excerpt: string;
+  language?: string | undefined;
+  /** Its media are marked sensitive: the image is then absent. */
+  sensitive: boolean;
+  image?: PostCard["image"];
+};
+
+/** The profile a post links to, as its card reads it (the API's Account). */
+export type PostLinkedAccount = PostAccount & {
+  /** The bio, as the server's sanitized HTML; empty for none. The card shows it as plain text. */
+  note: string;
+};
+
 /** An account a status mentions (the API's StatusMention). */
 export type PostMention = { id: string; username: string; acct: string; url: string };
 
@@ -153,6 +186,12 @@ export type PostStatus = {
   card?: PostCard | undefined;
   /** The voice chat room its text links to, for a reader of this server who sees it; drawn in place of `card`. */
   voice_room?: PostVoiceRoom | undefined;
+  /** The event of this server its text links to, for a reader who sees it; drawn in place of `card`. */
+  event?: PostEvent | undefined;
+  /** The post or the article of this server its text links to, for a reader who sees it; drawn in place of `card`. */
+  linked_status?: PostLinkedStatus | undefined;
+  /** The account whose profile its text links to, not as a mention, for a reader who sees it; drawn in place of `card`. */
+  linked_account?: PostLinkedAccount | undefined;
   visibility: PostVisibility;
   /** The BCP 47 tag of the text's language; `und` when it is unknown. */
   language: string;

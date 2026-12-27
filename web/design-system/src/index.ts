@@ -194,6 +194,7 @@ export {
   ArticleTable,
   ArticleText,
   ArticleTitle,
+  useArticleKind,
   type ArticleCardProps,
   type ArticleCoverImage,
 } from "./article";
@@ -214,6 +215,7 @@ export {
   type ArticleFrameProps,
 } from "./article-editor";
 export { LinkCard, type LinkCardProps } from "./card";
+export { PageCard, type PageCardProps } from "./page-card";
 export { AudioRow, FileLink, MediaGrid, playTime, type MediaGridProps, type MediaItem, type MediaKind } from "./media";
 export { pictureSize, usePictureSize, type PictureSize } from "./picture-size";
 export { MediaViewer, type MediaViewerProps } from "./viewer";

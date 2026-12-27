@@ -287,13 +287,13 @@ func (s *Server) newNotifications(ctx context.Context, viewer Viewer, ns []notif
 	if err != nil {
 		return nil, err
 	}
-	parts, err := s.statusParts(ctx, views, found...)
-	if err != nil {
-		return nil, err
-	}
 	// The keyword filters of the notifications: a hide filter leaves the notification of a status
 	// out, a warn filter marks its status (ADR-0157 §7).
 	filter, err := s.statusFilter(ctx, localContentViewer(viewer), timeline.FilterContextNotifications)
+	if err != nil {
+		return nil, err
+	}
+	parts, err := s.statusParts(ctx, filter, views, found...)
 	if err != nil {
 		return nil, err
 	}

@@ -2,7 +2,8 @@
 description: |
   The voice chat room of the first link in a status's text to a room of this server
   (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-  that a start post announces, or one whose link a status shares. Present only for a signed-in
+  that a start post announces, or one whose link a status shares. An earlier link to an event, a
+  post, or a profile on this server takes its place (`StatusEvent`). Present only for a signed-in
   user of this server who sees the room; for anyone else it is omitted and the link stays a
   plain link. It does not change while the status is shown: the streams send no update of it.
 

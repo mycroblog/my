@@ -577,6 +577,24 @@ func blockRepoDomainMutes(t *testing.T, r *blockRepo) {
 			t.Errorf("DomainMutersAmong(%v) = %v, %v; want %v", tc.domains, got, err, tc.want)
 		}
 	}
+	// MutedDomainsAmong tells of each domain what MutesAnyDomain tells of them together.
+	for _, tc := range []struct {
+		account string
+		domains []string
+		want    []string
+	}{
+		{alice, []string{"x.example", "c.example", "a.example"}, []string{"a.example", "c.example"}},
+		{bob, []string{"a.example", "b.example"}, []string{"a.example"}},
+		{alice, []string{"x.example", "sub.a.example"}, nil},
+		{stranger, []string{"a.example"}, nil},
+		{alice, nil, nil},
+	} {
+		got, err := r.repo.MutedDomainsAmong(ctx, tc.account, tc.domains)
+		slices.Sort(got)
+		if err != nil || !slices.Equal(got, tc.want) {
+			t.Errorf("MutedDomainsAmong(%v) = %v, %v; want %v", tc.domains, got, err, tc.want)
+		}
+	}
 
 	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
 		for i, want := range []bool{true, false} {

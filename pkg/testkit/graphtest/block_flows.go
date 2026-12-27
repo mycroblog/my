@@ -760,6 +760,32 @@ func muteDomains(t *testing.T, e *followEnv) {
 		t.Errorf("DomainMutes pages = %v, want %v", got, want)
 	}
 
+	// MutesDomainsAmong tells of each domain what MutesDomain does: a muted parent domain mutes it,
+	// and the local domain is never muted.
+	among := []string{"a.example", "sub.b.example", "deep.sub.c.example", "nota.example", "example", "x.example", ""}
+	for _, account := range []string{alice, bob} {
+		muted, err := e.graph.MutesDomainsAmong(ctx, account, among)
+		if err != nil {
+			t.Fatalf("MutesDomainsAmong = %v", err)
+		}
+		for _, d := range among {
+			want, err := e.graph.MutesDomain(ctx, account, d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if muted[d] != want {
+				t.Errorf("MutesDomainsAmong tells %v of %q, MutesDomain %v", muted[d], d, want)
+			}
+		}
+		if byParent := account == alice; !muted["a.example"] || muted["sub.b.example"] != byParent || muted["deep.sub.c.example"] != byParent ||
+			muted["nota.example"] || muted["example"] || muted["x.example"] || muted[""] {
+			t.Errorf("MutesDomainsAmong(alice: %v) = %v", byParent, muted)
+		}
+	}
+	if muted, err := e.graph.MutesDomainsAmong(ctx, alice, nil); err != nil || len(muted) != 0 {
+		t.Errorf("MutesDomainsAmong(none) = %v, %v; want none", muted, err)
+	}
+
 	for _, d := range []string{"", "Upper.example", "a..example", "a.example/path", "a.example:443", testkit.ContractHost} {
 		if _, err := e.graph.MuteDomain(ctx, alice, d); !errors.Is(err, graph.ErrInvalidDomain) {
 			t.Errorf("MuteDomain(%q) = %v, want ErrInvalidDomain", d, err)

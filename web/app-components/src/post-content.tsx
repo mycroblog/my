@@ -44,6 +44,11 @@ const pageHost = (): string | undefined => (typeof location === "undefined" ? un
 /** A custom emoji of the text, as the API gives it (CustomEmoji). */
 export type ContentEmoji = { shortcode: string; url: string; static_url: string };
 
+/** A page of this server that a card stands for: a room, an event or a post by its ID, or an account's profile. */
+export type CardPage =
+  | { readonly kind: "room" | "event" | "status"; readonly id: string }
+  | { readonly kind: "account"; readonly id: string; readonly acct: string; readonly domain: string };
+
 export type PostContentProps = {
   /** The text as the server rendered and sanitized it: a status's `content`, local or remote. */
   html: string;
@@ -67,11 +72,11 @@ export type PostContentProps = {
    */
   cardLink?: string | undefined;
   /**
-   * The ID of the voice chat room whose card is drawn with the text (the status's `voice_room`, ADR-0100 §17): a link
-   * to its page on this server (`/voice/<id>` on the server's domain or the page's own host, with any query or
-   * fragment) that ends the text is left out as `cardLink`'s is. It takes the place of `cardLink`.
+   * The page of this server whose card is drawn with the text (ADR-0062 §21, ADR-0100 §17), which the server gives no
+   * `link_url` for: a link to that page, on the server's domain or the page's own host, with any query or fragment,
+   * that ends the text is left out as `cardLink`'s is. It takes the place of `cardLink`.
    */
-  cardRoom?: string | undefined;
+  cardPage?: CardPage | undefined;
   /**
    * A link before it reaches over it (a quoted post's time): its own links stand over that one and keep their own
    * targets (`reached` of ContentBody). Not with `article`.
@@ -278,17 +283,43 @@ function sameLink(link: string): (href: string) => boolean {
   return (href) => key !== undefined && linkKey(href) === key;
 }
 
+/** Whether `path`, an address of this server without its escapes, is the page of `page`, as the server reads one. */
+function isPagePath(path: string, page: CardPage, hosts: ReadonlySet<string>): boolean {
+  if (page.kind !== "account") {
+    const [, id] =
+      (page.kind === "room"
+        ? /^\/voice\/([^/]+)$/
+        : page.kind === "event"
+          ? /^\/events\/([^/]+)$/
+          : /^\/@[^/]+\/status\/([^/]+)$/
+      ).exec(path) ?? [];
+    return id?.toLowerCase() === page.id.toLowerCase();
+  }
+  const [, name, domain] = /^\/@([^/@]+)(?:@([^/@]+))?$/.exec(path) ?? [];
+  const [username] = page.acct.split("@");
+  if (name?.toLowerCase() !== username?.toLowerCase()) return false;
+  const local = !page.acct.includes("@");
+  if (domain === undefined) return local;
+  return domain.toLowerCase() === page.domain.toLowerCase() || (local && hosts.has(domain.toLowerCase()));
+}
+
 /**
- * Whether a link is the page of the room `id` on one of `hosts` (ADR-0100 §9): http or https, the host's case and the
- * scheme's default port ignored, the path `/voice/` and the ID (its case ignored), with any query or fragment.
+ * Whether a link is the page of `page` on one of `hosts` (ADR-0062 §21, ADR-0100 §9): http or https, the host's case
+ * and the scheme's default port ignored, with any query or fragment. A post is found by its ID alone, whatever its
+ * author's handle in the address, and an account by its handle, a local one's with or without the server's domain.
  */
-function roomLink(id: string, hosts: readonly (string | undefined)[]): (href: string) => boolean {
-  const known = hosts.flatMap((host) => (host === undefined ? [] : [host.toLowerCase()]));
+function pageLink(page: CardPage, hosts: readonly (string | undefined)[]): (href: string) => boolean {
+  const known = new Set(hosts.flatMap((host) => (host === undefined ? [] : [host.toLowerCase()])));
   return (href) => {
     if (!URL.canParse(href.trim())) return false;
     const url = new URL(href.trim());
-    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-    return known.includes(url.host) && url.pathname.toLowerCase() === `/voice/${id.toLowerCase()}`;
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || !known.has(url.host)) return false;
+    try {
+      return isPagePath(decodeURIComponent(url.pathname), page, known);
+    } catch {
+      // A path whose escapes do not read is no page of this server.
+      return false;
+    }
   };
 }
 
@@ -337,7 +368,7 @@ export function PostContent({
   tags = [],
   article = false,
   cardLink,
-  cardRoom,
+  cardPage,
   reached = false,
   opens,
 }: PostContentProps) {
@@ -349,8 +380,8 @@ export function PostContent({
   };
   const all = blocksOf(parseContent(html, article ? "article" : "post"), article ? articleBlockTags : blockTags);
   const ends =
-    cardRoom !== undefined
-      ? roomLink(cardRoom, drawing.hosts)
+    cardPage !== undefined
+      ? pageLink(cardPage, drawing.hosts)
       : cardLink !== undefined
         ? sameLink(cardLink)
         : undefined;
