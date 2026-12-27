@@ -326,6 +326,13 @@ export class Fresh {
     return { id: body(data, "the event").id, title, candidates: (o.candidates ?? []).map(startOf) };
   }
 
+  /** `by` blocks `target`. */
+  async block(by: Person, target: Person): Promise<void> {
+    const { id } = await this.#account(target);
+    const { error } = await (await this.#api(by)).POST("/accounts/{id}/block", { params: { path: { id } } });
+    if (error !== undefined) throw new Error(`fresh: ${by.username} could not block ${target.username}`);
+  }
+
   /** `by` answers the event `id` `answer` (`going`, `maybe`, `declined`). */
   async answer(by: Person, id: string, answer: components["schemas"]["EventAnswer"]): Promise<void> {
     const { error } = await (

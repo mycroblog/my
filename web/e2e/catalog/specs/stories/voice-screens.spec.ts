@@ -100,6 +100,13 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
     },
   ],
   [
+    "unavailable",
+    async (page) => {
+      await expect(page.getByRole("main").getByText(/^You can no longer be in Morning coffee chat\.$/)).toHaveCount(2);
+      await expect(page.getByRole("main").getByRole("list")).toHaveCount(0);
+    },
+  ],
+  [
     "removed-elsewhere",
     async (page) => {
       await expect(

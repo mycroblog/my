@@ -109,6 +109,14 @@ export class EventPage {
     return this.page.getByRole("main").getByRole("list", { name: `Going (${String(count)})`, exact: true });
   }
 
+  /** The paragraph of the page that says `sentence`. */
+  saying(sentence: string): Locator {
+    return this.page
+      .getByRole("main")
+      .getByRole("paragraph")
+      .and(this.page.getByText(sentence, { exact: true }));
+  }
+
   /** Downloads the event's calendar file by Add to calendar. */
   async downloadCalendar(): Promise<Download> {
     const download = this.page.waitForEvent("download");
