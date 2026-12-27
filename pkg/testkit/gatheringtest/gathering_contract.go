@@ -42,7 +42,8 @@ type Factory func(t *testing.T, opts uow.Options) Harness
 // attendees but the revoked while turning it off keeps the approvals; a place URL other than http or https is refused; a full
 // event refuses new answers of going; a canceled or started event takes no answers; the
 // co-organizers are bounded and change what they may; the upcoming events list by the nearest
-// start and the ended ones by the latest; the erasure empties the revisions of an account; and the projections rebuild from the
+// start and the ended ones by the latest, both without the events of the organizers whom the viewer
+// mutes but those the viewer takes part in; the erasure empties the revisions of an account; and the projections rebuild from the
 // events alone.
 func GatheringContract(t *testing.T, newHarness Factory) {
 	t.Helper()
@@ -68,6 +69,8 @@ func GatheringContract(t *testing.T, newHarness Factory) {
 		{"ListsTheUpcomingEvents", list},
 		{"ReadsEventsByTheirIDs", visibleAmong},
 		{"ListsTheEndedEvents", listEnded},
+		{"ListsNoEventOfAMutedOrganizer", listMuted},
+		{"FillsThePagesAcrossMutedOrganizers", listMutedPages},
 		{"ErasesTheRevisionsOfAnAccount", erasure},
 		{"RebuildsItsProjections", rebuild},
 	}
@@ -146,6 +149,13 @@ func (r *relations) block(blocker, blocked string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.blocks[[2]string{blocker, blocked}] = true
+}
+
+// mute sets whether muter mutes muted.
+func (r *relations) mute(muter, muted string, on bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.mutes[[2]string{muter, muted}] = on
 }
 
 func (r *relations) BlockedAmong(_ context.Context, id string, ids []string) (map[string]bool, error) {
