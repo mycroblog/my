@@ -17432,8 +17432,9 @@ type Status struct {
 	//
 	// A status has at most one of `voice_room`, `event`, `linked_status`, and `linked_account`: the
 	// first link of its text to a room, an event, a post, or a profile on this server decides, whether
-	// or not the user sees what it names; a mention is no such link. Clients show it in place of `card`, and may then leave the trailing link to it out of the
-	// text, as for `card`.
+	// or not the user sees what it names; a mention is no such link. A status with media, a poll, or a
+	// quote has none of the last three. Clients show it in place of `card`, and may then leave the
+	// trailing link to it out of the text, as for `card`.
 	Event *StatusEvent `json:"event,omitempty"`
 
 	// EventBoard The board of an event that the status is posted on; omitted for any other status.
@@ -17634,8 +17635,9 @@ type StatusEditArticle struct {
 //
 // A status has at most one of `voice_room`, `event`, `linked_status`, and `linked_account`: the
 // first link of its text to a room, an event, a post, or a profile on this server decides, whether
-// or not the user sees what it names; a mention is no such link. Clients show it in place of `card`, and may then leave the trailing link to it out of the
-// text, as for `card`.
+// or not the user sees what it names; a mention is no such link. A status with media, a poll, or a
+// quote has none of the last three. Clients show it in place of `card`, and may then leave the
+// trailing link to it out of the text, as for `card`.
 type StatusEvent struct {
 	// EndsAt As `ends_at` of `Event`; the event is over once it is past.
 	EndsAt time.Time `json:"ends_at"`
