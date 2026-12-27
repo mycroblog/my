@@ -431,6 +431,11 @@ func roomsBlocks(t *testing.T, e *roomsEnv) {
 	e.wantParticipant(t, r, other, false)
 	_, err := e.svc.Join(t.Context(), blockedByHost, r)
 	wantErr(t, "Join after a block of the host", err, appvoice.ErrNotFound)
+
+	// Of the host and a co-host, the co-host leaves, whoever blocked.
+	e.block(t, cohost, host)
+	e.wantParticipant(t, r, host, true)
+	e.wantParticipant(t, r, cohost, false)
 }
 
 // roomsRaces commits a change between the reads of a command and its transaction, through the

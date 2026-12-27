@@ -138,9 +138,13 @@ func (s *Service) enqueueCheckBlock(ctx context.Context, tx uow.Tx, blockID, blo
 // nor co-hosts makes nobody leave.
 func blockLeaver(host string, blocker, blocked Participant) (Participant, bool) {
 	switch {
-	case blocker.AccountID == host, blocker.Cohost():
+	case blocker.AccountID == host:
 		return blocked, true
-	case blocked.AccountID == host, blocked.Cohost():
+	case blocked.AccountID == host:
+		return blocker, true
+	case blocker.Cohost():
+		return blocked, true
+	case blocked.Cohost():
 		return blocker, true
 	}
 	return Participant{}, false
