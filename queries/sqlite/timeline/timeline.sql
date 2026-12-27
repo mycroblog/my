@@ -140,8 +140,8 @@ SELECT viewer_account_id, domain FROM feed_domain_mutes ORDER BY viewer_account_
 -- A list argument is a JSON array of strings, read with json_each: the SQLite engine of sqlc
 -- expands sqlc.slice into plain ? placeholders, which SQLite numbers after the largest ?N, so a
 -- slice followed by another argument would bind the wrong values.
--- before = '' starts at the newest entry. A language filter applies when all_languages is 0:
--- entries in an undetermined language ('und') always pass. A restriction or mute applies while
+-- before = '' starts at the newest entry. A language filter applies when all_languages is 0,
+-- as i18n.LanguageFilter says: entries in an undetermined language ('und') always pass. A restriction or mute applies while
 -- its end is NULL or after now. A domain restriction also covers the subdomains of its domain.
 
 -- The accounts among follower_ids whose home timelines follow the followee.
@@ -191,7 +191,11 @@ WHERE e.author_account_id IN (
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.arg(viewer) AND e.kind = 'boost' AND e.author_account_id <> sqlc.arg(viewer)
       AND (dm.domain = e.original_author_domain OR substr(e.original_author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain))
-  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(sqlc.arg(languages) AS TEXT))))
+  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(language_heads) AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(sqlc.arg(language_bases) AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(other_language_regions) AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 ORDER BY e.id DESC
 LIMIT sqlc.arg(page_limit);
 
@@ -220,7 +224,11 @@ WHERE e.is_local = 1 AND e.kind = 'post' AND e.visibility IN ('public', 'local')
     SELECT 1 FROM feed_exclusions x
     WHERE x.viewer_account_id = sqlc.arg(viewer) AND x.target_account_id = e.author_account_id
       AND (x.expires_at IS NULL OR x.expires_at > CAST(sqlc.arg(now) AS INTEGER)))
-  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(sqlc.arg(languages) AS TEXT))))
+  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(language_heads) AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(sqlc.arg(language_bases) AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(other_language_regions) AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 ORDER BY e.id DESC
 LIMIT sqlc.arg(page_limit);
 
@@ -257,7 +265,11 @@ WHERE e.kind = 'post' AND e.visibility = 'public'
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.arg(viewer)
       AND (dm.domain = e.author_domain OR substr(e.author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain))
-  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(sqlc.arg(languages) AS TEXT))))
+  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(language_heads) AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(sqlc.arg(language_bases) AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(other_language_regions) AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 ORDER BY e.id DESC
 LIMIT sqlc.arg(page_limit);
 
@@ -294,7 +306,11 @@ WHERE t.tag_id = sqlc.arg(tag_id) AND t.visibility IN ('public', 'local')
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.arg(viewer)
       AND (dm.domain = e.author_domain OR substr(e.author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain))
-  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(sqlc.arg(languages) AS TEXT))))
+  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(language_heads) AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(sqlc.arg(language_bases) AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(other_language_regions) AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 ORDER BY t.entry_id DESC
 LIMIT sqlc.arg(page_limit);
 
@@ -338,7 +354,11 @@ WHERE e.author_account_id = sqlc.arg(author)
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.arg(viewer)
       AND (dm.domain = e.original_author_domain OR substr(e.original_author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain)))
-  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(sqlc.arg(languages) AS TEXT))))
+  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(language_heads) AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(sqlc.arg(language_bases) AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(other_language_regions) AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
   AND (CAST(sqlc.arg(exclude_replies) AS INTEGER) = 0 OR e.is_reply = 0)
   AND (CAST(sqlc.arg(exclude_boosts) AS INTEGER) = 0 OR e.kind = 'post')
   AND (CAST(sqlc.arg(only_media) AS INTEGER) = 0 OR e.has_media = 1)
@@ -364,7 +384,11 @@ WHERE t.author_account_id = sqlc.arg(author) AND t.tag_id = sqlc.arg(tag_id)
     OR (CAST(sqlc.arg(include_direct) AS INTEGER) = 1
     AND t.visibility = 'direct' AND (t.author_account_id = sqlc.arg(viewer) OR EXISTS (
       SELECT 1 FROM feed_direct_recipients d WHERE d.recipient_account_id = sqlc.arg(viewer) AND d.entry_id = t.entry_id))))
-  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(sqlc.arg(languages) AS TEXT))))
+  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(language_heads) AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(sqlc.arg(language_bases) AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(other_language_regions) AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
   AND (CAST(sqlc.arg(exclude_replies) AS INTEGER) = 0 OR e.is_reply = 0)
   AND (CAST(sqlc.arg(only_media) AS INTEGER) = 0 OR e.has_media = 1)
   AND (CAST(sqlc.arg(only_links) AS INTEGER) = 0 OR e.has_link = 1)
@@ -527,7 +551,11 @@ WHERE e.author_account_id IN (
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.arg(viewer) AND e.kind = 'boost'
       AND (dm.domain = e.original_author_domain OR substr(e.original_author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain))
-  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(sqlc.arg(languages) AS TEXT))))
+  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(language_heads) AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(sqlc.arg(language_bases) AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(other_language_regions) AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 ORDER BY e.id DESC
 LIMIT sqlc.arg(page_limit);
 

@@ -437,63 +437,63 @@ func (r *Repository) FeedFollowersAmong(ctx context.Context, followeeID string, 
 
 // ListHome implements timeline.Repository.
 func (r *Repository) ListHome(ctx context.Context, hq apptimeline.HomeQuery) ([]apptimeline.Entry, error) {
-	all, langs := languages(hq.Languages)
+	langs := languages(hq.Window)
 	limit, err := postgres.ToInt32(hq.Limit, "page limit")
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListHomeEntries(ctx, timelinegen.ListHomeEntriesParams{
 		Viewer: hq.ViewerAccountID, Before: postgres.ToNullString(hq.Before), WindowFloor: postgres.ToNullString(hq.Floor), Now: hq.Now,
-		AllLanguages: all, Languages: langs, PageLimit: limit,
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 	})
 	return entriesFrom(rows, err, "list home entries")
 }
 
 // ListLocal implements timeline.Repository.
 func (r *Repository) ListLocal(ctx context.Context, lq apptimeline.LocalQuery) ([]apptimeline.Entry, error) {
-	all, langs := languages(lq.Languages)
+	langs := languages(lq.Window)
 	limit, err := postgres.ToInt32(lq.Limit, "page limit")
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListLocalEntries(ctx, timelinegen.ListLocalEntriesParams{
 		IncludeLocal: lq.IncludeLocal, Before: postgres.ToNullString(lq.Before), WindowFloor: postgres.ToNullString(lq.Floor), Now: lq.Now, Viewer: postgres.ToNullString(lq.ViewerAccountID),
-		AllLanguages: all, Languages: langs, PageLimit: limit,
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 	})
 	return entriesFrom(rows, err, "list local entries")
 }
 
 // ListPublic implements timeline.Repository.
 func (r *Repository) ListPublic(ctx context.Context, pq apptimeline.PublicQuery) ([]apptimeline.Entry, error) {
-	all, langs := languages(pq.Languages)
+	langs := languages(pq.Window)
 	limit, err := postgres.ToInt32(pq.Limit, "page limit")
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListPublicEntries(ctx, timelinegen.ListPublicEntriesParams{
 		Before: postgres.ToNullString(pq.Before), WindowFloor: postgres.ToNullString(pq.Floor), Now: pq.Now, Viewer: postgres.ToNullString(pq.ViewerAccountID),
-		AllLanguages: all, Languages: langs, PageLimit: limit,
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 	})
 	return entriesFrom(rows, err, "list public entries")
 }
 
 // ListTag implements timeline.Repository.
 func (r *Repository) ListTag(ctx context.Context, tq apptimeline.TagQuery) ([]apptimeline.Entry, error) {
-	all, langs := languages(tq.Languages)
+	langs := languages(tq.Window)
 	limit, err := postgres.ToInt32(tq.Limit, "page limit")
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListTagEntries(ctx, timelinegen.ListTagEntriesParams{
 		TagID: tq.TagID, IncludeLocal: tq.IncludeLocal, LocalOnly: tq.LocalOnly, ExcludeReplies: tq.ExcludeReplies, Before: postgres.ToNullString(tq.Before), Now: tq.Now,
-		Viewer: postgres.ToNullString(tq.ViewerAccountID), AllLanguages: all, Languages: langs, PageLimit: limit,
+		Viewer: postgres.ToNullString(tq.ViewerAccountID), AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 	})
 	return entriesFrom(rows, err, "list tag entries")
 }
 
 // ListProfile implements timeline.Repository.
 func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuery) ([]apptimeline.Entry, error) {
-	all, langs := languages(pq.Languages)
+	langs := languages(pq.Window)
 	limit, err := postgres.ToInt32(pq.Limit, "page limit")
 	if err != nil {
 		return nil, err
@@ -506,7 +506,7 @@ func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuer
 			IncludeUnlisted: has(appcontent.VisibilityUnlisted), IncludePrivate: has(appcontent.VisibilityPrivate),
 			IncludeDirect: pq.IncludeDirect, Viewer: postgres.ToNullString(pq.ViewerAccountID),
 			ExcludeReplies: pq.ExcludeReplies, OnlyMedia: pq.OnlyMedia, OnlyLinks: pq.OnlyLinks,
-			AllLanguages: all, Languages: langs, PageLimit: limit,
+			AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 		})
 		return entriesFrom(rows, err, "list profile tag entries")
 	}
@@ -516,7 +516,7 @@ func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuer
 		IncludeUnlisted: has(appcontent.VisibilityUnlisted), IncludePrivate: has(appcontent.VisibilityPrivate),
 		IncludeDirect: pq.IncludeDirect, Viewer: postgres.ToNullString(pq.ViewerAccountID), Now: pq.Now,
 		ExcludeReplies: pq.ExcludeReplies, ExcludeBoosts: pq.ExcludeBoosts, OnlyMedia: pq.OnlyMedia, OnlyLinks: pq.OnlyLinks,
-		AllLanguages: all, Languages: langs, PageLimit: limit,
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 	})
 	return entriesFrom(rows, err, "list profile entries")
 }
@@ -664,10 +664,17 @@ func entriesFrom(rows []timelinegen.FeedEntry, err error, what string) ([]apptim
 	return out, nil
 }
 
-// languages returns the arguments of a language filter: all is true when langs keeps every
-// language.
-func languages(langs []string) (all bool, list []string) {
-	return len(langs) == 0, postgres.TextArray(langs)
+// languageArgs are the arguments of the queries for the languages of a window.
+type languageArgs struct {
+	all                        bool
+	heads, bases, otherRegions []string
+}
+
+func languages(w apptimeline.Window) languageArgs {
+	f := w.Languages
+	return languageArgs{
+		all: !f.Limited, heads: postgres.TextArray(f.Heads), bases: postgres.TextArray(f.Bases), otherRegions: postgres.TextArray(f.OtherRegions),
+	}
 }
 
 // TagUsageOf implements timeline.Repository.

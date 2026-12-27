@@ -184,13 +184,13 @@ func (r *Repository) AllListMembers(ctx context.Context) ([]apptimeline.ListMemb
 
 // ListListEntries implements timeline.Repository.
 func (r *Repository) ListListEntries(ctx context.Context, lq apptimeline.ListTimelineQuery) ([]apptimeline.Entry, error) {
-	all, langs, err := languages(lq.Languages)
+	langs, err := languages(lq.Window)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListListEntries(ctx, timelinegen.ListListEntriesParams{
 		ListID: lq.ListID, Viewer: lq.ViewerAccountID, Before: lq.Before, WindowFloor: lq.Floor, Now: sqlite.ToMillis(lq.Now),
-		AllLanguages: all, Languages: langs, PageLimit: int64(lq.Limit),
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: int64(lq.Limit),
 	})
 	return entriesFrom(rows, err, "list list entries")
 }

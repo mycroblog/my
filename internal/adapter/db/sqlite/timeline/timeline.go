@@ -456,59 +456,59 @@ func (r *Repository) FeedFollowersAmong(ctx context.Context, followeeID string, 
 
 // ListHome implements timeline.Repository.
 func (r *Repository) ListHome(ctx context.Context, hq apptimeline.HomeQuery) ([]apptimeline.Entry, error) {
-	all, langs, err := languages(hq.Languages)
+	langs, err := languages(hq.Window)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListHomeEntries(ctx, timelinegen.ListHomeEntriesParams{
 		Viewer: hq.ViewerAccountID, Before: hq.Before, WindowFloor: hq.Floor, Now: sqlite.ToMillis(hq.Now),
-		AllLanguages: all, Languages: langs, PageLimit: int64(hq.Limit),
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: int64(hq.Limit),
 	})
 	return entriesFrom(rows, err, "list home entries")
 }
 
 // ListLocal implements timeline.Repository.
 func (r *Repository) ListLocal(ctx context.Context, lq apptimeline.LocalQuery) ([]apptimeline.Entry, error) {
-	all, langs, err := languages(lq.Languages)
+	langs, err := languages(lq.Window)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListLocalEntries(ctx, timelinegen.ListLocalEntriesParams{
 		IncludeLocal: sqlite.BoolToInt(lq.IncludeLocal), Before: lq.Before, WindowFloor: lq.Floor, Now: sqlite.ToMillis(lq.Now), Viewer: lq.ViewerAccountID,
-		AllLanguages: all, Languages: langs, PageLimit: int64(lq.Limit),
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: int64(lq.Limit),
 	})
 	return entriesFrom(rows, err, "list local entries")
 }
 
 // ListPublic implements timeline.Repository.
 func (r *Repository) ListPublic(ctx context.Context, pq apptimeline.PublicQuery) ([]apptimeline.Entry, error) {
-	all, langs, err := languages(pq.Languages)
+	langs, err := languages(pq.Window)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListPublicEntries(ctx, timelinegen.ListPublicEntriesParams{
 		Before: pq.Before, WindowFloor: pq.Floor, Now: sqlite.ToMillis(pq.Now), Viewer: pq.ViewerAccountID,
-		AllLanguages: all, Languages: langs, PageLimit: int64(pq.Limit),
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: int64(pq.Limit),
 	})
 	return entriesFrom(rows, err, "list public entries")
 }
 
 // ListTag implements timeline.Repository.
 func (r *Repository) ListTag(ctx context.Context, tq apptimeline.TagQuery) ([]apptimeline.Entry, error) {
-	all, langs, err := languages(tq.Languages)
+	langs, err := languages(tq.Window)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListTagEntries(ctx, timelinegen.ListTagEntriesParams{
 		TagID: tq.TagID, IncludeLocal: sqlite.BoolToInt(tq.IncludeLocal), LocalOnly: sqlite.BoolToInt(tq.LocalOnly), ExcludeReplies: sqlite.BoolToInt(tq.ExcludeReplies), Before: tq.Before, Now: sqlite.ToMillis(tq.Now),
-		Viewer: tq.ViewerAccountID, AllLanguages: all, Languages: langs, PageLimit: int64(tq.Limit),
+		Viewer: tq.ViewerAccountID, AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: int64(tq.Limit),
 	})
 	return entriesFrom(rows, err, "list tag entries")
 }
 
 // ListProfile implements timeline.Repository.
 func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuery) ([]apptimeline.Entry, error) {
-	all, langs, err := languages(pq.Languages)
+	langs, err := languages(pq.Window)
 	if err != nil {
 		return nil, err
 	}
@@ -528,7 +528,7 @@ func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuer
 			IncludeDirect: sqlite.BoolToInt(pq.IncludeDirect), Viewer: pq.ViewerAccountID,
 			ExcludeReplies: sqlite.BoolToInt(pq.ExcludeReplies),
 			OnlyMedia:      sqlite.BoolToInt(pq.OnlyMedia), OnlyLinks: sqlite.BoolToInt(pq.OnlyLinks),
-			AllLanguages: all, Languages: langs, PageLimit: int64(pq.Limit),
+			AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: int64(pq.Limit),
 		})
 		return entriesFrom(rows, err, "list profile tag entries")
 	}
@@ -539,7 +539,7 @@ func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuer
 		IncludeDirect: sqlite.BoolToInt(pq.IncludeDirect), Viewer: pq.ViewerAccountID, Now: sqlite.ToMillis(pq.Now),
 		ExcludeReplies: sqlite.BoolToInt(pq.ExcludeReplies), ExcludeBoosts: sqlite.BoolToInt(pq.ExcludeBoosts),
 		OnlyMedia: sqlite.BoolToInt(pq.OnlyMedia), OnlyLinks: sqlite.BoolToInt(pq.OnlyLinks),
-		AllLanguages: all, Languages: langs, PageLimit: int64(pq.Limit),
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: int64(pq.Limit),
 	})
 	return entriesFrom(rows, err, "list profile entries")
 }
@@ -699,13 +699,24 @@ func entriesFrom(rows []timelinegen.FeedEntry, err error, what string) ([]apptim
 	return out, nil
 }
 
-// languages returns the arguments of a language filter: all is 1 when langs keeps every language.
-func languages(langs []string) (all int64, list string, err error) {
-	list, err = sqlite.JSONList(langs)
-	if len(langs) == 0 {
-		all = 1
+// languageArgs are the arguments of the queries for the languages of a window; the lists are JSON.
+type languageArgs struct {
+	all                        int64
+	heads, bases, otherRegions string
+}
+
+func languages(w apptimeline.Window) (languageArgs, error) {
+	f := w.Languages
+	heads, err := sqlite.JSONList(f.Heads)
+	if err != nil {
+		return languageArgs{}, err
 	}
-	return all, list, err
+	bases, err := sqlite.JSONList(f.Bases)
+	if err != nil {
+		return languageArgs{}, err
+	}
+	otherRegions, err := sqlite.JSONList(f.OtherRegions)
+	return languageArgs{all: sqlite.BoolToInt(!f.Limited), heads: heads, bases: bases, otherRegions: otherRegions}, err
 }
 
 // TagUsageOf implements timeline.Repository.

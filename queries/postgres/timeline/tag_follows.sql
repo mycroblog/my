@@ -70,7 +70,11 @@ WHERE t.tag_id IN (SELECT ft.tag_id FROM feed_tag_follows ft WHERE ft.account_id
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.arg(viewer)
       AND (dm.domain = e.author_domain OR right(e.author_domain, length(dm.domain) + 1) = '.' || dm.domain))
-  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und' OR e.language = ANY(sqlc.arg(languages)::text[]))
+  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY(sqlc.arg(language_heads)::text[])
+    OR (split_part(e.language, '-', 1) = ANY(sqlc.arg(language_bases)::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL(sqlc.arg(other_language_regions)::text[])))
 GROUP BY e.id
 ORDER BY e.id DESC
 LIMIT sqlc.arg(page_limit);

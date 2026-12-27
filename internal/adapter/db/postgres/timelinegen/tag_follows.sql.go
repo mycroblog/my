@@ -246,20 +246,26 @@ WHERE t.tag_id IN (SELECT ft.tag_id FROM feed_tag_follows ft WHERE ft.account_id
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = $1
       AND (dm.domain = e.author_domain OR right(e.author_domain, length(dm.domain) + 1) = '.' || dm.domain))
-  AND ($5::boolean OR e.language = 'und' OR e.language = ANY($6::text[]))
+  AND ($5::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY($6::text[])
+    OR (split_part(e.language, '-', 1) = ANY($7::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL($8::text[])))
 GROUP BY e.id
 ORDER BY e.id DESC
-LIMIT $7
+LIMIT $9
 `
 
 type ListHomeTagEntriesParams struct {
-	Viewer       string
-	Before       *string
-	WindowFloor  *string
-	Now          time.Time
-	AllLanguages bool
-	Languages    []string
-	PageLimit    int32
+	Viewer               string
+	Before               *string
+	WindowFloor          *string
+	Now                  time.Time
+	AllLanguages         bool
+	LanguageHeads        []string
+	LanguageBases        []string
+	OtherLanguageRegions []string
+	PageLimit            int32
 }
 
 type ListHomeTagEntriesRow struct {
@@ -297,7 +303,9 @@ func (q *Queries) ListHomeTagEntries(ctx context.Context, arg ListHomeTagEntries
 		arg.WindowFloor,
 		arg.Now,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {
