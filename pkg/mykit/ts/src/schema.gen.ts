@@ -19411,9 +19411,9 @@ export interface components {
          *     event, with `read:events`; for anyone else it is omitted and the link stays a plain link. It
          *     never tells where the event is. It does not change while the status is shown.
          *
-         *     A status has at most one of `voice_room`, `event`, and `linked_status`: the first link of its
-         *     text to a room, an event, or a post of this server decides, whether or not the user sees what it
-         *     names. Clients show it in place of `card`, and may then leave the trailing link to it out of the
+         *     A status has at most one of `voice_room`, `event`, `linked_status`, and `linked_account`: the
+         *     first link of its text to a room, an event, a post, or a profile on this server decides, whether
+         *     or not the user sees what it names; a mention is no such link. Clients show it in place of `card`, and may then leave the trailing link to it out of the
          *     text, as for `card`.
          */
         StatusEvent: {
@@ -19577,6 +19577,13 @@ export interface components {
             voice_room?: components["schemas"]["StatusVoiceRoom"];
             event?: components["schemas"]["StatusEvent"];
             linked_status?: components["schemas"]["StatusLinkedStatus"];
+            /**
+             * @description The account whose profile on this server the text links to, by a link that is not a mention,
+             *     as the user sees it when the status is read. Omitted when the user may not see the profile
+             *     or mutes the account, and when the status quotes a post. See `StatusEvent` for which link
+             *     decides and how clients show it.
+             */
+            linked_account?: components["schemas"]["Account"];
             /**
              * @description The status that this status quotes; omitted when it quotes none, and in a
              *     `quoted_status`.
@@ -19784,8 +19791,8 @@ export interface components {
         /**
          * @description The voice chat room of the first link in a status's text to a room of this server
          *     (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-         *     that a start post announces, or one whose link a status shares. An earlier link to an event or
-         *     a post of this server takes its place (`StatusEvent`). Present only for a signed-in
+         *     that a start post announces, or one whose link a status shares. An earlier link to an event, a
+         *     post, or a profile on this server takes its place (`StatusEvent`). Present only for a signed-in
          *     user of this server who sees the room; for anyone else it is omitted and the link stays a
          *     plain link. It does not change while the status is shown: the streams send no update of it.
          *

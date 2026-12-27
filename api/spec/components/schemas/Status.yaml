@@ -194,6 +194,14 @@ properties:
     $ref: ./StatusEvent.yaml
   linked_status:
     $ref: ./StatusLinkedStatus.yaml
+  linked_account:
+    description: |
+      The account whose profile on this server the text links to, by a link that is not a mention,
+      as the user sees it when the status is read. Omitted when the user may not see the profile
+      or mutes the account, and when the status quotes a post. See `StatusEvent` for which link
+      decides and how clients show it.
+    allOf:
+      - $ref: ./Account.yaml
   quote:
     description: |
       The status that this status quotes; omitted when it quotes none, and in a
