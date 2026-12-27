@@ -50,7 +50,12 @@ Open the app under "Your apps":
 - **Issue token**: an access token and a refresh token of the app for your own account, without the page that allows
   an app, for a bot or a script. You choose the token's scopes within the app's; the page says how long the access
   token works, and the refresh token gets a new pair once. A permission scope such as `admin:manage_invites` can be in
-  a token issued here only, and only for a permission your account has.
+  a token issued here or given by a trust policy only, and only for a permission your account has.
+- **OIDC trust policies**: which jobs on GitHub Actions, GitLab CI, or another platform get a token of the app for your
+  own account, so that they keep no secret. "Add a trust policy" says which jobs, and the scopes they get. Whoever can run
+  such a job can act as you with those scopes until you delete the trust policy, which ends its tokens at once. Its page
+  shows the latest attempts, and why one was refused.
+  [How a job gets its token](../developers/authentication.md#automations-without-a-stored-secret).
 - **App settings**: "Save changes" applies from the next time someone allows the app; tokens already issued keep
   their scopes.
 - **Delete app**: every token of the app stops working at once, also for the other people who allowed it.
