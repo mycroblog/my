@@ -97,6 +97,7 @@ import {
 } from "./host";
 import { endSentence, isUnavailableEnd } from "./ends";
 import { clearLeaveAsk, hostsOthers, useLeaveAsk } from "./leave-ask";
+import { isStillUp, type Raise } from "./hands";
 import { callLines, failedOf, type FailedAction } from "./lines";
 import { RoomFoot, useHandBand, type HostPress } from "./room-foot";
 import { joinRoom, sawRoomEnd, useRoomEnd, type RoomEnd } from "./room-end";
@@ -498,7 +499,9 @@ function InRoom({
   const overMax = useOverMax(state, t);
   // Which of the reader's presses failed last, as the line names it.
   const [failed, setFailed] = useState<FailedAction | null>(null);
-  const [hostFailed, setHostFailed] = useState<HostFailure | null>(null);
+  const [hostFailed, setHostFailed] = useState<(HostFailure & { readonly hand?: Raise | undefined }) | null>(null);
+  // An answer that failed is told while the hand it was about is up.
+  if (hostFailed?.hand !== undefined && !isStillUp(room, hostFailed.hand)) setHostFailed(null);
   // The host's dialogs: who hosts next as they leave, ending the room, removing someone or handing the room over. The
   // call's bar of another screen asks for the first as it leads here (leave-ask.ts).
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -520,9 +523,9 @@ function InRoom({
       fail(failedOf[operation]);
     });
   };
-  const hostFail = (failure: HostFailure | null) => {
-    setHostFailed(failure);
-    if (failure !== null) say(failedWords(failure, t));
+  const hostFail = (failure: HostFailure, hand?: Raise) => {
+    setHostFailed({ ...failure, hand });
+    say(failedWords(failure, t));
   };
   const band = useHandBand(room, self);
   // Whom the reader let speak: told until they speak, ask again, leave, or may speak no more.
@@ -542,14 +545,18 @@ function InRoom({
     if (answer !== null) band.answered(id, answer);
     call.host(id, op).then(
       () => {
+        if (answer !== null) band.settled(id, true);
         if (op === "revoke") forget(id);
         if (op !== "grant") return;
         setGranted((ids) => [...ids.filter((other) => other !== id), id]);
         say(t("voice.host.hand_granted", { name }));
       },
       (error: unknown) => {
-        if (answer !== null) band.answered(id, null);
-        hostFail({ op, name, cause: causeOf(error) });
+        if (answer !== null) band.settled(id, false);
+        const hand = answer === null ? undefined : { id, at: target.hand_raised_at };
+        // Its hand went down meanwhile: the row says that, and there is nothing to try again.
+        if (hand !== undefined && !isStillUp(call.getState().room, hand)) return;
+        hostFail({ op, name, cause: causeOf(error) }, hand);
       },
     );
   };

@@ -25,7 +25,7 @@ import { useEffect, useState } from "react";
 import { usePickerData, rememberReaction } from "../emoji/picker";
 import { emojiStrings } from "../emoji/strings";
 import type { stringsIn } from "../locale";
-import { raisedHands, rowsAfter, rowsAnswered, runsRoom, type HandAnswer, type HandRow } from "./hands";
+import { raisedHands, rowsAfter, rowsAnswered, rowsSettled, runsRoom, type HandAnswer, type HandRow } from "./hands";
 import { failedWords, type HostFailure } from "./host";
 import { callLines, type CallLineKey, type FailedAction } from "./lines";
 import { SoundSettings } from "./sound-settings";
@@ -40,10 +40,10 @@ type Band = {
   /** How many rows there were, which names the next. */ readonly made: number;
 };
 
-/** The band once the hands `up` are up; the same one when nothing changed. */
-function bandAfter(band: Band, up: readonly VoiceRoomParticipant[]): Band {
+/** The band of the reader `self` once the room is `room`; the same one when nothing changed. */
+function bandAfter(band: Band, room: VoiceRoom, self: VoiceRoomParticipant | undefined): Band {
   let made = band.made;
-  const rows = rowsAfter(band.rows, up, () => {
+  const rows = rowsAfter(band.rows, raisedHands(room, self), room.participants, () => {
     made += 1;
     return `hand-${String(made)}`;
   });
@@ -55,8 +55,10 @@ const noHands: Band = { rows: [], made: 0 };
 /** What the band shows, and what tells it of the reader's answers. */
 export type HandBand = {
   readonly rows: readonly HandRow[];
-  /** The reader answered the hand of `accountId`, or (`null`) the answer did not go through. */
-  readonly answered: (accountId: string, answer: HandAnswer | null) => void;
+  /** The reader answered the hand of `accountId`. */
+  readonly answered: (accountId: string, answer: HandAnswer) => void;
+  /** The server took that answer, or did not. */
+  readonly settled: (accountId: string, taken: boolean) => void;
   /** Takes away the rows that say what became of a hand. */
   readonly clear: () => void;
 };
@@ -64,11 +66,14 @@ export type HandBand = {
 /** The rows of the raised hands the reader answers in `room`, kept while the page shows it; none for the others. */
 export function useHandBand(room: VoiceRoom, self: VoiceRoomParticipant | undefined): HandBand {
   const [band, setBand] = useState(noHands);
-  const now = !runsRoom(self) ? (band.rows.length === 0 ? band : noHands) : bandAfter(band, raisedHands(room, self));
+  const now = !runsRoom(self) ? (band.rows.length === 0 ? band : noHands) : bandAfter(band, room, self);
   if (now !== band) setBand(now);
   const [acts] = useState(() => ({
-    answered: (accountId: string, answer: HandAnswer | null) => {
+    answered: (accountId: string, answer: HandAnswer) => {
       setBand((b) => ({ ...b, rows: rowsAnswered(b.rows, accountId, answer) }));
+    },
+    settled: (accountId: string, taken: boolean) => {
+      setBand((b) => ({ ...b, rows: rowsSettled(b.rows, accountId, taken) }));
     },
     clear: () => {
       setBand((b) =>

@@ -42,10 +42,21 @@ export function roseAgain(before: string | undefined, now: string | undefined): 
   return before !== undefined && now !== undefined && before !== now;
 }
 
+/** One raise of a hand: whose, and when, where the server says it. */
+export type Raise = { readonly id: string; readonly at: string | undefined };
+
+/** Whether the hand of `raise` is up in `room` since then. */
+export function isStillUp(room: VoiceRoom, { id, at }: Raise): boolean {
+  return room.participants.some((p) => p.account.id === id && p.hand_raised && !roseAgain(at, p.hand_raised_at));
+}
+
 /** An answer to a raised hand: let them speak, or decline it. */
 export type HandAnswer = "grant" | "dismiss";
 
-/** What became of a hand: the reader let its owner speak or declined it, or it went down without the reader. */
+/**
+ * What became of a hand: the reader let its owner speak or declined it, as the server took it, or it went down
+ * otherwise (its owner, another host, or the reader's answer after one of these).
+ */
 type HandBecame = "granted" | "declined" | "other";
 
 /** A row of the band: one raise of one person's hand. */
@@ -55,49 +66,75 @@ export type HandRow = {
   readonly participant: VoiceRoomParticipant;
   /** The reader's answer, from the press until it did not go through. */
   readonly answer: HandAnswer | null;
-  /** What became of it; null while it is up. */
+  /** The server took the reader's answer. */
+  readonly taken: boolean;
+  /** The hand is down: the row says what became of it once no answer is on its way. */
+  readonly down: boolean;
+  /** What became of it; null while it is up, or its answer is on its way. */
   readonly became: HandBecame | null;
 };
 
-const becameOf = (answer: HandAnswer | null): HandBecame =>
-  answer === null ? "other" : answer === "grant" ? "granted" : "declined";
+/** `row`, saying what became of its hand as far as the server and the room (`participants`) say it. */
+function told(row: HandRow, participants: readonly VoiceRoomParticipant[]): HandRow {
+  if (!row.down || (row.answer !== null && !row.taken)) return row;
+  const owner = participants.find((p) => p.account.id === row.participant.account.id);
+  const became =
+    row.answer === "grant" && owner !== undefined
+      ? "granted"
+      : row.answer === "dismiss" && owner?.role !== "speaker"
+        ? "declined"
+        : "other";
+  return became === row.became ? row : { ...row, became };
+}
 
 /**
- * The rows after the room changed to have the hands `up` (`raisedHands`): a hand that is up keeps its row, one that
- * went down says what became of it in its place, and one that rose comes at the end. `newKey` names a new row. The
- * same rows when nothing changed.
+ * The rows after the room changed to have the hands `up` (`raisedHands`) and the people `participants`: a hand that is
+ * up keeps its row, one that went down says what became of it in its place, once an answer on its way arrived, and one
+ * that rose comes at the end. `newKey` names a new row. The same rows when nothing changed.
  */
 export function rowsAfter(
   rows: readonly HandRow[],
   up: readonly VoiceRoomParticipant[],
+  participants: readonly VoiceRoomParticipant[],
   newKey: () => string,
 ): readonly HandRow[] {
   const kept = new Set<string>();
   const next = rows.map((row): HandRow => {
-    if (row.became !== null) return row;
+    if (row.down) return told(row, participants);
     const now = up.find((p) => p.account.id === row.participant.account.id);
     if (now === undefined || roseAgain(row.participant.hand_raised_at, now.hand_raised_at))
-      return { ...row, became: becameOf(row.answer) };
+      return told({ ...row, down: true }, participants);
     kept.add(now.account.id);
     return now === row.participant ? row : { ...row, participant: now };
   });
   const risen = up.filter((p) => !kept.has(p.account.id));
   if (risen.length === 0 && next.every((row, i) => row === rows[i])) return rows;
-  return [...next, ...risen.map((participant) => ({ key: newKey(), participant, answer: null, became: null }))];
+  return [
+    ...next,
+    ...risen.map((participant) => ({
+      key: newKey(),
+      participant,
+      answer: null,
+      taken: false,
+      down: false,
+      became: null,
+    })),
+  ];
 }
 
-/** The rows once the reader answered the hand of `accountId`, or (`null`) once the answer did not go through. */
-export function rowsAnswered(
-  rows: readonly HandRow[],
-  accountId: string,
-  answer: HandAnswer | null,
-): readonly HandRow[] {
-  // The newest raise of theirs: the one the answer was for.
-  const at = rows.findLastIndex((row) => row.participant.account.id === accountId);
-  return rows.map((row, i) => {
-    if (i !== at) return row;
-    // It went down before the answer failed: not by the answer.
-    if (row.became !== null) return answer === null && row.became !== "other" ? { ...row, became: "other" } : row;
-    return { ...row, answer };
-  });
+/** The rows once the reader answered the hand of `accountId` that is up. */
+export function rowsAnswered(rows: readonly HandRow[], accountId: string, answer: HandAnswer): readonly HandRow[] {
+  return rows.map((row) =>
+    row.participant.account.id === accountId && !row.down ? { ...row, answer, taken: false } : row,
+  );
+}
+
+/**
+ * The rows once the server took the reader's answer to the hand of `accountId` (`taken`), or did not: what became of
+ * the hand is the next `rowsAfter`'s to say.
+ */
+export function rowsSettled(rows: readonly HandRow[], accountId: string, taken: boolean): readonly HandRow[] {
+  // The raise the answer was for, which another may have followed.
+  const at = rows.findIndex((r) => r.participant.account.id === accountId && r.answer !== null && !r.taken);
+  return rows.map((row, i) => (i !== at ? row : taken ? { ...row, taken } : { ...row, answer: null }));
 }

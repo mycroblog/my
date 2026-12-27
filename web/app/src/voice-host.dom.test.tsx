@@ -452,3 +452,93 @@ test("the settings and the invitations of a room that ended say so, with nothing
   ).toBeDefined();
   expect(main().queryAllByRole("button", { name: "Try again" })).toHaveLength(0);
 });
+
+test("the line of an answer that failed goes with the hand it was about", async () => {
+  const waits = heldWaitsOf(3_000);
+  const calls = callsOnFakes();
+  const { app } = await joined(calls, 2);
+  const failed = "Declining the raised hand of Ren 蓮 did not finish. Try again.";
+  app.fake.script("DELETE /voice/rooms/{id}/participants/{account_id}/hand", { fail: 500, times: 1 });
+  await app.user.click(main().getByRole("button", { name: "Decline: Ren 蓮" }));
+  await waitFor(() => {
+    expect(shown(failed)).toHaveLength(1);
+  });
+  // Another's hand is no reason for it to go.
+  app.fake.voice.handRises(app.fake.accountId("marco"));
+  await toldOfHands(calls);
+  await main().findByRole("button", { name: "1 more" });
+  app.fake.voice.handFalls(app.fake.accountId("marco"));
+  await toldOfHands(calls);
+  expect(shown(failed)).toHaveLength(1);
+
+  app.fake.voice.handFalls(app.fake.accountId("ren"));
+  await toldOfHands(calls);
+  await waitFor(() => {
+    waits.pass();
+    expect(rows()).toEqual([]);
+  });
+  await waitFor(() => {
+    expect(shown(failed)).toHaveLength(0);
+  });
+});
+
+test("an answer that fails after its hand went down says only that it went down", async () => {
+  const calls = callsOnFakes();
+  const { app } = await joined(calls, 2);
+  const grant = app.fake.script("POST /voice/rooms/{id}/participants/{account_id}/speaking_permission", {
+    hold: "request",
+    fail: 500,
+  });
+  await app.user.click(letSpeak("Ren 蓮"));
+  await grant.arrived();
+  app.fake.voice.handFalls(app.fake.accountId("ren"));
+  await calls.clock.advance(0);
+  grant.release();
+  await rowsRead(["Ren 蓮Hand lowered"]);
+  expect(shown(/did not finish/)).toHaveLength(0);
+});
+
+test("a hand another host let speak never reads as declined", async () => {
+  const calls = callsOnFakes();
+  const { app } = await joined(calls, 2);
+  const decline = app.fake.script("DELETE /voice/rooms/{id}/participants/{account_id}/hand", { hold: "request" });
+  await app.user.click(main().getByRole("button", { name: "Decline: Ren 蓮" }));
+  await decline.arrived();
+  app.fake.voice.participantSpeaks(app.fake.accountId("ren"));
+  await calls.clock.advance(0);
+  await waitFor(() => {
+    expect(
+      within(main().getByRole("list", { name: "Speakers" })).getAllByRole("button", { name: /^Ren/ }),
+    ).toHaveLength(1);
+  });
+  expect(rows()).not.toContain("Ren 蓮Declined");
+  decline.release();
+  await decline.served();
+  await calls.clock.advance(0);
+  await rowsRead(["Ren 蓮Hand lowered"]);
+});
+
+test("a hand another host declined does not read as let speak before the server took the reader's answer", async () => {
+  const calls = callsOnFakes();
+  const { app } = await joined(calls, 2);
+  app.fake.voice.handRises(app.fake.accountId("marco"));
+  await toldOfHands(calls);
+  await app.user.click(await main().findByRole("button", { name: "1 more" }));
+  const grant = app.fake.script("POST /voice/rooms/{id}/participants/{account_id}/speaking_permission", {
+    hold: "request",
+  });
+  await app.user.click(letSpeak("Ren 蓮"));
+  await grant.arrived();
+  // Both hands go down, so Marco's row says the room was told.
+  for (const name of ["ren", "marco"]) app.fake.voice.handFalls(app.fake.accountId(name));
+  await toldOfHands(calls);
+  await waitFor(() => {
+    expect(rows()).toContain("MarcoHand lowered");
+  });
+  expect(rows()).not.toContain("Ren 蓮Can speak now");
+  grant.release();
+  await grant.served();
+  await waitFor(() => {
+    expect(rows()).toContain("Ren 蓮Can speak now");
+  });
+});
