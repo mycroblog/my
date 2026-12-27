@@ -6,15 +6,12 @@
 //   who hosts it and its description, that it is full where it is, who is in it (the speakers on its stage, the
 //   listeners under them), and Join, the screen's one action, at its foot under the sentence that joining shows the
 //   reader's name in that list (and that it leaves the room the reader is in, if any), and why a join failed.
-// - In it, the call of calls.ts: the participants as the room's stream has them, who talks ringed, the microphones off
-//   and the raised hands marked, the reactions rising over the stage, and the
-//   reader's controls at its foot: a speaker's microphone and Stop speaking; a listener's Speak where they may speak
-//   without asking, else their hand; a reaction from the emoji picker of ADR-0091; and Leave. Under the stage, the
-//   choice of the microphone, of what the browser does to it (kept on the device), and of where the sound plays, where
-//   the browser lets the page choose it, kept with the call. What the call goes
-//   through is said under the host: more people in the room than its maximum, which was lowered; connecting, the connection lost, a host who muted the reader, a microphone the
-//   browser refused, the sound the browser holds back (with the press that plays it), a press that did not finish, a
-//   leave the server refused to a host. The first call on a phone opens with the warning of background.tsx. The shell shows no call bar on this page: the room's controls are its own.
+// - In it, the call of calls.ts: under the room's head and the notices of the room itself (more people in it than its
+//   maximum, which was lowered), the participants as the room's stream has them, who talks ringed, the microphones off
+//   and the raised hands marked, the reactions rising over the stage; and the room's foot (room-foot.tsx), at the
+//   viewport's bottom however few are in the room: what the call goes through, the raised hands, and the reader's
+//   controls. A speaker's own tile opens Stop speaking too. The first call on a phone opens with the warning of
+//   background.tsx. The shell shows no call bar on this page: the room's controls are its own.
 // - For its host and co-hosts (host.tsx): a participant's tile opens what they may do with them, the room's menu in
 //   its head leads to its settings and invitations and ends it, and the host's Leave asks who hosts next or to end it
 //   while others are in the room.
@@ -51,6 +48,7 @@ import {
   useVoiceRoomSummary,
   type AppData,
   type VoiceRoom,
+  type VoiceHostOperation,
   type VoiceRoomParticipant,
   type VoiceSelfOperation,
 } from "@my/app-data";
@@ -58,11 +56,7 @@ import {
   BackButton,
   Box,
   Button,
-  ChoiceList,
   CustomEmoji,
-  EmojiPicker,
-  EmojiPickerPopover,
-  EmojiPickerSheet,
   FeedNotice,
   FormAlert,
   FrameFoot,
@@ -72,44 +66,39 @@ import {
   ParticipantTile,
   Placeholder,
   ReactionFlow,
-  RoomControl,
-  RoomControls,
   RoomTitle,
   Row,
   ScreenHead,
   ScreenStack,
-  Select,
   Spoken,
   Stack,
-  TextButton,
   TextLink,
   useLocale,
-  type PickerEmoji,
   type Reaction,
 } from "@my/design-system";
-import { audioInputs, audioOutputs, watchMediaDevices, type AudioDevice } from "@my/platform";
-import type { MicrophoneProcessing } from "@my/rtc";
 import { ProblemError } from "@mycroblog/mykit";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { usePickerData, rememberReaction } from "../emoji/picker";
-import { emojiStrings } from "../emoji/strings";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
 import { stringsIn } from "../locale";
 import { ReportDialog } from "../report";
 import { BackgroundWarning, warnsOfBackground } from "./background";
 import { CallUnavailableError, useVoiceCall, useVoiceCallState } from "./calls";
 import {
+  causeOf,
   EndRoomDialog,
+  failedWords,
   HostAskDialog,
   LeaveDialog,
   opKey,
   ParticipantMenu,
   RoomMenu,
+  SelfMenu,
   type AskedOperation,
   type HostFailure,
 } from "./host";
 import { endSentence, isUnavailableEnd } from "./ends";
 import { clearLeaveAsk, hostsOthers, useLeaveAsk } from "./leave-ask";
-import { keepProcessing, keptProcessing, processingKinds } from "./processing";
+import { callLines, failedOf, type FailedAction } from "./lines";
+import { RoomFoot, useHandBand, type HostPress } from "./room-foot";
 import { joinRoom, sawRoomEnd, useRoomEnd, type RoomEnd } from "./room-end";
 import type { ShownReaction, VoiceCall, VoiceCallState } from "./voice-call";
 
@@ -156,18 +145,21 @@ function useFocusInto(place: RefObject<HTMLElement | null>, now: boolean): void 
 
 /**
  * What the call knows of the participants beyond the room: who talks, whose microphone is on, who the reader is; the
- * call, which a host's operation goes through; and what says an operation that did not finish.
+ * call; and what the tiles do in it: a speaker's own stops speaking (`onListen`), another's does what the host and the
+ * co-hosts may (`onHost`, and `onHostAsk` for what is asked first).
  */
 type Live = {
   readonly state: VoiceCallState;
   readonly call?: VoiceCall | undefined;
-  readonly onHostFailed?: ((failure: HostFailure | null) => void) | undefined;
+  readonly onListen?: (() => void) | undefined;
+  readonly onHost?: HostPress | undefined;
   readonly onHostAsk?: ((op: AskedOperation, target: VoiceRoomParticipant) => void) | undefined;
 };
 
 /**
  * The participants of `room`: the speakers on its stage, under the reactions while in the call, then the listeners;
- * in the call, the tile of a participant the reader hosts or co-hosts for opens what they may do with them.
+ * in the call, the tile of a participant the reader hosts or co-hosts for opens what they may do with them, and a
+ * speaker's own opens Stop speaking.
  */
 function Participants({ room, live, t }: { room: VoiceRoom; live: Live | undefined; t: T }) {
   const state = live?.state;
@@ -194,18 +186,19 @@ function Participants({ room, live, t }: { room: VoiceRoom; live: Live | undefin
       muted: micOff ? t("voice.mic_off") : undefined,
       hand: p.hand_raised ? t("voice.hand") : undefined,
     };
-    return live?.call === undefined || live.onHostFailed === undefined || live.onHostAsk === undefined ? (
-      <ParticipantTile key={p.account.id} {...shown} />
-    ) : (
+    if (live?.onListen === undefined || live.onHost === undefined || live.onHostAsk === undefined)
+      return <ParticipantTile key={p.account.id} {...shown} />;
+    if (own && p.role === "speaker")
+      return <SelfMenu key={p.account.id} name={nameOf(p.account)} tile={shown} onListen={live.onListen} t={t} />;
+    return (
       <ParticipantMenu
         key={p.account.id}
-        call={live.call}
         room={room}
         self={state?.self}
         target={p}
         tile={shown}
         onAsk={live.onHostAsk}
-        onFailed={live.onHostFailed}
+        onRun={live.onHost}
         t={t}
       />
     );
@@ -341,15 +334,12 @@ function Known({ room }: { room: VoiceRoom }) {
   return <KnownPeopleNote place="room" blocks={room.blocks_participant} mutes={room.mutes_participant} />;
 }
 
-/** A line of what the call goes through, for the eye: the live region says it to assistive technology. */
-function Line({ children, action }: { children: string; action?: ReactNode }) {
+/** Why the reader is no longer in the room, for the eye: the live region says it to assistive technology. */
+function Line({ children }: { children: string }) {
   return (
-    <Row wrap align="baseline" gapX="entry-caption">
-      <Box as="p" dir="auto">
-        {children}
-      </Box>
-      {action}
-    </Row>
+    <Box as="p" dir="auto">
+      {children}
+    </Box>
   );
 }
 
@@ -475,242 +465,9 @@ function BeforeJoin({
   );
 }
 
-/** The devices `list` gives, read again when the media devices change; the default is the choice of `""`. */
-function useAudioDevices(list: () => Promise<readonly AudioDevice[]>): readonly AudioDevice[] {
-  const [found, setFound] = useState<readonly AudioDevice[]>([]);
-  useEffect(() => {
-    let live = true;
-    const read = () => {
-      void list().then((all) => {
-        if (live) setFound(all.filter((d) => d.id !== "" && d.id !== "default"));
-      });
-    };
-    read();
-    const unwatch = watchMediaDevices(read);
-    return () => {
-      live = false;
-      unwatch();
-    };
-  }, [list]);
-  return found;
-}
-
-/**
- * The choice of the microphone the call takes, kept by its session: a listener's choice applies when they speak, and
- * the choice goes back to the default when its device goes away.
- */
-function Input({ call, t }: { call: VoiceCall; t: T }) {
-  const inputs = useAudioDevices(audioInputs);
-  const [chosen, setChosen] = useState(() => call.audio.snapshot().inputDevice);
-  useEffect(() => call.audio.on("inputDevice", setChosen), [call]);
-  const options = [
-    { value: "", label: t("voice.input_default") },
-    ...inputs.map((d, i) => ({ value: d.id, label: d.label || t("voice.input_unnamed", { number: i + 1 }) })),
-  ];
-  return (
-    <Stack gap="entry-line">
-      <GroupHeading>{t("voice.input")}</GroupHeading>
-      <Box>
-        <Select
-          label={t("voice.input")}
-          options={options}
-          value={chosen}
-          onChange={(id) => {
-            setChosen(id);
-            call.audio.setInputDevice(id).catch(() => {
-              // The call still takes the microphone it took: the choice shows that.
-              setChosen(call.audio.snapshot().inputDevice);
-            });
-          }}
-        />
-      </Box>
-    </Stack>
-  );
-}
-
-/**
- * What the browser does to the reader's microphone, each on or off, for this call and the next ones on this device: a
- * change takes the microphone again when the call holds it, and is undone, and said, when the browser does not give it.
- */
-function Processing({ call, say, t }: { call: VoiceCall; say: Say; t: T }) {
-  const [chosen, setChosen] = useState(keptProcessing);
-  const [failed, setFailed] = useState(false);
-  // What the call takes the microphone with, and the latest choice, which alone is undone: the changes apply in order.
-  const applied = useRef(chosen);
-  const latest = useRef(chosen);
-  const words = {
-    noiseSuppression: { label: t("voice.noise_suppression"), about: t("voice.noise_suppression_about") },
-    autoGainControl: { label: t("voice.auto_gain"), about: undefined },
-    echoCancellation: { label: t("voice.echo_cancellation"), about: t("voice.echo_cancellation_about") },
-  };
-  const choose = (next: MicrophoneProcessing) => {
-    latest.current = next;
-    setChosen(next);
-    setFailed(false);
-    call.audio.setProcessing(next).then(
-      () => {
-        applied.current = next;
-        keepProcessing(next);
-      },
-      () => {
-        if (latest.current !== next) return;
-        setChosen(applied.current);
-        setFailed(true);
-        say(t("voice.processing_failed"));
-      },
-    );
-  };
-  return (
-    <Stack gap="entry-line">
-      <GroupHeading>{t("voice.processing")}</GroupHeading>
-      <ChoiceList
-        label={t("voice.processing")}
-        multiple
-        items={processingKinds.map((kind) => ({
-          key: kind,
-          label: words[kind].label,
-          nested: words[kind].about,
-        }))}
-        chosen={processingKinds.flatMap((kind, i) => (chosen[kind] ? [i] : []))}
-        onChange={(on) => {
-          choose({
-            noiseSuppression: on.includes(processingKinds.indexOf("noiseSuppression")),
-            autoGainControl: on.includes(processingKinds.indexOf("autoGainControl")),
-            echoCancellation: on.includes(processingKinds.indexOf("echoCancellation")),
-          });
-        }}
-      />
-      {failed && <Line>{t("voice.processing_failed")}</Line>}
-    </Stack>
-  );
-}
-
-/** The output of sound each call plays on, as the reader chose it: a session cannot be asked which it plays on. */
-const outputOf = new WeakMap<VoiceCall, string>();
-
-/** The choice of where the room's sound plays, where the browser lets the page choose it, kept with the call. */
-function Output({ call, t }: { call: VoiceCall; t: T }) {
-  const outputs = useAudioDevices(audioOutputs);
-  const [chosen, setChosen] = useState(() => outputOf.get(call) ?? "");
-  const options = [
-    { value: "", label: t("voice.output_default") },
-    ...outputs.map((o, i) => ({ value: o.id, label: o.label || t("voice.output_unnamed", { number: i + 1 }) })),
-  ];
-  return (
-    <Stack gap="entry-line">
-      <GroupHeading>{t("voice.output")}</GroupHeading>
-      <Box>
-        <Select
-          label={t("voice.output")}
-          options={options}
-          value={chosen}
-          onChange={(id) => {
-            const before = chosen;
-            setChosen(id);
-            call.audio.setOutputDevice(id).then(
-              () => {
-                outputOf.set(call, id);
-              },
-              () => {
-                // The sound still plays where it played: the choice shows that.
-                setChosen(before);
-              },
-            );
-          }}
-        />
-      </Box>
-    </Stack>
-  );
-}
-
-/** The reaction control: it opens the emoji picker (a sheet on a phone, else a popover), and a pick is sent. */
-function ReactControl({ call, sheet, t, onFailed }: { call: VoiceCall; sheet: boolean; t: T; onFailed: () => void }) {
-  const { locale } = useLocale();
-  const { preload, onOpen, ahead, ...picker } = usePickerData(locale);
-  const [open, setOpen] = useState(false);
-  useEffect(() => ahead(), [ahead]);
-  const show = (shown: boolean) => {
-    if (shown) {
-      preload();
-      onOpen();
-    }
-    setOpen(shown);
-  };
-  const pick = (emoji: PickerEmoji, shown: string, { keep }: { keep: boolean }) => {
-    if (!keep) setOpen(false);
-    rememberReaction("image" in emoji ? emoji.key.slice(1, -1) : shown);
-    call.react(shown).catch(onFailed);
-  };
-  const label = t("voice.react");
-  const content = <EmojiPicker {...picker} fill={sheet} autoFocus onSelect={pick} />;
-  if (sheet)
-    return (
-      <>
-        <RoomControl
-          icon="react"
-          label={label}
-          onPress={() => {
-            show(true);
-          }}
-        />
-        <EmojiPickerSheet
-          open={open}
-          onClose={() => {
-            setOpen(false);
-          }}
-          title={label}
-          closeLabel={emojiStrings(locale, []).sheet.close}
-        >
-          {content}
-        </EmojiPickerSheet>
-      </>
-    );
-  return (
-    <EmojiPickerPopover
-      label={label}
-      trigger={<RoomControl icon="react" label={label} />}
-      open={open}
-      onOpenChange={show}
-      placement="top start"
-    >
-      {content}
-    </EmojiPickerPopover>
-  );
-}
-
-/** What the call goes through now, each as the sentence that says it: the connection, a host's mute, the microphone. */
-function callStatus(state: VoiceCallState, t: T): string[] {
-  const said: string[] = [];
-  if (state.phase === "connecting") said.push(t("voice.connecting"));
-  else if (state.phase === "reconnecting" || state.connection === "reconnecting" || state.connection === "lost")
-    said.push(t("voice.reconnecting"));
-  if (state.playbackBlocked) said.push(t("voice.hear_held"));
-  if (state.mutedBy !== null && !state.micWanted) {
-    const by = state.room.participants.find((p) => p.account.id === state.mutedBy);
-    said.push(by === undefined ? t("voice.muted_by_someone") : t("voice.muted_by", { name: nameOf(by.account) }));
-  }
-  if (state.micFailure !== null) said.push(t("voice.mic_failed", { reason: state.micFailure }));
-  return said;
-}
-
 /** A dialog of the host's over the room, and whom it is about. */
 type Asking =
   { readonly kind: "leave" | "end" } | { readonly kind: AskedOperation; readonly target: VoiceRoomParticipant };
-
-/** The sentence of a host's operation that did not finish. */
-function failedWords(failure: HostFailure, t: T): string {
-  return t("voice.host.failed", { op: opKey(failure.op), name: failure.name, cause: failure.cause });
-}
-
-/** A press of the reader's in the room that did not finish, as `voice.act_failed` names it. */
-type FailedAction = "speak" | "listen" | "raise" | "lower" | "leave" | "reaction" | "end";
-
-const failedOf: Readonly<Record<VoiceSelfOperation, FailedAction>> = {
-  speak: "speak",
-  listen: "listen",
-  "raise-hand": "raise",
-  "lower-hand": "lower",
-};
 
 /** The room while the reader is in it: the call's participants, what it goes through, and the reader's controls. */
 function InRoom({
@@ -747,7 +504,6 @@ function InRoom({
   const report = useRoomReport(room);
   const leaving = asking?.kind === "leave" || (askedFromBar && asking === null);
   const controls = useRef<HTMLDivElement>(null);
-  const speaker = self?.role === "speaker";
   const connecting = state.phase === "connecting" || self === undefined;
   // Once the controls can be pressed: a disabled one takes no focus.
   useFocusInto(controls, focus && !connecting);
@@ -765,10 +521,49 @@ function InRoom({
     setHostFailed(failure);
     if (failure !== null) say(failedWords(failure, t));
   };
+  const band = useHandBand(room, self);
+  // Whom the reader let speak: told until they speak, ask again, leave, or may speak no more.
+  const [granted, setGranted] = useState<readonly string[]>([]);
+  const waited = granted.filter((id) =>
+    room.participants.some((p) => p.account.id === id && p.role === "listener" && !p.hand_raised),
+  );
+  if (waited.length !== granted.length) setGranted(waited);
+  const forget = (id: string) => {
+    setGranted((ids) => ids.filter((other) => other !== id));
+  };
+  const host = (op: VoiceHostOperation, target: VoiceRoomParticipant) => {
+    const { id } = target.account;
+    const name = nameOf(target.account);
+    const answer = target.hand_raised && (op === "grant" || op === "dismiss") ? op : null;
+    setHostFailed(null);
+    if (answer !== null) band.answered(id, answer);
+    call.host(id, op).then(
+      () => {
+        if (op === "revoke") forget(id);
+        if (op !== "grant") return;
+        setGranted((ids) => [...ids.filter((other) => other !== id), id]);
+        say(t("voice.host.hand_granted", { name }));
+      },
+      (error: unknown) => {
+        if (answer !== null) band.answered(id, null);
+        hostFail({ op, name, cause: causeOf(error) });
+      },
+    );
+  };
+  const sayHands = useEffectEvent((count: number) => {
+    say(t("voice.host.hands", { count }));
+  });
+  useEffect(
+    () =>
+      call.onHandRaised(({ count }) => {
+        sayHands(count);
+      }),
+    [call],
+  );
   /** The room's controls take the focus once a dialog has left: what it acted from may be gone with it. */
   const focusControls = () => {
     requestAnimationFrame(() => {
-      controls.current?.querySelector<HTMLElement>("button:not([disabled])")?.focus();
+      controls.current?.querySelector<HTMLElement>("[data-room-control]:not([disabled])")?.focus();
     });
   };
   const leave = (end?: true) => {
@@ -785,48 +580,41 @@ function InRoom({
       else fail("leave");
     });
   };
-  const own = speaker ? (
-    <>
-      <RoomControl
-        icon="microphone"
-        label={t(state.starting ? "voice.starting" : state.micWanted ? "voice.mute" : "voice.unmute")}
-        on={!state.starting && !state.micWanted}
-        isDisabled={connecting || state.micPending}
-        onPress={() => {
-          call.setMicrophone(!state.micWanted).catch(() => undefined);
-        }}
-      />
-      <RoomControl
-        icon="hear"
-        label={t("voice.listen")}
-        isDisabled={connecting}
-        onPress={() => {
-          act("listen");
-        }}
-      />
-    </>
-  ) : self !== undefined && room.can_speak ? (
-    <RoomControl
-      icon="microphone"
-      label={t(state.starting ? "voice.starting" : "voice.speak")}
-      isDisabled={connecting}
-      onPress={() => {
-        act("speak");
-      }}
-    />
-  ) : (
-    <RoomControl
-      icon="hand"
-      label={t(self?.hand_raised === true ? "voice.lower_hand" : "voice.raise_hand")}
-      on={self?.hand_raised === true}
-      isDisabled={connecting}
-      onPress={() => {
-        act(self?.hand_raised === true ? "lower-hand" : "raise-hand");
-      }}
-    />
-  );
   return (
-    <ScreenStack busy={state.phase === "connecting"}>
+    <ScreenStack
+      busy={state.phase === "connecting"}
+      foot={
+        <FrameFoot keepsRoom>
+          <div ref={controls}>
+            <RoomFoot
+              call={call}
+              state={state}
+              band={band}
+              presses={{
+                failed,
+                hostFailed,
+                granted: room.participants.filter((p) => waited.includes(p.account.id)),
+                onCloseFailed: () => {
+                  setFailed(null);
+                },
+                onCloseHostFailed: () => {
+                  setHostFailed(null);
+                },
+                onCloseGranted: forget,
+              }}
+              sheet={sheet}
+              onAct={act}
+              onHost={host}
+              onFailed={fail}
+              onLeave={() => {
+                leave();
+              }}
+              t={t}
+            />
+          </div>
+        </FrameFoot>
+      }
+    >
       <Head
         room={room}
         onBack={onBack}
@@ -861,67 +649,31 @@ function InRoom({
           {overMax.words}
         </FormAlert>
       )}
-      {callStatus(state, t).map((words) => (
-        <Line
-          key={words}
-          action={
-            words === t("voice.hear_held") ? (
-              <TextButton
-                onPress={() => {
-                  call.resumePlayback().catch(() => undefined);
-                }}
-              >
-                {t("voice.hear_room")}
-              </TextButton>
-            ) : undefined
-          }
-        >
-          {words}
-        </Line>
-      ))}
-      {failed !== null && <Line>{t("voice.act_failed", { action: failed })}</Line>}
-      {hostFailed !== null && <Line>{failedWords(hostFailed, t)}</Line>}
       <Participants
         room={room}
         live={{
           state,
-          call,
-          onHostFailed: hostFail,
+          onListen: () => {
+            setFailed(null);
+            call.act("listen").then(
+              () => {
+                // The tile whose menu had the focus is a listener's now, with no menu.
+                requestAnimationFrame(() => {
+                  if (document.activeElement === document.body) focusControls();
+                });
+              },
+              () => {
+                fail("listen");
+              },
+            );
+          },
+          onHost: host,
           onHostAsk: (op, target) => {
             setAsking({ kind: op, target });
           },
         }}
         t={t}
       />
-      <Input call={call} t={t} />
-      <Processing call={call} say={say} t={t} />
-      {call.audio.capabilities.outputSelection && <Output call={call} t={t} />}
-      <FrameFoot>
-        <div ref={controls}>
-          <RoomControls
-            label={t("voice.controls")}
-            end={
-              <RoomControl
-                icon="leave"
-                label={t("voice.leave")}
-                onPress={() => {
-                  leave();
-                }}
-              />
-            }
-          >
-            {own}
-            <ReactControl
-              call={call}
-              sheet={sheet}
-              t={t}
-              onFailed={() => {
-                fail("reaction");
-              }}
-            />
-          </RoomControls>
-        </div>
-      </FrameFoot>
       <ModalPresence onExited={focusControls}>
         {warning && !leaving && asking === null && (
           <BackgroundWarning
@@ -1111,7 +863,7 @@ export function VoiceRoomScreen({
   const known = useKnownPeopleWords("room", { blocks: shown?.blocks_participant, mutes: shown?.mutes_participant });
   const status = [
     ...(endSaid === null || inIt ? [] : [endSaid]),
-    ...(inIt ? callStatus(state, t) : []),
+    ...(inIt ? callLines(state, t).map((line) => line.words) : []),
     ...(overMax === null ? [] : [overMax.words]),
     ...(known === null ? [] : [known]),
   ];

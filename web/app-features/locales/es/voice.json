@@ -145,7 +145,7 @@
   },
   "voice.listen": {
     "defaultMessage": "Dejar de hablar",
-    "description": "The control of a speaker of a voice chat room that makes them a listener again."
+    "description": "The item of the menu a speaker of a voice chat room opens on their own tile among the participants: it makes them a listener again."
   },
   "voice.raise_hand": {
     "defaultMessage": "Levantar la mano",
@@ -429,7 +429,7 @@
   },
   "voice.host.menu": {
     "defaultMessage": "Acciones para {name}",
-    "description": "The name of the menu a host or co-host opens on a participant of a voice chat room: name is the participant's."
+    "description": "The name of the menu opened on a participant of a voice chat room, by a host or co-host on another's tile and by a speaker on their own (voice.listen): name is the participant's."
   },
   "voice.host.cohosts_full": {
     "defaultMessage": "Una sala tiene hasta {count, plural, one {# coanfitrión} other {# coanfitriones}}.",

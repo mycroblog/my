@@ -47,6 +47,7 @@ import {
   resumeCallPlayback,
   UnsavedSettings,
   useCall,
+  useHandSounds,
   useStaffWaiting,
   useVoiceCallState,
   type Call,
@@ -73,7 +74,7 @@ import {
   useAction,
   useLocale,
 } from "@my/design-system";
-import { playSound, showAppBadge } from "@my/platform";
+import { playHandSound, playSound, showAppBadge } from "@my/platform";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useStrings } from "../locale";
@@ -118,6 +119,17 @@ const sound = () => {
  */
 function NotificationSound() {
   useNotificationSounds(sound);
+  return null;
+}
+
+/** Plays the sound of a raised hand where the call plays: on the reader's own output alone, never into the call. */
+const handSound = (output: string) => {
+  void playHandSound(output);
+};
+
+/** The sound of a hand raised in the voice chat room the reader hosts or co-hosts, on every screen. It draws nothing. */
+function HandSound() {
+  useHandSounds(handSound);
   return null;
 }
 
@@ -246,8 +258,9 @@ function PlaceList({ items, pathname }: { items: readonly Place[]; pathname: str
 }
 
 /**
- * The bar of the call the reader is in: the room, how many are in it and who hosts it (or that it connects, or that a
- * host muted the reader), the microphone, and leaving. While the browser holds the call's sound back, the bar's Hear
+ * The bar of the call the reader is in: the room, how many are in it and who hosts it, the microphone, and leaving. In
+ * the place of the host stands what matters more, the first that is so: that the call connects, that a host muted the
+ * reader, how many raised hands wait for them, that they were let speak. While the browser holds the call's sound back, the bar's Hear
  * the room plays it, as does the reader's next tap or key anywhere on the page.
  */
 function CallSlot({ call, onOpen }: { call: Call; onOpen: (href: string) => void }) {
@@ -268,20 +281,37 @@ function CallSlot({ call, onOpen }: { call: Call; onOpen: (href: string) => void
     };
   }, [blocked]);
   const busy = call.phase === "connecting" || call.phase === "reconnecting";
+  const muted = mutedBy !== null && call.muted;
+  const hands = call.hands ?? 0;
+  const mark =
+    busy || muted
+      ? undefined
+      : hands > 0
+        ? { icon: "hand" as const, figure: String(hands) }
+        : call.maySpeak === true
+          ? { icon: "microphone" as const }
+          : undefined;
   const detail =
     call.phase === "connecting"
       ? t("app.call_connecting")
       : call.phase === "reconnecting"
         ? t("app.call_reconnecting")
-        : mutedBy !== null && call.muted
+        : muted
           ? t("app.call_muted_by_host")
-          : t("app.call_host", { host: call.host });
+          : hands > 0
+            ? t("app.call_hands", { count: hands })
+            : call.maySpeak === true
+              ? t("app.call_may_speak")
+              : call.hosting === true
+                ? t("app.call_hosting")
+                : t("app.call_host", { host: call.host });
   return (
     <CallBar
       href={voiceRoomPath(call.roomId)}
       room={call.room}
       count={count}
       detail={detail}
+      mark={mark}
       busy={busy}
       hear={blocked ? { label: t("app.call_hear"), onPress: resumeCallPlayback } : undefined}
       muted={call.muted}
@@ -435,6 +465,7 @@ export function Shell({
       <FeedPulls on={narrow}>
         {signedIn && <AppBadge />}
         {signedIn && <NotificationSound />}
+        {signedIn && <HandSound />}
         <Frame>
           <FrameSide label={t("app.navigation")}>
             <Mark instance={instance} serverName={serverName} />

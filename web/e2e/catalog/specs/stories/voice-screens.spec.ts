@@ -76,7 +76,16 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
     "speaking",
     async (page) => {
       await expect(controls(page).getByRole("button", { name: "Mute", exact: true })).toBeVisible();
-      await expect(page.getByRole("main").getByRole("button", { name: "Stop speaking", exact: true })).toBeVisible();
+      await expect(controls(page).getByRole("button", { name: "Sound settings", exact: true })).toBeVisible();
+    },
+  ],
+  [
+    "sound-settings",
+    async (page) => {
+      const settings = page.getByRole("dialog", { name: "Sound settings", exact: true });
+      await expect(
+        settings.getByRole("button", { name: "Stop speaking and go back to listening", exact: true }),
+      ).toBeVisible();
     },
   ],
   [

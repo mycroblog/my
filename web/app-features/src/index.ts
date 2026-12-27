@@ -40,7 +40,9 @@ export {
   type CallRuntime,
 } from "./call/calls";
 export { CallEnds } from "./call/ends";
-export { cohostLimit, hostOperations, mayActOn, opKey } from "./call/host";
+export { useHandSounds } from "./call/hand-sound";
+export { mayActOn } from "./call/hands";
+export { cohostLimit, hostOperations, opKey } from "./call/host";
 export { VoiceInvitations } from "./call/invitations";
 export { askLeave, clearLeaveAsk, hostsOthers, leaveNeedsChoice, useLeaveAsk } from "./call/leave-ask";
 export { useVoiceRoomTitle, VoiceRoomScreen, VoiceRoomVisitor } from "./call/room";

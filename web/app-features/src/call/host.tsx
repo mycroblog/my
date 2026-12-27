@@ -32,18 +32,13 @@ import {
 import { ProblemError } from "@mycroblog/mykit";
 import { useState } from "react";
 import type { stringsIn } from "../locale";
+import { mayActOn, runsRoom } from "./hands";
 import type { VoiceCall } from "./voice-call";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
 /** The most co-hosts a room has (ADR-0100 §5). */
 export const cohostLimit = 3;
-
-/** Whether the reader, as the host or a co-host of the room, may act on `target` (ADR-0100 §5). */
-export function mayActOn(self: VoiceRoomParticipant | undefined, target: VoiceRoomParticipant): boolean {
-  if (self === undefined || !(self.hosting || self.cohosting)) return false;
-  return target.account.id !== self.account.id && !target.hosting;
-}
 
 /** What the reader may do to `target`, in the menu's order; nothing for a participant they may not act on. */
 export function hostOperations(
@@ -75,7 +70,7 @@ const opIcons = {
 export type HostFailure = { readonly op: VoiceHostOperation; readonly name: string; readonly cause: string };
 
 /** Why a host's operation was refused, for its sentence: too many co-hosts, a next host who may not, or another. */
-function causeOf(error: unknown): string {
+export function causeOf(error: unknown): string {
   if (!(error instanceof ProblemError)) return "other";
   if (error.problem.type === "/api/v1/problems/voice-too-many-cohosts") return "cohosts";
   if (error.problem.type === "/api/v1/problems/voice-invalid-next-host") return "next_host";
@@ -85,31 +80,34 @@ function causeOf(error: unknown): string {
 /** The key of an operation in the catalog's selects (`hand-over` is `hand_over`). */
 export const opKey = (op: VoiceHostOperation): string => op.replace("-", "_");
 
+/** The sentence of a host's operation that did not finish. */
+export function failedWords(failure: HostFailure, t: T): string {
+  return t("voice.host.failed", { op: opKey(failure.op), name: failure.name, cause: failure.cause });
+}
+
 /** An operation that ends something for its participant, which the host confirms first. */
 export type AskedOperation = "remove" | "hand-over";
 
 /**
  * A participant's tile, and when the reader may act on them, the menu it opens: what they may do; the ones that end
- * something (remove, hand over) are asked first by the room (`onAsk`), whose dialog outlives the menu and the tile.
- * `onFailed` says what did not finish.
+ * something (remove, hand over) are asked first by the room (`onAsk`), whose dialog outlives the menu and the tile; the
+ * room runs the others (`onRun`), and says what came of them.
  */
 export function ParticipantMenu({
-  call,
   room,
   self,
   target,
   tile,
   onAsk,
-  onFailed,
+  onRun,
   t,
 }: {
-  call: VoiceCall;
   room: VoiceRoom;
   self: VoiceRoomParticipant | undefined;
   target: VoiceRoomParticipant;
   tile: Omit<ParticipantTileProps, "onPress">;
   onAsk: (op: AskedOperation, target: VoiceRoomParticipant) => void;
-  onFailed: (failure: HostFailure | null) => void;
+  onRun: (op: VoiceHostOperation, target: VoiceRoomParticipant) => void;
   t: T;
 }) {
   const [open, setOpen] = useState(false);
@@ -117,12 +115,6 @@ export function ParticipantMenu({
   if (ops.length === 0) return <ParticipantTile {...tile} />;
   const name = nameOf(target.account);
   const cohosts = room.participants.filter((p) => p.cohosting).length;
-  const run = (op: VoiceHostOperation) => {
-    onFailed(null);
-    call.host(target.account.id, op).catch((error: unknown) => {
-      onFailed({ op, name, cause: causeOf(error) });
-    });
-  };
   const item = (op: VoiceHostOperation) => {
     const full = op === "cohost" && cohosts >= cohostLimit;
     return (
@@ -134,7 +126,7 @@ export function ParticipantMenu({
         about={full ? t("voice.host.cohosts_full", { count: cohostLimit }) : undefined}
         onAction={() => {
           if (op === "remove" || op === "hand-over") onAsk(op, target);
-          else run(op);
+          else onRun(op, target);
         }}
       >
         {t("voice.host.op", { op: opKey(op) })}
@@ -159,6 +151,43 @@ export function ParticipantMenu({
     >
       <MenuGroup>{ops.filter((op) => op !== "remove").map(item)}</MenuGroup>
       {ending.length > 0 && <MenuGroup>{ending.map(item)}</MenuGroup>}
+    </MenuSurface>
+  );
+}
+
+/** The tile of the reader who speaks, and the menu it opens: to stop speaking. */
+export function SelfMenu({
+  name,
+  tile,
+  onListen,
+  t,
+}: {
+  name: string;
+  tile: Omit<ParticipantTileProps, "onPress">;
+  onListen: () => void;
+  t: T;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <MenuSurface
+      trigger={
+        <ParticipantTile
+          {...tile}
+          onPress={() => {
+            setOpen(true);
+          }}
+        />
+      }
+      label={t("voice.host.menu", { name })}
+      placement="bottom start"
+      open={open}
+      onOpenChange={setOpen}
+    >
+      <MenuGroup>
+        <MenuItem id="listen" icon="listener" onAction={onListen}>
+          {t("voice.listen")}
+        </MenuItem>
+      </MenuGroup>
     </MenuSurface>
   );
 }
@@ -243,7 +272,7 @@ export function RoomMenu({
       </MenuItem>
     </MenuGroup>
   );
-  if (self === undefined || !(self.hosting || self.cohosting)) {
+  if (self === undefined || !runsRoom(self)) {
     if (report === undefined) return null;
     return (
       <MenuButton icon="more" label={t("report.more")} open={open} onOpenChange={onOpenChange}>

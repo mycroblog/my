@@ -21,6 +21,7 @@ import {
 import { holdUnload, mediaDevices, watchOnline, watchPageHide } from "@my/platform";
 import { browserEnvironment, createRoomSession, type RoomEnvironment } from "@my/rtc";
 import { useSyncExternalStore } from "react";
+import { raisedHands } from "./hands";
 import { endCall, enterCall, updateCall, type Call, type CallControls } from "./store";
 import { systemClock, VoiceCall, type CallEnd, type VoiceCallRuntime, type VoiceCallState } from "./voice-call";
 
@@ -99,7 +100,7 @@ export function runCallsOn(given: Partial<CallRuntime>): () => void {
 }
 
 /** The summary of `state` the shell's bar shows. */
-function summaryOf({ room, self, micWanted, phase, connection, playbackBlocked }: VoiceCallState): Call {
+function summaryOf({ room, self, micWanted, phase, connection, playbackBlocked, handAnswer }: VoiceCallState): Call {
   return {
     roomId: room.id,
     room: room.name,
@@ -107,6 +108,9 @@ function summaryOf({ room, self, micWanted, phase, connection, playbackBlocked }
     participants: room.participants_count,
     muted: !micWanted,
     speaks: self?.role === "speaker",
+    hosting: self?.hosting === true,
+    hands: raisedHands(room, self).length,
+    maySpeak: handAnswer === "granted",
     phase:
       phase === "connecting"
         ? "connecting"

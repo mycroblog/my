@@ -82,17 +82,20 @@ test("the first call on a phone warns that it ends in the background, once per d
   expect(warning()).toBeNull();
 });
 
-test("what the browser does to the microphone is chosen in the room, kept for the next call, and undone when refused", async () => {
+test("what the browser does to the microphone is chosen in the sound settings, kept for the next call, and undone when refused", async () => {
   const calls = callsOnFakes();
   const on = fakeApp();
-  const id = on.fake.voice.roomId(0);
+  // A room where the reader may speak: only they choose what their microphone does.
+  const id = on.fake.voice.roomId(1);
   const app = await renderApp(`/voice/${id}`, { on });
+  const settings = async () => within(await screen.findByRole("dialog", { name: "Sound settings" }));
   const join = async () => {
     await app.user.click(await main().findByRole("button", { name: "Join" }));
     await calls.clock.advance(0);
     await screen.findByRole("toolbar", { name: "Room controls" });
+    await app.user.click(main().getByRole("button", { name: "Sound settings" }));
   };
-  const noise = () => main().findByRole("checkbox", { name: "Reduce background noise" });
+  const noise = async () => (await settings()).findByRole("checkbox", { name: "Reduce background noise" });
   const all = { noiseSuppression: true, autoGainControl: true, echoCancellation: true };
   const isOn = async () => (await noise()).matches(":checked");
 
@@ -103,7 +106,8 @@ test("what the browser does to the microphone is chosen in the room, kept for th
   expect(calls.sessions.at(-1)?.processings.at(-1)).toEqual({ ...all, noiseSuppression: false });
   expect(await isOn()).toBe(false);
 
-  await app.user.click(main().getByRole("button", { name: "Leave" }));
+  await app.user.keyboard("{Escape}");
+  await app.user.click(await main().findByRole("button", { name: "Leave" }));
   await calls.clock.advance(0);
   await join();
   expect(calls.sessions).toHaveLength(2);
@@ -112,8 +116,9 @@ test("what the browser does to the microphone is chosen in the room, kept for th
 
   calls.sessions.at(-1)?.refuseProcessing();
   await app.user.click(await noise());
+  const said = (await settings()).getByRole("status");
   await waitFor(() => {
-    expect(main().getByRole("status").textContent).toContain("The microphone could not be changed. Try again.");
+    expect(said.textContent).toContain("The microphone could not be changed. Try again.");
   });
   expect(await isOn()).toBe(false);
   // The device keeps what it had.

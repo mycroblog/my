@@ -3,13 +3,13 @@
 // The voice chat rooms for the listener (ADR-0100 §5, §8, §9, §10; FR-924, FR-928, FR-930), on the fake server
 // (app.samples.tsx): the list of the open rooms, empty, loading and failing; a room before the reader joins it (who is
 // in it, a co-host, a raised hand, and that someone the reader blocks or mutes is); in it as a listener, with a hand raised,
-// as a speaker, muted by a host, with reactions rising and people talking, its sound held back, the microphone
-// refused, the connection lost; why the reader is no longer in it (a host removed them, they can no longer be in it, another device took the call,
+// let speak or declined, as a speaker, with the sound settings open, muted by a host, the chosen microphone gone, with reactions rising and people talking, its sound held back, the microphone
+// refused, the connection lost; what waits in the room, in the call's bar of another screen; why the reader is no longer in it (a host removed them, they can no longer be in it, another device took the call,
 // the host ended the room), on its page and in the toast of another screen; a room that ended and one the reader does
 // not see; the page for a visitor, with and without the room's summary, and of a room that ended; the voice chat off;
 // and the ways in: a hashtag's page with its rooms, the profile of a room's host, and the notifications of a room.
 // And for the host: the form that opens a room (its address for a reader who may not, and the server's refusals),
-// the room just opened, a room hosted with others in it, a hand let speak, a co-host named, the room handed over, its
+// the room just opened, a room hosted with others in it, more hands raised, folded and unfolded, a hand let speak, a co-host named, the room handed over, its
 // settings and invitations (and their addresses for a reader who does not host it), and the rooms one hosted in the
 // settings.
 // More of the open rooms, the invitations of the reader's room and the rooms they hosted than a page holds, before and
@@ -62,7 +62,7 @@ export const BeforeJoinInAnother: Story = {
   parameters: screen({ at: "/voice/{room:1}", joined: { room: 0 } }),
 };
 
-/** In the room as a listener who may not speak without asking: Raise hand, React, Leave; the call's bar. */
+/** In the room as a listener who may not speak without asking: Raise hand, React, Sound settings, Leave. */
 export const Listening: Story = { parameters: screen({ at: "/voice/{room:0}", joined: { room: 0 } }) };
 /** The first call on a phone: the warning, over the room, that the call ends in the background. */
 export const FirstCallOnPhone: Story = {
@@ -80,15 +80,45 @@ export const FirstCallOnPhone: Story = {
     };
   },
 };
-/** A hand raised: Lower hand, knocked out, and the reader's tile marked. */
+/** A hand raised: Lower hand, knocked out, the reader's tile marked, and the line that says that it is up. */
 export const HandRaised: Story = {
   parameters: screen({ at: "/voice/{room:0}", joined: { room: 0, steps: ["hand"] } }),
 };
 /** In a room where everyone may speak: Speak in place of the hand. */
 export const MaySpeak: Story = { parameters: screen({ at: "/voice/{room:1}", joined: { room: 1 } }) };
-/** A speaker with the microphone on: Mute and Stop speaking among the room's controls. */
+/** A host let the reader speak: Speak in the place of their hand, and the line that says so. */
+export const LetSpeak: Story = {
+  parameters: screen({ at: "/voice/{room:0}", joined: { room: 0, steps: ["hand", "reader-granted"] } }),
+};
+/** A host declined the reader's hand: Raise hand again, and the line that says so, which the reader closes. */
+export const HandDeclined: Story = {
+  parameters: screen({ at: "/voice/{room:0}", joined: { room: 0, steps: ["hand", "reader-declined"] } }),
+};
+/** A speaker with the microphone on: Mute, with the level of their voice, among the room's controls. */
 export const Speaking: Story = {
-  parameters: screen({ at: "/voice/{room:1}", joined: { room: 1, steps: ["speaker"] } }),
+  parameters: screen({ at: "/voice/{room:1}", joined: { room: 1, steps: ["speaker", "voice"] } }),
+};
+/** The microphone the reader chose went away: the default took its place. */
+export const MicrophoneLost: Story = {
+  parameters: screen({ at: "/voice/{room:1}", joined: { room: 1, steps: ["speaker", "input-lost"] } }),
+};
+/**
+ * The sound settings of a speaker: the microphone with Mute and its level, that this browser cannot choose the sound
+ * output, the adjustments, and Stop speaking.
+ */
+export const SoundSettings: Story = {
+  parameters: screen({ at: "/voice/{room:1}", joined: { room: 1, steps: ["speaker", "voice", "sound-settings"] } }),
+};
+/** The sound settings of a listener who may not speak and has no hand up: the sound output alone, chosen here. */
+export const SoundSettingsListening: Story = {
+  parameters: screen({ at: "/voice/{room:0}", joined: { room: 0, outputs: true, steps: ["sound-settings"] } }),
+};
+/** The sound settings of the host, muted: the sound of a raised hand too. */
+export const SoundSettingsHosting: Story = {
+  parameters: screen({
+    at: "/voice/{room:2}",
+    joined: { room: 2, outputs: true, steps: ["sound-settings"] },
+  }),
 };
 /** A speaker a host muted: the microphone off, named Unmute, and the line that says who muted them. */
 export const MutedByHost: Story = {
@@ -196,9 +226,30 @@ export const Opened: Story = {
 };
 /**
  * The reader hosts a room with others in it: a co-host and a speaker on the stage, a raised hand among the
- * listeners; each tile but the reader's opens what the host may do with them.
+ * listeners and in the band over the controls; each tile opens what the host may do with them, or, the reader's own,
+ * Stop speaking.
  */
 export const Hosting: Story = { parameters: screen({ at: "/voice/{room:2}", joined: { room: 2 } }) };
+/** Every listener's hand up: the first raised in the band, and how many more. */
+export const HostingHands: Story = {
+  parameters: screen({ at: "/voice/{room:2}", joined: { room: 2, steps: ["hands"] } }),
+};
+/** The same, the band unfolded. */
+export const HostingHandsUnfolded: Story = {
+  parameters: screen({ at: "/voice/{room:2}", joined: { room: 2, steps: ["hands", "unfold-hands"] } }),
+};
+/** The host on another screen: the call's bar says how many hands are up. */
+export const HandsElsewhere: Story = {
+  parameters: screen({ at: "/notifications", joined: { room: 2, steps: ["hands"] } }),
+};
+/** The host on another screen, no hand up: the call's bar says that they host the room. */
+export const HostingElsewhere: Story = {
+  parameters: screen({ at: "/notifications", joined: { room: 2, steps: ["granted"] } }),
+};
+/** A listener on another screen whom a host let speak: the call's bar says so. */
+export const LetSpeakElsewhere: Story = {
+  parameters: screen({ at: "/notifications", joined: { room: 0, steps: ["hand", "reader-granted"] } }),
+};
 /**
  * The reader lowered the maximum of the room they host below the people in it, 6 of 4: the notice says how to let new
  * people join now.
@@ -206,7 +257,7 @@ export const Hosting: Story = { parameters: screen({ at: "/voice/{room:2}", join
 export const HostingOverMax: Story = {
   parameters: screen({ at: "/voice/{room:2}", joined: { room: 2, steps: ["lowered"] } }),
 };
-/** The host let the raised hand speak: the hand is down. */
+/** The host let the raised hand speak: the hand is down, and no one waits. */
 export const HostGranted: Story = {
   parameters: screen({ at: "/voice/{room:2}", joined: { room: 2, steps: ["granted"] } }),
 };
