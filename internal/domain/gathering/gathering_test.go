@@ -72,6 +72,10 @@ func TestCanSeeRefusesBlocksAndOutsiders(t *testing.T) {
 	if !gathering.CanSee(e, local(organizer), gathering.Facts{}) {
 		t.Error("the organizer does not see the event")
 	}
+	// A block with a co-organizer does not take the event from its organizer.
+	if !gathering.CanSee(e, local(organizer), gathering.Facts{Blocked: true}) {
+		t.Error("an organizer who blocks a co-organizer does not see the event")
+	}
 	invited := gathering.Event{OrganizerAccountID: organizer, Visibility: gathering.VisibilityInvited}
 	if !gathering.CanSee(invited, local(organizer), gathering.Facts{}) {
 		t.Error("the organizer does not see an invited-only event")
