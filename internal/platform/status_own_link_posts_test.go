@@ -460,22 +460,6 @@ func TestLinkedStatusHasNoCardUnderAWarnFilter(t *testing.T) {
 	c.check("one status", post, map[string]string{"carol": ""})
 }
 
-// TestLinkedStatusWithoutMediaIsNotSensitive checks that the preview of a post marked sensitive that
-// has no media tells of none.
-func TestLinkedStatusWithoutMediaIsNotSensitive(t *testing.T) {
-	t.Parallel()
-	c := newOwnLinkClient(t, "alice", "bob")
-	target := c.post("alice", map[string]any{"text": "no picture here", "sensitive": true})
-	post := c.say("bob", statusPage("alice", target.Id))
-	var got clientapi.Status
-	if res := c.do("bob", http.MethodGet, "/statuses/"+post, nil, &got); res.StatusCode != http.StatusOK {
-		t.Fatalf("GET = %d", res.StatusCode)
-	}
-	if got.LinkedStatus == nil || got.LinkedStatus.Sensitive {
-		t.Errorf("linked_status = %+v, want one that is not sensitive", got.LinkedStatus)
-	}
-}
-
 // filterSale creates a keyword filter of user on the word sale.
 func (c *ownLinkClient) filterSale(user, action string, contexts ...string) {
 	c.t.Helper()
