@@ -118,4 +118,8 @@ lists, and nobody is told that you put them in one. You can add only the people 
 
 ## Hiding what you do not want to read
 
+To read an account's own posts without what it boosts, open "More" on the profile of an account you follow and choose
+"Hide boosts". Its boosts leave your home timeline and your lists; you still follow it, and the bell still notifies you
+of its new posts. The profile says that the boosts are hidden, and "Show boosts", there or under "More", brings them back.
+
 Mute accounts, mute whole servers, or block accounts: see [Blocking and muting](safety.md).

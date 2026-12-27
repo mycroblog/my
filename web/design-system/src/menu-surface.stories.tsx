@@ -63,6 +63,7 @@ const words = {
     quote: "Quote",
     quoteWaits: "Waits for @sam's approval",
     addToList: "Add to list",
+    hideBoosts: "Hide boosts",
     addToListAbout: "You can add only accounts you follow",
     removeFollower: "Remove follower…",
     newList: "New list",
@@ -124,6 +125,7 @@ const words = {
     quote: "引用",
     quoteWaits: "@sam さんの承認待ちになります",
     addToList: "リストに追加",
+    hideBoosts: "ブーストを隠す",
     addToListAbout: "フォロー中のアカウントだけ追加できます",
     removeFollower: "フォロワーから削除…",
     newList: "新しいリスト",
@@ -414,6 +416,9 @@ function Inventory({ kind }: { kind: string }) {
           <MenuGroup title="@sam">
             <MenuItem id="lists" icon="list" opens="2">
               {w.addToList}
+            </MenuItem>
+            <MenuItem id="boosts" icon="hidden">
+              {w.hideBoosts}
             </MenuItem>
             <MenuItem id="mute" icon="mute" opens="">
               {w.mute}

@@ -66,6 +66,7 @@ const words = {
     membersEmpty: "No one in this list yet.",
     limitMembers: "A list can have at most 1,000 members. Remove one first.",
     addToList: "Add to list",
+    hideBoosts: "Hide boosts",
     addToListAbout: "You can add only accounts you follow",
     profileMore: "More",
     mute: "Mute",
@@ -100,6 +101,7 @@ const words = {
     membersEmpty: "このリストにはまだ誰もいません。",
     limitMembers: "リストのメンバーは 1000 人までです。先にどれかのメンバーを外してください。",
     addToList: "リストに追加",
+    hideBoosts: "ブーストを隠す",
     addToListAbout: "フォロー中のアカウントだけ追加できます",
     profileMore: "その他",
     mute: "ミュート",
@@ -435,6 +437,11 @@ function ProfileMenu({ w, followed }: { w: W; followed: boolean }) {
         <MenuItem id="add-to-list" icon="list" disabled={!followed} about={followed ? undefined : w.addToListAbout}>
           {w.addToList}
         </MenuItem>
+        {followed && (
+          <MenuItem id="boosts" icon="hidden">
+            {w.hideBoosts}
+          </MenuItem>
+        )}
         <MenuItem id="mute" icon="mute">
           {w.mute}
         </MenuItem>

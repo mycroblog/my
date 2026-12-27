@@ -287,10 +287,21 @@ export function useAccountStatuses(id: string, kind: AccountPosts, enabled = tru
 
 /**
  * What the viewer may do to their relationship with an account: follow it, block it, mute it, be notified of its new
- * posts (subscribe), each or its undoing, and remove it from their followers.
+ * posts (subscribe), hide the boosts of one they follow from their home and list timelines, each or its undoing, and
+ * remove it from their followers.
  */
 export type RelationshipChange =
-  "follow" | "unfollow" | "block" | "unblock" | "mute" | "unmute" | "subscribe" | "unsubscribe" | "remove-follower";
+  | "follow"
+  | "unfollow"
+  | "block"
+  | "unblock"
+  | "mute"
+  | "unmute"
+  | "subscribe"
+  | "unsubscribe"
+  | "hide-boosts"
+  | "show-boosts"
+  | "remove-follower";
 
 /**
  * A mute for a time: how long it lasts, in seconds (at most a year), 0 until the viewer unmutes; a plain `mute` lasts
@@ -318,6 +329,11 @@ async function send(
       return (await api.DELETE("/accounts/{id}/follower", path)).data;
     case "follow":
       return (await api.POST("/accounts/{id}/follow", path)).data;
+    // A follow of an account the viewer follows already changes only the preferences its body names.
+    case "hide-boosts":
+    case "show-boosts":
+      return (await api.POST("/accounts/{id}/follow", { ...path, body: { show_boosts: change === "show-boosts" } }))
+        .data;
     case "unfollow":
       return (await api.DELETE("/accounts/{id}/follow", path)).data;
     case "block":

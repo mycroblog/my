@@ -11,7 +11,8 @@
 // interactions and restrictions; the IDs and times are the fake's own (the server decides them for real), newest last
 // in the seed's order; in the scenario a person of another server is the fake's own, since the seed's server federates
 // with none, one of them moved, and so is a person of this server who deactivated their account. The writes (a post, a
-// boost, a follow, a block, a mute, a private note, being notified of a person's posts, a follower removed, a server
+// boost, a follow and whether it shows boosts, a block, a mute, a private note, being notified of a person's posts, a
+// follower removed, a server
 // muted as ADR-0013 §30 hides it, the answers of follow requests, the read marker and the notifications read past it,
 // the announcements read, the
 // conversations of the direct messages read and hidden, the reader's bookmarks and favourites, the threads they mute
@@ -442,6 +443,8 @@ export type FakeOptions = {
   notes?: Readonly<Record<string, string>>;
   /** The people whose new posts notify the reader at the start. */
   subscriptions?: readonly string[];
+  /** The people the reader follows whose boosts they hide at the start. */
+  hiddenBoosts?: readonly string[];
   /**
    * The reader's personal settings at the start, in place of `defaultSettings` for the members given (settings.ts):
    * their keyword filters, badges, featured hashtags, notification policy, the rows of their notification settings
@@ -992,6 +995,9 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
   const notes = new Map<string, string>(Object.entries(o.notes ?? {}));
   const subscribed = new Set<string>(o.subscriptions ?? []);
 
+  /** The people whose boosts the reader's follow, or request to follow, hides (`show_boosts` false). */
+  const hiddenBoosts = new Set<string>(o.hiddenBoosts ?? []);
+
   const relationshipOf = (id: string): Schema<"Relationship"> => {
     const other = usernameOf.get(id) ?? "";
     return {
@@ -1004,7 +1010,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       muting: muting.has(`${viewer}>${other}`),
       muting_notifications: muting.has(`${viewer}>${other}`),
       notify: subscribed.has(other),
-      show_boosts: true,
+      show_boosts: !hiddenBoosts.has(other),
       note: notes.get(other) ?? "",
     };
   };
@@ -1568,12 +1574,12 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
   /**
    * Whether a status of home stays there as the reader's blocks and mutes are now: none of whom they block or mute, and
    * of the servers they mute (ADR-0013 §30) a boost of a post leaves, and so does a post, unless the reader follows its
-   * author.
+   * author. The boosts of those whose boosts they hide leave too.
    */
   const inHomeNow = (s: Status) => {
     const boosted = s.boost;
     if (hidden(authorOf(s)) || (boosted !== undefined && hidden(authorOf(boosted)))) return false;
-    if (boosted !== undefined) return !mutedServer(authorOf(boosted));
+    if (boosted !== undefined) return !mutedServer(authorOf(boosted)) && !hiddenBoosts.has(authorOf(s));
     return !mutedServer(authorOf(s)) || follows_(viewer, authorOf(s));
   };
 
@@ -3083,7 +3089,10 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
 
   // ---- Answers ------------------------------------------------------------------------------------------------------
 
-  /** A follow, a block or a mute done (`add`) or undone; a mute for `seconds` ends then (0 until unmuted). */
+  /**
+   * A follow, a block or a mute done (`add`) or undone; a mute for `seconds` ends then (0 until unmuted). A follow or a
+   * request already there stays as it is, and one that ends takes its preference with it.
+   */
   function change(
     id: string,
     what: "follow" | "block" | "mute",
@@ -3094,9 +3103,11 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     if (other === undefined) return notFound();
     const edge = `${viewer}>${other}`;
     if (what === "follow") {
-      following.delete(edge);
-      requested.delete(edge);
-      if (add) (personOf(other).locked === true ? requested : following).add(edge);
+      if (!add) {
+        following.delete(edge);
+        requested.delete(edge);
+      } else if (!following.has(edge) && !requested.has(edge))
+        (personOf(other).locked === true ? requested : following).add(edge);
     }
     if (what === "block") {
       if (add) {
@@ -3111,6 +3122,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       muteEnds.delete(edge);
       if (add && seconds > 0) muteEnds.set(edge, new Date(Date.now() + seconds * 1000).toISOString());
     }
+    if (!following.has(edge) && !requested.has(edge)) hiddenBoosts.delete(other);
     // An account the reader no longer follows leaves every list of theirs (ADR-0013 §11).
     if (!following.has(edge)) for (const l of lists) l.members = l.members.filter((x) => x !== other);
     return { status: 200, body: relationshipOf(id) };
@@ -3750,7 +3762,14 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     },
     "GET /accounts/{id}/followers": ({ params, query }) => followsOf(params.id, true, query),
     "GET /accounts/{id}/following": ({ params, query }) => followsOf(params.id, false, query),
-    "POST /accounts/{id}/follow": ({ params }) => change(params.id, "follow", true),
+    "POST /accounts/{id}/follow": ({ params, body }) => {
+      const followed = change(params.id, "follow", true);
+      const other = usernameOf.get(params.id);
+      if (other === undefined || body?.show_boosts === undefined) return followed;
+      if (body.show_boosts) hiddenBoosts.delete(other);
+      else hiddenBoosts.add(other);
+      return { status: 200, body: relationshipOf(params.id) };
+    },
     "DELETE /accounts/{id}/follow": ({ params }) => change(params.id, "follow", false),
     "POST /accounts/{id}/block": ({ params }) => change(params.id, "block", true),
     "DELETE /accounts/{id}/block": ({ params }) => change(params.id, "block", false),
