@@ -20,6 +20,7 @@ import (
 type header struct {
 	Alg  string          `json:"alg"`
 	Kid  string          `json:"kid"`
+	Typ  json.RawMessage `json:"typ"`
 	Crit json.RawMessage `json:"crit"`
 }
 
@@ -51,7 +52,7 @@ func (c *Client) VerifyIDToken(ctx context.Context, p appidentity.OIDCProvider, 
 	if !slices.Contains(p.SigningAlgs, h.Alg) || !slices.Contains(appidentity.OIDCSigningAlgs, h.Alg) {
 		return appidentity.IDToken{}, fmt.Errorf("%w: alg %q", appidentity.ErrInvalidIDToken, h.Alg)
 	}
-	if err := c.verifySignature(ctx, p.JWKSURI, h, input, sig, now); err != nil {
+	if err := c.verifySignature(ctx, p.JWKSURI, h, input, sig, now, false); err != nil {
 		return appidentity.IDToken{}, err
 	}
 	t, err := checkClaims(payload, p.Issuer, check, now, true)
@@ -93,15 +94,15 @@ func split(raw string) (h header, input, sig, payload []byte, err error) {
 
 // verifySignature checks the signature with the keys of the JWKS at uri that match the header.
 // When none matches, it fetches the JWKS again once, if the last fetch is at least
-// identity.OIDCJWKSRefetchInterval old (ADR-0106 §5).
-func (c *Client) verifySignature(ctx context.Context, uri string, h header, input, sig []byte, now time.Time) error {
-	keys, fetchedAt, err := c.keys(ctx, uri, now, false)
+// identity.OIDCJWKSRefetchInterval old (ADR-0106 §5). limited is that of fetch.
+func (c *Client) verifySignature(ctx context.Context, uri string, h header, input, sig []byte, now time.Time, limited bool) error {
+	keys, fetchedAt, err := c.keys(ctx, uri, now, false, limited)
 	if err != nil {
 		return err
 	}
 	candidates := matching(keys, h)
 	if len(candidates) == 0 && now.Sub(fetchedAt) >= appidentity.OIDCJWKSRefetchInterval {
-		if keys, _, err = c.keys(ctx, uri, now, true); err != nil {
+		if keys, _, err = c.keys(ctx, uri, now, true, limited); err != nil {
 			return err
 		}
 		candidates = matching(keys, h)

@@ -27,6 +27,8 @@ func (r *Repository) EraseUserData(ctx context.Context, tx uow.Tx, userID string
 		q.EraseUserExternalIdentities, q.EraseExternalIdentityUnlinks, q.EraseExternalIdentities, q.EraseExternalIdentityLinks,
 		q.EraseUserTokenRedemptions, q.EraseUserTokens, q.EraseSessionRevocations, q.EraseSessionActivity,
 		q.EraseSessions, q.EraseAuthorizationCodeRedemptions, q.EraseAuthorizationCodes,
+		q.EraseOAuthClientTrustAttempts, q.EraseOAuthClientTrustTokens, q.EraseOAuthClientTrustSubjects, q.EraseOAuthClientTrustClaims,
+		q.EraseOAuthClientTrustLastIssued, q.EraseOAuthClientTrustDeletions, q.EraseOAuthClientTrusts,
 		q.EraseAccessTokenRevocations, q.EraseTokenFamilyLastUsed, q.EraseAccessTokens, q.EraseUserPreferences, q.EraseUserRoleBadgeDisplays, q.EraseUserTimelineLanguages, q.EraseUserTimeZone, q.EraseUserInteractionPolicies,
 		q.EraseRegistrationDecisions, q.EraseRegistrationApplications, q.EraseRegistrationState, q.EraseServiceClosureEmails)
 }

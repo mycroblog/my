@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+parameters:
+  - $ref: ../components/parameters/OAuthAppId.yaml
+  - $ref: ../components/parameters/OAuthAppTrustId.yaml
+delete:
+  operationId: deleteOAuthAppTrust
+  x-first-party-only: true
+  summary: Delete a trust of an OAuth app
+  description: |
+    Deletes the trust for good and revokes every access token it gave. An unknown or deleted
+    trust or app, or an app that another user registered, is a 404.
+  tags: [oauth-apps]
+  security:
+    - oauth2: ["write:accounts"]
+  parameters:
+    - $ref: ../components/parameters/IdempotencyKey.yaml
+  responses:
+    "204":
+      description: The trust is deleted.
+    default:
+      $ref: ../components/responses/Problem.yaml

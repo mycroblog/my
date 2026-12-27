@@ -111,6 +111,36 @@ DELETE FROM oauth_token_family_last_used WHERE family_id IN (
 -- name: EraseAccessTokens :exec
 DELETE FROM oauth_access_tokens WHERE user_id = sqlc.arg(user_id);
 
+-- The trusts of the clients that the user registered: every token they gave is the user's.
+
+-- name: EraseOAuthClientTrustAttempts :exec
+DELETE FROM oauth_client_trust_attempts WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = CAST(sqlc.arg(user_id) AS TEXT));
+
+-- name: EraseOAuthClientTrustTokens :exec
+DELETE FROM oauth_client_trust_tokens WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = CAST(sqlc.arg(user_id) AS TEXT));
+
+-- name: EraseOAuthClientTrustSubjects :exec
+DELETE FROM oauth_client_trust_subjects WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = CAST(sqlc.arg(user_id) AS TEXT));
+
+-- name: EraseOAuthClientTrustClaims :exec
+DELETE FROM oauth_client_trust_claims WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = CAST(sqlc.arg(user_id) AS TEXT));
+
+-- name: EraseOAuthClientTrustLastIssued :exec
+DELETE FROM oauth_client_trust_last_issued WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = CAST(sqlc.arg(user_id) AS TEXT));
+
+-- name: EraseOAuthClientTrustDeletions :exec
+DELETE FROM oauth_client_trust_deletions WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = CAST(sqlc.arg(user_id) AS TEXT));
+
+-- name: EraseOAuthClientTrusts :exec
+DELETE FROM oauth_client_trusts WHERE oauth_client_id IN (
+  SELECT c.id FROM oauth_clients c WHERE c.owner_user_id = CAST(sqlc.arg(user_id) AS TEXT));
+
 -- name: EraseUserPreferences :exec
 DELETE FROM user_preferences WHERE user_id = sqlc.arg(user_id);
 

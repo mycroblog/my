@@ -35,7 +35,7 @@ const (
 	// DefaultMaxEntries bounds the Discovery documents and the JWKS kept, each.
 	DefaultMaxEntries = 256
 	// ClockSkew is the leeway of the time claims of an ID token.
-	ClockSkew = time.Minute
+	ClockSkew = appidentity.OIDCClockSkew
 	// maxTokenBytes bounds an ID token.
 	maxTokenBytes = 16 << 10
 )
@@ -46,6 +46,8 @@ type Options struct {
 	HTTP kernel.HTTPClient
 	// Clock tells the time of the caches and of the token's time claims; it is required.
 	Clock kernel.Clock
+	// RateLimiter applies identity.JWTIssuerFetchLimit; nil applies no limit.
+	RateLimiter *kernel.RateLimiter
 	// DefaultTTL, MaxTTL, and MaxEntries override the defaults above when positive.
 	DefaultTTL time.Duration
 	MaxTTL     time.Duration
@@ -56,6 +58,7 @@ type Options struct {
 type Client struct {
 	opts      Options
 	discovery *cache[appidentity.OIDCProvider]
+	issuers   *cache[appidentity.JWTIssuer]
 	jwks      *cache[[]jwk]
 }
 
@@ -75,6 +78,7 @@ func New(opts Options) *Client {
 	return &Client{
 		opts:      opts,
 		discovery: newCache[appidentity.OIDCProvider](opts.MaxEntries),
+		issuers:   newCache[appidentity.JWTIssuer](opts.MaxEntries),
 		jwks:      newCache[[]jwk](opts.MaxEntries),
 	}
 }
@@ -92,22 +96,12 @@ type discoveryDocument struct {
 
 // Discover implements identity.OIDCClient.
 func (c *Client) Discover(ctx context.Context, issuer string) (appidentity.OIDCProvider, error) {
-	if err := checkURL(issuer); err != nil {
-		return appidentity.OIDCProvider{}, fmt.Errorf("%w: issuer: %w", appidentity.ErrOIDCDiscovery, err)
-	}
-	if u, _ := url.Parse(issuer); u.RawQuery != "" || u.Fragment != "" {
-		return appidentity.OIDCProvider{}, fmt.Errorf("%w: the issuer %q has a query or a fragment", appidentity.ErrOIDCDiscovery, issuer)
-	}
 	now := c.opts.Clock.Now()
 	if p, ok := c.discovery.get(issuer, now); ok {
 		return p, nil
 	}
-	body, ttl, err := c.fetch(ctx, strings.TrimSuffix(issuer, "/")+"/.well-known/openid-configuration", now)
+	doc, ttl, err := c.discoveryDocument(ctx, issuer, now, false)
 	if err != nil {
-		return appidentity.OIDCProvider{}, fmt.Errorf("%w: %w", appidentity.ErrOIDCDiscovery, err)
-	}
-	var doc discoveryDocument
-	if err := json.Unmarshal(body, &doc); err != nil {
 		return appidentity.OIDCProvider{}, fmt.Errorf("%w: %w", appidentity.ErrOIDCDiscovery, err)
 	}
 	p, err := providerOf(issuer, doc)
@@ -118,11 +112,46 @@ func (c *Client) Discover(ctx context.Context, issuer string) (appidentity.OIDCP
 	return p, nil
 }
 
+// discoveryDocument fetches the Discovery document of issuer, checks that it names the issuer, and
+// returns how long it may be reused. limited counts the request against
+// identity.JWTIssuerFetchLimit.
+func (c *Client) discoveryDocument(ctx context.Context, issuer string, now time.Time, limited bool) (discoveryDocument, time.Duration, error) {
+	if err := checkURL(issuer); err != nil {
+		return discoveryDocument{}, 0, fmt.Errorf("issuer: %w", err)
+	}
+	if u, _ := url.Parse(issuer); u.RawQuery != "" || u.Fragment != "" {
+		return discoveryDocument{}, 0, fmt.Errorf("the issuer %q has a query or a fragment", issuer)
+	}
+	body, ttl, err := c.fetch(ctx, strings.TrimSuffix(issuer, "/")+"/.well-known/openid-configuration", now, limited)
+	if err != nil {
+		return discoveryDocument{}, 0, err
+	}
+	var doc discoveryDocument
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return discoveryDocument{}, 0, err
+	}
+	if doc.Issuer != issuer {
+		return discoveryDocument{}, 0, fmt.Errorf("the document names the issuer %q", doc.Issuer)
+	}
+	return doc, ttl, nil
+}
+
+// signingAlgs returns the algorithms of identity.OIDCSigningAlgs that the document lists.
+func (d discoveryDocument) signingAlgs() ([]string, error) {
+	var algs []string
+	for _, a := range appidentity.OIDCSigningAlgs {
+		if slices.Contains(d.SigningAlgs, a) {
+			algs = append(algs, a)
+		}
+	}
+	if len(algs) == 0 {
+		return nil, fmt.Errorf("id_token_signing_alg_values_supported %q has none of %q", d.SigningAlgs, appidentity.OIDCSigningAlgs)
+	}
+	return algs, nil
+}
+
 // providerOf checks a Discovery document of issuer (OpenID Connect Discovery 1.0 §3, §4.3).
 func providerOf(issuer string, doc discoveryDocument) (appidentity.OIDCProvider, error) {
-	if doc.Issuer != issuer {
-		return appidentity.OIDCProvider{}, fmt.Errorf("the document names the issuer %q", doc.Issuer)
-	}
 	for name, v := range map[string]string{
 		"authorization_endpoint": doc.AuthorizationEndpoint, "token_endpoint": doc.TokenEndpoint, "jwks_uri": doc.JWKSURI,
 	} {
@@ -135,14 +164,9 @@ func providerOf(issuer string, doc discoveryDocument) (appidentity.OIDCProvider,
 			return appidentity.OIDCProvider{}, fmt.Errorf("userinfo_endpoint: %w", err)
 		}
 	}
-	var algs []string
-	for _, a := range appidentity.OIDCSigningAlgs {
-		if slices.Contains(doc.SigningAlgs, a) {
-			algs = append(algs, a)
-		}
-	}
-	if len(algs) == 0 {
-		return appidentity.OIDCProvider{}, fmt.Errorf("id_token_signing_alg_values_supported %q has none of %q", doc.SigningAlgs, appidentity.OIDCSigningAlgs)
+	algs, err := doc.signingAlgs()
+	if err != nil {
+		return appidentity.OIDCProvider{}, err
 	}
 	return appidentity.OIDCProvider{
 		Issuer: issuer, AuthorizationEndpoint: doc.AuthorizationEndpoint, TokenEndpoint: doc.TokenEndpoint,
@@ -166,14 +190,15 @@ func checkURL(v string) error {
 	return nil
 }
 
-// keys returns the JWKS at uri, from the cache unless refetch, and when it was fetched.
-func (c *Client) keys(ctx context.Context, uri string, now time.Time, refetch bool) (keys []jwk, fetchedAt time.Time, err error) {
+// keys returns the JWKS at uri, from the cache unless refetch, and when it was fetched. limited is
+// that of fetch.
+func (c *Client) keys(ctx context.Context, uri string, now time.Time, refetch, limited bool) (keys []jwk, fetchedAt time.Time, err error) {
 	if !refetch {
 		if keys, at, ok := c.jwks.getWithTime(uri, now); ok {
 			return keys, at, nil
 		}
 	}
-	body, ttl, err := c.fetch(ctx, uri, now)
+	body, ttl, err := c.fetch(ctx, uri, now, limited)
 	if err != nil {
 		return nil, time.Time{}, fmt.Errorf("oidc: JWKS %s: %w", uri, err)
 	}
@@ -185,8 +210,14 @@ func (c *Client) keys(ctx context.Context, uri string, now time.Time, refetch bo
 	return keys, now, nil
 }
 
-// fetch GETs a JSON document and returns its body and how long it may be reused.
-func (c *Client) fetch(ctx context.Context, uri string, now time.Time) ([]byte, time.Duration, error) {
+// fetch GETs a JSON document and returns its body and how long it may be reused. limited counts the
+// request against identity.JWTIssuerFetchLimit and fails without it over the limit.
+func (c *Client) fetch(ctx context.Context, uri string, now time.Time, limited bool) ([]byte, time.Duration, error) {
+	if limited {
+		if err := c.takeFetch(ctx, uri); err != nil {
+			return nil, 0, err
+		}
+	}
 	resp, err := c.opts.HTTP.Do(ctx, &kernel.HTTPRequest{
 		URL: uri, Purpose: kernel.HTTPPurposeLoginProvider, NoRedirects: true,
 		Header: http.Header{"Accept": {"application/json"}},

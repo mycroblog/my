@@ -58,6 +58,7 @@ const (
 	OperationAccountDeactivation ConfirmedOperation = "account_deactivation"
 	OperationAccountMove         ConfirmedOperation = "account_move"
 	OperationLink                ConfirmedOperation = "link"
+	OperationOAuthAppTrust       ConfirmedOperation = "oauth_app_trust"
 )
 
 // ConfirmedOperations lists every operation.
@@ -65,6 +66,7 @@ func ConfirmedOperations() []ConfirmedOperation {
 	return []ConfirmedOperation{
 		OperationPasskeyRegistration, OperationPasswordChange, OperationPasswordRemoval,
 		OperationAccountDeletion, OperationAccountDeactivation, OperationAccountMove, OperationLink,
+		OperationOAuthAppTrust,
 	}
 }
 
@@ -90,6 +92,8 @@ func (op ConfirmedOperation) Limit() kernel.Limit {
 		return SelfDeactivationLimit
 	case OperationAccountMove:
 		return MoveConfirmationLimit
+	case OperationOAuthAppTrust:
+		return OAuthAppTrustConfirmationLimit
 	}
 	return LinkConfirmationLimit
 }

@@ -1786,6 +1786,7 @@ const (
 	ConfirmedOperationAccountDeletion     ConfirmedOperation = "account_deletion"
 	ConfirmedOperationAccountMove         ConfirmedOperation = "account_move"
 	ConfirmedOperationLink                ConfirmedOperation = "link"
+	ConfirmedOperationOauthAppTrust       ConfirmedOperation = "oauth_app_trust"
 	ConfirmedOperationPasskeyRegistration ConfirmedOperation = "passkey_registration"
 	ConfirmedOperationPasswordChange      ConfirmedOperation = "password_change"
 	ConfirmedOperationPasswordRemoval     ConfirmedOperation = "password_removal"
@@ -1801,6 +1802,8 @@ func (e ConfirmedOperation) Valid() bool {
 	case ConfirmedOperationAccountMove:
 		return true
 	case ConfirmedOperationLink:
+		return true
+	case ConfirmedOperationOauthAppTrust:
 		return true
 	case ConfirmedOperationPasskeyRegistration:
 		return true
@@ -4597,6 +4600,39 @@ const (
 func (e OAuthAppTokenTokenType) Valid() bool {
 	switch e {
 	case OAuthAppTokenTokenTypeBearer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OAuthAppTrustOutcome.
+const (
+	OAuthAppTrustOutcomeAudience OAuthAppTrustOutcome = "audience"
+	OAuthAppTrustOutcomeClaim    OAuthAppTrustOutcome = "claim"
+	OAuthAppTrustOutcomeIssued   OAuthAppTrustOutcome = "issued"
+	OAuthAppTrustOutcomeLifetime OAuthAppTrustOutcome = "lifetime"
+	OAuthAppTrustOutcomeScope    OAuthAppTrustOutcome = "scope"
+	OAuthAppTrustOutcomeSubject  OAuthAppTrustOutcome = "subject"
+	OAuthAppTrustOutcomeType     OAuthAppTrustOutcome = "type"
+)
+
+// Valid indicates whether the value is a known member of the OAuthAppTrustOutcome enum.
+func (e OAuthAppTrustOutcome) Valid() bool {
+	switch e {
+	case OAuthAppTrustOutcomeAudience:
+		return true
+	case OAuthAppTrustOutcomeClaim:
+		return true
+	case OAuthAppTrustOutcomeIssued:
+		return true
+	case OAuthAppTrustOutcomeLifetime:
+		return true
+	case OAuthAppTrustOutcomeScope:
+		return true
+	case OAuthAppTrustOutcomeSubject:
+		return true
+	case OAuthAppTrustOutcomeType:
 		return true
 	default:
 		return false
@@ -10308,8 +10344,8 @@ type CloseServiceRequest struct {
 
 // ConfirmedOperation An operation that the user confirms: registering a passkey (`passkey_registration`),
 // changing or setting the password (`password_change`), removing it (`password_removal`),
-// deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), and linking an
-// account at a login provider (`link`).
+// deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), linking an
+// account at a login provider (`link`), and trusting an external issuer (`oauth_app_trust`).
 type ConfirmedOperation string
 
 // Conversation A conversation of the user's direct messages: the `direct` posts that the user sent or
@@ -10835,6 +10871,34 @@ type CreateOAuthAppRequest struct {
 
 	// Website The app's home page, an absolute `https` or `http` URL of at most 2048 bytes.
 	Website *string `json:"website,omitempty"`
+}
+
+// CreateOAuthAppTrustRequest The external issuer to trust, the conditions on its JWTs, and what confirms the request:
+// the user's `password`, a `passkey` of the user, or an `external_confirmation`.
+type CreateOAuthAppTrustRequest struct {
+	// Claims Conditions on other claims; the JWT meets all of them. Each names another claim.
+	Claims *[]OAuthAppTrustClaim `json:"claims,omitempty"`
+
+	// ExternalConfirmation The `external_confirmation` token of a re-authentication with a linked login provider
+	// (`POST /linked_identities/confirmation`) for this operation, in place of the password.
+	ExternalConfirmation *ExternalConfirmationToken `json:"external_confirmation,omitempty"`
+
+	// Issuer The issuer, exactly as its JWTs have it in `iss`: an `https` URL without a query or a
+	// fragment, whose `/.well-known/openid-configuration` the server can read.
+	Issuer string `json:"issuer"`
+
+	// Passkey The browser's answer to a confirmation with a passkey, which confirms an operation.
+	Passkey *PasskeyAssertion `json:"passkey,omitempty"`
+
+	// Password The user's current password.
+	Password *string `json:"password,omitempty"`
+
+	// Scope Space-separated scopes of the access tokens, within the app's; omitted or empty, the
+	// app's whole scope. A permission scope needs the permission on the user's roles.
+	Scope *string `json:"scope,omitempty"`
+
+	// Subjects The accepted values of `sub`; the JWT has one of them exactly.
+	Subjects []string `json:"subjects"`
 }
 
 // CreateOwnInviteRequest A new invite of the user's own, within the caps of the instance settings.
@@ -12822,8 +12886,8 @@ type ExternalAuthorizationStart struct {
 type ExternalConfirmationRequest struct {
 	// Operation An operation that the user confirms: registering a passkey (`passkey_registration`),
 	// changing or setting the password (`password_change`), removing it (`password_removal`),
-	// deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), and linking an
-	// account at a login provider (`link`).
+	// deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), linking an
+	// account at a login provider (`link`), and trusting an external issuer (`oauth_app_trust`).
 	Operation ConfirmedOperation `json:"operation"`
 
 	// ProviderId The ID of a resource, a UUIDv7 in its canonical string form.
@@ -15878,6 +15942,80 @@ type OAuthAppToken struct {
 
 // OAuthAppTokenTokenType defines model for OAuthAppToken.TokenType.
 type OAuthAppTokenTokenType string
+
+// OAuthAppTrust An external issuer whose JWTs get an access token of the app, and the conditions on them.
+type OAuthAppTrust struct {
+	// Attempts The latest attempts with a JWT that the issuer signed, newest first, at most 20. An
+	// attempt with a JWT whose signature does not verify is not recorded.
+	Attempts []OAuthAppTrustAttempt `json:"attempts"`
+
+	// Claims The conditions on other claims; empty when there are none.
+	Claims []OAuthAppTrustClaim `json:"claims"`
+
+	// CreatedAt When the trust was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// Id The ID of a resource, a UUIDv7 in its canonical string form.
+	//
+	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+	Id Id `json:"id"`
+
+	// Issuer The `iss` of the JWTs.
+	Issuer string `json:"issuer"`
+
+	// LastIssuedAt When the trust last gave an access token; absent when it never did.
+	LastIssuedAt *time.Time `json:"last_issued_at,omitempty"`
+
+	// Scope The most an access token gets, space-separated scopes.
+	Scope string `json:"scope"`
+
+	// Subjects The accepted values of `sub`.
+	Subjects []string `json:"subjects"`
+}
+
+// OAuthAppTrustAttempt A JWT of the issuer that asked for an access token of the app.
+type OAuthAppTrustAttempt struct {
+	// AttemptedAt When the server received it.
+	AttemptedAt time.Time `json:"attempted_at"`
+
+	// Claim The claim that did not meet its condition; only with the outcome `claim`.
+	Claim *string `json:"claim,omitempty"`
+
+	// JwtId The `jti` of the JWT, cut to 256 characters; absent when it has none.
+	JwtId *string `json:"jwt_id,omitempty"`
+
+	// Outcome What came of an attempt: `issued` an access token, or the first check that the JWT failed.
+	// `type` is its `typ` header, `audience` an `aud` other than the server's origin alone,
+	// `lifetime` an `exp`, `iat`, or `nbf` that is absent or out of range or a lifetime over 24
+	// hours, `subject` its `sub`, `claim` a condition on another claim, and `scope` a request
+	// for more than the trust gives.
+	Outcome OAuthAppTrustOutcome `json:"outcome"`
+
+	// Subject The `sub` of the JWT, cut to 1024 characters; empty when it has none.
+	Subject string `json:"subject"`
+}
+
+// OAuthAppTrustClaim A condition on a claim of the JWT. The claim is a string, a number, or a boolean, compared
+// as text (`123`, `true`); a claim that is absent or of another type does not meet it.
+type OAuthAppTrustClaim struct {
+	// Name The claim, other than `iss`, `sub`, `aud`, `exp`, `nbf`, `iat`, and `jti`.
+	Name string `json:"name"`
+
+	// Values The accepted values; the claim has one of them exactly.
+	Values []string `json:"values"`
+}
+
+// OAuthAppTrustList The trusts of an OAuth app, oldest first; there are at most 10.
+type OAuthAppTrustList struct {
+	Items []OAuthAppTrust `json:"items"`
+}
+
+// OAuthAppTrustOutcome What came of an attempt: `issued` an access token, or the first check that the JWT failed.
+// `type` is its `typ` header, `audience` an `aud` other than the server's origin alone,
+// `lifetime` an `exp`, `iat`, or `nbf` that is absent or out of range or a lifetime over 24
+// hours, `subject` its `sub`, `claim` a condition on another claim, and `scope` a request
+// for more than the trust gives.
+type OAuthAppTrustOutcome string
 
 // OAuthClientRegistration The route by which an OAuth client was registered: `first_party` is one of the
 // server's own clients, `user` a client that a signed-in user registered, `metadata_document` a
@@ -19773,6 +19911,11 @@ type LoginProviderId = Id
 // Examples: 01890a5d-ac96-774b-bcce-b302099a8057
 type OAuthAppId = Id
 
+// OAuthAppTrustId The ID of a resource, a UUIDv7 in its canonical string form.
+//
+// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+type OAuthAppTrustId = Id
+
 // OAuthClientHost defines model for OAuthClientHost.
 type OAuthClientHost = string
 
@@ -23657,6 +23800,20 @@ type UpdateOAuthAppParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// DeleteOAuthAppTrustParams defines parameters for DeleteOAuthAppTrust.
+type DeleteOAuthAppTrustParams struct {
+	// IdempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
+	// 24 hours, a request with a key that the same sign-in of the user in the same client (an
+	// anonymous client: the same address) already sent to the operation gets the first answer
+	// again instead of being carried out again. The same key with another request (another
+	// path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+	// while the first request is still being carried out is a 409
+	// `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+	// or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+	// 256 characters, or one that is not UTF-8 without U+0000, is a 422.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // CreatePasskeyParams defines parameters for CreatePasskey.
 type CreatePasskeyParams struct {
 	// IdempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
@@ -25014,6 +25171,9 @@ type UpdateOAuthAppJSONRequestBody = UpdateOAuthAppRequest
 
 // IssueOAuthAppTokenJSONRequestBody defines body for IssueOAuthAppToken for application/json ContentType.
 type IssueOAuthAppTokenJSONRequestBody = IssueOAuthAppTokenRequest
+
+// CreateOAuthAppTrustJSONRequestBody defines body for CreateOAuthAppTrust for application/json ContentType.
+type CreateOAuthAppTrustJSONRequestBody = CreateOAuthAppTrustRequest
 
 // CreatePasskeyJSONRequestBody defines body for CreatePasskey for application/json ContentType.
 type CreatePasskeyJSONRequestBody = CreatePasskeyRequest
@@ -26599,6 +26759,15 @@ type ServerInterface interface {
 	// IssueOAuthAppToken Issue tokens of an OAuth app to the authenticated user
 	// (POST /oauth_apps/{id}/tokens)
 	IssueOAuthAppToken(w http.ResponseWriter, r *http.Request, id OAuthAppId)
+	// ListOAuthAppTrusts List the trusts of an OAuth app
+	// (GET /oauth_apps/{id}/trusts)
+	ListOAuthAppTrusts(w http.ResponseWriter, r *http.Request, id OAuthAppId)
+	// CreateOAuthAppTrust Trust the JWTs of an external issuer
+	// (POST /oauth_apps/{id}/trusts)
+	CreateOAuthAppTrust(w http.ResponseWriter, r *http.Request, id OAuthAppId)
+	// DeleteOAuthAppTrust Delete a trust of an OAuth app
+	// (DELETE /oauth_apps/{id}/trusts/{trust_id})
+	DeleteOAuthAppTrust(w http.ResponseWriter, r *http.Request, id OAuthAppId, trustId OAuthAppTrustId, params DeleteOAuthAppTrustParams)
 	// ListPasskeys List the authenticated user's passkeys
 	// (GET /passkeys)
 	ListPasskeys(w http.ResponseWriter, r *http.Request)
@@ -43327,6 +43496,117 @@ func (siw *ServerInterfaceWrapper) IssueOAuthAppToken(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// ListOAuthAppTrusts operation middleware
+func (siw *ServerInterfaceWrapper) ListOAuthAppTrusts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id OAuthAppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOAuthAppTrusts(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateOAuthAppTrust operation middleware
+func (siw *ServerInterfaceWrapper) CreateOAuthAppTrust(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id OAuthAppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateOAuthAppTrust(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteOAuthAppTrust operation middleware
+func (siw *ServerInterfaceWrapper) DeleteOAuthAppTrust(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id OAuthAppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "trust_id" -------------
+	var trustId OAuthAppTrustId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "trust_id", r.PathValue("trust_id"), &trustId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "trust_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteOAuthAppTrustParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteOAuthAppTrust(w, r, id, trustId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPasskeys operation middleware
 func (siw *ServerInterfaceWrapper) ListPasskeys(w http.ResponseWriter, r *http.Request) {
 
@@ -47941,6 +48221,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/oauth_apps/{id}", wrapper.UpdateOAuthApp)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/oauth_apps/{id}/rotate_secret", wrapper.RotateOAuthAppSecret)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/oauth_apps/{id}/tokens", wrapper.IssueOAuthAppToken)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/oauth_apps/{id}/trusts", wrapper.ListOAuthAppTrusts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/oauth_apps/{id}/trusts", wrapper.CreateOAuthAppTrust)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/oauth_apps/{id}/trusts/{trust_id}", wrapper.DeleteOAuthAppTrust)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/accounts/lookup", wrapper.LookupAccount)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/accounts/relationships", wrapper.GetRelationships)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/accounts/search", wrapper.SearchAccounts)
@@ -83438,6 +83721,263 @@ func (response IssueOAuthAppTokendefaultApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type ListOAuthAppTrustsRequestObject struct {
+	Id OAuthAppId `json:"id"`
+}
+
+type ListOAuthAppTrustsResponseObject interface {
+	VisitListOAuthAppTrustsResponse(w http.ResponseWriter) error
+}
+
+type ListOAuthAppTrusts200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type ListOAuthAppTrusts200JSONResponse struct {
+	Body    OAuthAppTrustList
+	Headers ListOAuthAppTrusts200ResponseHeaders
+}
+
+func (response ListOAuthAppTrusts200JSONResponse) VisitListOAuthAppTrustsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOAuthAppTrustsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response ListOAuthAppTrustsdefaultApplicationProblemPlusJSONResponse) VisitListOAuthAppTrustsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentLanguage != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Language", *response.Headers.ContentLanguage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Language: %w", err)
+			}
+			w.Header().Set("Content-Language", v)
+		}
+	}
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOAuthAppTrustRequestObject struct {
+	Id   OAuthAppId `json:"id"`
+	Body *CreateOAuthAppTrustJSONRequestBody
+}
+
+type CreateOAuthAppTrustResponseObject interface {
+	VisitCreateOAuthAppTrustResponse(w http.ResponseWriter) error
+}
+
+type CreateOAuthAppTrust201ResponseHeaders struct {
+	CacheControl *string
+}
+
+type CreateOAuthAppTrust201JSONResponse struct {
+	Body    OAuthAppTrust
+	Headers CreateOAuthAppTrust201ResponseHeaders
+}
+
+func (response CreateOAuthAppTrust201JSONResponse) VisitCreateOAuthAppTrustResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOAuthAppTrustdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response CreateOAuthAppTrustdefaultApplicationProblemPlusJSONResponse) VisitCreateOAuthAppTrustResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentLanguage != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Language", *response.Headers.ContentLanguage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Language: %w", err)
+			}
+			w.Header().Set("Content-Language", v)
+		}
+	}
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOAuthAppTrustRequestObject struct {
+	Id      OAuthAppId      `json:"id"`
+	TrustId OAuthAppTrustId `json:"trust_id"`
+	Params  DeleteOAuthAppTrustParams
+}
+
+type DeleteOAuthAppTrustResponseObject interface {
+	VisitDeleteOAuthAppTrustResponse(w http.ResponseWriter) error
+}
+
+type DeleteOAuthAppTrust204Response struct {
+}
+
+func (response DeleteOAuthAppTrust204Response) VisitDeleteOAuthAppTrustResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteOAuthAppTrustdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response DeleteOAuthAppTrustdefaultApplicationProblemPlusJSONResponse) VisitDeleteOAuthAppTrustResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ContentLanguage != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Language", *response.Headers.ContentLanguage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Language: %w", err)
+			}
+			w.Header().Set("Content-Language", v)
+		}
+	}
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPasskeysRequestObject struct {
 }
 
@@ -94226,6 +94766,15 @@ type StrictServerInterface interface {
 	// IssueOAuthAppToken Issue tokens of an OAuth app to the authenticated user
 	// (POST /oauth_apps/{id}/tokens)
 	IssueOAuthAppToken(ctx context.Context, request IssueOAuthAppTokenRequestObject) (IssueOAuthAppTokenResponseObject, error)
+	// ListOAuthAppTrusts List the trusts of an OAuth app
+	// (GET /oauth_apps/{id}/trusts)
+	ListOAuthAppTrusts(ctx context.Context, request ListOAuthAppTrustsRequestObject) (ListOAuthAppTrustsResponseObject, error)
+	// CreateOAuthAppTrust Trust the JWTs of an external issuer
+	// (POST /oauth_apps/{id}/trusts)
+	CreateOAuthAppTrust(ctx context.Context, request CreateOAuthAppTrustRequestObject) (CreateOAuthAppTrustResponseObject, error)
+	// DeleteOAuthAppTrust Delete a trust of an OAuth app
+	// (DELETE /oauth_apps/{id}/trusts/{trust_id})
+	DeleteOAuthAppTrust(ctx context.Context, request DeleteOAuthAppTrustRequestObject) (DeleteOAuthAppTrustResponseObject, error)
 	// ListPasskeys List the authenticated user's passkeys
 	// (GET /passkeys)
 	ListPasskeys(ctx context.Context, request ListPasskeysRequestObject) (ListPasskeysResponseObject, error)
@@ -105331,6 +105880,93 @@ func (sh *strictHandler) IssueOAuthAppToken(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(IssueOAuthAppTokenResponseObject); ok {
 		if err := validResponse.VisitIssueOAuthAppTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOAuthAppTrusts operation middleware
+func (sh *strictHandler) ListOAuthAppTrusts(w http.ResponseWriter, r *http.Request, id OAuthAppId) {
+	var request ListOAuthAppTrustsRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListOAuthAppTrusts(ctx, request.(ListOAuthAppTrustsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOAuthAppTrusts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOAuthAppTrustsResponseObject); ok {
+		if err := validResponse.VisitListOAuthAppTrustsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateOAuthAppTrust operation middleware
+func (sh *strictHandler) CreateOAuthAppTrust(w http.ResponseWriter, r *http.Request, id OAuthAppId) {
+	var request CreateOAuthAppTrustRequestObject
+
+	request.Id = id
+
+	var body CreateOAuthAppTrustJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateOAuthAppTrust(ctx, request.(CreateOAuthAppTrustRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateOAuthAppTrust")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateOAuthAppTrustResponseObject); ok {
+		if err := validResponse.VisitCreateOAuthAppTrustResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteOAuthAppTrust operation middleware
+func (sh *strictHandler) DeleteOAuthAppTrust(w http.ResponseWriter, r *http.Request, id OAuthAppId, trustId OAuthAppTrustId, params DeleteOAuthAppTrustParams) {
+	var request DeleteOAuthAppTrustRequestObject
+
+	request.Id = id
+	request.TrustId = trustId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteOAuthAppTrust(ctx, request.(DeleteOAuthAppTrustRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteOAuthAppTrust")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteOAuthAppTrustResponseObject); ok {
+		if err := validResponse.VisitDeleteOAuthAppTrustResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

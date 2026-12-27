@@ -22,6 +22,9 @@ import (
 // fakeOAuthApps keeps the OAuth apps of their owners in memory and validates their settings as
 // the identity module does. err, when set, fails every registration.
 type fakeOAuthApps struct {
+	// The trusts are faked by fakeOAuthTrusts only: calling one here panics.
+	clientapi.OAuthAppSettings
+
 	apps     map[string]appidentity.OAuthApp
 	err      error
 	disabled bool

@@ -491,6 +491,14 @@
     "defaultMessage": "‮ɐpɯıu, ɐpɯıu:ɹǝɐp, ɐpɯıu:ʍɹıʇǝ ɐup ʍɹıʇǝ:snddoɹʇǝɹs ɐɹǝ ouʅʎ ɟoɹ ʇɥıs sǝɹʌǝɹ''s oʍu ɐdds. ᴚǝɯoʌǝ ʇɥǝɯ.‬",
     "description": "Generated from en by tools/i18n; do not edit."
   },
+  "errors.oauth_app.issuer_form": {
+    "defaultMessage": "‮⊥ɥıs ıs uoʇ ɐu ıssnǝɹ ɐppɹǝss. Ǝuʇǝɹ ɐu ɥʇʇds ɐppɹǝss ʍıʇɥonʇ ɐ ? oɹ ɐ #, snɔɥ ɐs ɥʇʇds://ƃıʇʅɐq.ǝxɐɯdʅǝ.ɔoɯ.‬",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
+  "errors.oauth_app.issuer_unreadable": {
+    "defaultMessage": "‮⊥ɥǝ sǝɹʌǝɹ ɔonʅp uoʇ ɹǝɐp ʇɥǝ OdǝuIᗡ ɔouɟıƃnɹɐʇıou oɟ ʇɥıs ıssnǝɹ. Ↄɥǝɔʞ ʇɥǝ ɐppɹǝss, ʇɥǝu ʇɹʎ ɐƃɐıu. Iɟ ʇɥǝ ıssnǝɹ ıs ou ɐ dɹıʌɐʇǝ uǝʇʍoɹʞ, ɐsʞ ʇɥǝ ɐpɯıuısʇɹɐʇoɹs ʇo ɐʅʅoʍ ıʇ.‬",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
   "errors.oauth_app.public": {
     "defaultMessage": "‮⊥ɥıs ɐdd ɥɐs uo sǝɔɹǝʇ.‬",
     "description": "Generated from en by tools/i18n; do not edit."
@@ -507,6 +515,14 @@
     "defaultMessage": "‮⊥ɥıs sǝɹʌǝɹ poǝs uoʇ ʅǝʇ nsǝɹs ɹǝƃısʇǝɹ ɐdds.‬",
     "description": "Generated from en by tools/i18n; do not edit."
   },
+  "errors.oauth_app.repeated_claim": {
+    "defaultMessage": "‮⊥ʍo ɔoupıʇıous uɐɯǝ ʇɥǝ sɐɯǝ ɔʅɐıɯ. ᴚǝɯoʌǝ ouǝ oɟ ʇɥǝɯ, ɐup ɐpp ıʇs ʌɐʅnǝs ʇo ʇɥǝ oʇɥǝɹ.‬",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
+  "errors.oauth_app.reserved_claim": {
+    "defaultMessage": "‮ıss, snq, ɐnp, ǝxd, uqɟ, ıɐʇ ɐup ɾʇı ɔɐuuoʇ qǝ ɔoupıʇıous ɥǝɹǝ, qǝɔɐnsǝ ʇɥǝ sǝɹʌǝɹ ɥɐupʅǝs ʇɥǝɯ ıʇsǝʅɟ. ᴚǝɯoʌǝ ʇɥǝɯ.‬",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
   "errors.oauth_app.scope_beyond_app": {
     "defaultMessage": "‮Ouǝ oɟ ʇɥǝ sɔodǝs ıs uoʇ ɐɯouƃ ʇɥǝ ɐdd''s. ∀ ʇoʞǝu ɔɐu ɥɐʌǝ ouʅʎ ʇɥǝ sɔodǝs oɟ ıʇs ɐdd. ᴚǝɯoʌǝ ıʇ, oɹ ɐpp ıʇ ʇo ʇɥǝ ɐdd ɟıɹsʇ.‬",
     "description": "Generated from en by tools/i18n; do not edit."
@@ -517,6 +533,10 @@
   },
   "errors.oauth_app.too_many_redirect_uris": {
     "defaultMessage": "‮{max,plural,one{∀u ɐdd ɔɐu ɥɐʌǝ ɐʇ ɯosʇ # ɹǝpıɹǝɔʇ ∩ᴚI. ᴚǝɯoʌǝ ʇɥǝ oʇɥǝɹs.} other{∀u ɐdd ɔɐu ɥɐʌǝ ɐʇ ɯosʇ # ɹǝpıɹǝɔʇ ∩ᴚIs. ᴚǝɯoʌǝ soɯǝ.}}‬",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
+  "errors.oauth_app.too_many_trusts": {
+    "defaultMessage": "‮⊥ɥıs ɐdd ɐʅɹǝɐpʎ ɥɐs ɐs ɯɐuʎ ʇɹnsʇ doʅıɔıǝs ɐs ɐu ɐdd ɔɐu ɥɐʌǝ. ᗡǝʅǝʇǝ ouǝ ʇo ɐpp ɐuoʇɥǝɹ.‬",
     "description": "Generated from en by tools/i18n; do not edit."
   },
   "errors.oauth_app.unknown_scope": {

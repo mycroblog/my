@@ -63,6 +63,9 @@ const (
 	OAuthUnsupportedResponseType = "unsupported_response_type"
 	OAuthInvalidScope            = "invalid_scope"
 	OAuthAccessDenied            = "access_denied"
+	// OAuthTemporarilyUnavailable is of RFC 6749 §4.1.2.1; the token endpoint answers it with 503
+	// or 429.
+	OAuthTemporarilyUnavailable = "temporarily_unavailable"
 )
 
 // OAuthError is an error the authorization server reports to the client by its code
@@ -85,8 +88,11 @@ func oauthError(code, description string) *OAuthError {
 }
 
 // errInvalidGrant is the one answer for an unknown, expired, revoked, or mismatched code or
-// refresh token, so that the answer does not tell which.
+// refresh token, and for a JWT that meets no trust, so that the answer does not tell which.
 var errInvalidGrant = oauthError(OAuthInvalidGrant, "the grant is invalid, expired, or revoked")
+
+// errInvalidClient is the answer to a client that is unknown, not usable, or does not authenticate.
+var errInvalidClient = oauthError(OAuthInvalidClient, "client authentication failed")
 
 // ErrUnknownClient and ErrInvalidRedirectURI reject an authorization request that cannot be
 // answered by a redirect, because the redirect URI cannot be trusted (RFC 6749 §4.1.2.1). The
@@ -572,7 +578,8 @@ type ClientCredentials struct {
 
 // IssuedTokens is the result of a token request.
 type IssuedTokens struct {
-	AccessToken  string
+	AccessToken string
+	// RefreshToken is "" for the JWT bearer grant, which gives none.
 	RefreshToken string
 	Token        identity.AccessToken
 	Client       identity.OAuthClient
@@ -594,22 +601,21 @@ func (t IssuedTokens) ExpiresIn() time.Duration {
 // authenticateClient returns the client of creds. A confidential client must present its
 // secret; a public client must not present one.
 func (s *Service) authenticateClient(ctx context.Context, creds ClientCredentials) (identity.OAuthClient, error) {
-	invalid := oauthError(OAuthInvalidClient, "client authentication failed")
 	client, _, err := s.client(ctx, creds.ClientID)
 	if errors.Is(err, ErrNotFound) {
-		return identity.OAuthClient{}, invalid
+		return identity.OAuthClient{}, errInvalidClient
 	}
 	if err != nil {
 		return identity.OAuthClient{}, err
 	}
 	if client.Public() {
 		if creds.ClientSecret != "" {
-			return identity.OAuthClient{}, invalid
+			return identity.OAuthClient{}, errInvalidClient
 		}
 		return client, nil
 	}
 	if creds.ClientSecret == "" || subtle.ConstantTimeCompare(HashToken(creds.ClientSecret), client.SecretHash) != 1 {
-		return identity.OAuthClient{}, invalid
+		return identity.OAuthClient{}, errInvalidClient
 	}
 	return client, nil
 }
@@ -866,20 +872,26 @@ func replayRotation(rot TokenRotation, client identity.OAuthClient, refreshToken
 // newTokens returns a new access token and refresh token for the user; familyID "" starts a
 // new family.
 func (s *Service) newTokens(client identity.OAuthClient, userID string, scope identity.Scope, familyID string, now time.Time) IssuedTokens {
-	at, atHash := NewToken(AccessTokenPrefix)
-	rt, rtHash := NewToken(RefreshTokenPrefix)
-	id := s.d.IDs.NewID()
-	if familyID == "" {
-		familyID = id
+	out := s.newAccessToken(client, userID, scope, now)
+	out.RefreshToken, out.Token.RefreshTokenHash = NewToken(RefreshTokenPrefix)
+	out.Token.RefreshExpiresAt = now.Add(RefreshTokenTTL)
+	if familyID != "" {
+		out.Token.FamilyID = familyID
 	}
+	return out
+}
+
+// newAccessToken returns a new access token for the user without a refresh token, in a family of its
+// own.
+func (s *Service) newAccessToken(client identity.OAuthClient, userID string, scope identity.Scope, now time.Time) IssuedTokens {
+	at, hash := NewToken(AccessTokenPrefix)
+	id := s.d.IDs.NewID()
 	return IssuedTokens{
-		AccessToken:  at,
-		RefreshToken: rt,
-		Client:       client,
+		AccessToken: at,
+		Client:      client,
 		Token: identity.AccessToken{
-			ID: id, FamilyID: familyID, ClientID: client.ID, UserID: userID,
-			AccessTokenHash: atHash, RefreshTokenHash: rtHash, Scope: scope,
-			IssuedAt: now, ExpiresAt: now.Add(AccessTokenTTL), RefreshExpiresAt: now.Add(RefreshTokenTTL),
+			ID: id, FamilyID: id, ClientID: client.ID, UserID: userID,
+			AccessTokenHash: hash, Scope: scope, IssuedAt: now, ExpiresAt: now.Add(AccessTokenTTL),
 		},
 	}
 }
@@ -910,13 +922,14 @@ type RevokeRequest struct {
 
 // RevokeToken revokes an access token or a refresh token of the client and the whole family it
 // belongs to, so that neither the access token nor the refresh token of the grant keeps
-// working. An unknown token, or one of another client, is ignored (RFC 7009 §2.2).
+// working. An unknown token, or one of another client, is ignored (RFC 7009 §2.2). A confidential
+// client needs its secret, except for a token that a trust of the app gave (authenticateRevocation).
 //
 // A revocation by the web client is its sign-out, so it also ends the browser session of the
 // authorization screens in which the user authorized the family's code (as a logout).
 // Otherwise the next sign-in on a shared device would pass without the password.
 func (s *Service) RevokeToken(ctx context.Context, in RevokeRequest) error {
-	client, err := s.authenticateClient(ctx, in.ClientCredentials)
+	client, err := s.authenticateRevocation(ctx, in)
 	if err != nil {
 		return err
 	}

@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: MIT
+parameters:
+  - $ref: ../components/parameters/OAuthAppId.yaml
+get:
+  operationId: listOAuthAppTrusts
+  x-first-party-only: true
+  summary: List the trusts of an OAuth app
+  description: |
+    The external issuers whose JWTs get an access token of the app for the authenticated
+    user (the JWT bearer grant of `/oauth/token`), oldest first, each with its latest
+    attempts. An unknown or deleted app, or one that another user registered, is a 404.
+  tags: [oauth-apps]
+  security:
+    - oauth2: ["read:accounts"]
+  responses:
+    "200":
+      description: The trusts.
+      headers:
+        Cache-Control:
+          $ref: ../components/headers/CacheControl.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/OAuthAppTrustList.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml
+post:
+  operationId: createOAuthAppTrust
+  x-first-party-only: true
+  summary: Trust the JWTs of an external issuer
+  description: |
+    Lets a workload whose JWT meets every condition of the trust get an access token of the
+    app that acts as the authenticated user. A trust does not expire and cannot be changed:
+    delete it and create another. The server reads the issuer's OpenID Connect Discovery
+    document first; one that it cannot reach or use is a 422 naming `issuer`.
+
+    The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+    `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+    passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+    422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+    external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+    wrong ones per user are accepted every hour.
+
+    A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+    `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+    409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+    user registered, is a 404.
+  tags: [oauth-apps]
+  security:
+    - oauth2: ["write:accounts"]
+  x-no-idempotency-key: The request carries a confirmation that works once.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreateOAuthAppTrustRequest.yaml
+  responses:
+    "201":
+      description: The new trust.
+      headers:
+        Cache-Control:
+          $ref: ../components/headers/CacheControl.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/OAuthAppTrust.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

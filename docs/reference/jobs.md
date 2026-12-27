@@ -95,7 +95,7 @@ A job type can also be registered or do its work only with some settings; **Need
 | `identity.expire_exports` | Removes expired archives and records, and records as failed an export still without a result after 24 hours. | Schedule | Default | Next run |
 | `identity.purge_unused_oauth_clients` | Deletes the dynamically registered OAuth clients that nothing uses. | Schedule | Default | Next run |
 | `identity.purge_origins` | Deletes the session and registration origins past their retention. | Schedule | Default | Next run |
-| `identity.purge_auth_records` | Deletes the sessions, authorization codes, token families, and one-time tokens that expired over 30 days ago. A token family goes only when its last token did. | Schedule | Default | Next run |
+| `identity.purge_auth_records` | Deletes the sessions, authorization codes, token families, and one-time tokens that expired over 30 days ago. A token family goes only when its last token did. Also deletes the attempts to get a token with the JWT of an external issuer after 14 days. | Schedule | Default | Next run |
 
 ## Email
 

@@ -24,11 +24,24 @@ type fakeIdentity struct {
 	refreshes []appidentity.RefreshRequest
 	web       []string
 	revokes   []appidentity.RevokeRequest
+	jwts      []appidentity.JWTExchange
+	jwtErr    error
 
 	registrations []appidentity.DynamicRegistrationRequest
 	registerErr   error
 
 	dynamic, cimd bool
+}
+
+// ExchangeJWT gives an access token alone unless jwtErr is set.
+func (f *fakeIdentity) ExchangeJWT(_ context.Context, in appidentity.JWTExchange) (appidentity.IssuedTokens, error) {
+	f.jwts = append(f.jwts, in)
+	if f.jwtErr != nil {
+		return appidentity.IssuedTokens{}, f.jwtErr
+	}
+	tokens := issued("")
+	tokens.Token.RefreshExpiresAt = time.Time{}
+	return tokens, nil
 }
 
 func issued(rt string) appidentity.IssuedTokens {

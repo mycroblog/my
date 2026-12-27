@@ -683,6 +683,26 @@
     "defaultMessage": "https または http のアドレスではありません。https://example.com/ のように入力してください。",
     "description": "Detail of the HTTP 422 API error, shown under the field it is about on the form of an OAuth app the user registers or changes (Website): the website is not an https or http address with a host. https://example.com/ is an example to keep as it is."
   },
+  "errors.oauth_app.issuer_form": {
+    "defaultMessage": "発行者のアドレスではありません。https://gitlab.example.com のように、? や # を含まない https のアドレスを入力してください。",
+    "description": "Detail of the HTTP 422 API error, shown under the field it is about on the form where the user lets the ID tokens of an external service (such as GitHub Actions) get access tokens of their own OAuth app (Issuer): the issuer is not an https address, or has a query, a fragment, or a user name. The issuer is the address that the external service signs its ID tokens as. https://gitlab.example.com is an example to keep as it is."
+  },
+  "errors.oauth_app.reserved_claim": {
+    "defaultMessage": "iss、sub、aud、exp、nbf、iat、jti はサーバー自身が扱うので、ここでは条件にできません。取り除いてください。",
+    "description": "Detail of the HTTP 422 API error, shown under the field it is about on the form where the user lets the ID tokens of an external service (such as GitHub Actions) get access tokens of their own OAuth app (the conditions on claims): a condition names one of these claims of the ID token. They are names to keep as they are."
+  },
+  "errors.oauth_app.repeated_claim": {
+    "defaultMessage": "同じクレームの条件が 2 つあります。片方を取り除き、その値をもう片方に加えてください。",
+    "description": "Detail of the HTTP 422 API error, shown under the field it is about on the form where the user lets the ID tokens of an external service (such as GitHub Actions) get access tokens of their own OAuth app (the conditions on claims): two conditions are on the same claim of the ID token."
+  },
+  "errors.oauth_app.too_many_trusts": {
+    "defaultMessage": "このアプリの Trust Policy は上限に達しています。追加するには、どれかを削除してください。",
+    "description": "Title of the HTTP 409 API error when the user adds a trust policy to an OAuth app of theirs that has the most allowed (10), shown before the button of the form of a new trust policy (appfeatures:settings.apps.trusts.add)."
+  },
+  "errors.oauth_app.issuer_unreadable": {
+    "defaultMessage": "この issuer の OpenID configuration を読み取れませんでした。アドレスを確かめて、もう一度試してください。issuer がプライベートネットワークにある場合は、許可するよう管理者に依頼してください。",
+    "description": "Detail of the HTTP 422 API error, shown under the field Issuer (appfeatures:settings.apps.trusts.issuer) of the form of a new trust policy: the server could not reach the issuer's OpenID Connect Discovery document or could not use it."
+  },
   "errors.unauthenticated": {
     "defaultMessage": "この操作にはログインが必要です。",
     "description": "API error title for HTTP 401 when the request carries no access token and the operation needs one."
