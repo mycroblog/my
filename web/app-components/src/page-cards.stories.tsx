@@ -4,7 +4,7 @@
 // neighbours, the card of an outside page and of a voice chat room; an event in each of its states; a post with a
 // picture above and beside its text, behind a content warning, with sensitive media and without text; an article with
 // and without a cover; a profile with and without a bio; long titles, names and handles, in en and ja; and a post that
-// quotes one with such a link, which draws none. The words of what a page is (`words`) are placeholders.
+// quotes one with such a link, which draws none. The words are the catalog's (`useWords`), but for an article's.
 
 import { Avatar, dateFormat, EventTime, PageCard, useLocale, useTimeZone } from "@my/design-system";
 import { rootPx } from "@my/design-tokens";
@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { AccountName, handleOf, nameOf } from "./account";
 import { plainText } from "./diff";
 import { useEventWhen } from "./event-time";
+import { stringsIn } from "./locale";
 import {
   PostAccountCard,
   PostEventCard,
@@ -27,8 +28,17 @@ import { Post } from "./post";
 import { accountOf, blurhashes, mediaPosts, roomPosts, scenes, statusOf, type TimelinePost } from "./post.samples";
 import type { PostAccount } from "./status";
 
-/** The words of the cards, placeholders until the catalogs hold them. */
-const words = { event: "Event", post: "Post", article: "Article", profile: "Profile", withheld: "Sensitive media" };
+/** The words of the cards, in the story's locale; an article's is a sample of the design system's `article.kind`. */
+function useWords() {
+  const { t, lang } = stringsIn(useLocale().locale);
+  return {
+    event: t("page_card.event"),
+    post: t("page_card.post"),
+    article: lang === "ja" ? "記事" : "Article",
+    profile: t("page_card.profile"),
+    withheld: t("page_card.sensitive_media"),
+  };
+}
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -115,19 +125,24 @@ const Column = ({ children }: { children: ReactNode }) => (
   <div style={{ maxWidth: rem(600), paddingInline: rem(16) }}>{children}</div>
 );
 
-const EventCard = ({ of = event() }: { of?: PostEvent }) => <PostEventCard event={of} now={now} kind={words.event} />;
-
-const StatusCard = ({ of, ...rest }: { of: PostLinkedStatus; size?: "large" | "small"; sensitive?: boolean }) => (
-  <PostStatusCard
-    status={of}
-    kind={of.title === undefined ? words.post : words.article}
-    withheld={words.withheld}
-    {...rest}
-  />
+const EventCard = ({ of = event() }: { of?: PostEvent }) => (
+  <PostEventCard event={of} now={now} kind={useWords().event} />
 );
 
+const StatusCard = ({ of, ...rest }: { of: PostLinkedStatus; size?: "large" | "small"; sensitive?: boolean }) => {
+  const words = useWords();
+  return (
+    <PostStatusCard
+      status={of}
+      kind={of.title === undefined ? words.post : words.article}
+      withheld={words.withheld}
+      {...rest}
+    />
+  );
+};
+
 const ProfileCard = ({ of = profile() }: { of?: PostLinkedAccount }) => (
-  <PostAccountCard account={of} kind={words.profile} />
+  <PostAccountCard account={of} kind={useWords().profile} />
 );
 
 /** Option `lead`: the day an event starts on, in a box at the card's start. */
@@ -168,7 +183,7 @@ function LeadEvent({ of = event() }: { of?: PostEvent }) {
   return (
     <PageCard
       href={eventPath(of.id)}
-      kind={words.event}
+      kind={useWords().event}
       lead={<DateLead of={of} />}
       title={of.title}
       time={<EventTime {...when} />}
@@ -177,25 +192,28 @@ function LeadEvent({ of = event() }: { of?: PostEvent }) {
   );
 }
 
-const LeadStatus = ({ of }: { of: PostLinkedStatus }) => (
-  <PageCard
-    href={statusPath(of)}
-    kind={of.title === undefined ? words.post : `${words.article} · ${nameOf(of.account)}`}
-    lead={face(of.account)}
-    title={of.title ?? <AccountName account={of.account} />}
-    text={of.excerpt}
-    image={
-      of.image === undefined
-        ? undefined
-        : { src: of.image.url, width: of.image.width, height: of.image.height, alt: of.image.description }
-    }
-  />
-);
+const LeadStatus = ({ of }: { of: PostLinkedStatus }) => {
+  const words = useWords();
+  return (
+    <PageCard
+      href={statusPath(of)}
+      kind={of.title === undefined ? words.post : `${words.article} · ${nameOf(of.account)}`}
+      lead={face(of.account)}
+      title={of.title ?? <AccountName account={of.account} />}
+      text={of.excerpt}
+      image={
+        of.image === undefined
+          ? undefined
+          : { src: of.image.url, width: of.image.width, height: of.image.height, alt: of.image.description }
+      }
+    />
+  );
+};
 
 const LeadProfile = ({ of = profile() }: { of?: PostLinkedAccount }) => (
   <PageCard
     href={accountPath(of)}
-    kind={words.profile}
+    kind={useWords().profile}
     lead={face(of)}
     title={<AccountName account={of} />}
     handle={handleOf(of)}

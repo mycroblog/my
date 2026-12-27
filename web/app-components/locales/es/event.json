@@ -9,7 +9,7 @@
   },
   "event.by.unavailable": {
     "defaultMessage": "De una cuenta no disponible",
-    "description": "Who organizes an event, in its line of a list (the events' screen, a profile), when the organizer is an account the reader may not see (suspended, deactivated, hidden by the moderators, or blocking the reader); event.by otherwise."
+    "description": "Who organizes an event, in its line of a list (the events' screen, a profile) and on the event's card in a post that links to it, when the organizer is an account the reader may not see (suspended, deactivated, hidden by the moderators, or blocking the reader); in a list event.by otherwise, on the card the organizer's avatar and name."
   },
   "event.going": {
     "defaultMessage": "{count, plural, one {# asistirá} other {# asistirán}}",
@@ -21,11 +21,11 @@
   },
   "event.date_polled": {
     "defaultMessage": "Fecha por decidir",
-    "description": "In place of an event's time in its line of a list, while its organizers poll its date."
+    "description": "In place of an event's time in its line of a list, and on the event's card in a post that links to it, while its organizers poll its date."
   },
   "event.state": {
     "defaultMessage": "{state, select, canceled {Cancelado} other {Terminado}}",
-    "description": "Marks an event in its line of a list and on its page: it was cancelled, or it ended."
+    "description": "Marks an event in its line of a list, on its page and on its card in a post that links to it: it was cancelled, or it ended."
   },
   "event.place_kind": {
     "defaultMessage": "{kind, select, voice {Chat de voz} physical {En persona} other {En línea}}",
