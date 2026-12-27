@@ -34,6 +34,7 @@ export const LAYOUT_PARTS = {
   "web/design-system/src/shell.tsx": [
     "Frame",
     "FrameSide",
+    "FrameSideEnd",
     "FrameDock",
     "FrameMain",
     "FramePanel",
@@ -134,6 +135,7 @@ export const PAGE_FRAMES = {
   "web/design-system/src/shell.tsx": [
     "Frame",
     "FrameSide",
+    "FrameSideEnd",
     "FrameDock",
     "FrameMain",
     "FramePanel",

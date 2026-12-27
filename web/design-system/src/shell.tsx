@@ -81,6 +81,13 @@ const frame = tv({
       "tablet:flex-col tablet:gap-shell-edge tablet:self-start tablet:pt-shell-inset tablet:pb-shell-edge",
       "desktop:w-shell-sidebar",
     ],
+    // The end of the rail and the sidebar, the call's bar, held at the viewport's while the places before it scroll
+    // under it, on the page's surface: it takes the column's own room at the end. A viewport too low to hold it and a
+    // place or two lets it scroll with them.
+    sideEnd: [
+      "z-1 mt-auto -mb-shell-edge flex-none bg-surface pb-shell-edge",
+      "[@media(min-height:24rem)]:sticky [@media(min-height:24rem)]:bottom-0",
+    ],
     // The main column is the screen a change of screen moves (motion.tsx); the fixed bars stay over it. On a phone, its
     // end clears all the dock covers, the floating action too, so that what ends the screen (a post's More) can scroll
     // out from under it. A screen that ends in a `FrameFoot` keeps no room after it: the foot rests where it is held,
@@ -318,8 +325,9 @@ function countText(count: number, lang: string): string {
  * until its far edge meets the viewport's, then stays there, in either direction. It is sticky, its `top` moved by
  * as much as the page scrolled and held between the viewport's height less its own (its end at the viewport's end)
  * and 0 (its start at the viewport's start). A scroll reads only the scroll's position and writes `top`, in an
- * animation frame; its height comes from a ResizeObserver. The focus moving into the column scrolls the page, which
- * moves the column the way the focus needs.
+ * animation frame; its height comes from a ResizeObserver. The keyboard's focus on a part of the column out of the
+ * viewport, or under the call's bar held at its end, moves the column until it shows, then the page where the column
+ * alone cannot.
  */
 function useAlong(ref: RefObject<HTMLElement | null>): void {
   useEffect(() => (ref.current ? along(ref.current) : undefined), [ref]);
@@ -350,14 +358,40 @@ function along(el: HTMLElement): () => void {
     height = el.offsetHeight;
     place(top);
   };
+  /** How far `part` has to go to show whole: down where it is over the viewport's start, up (less than 0) past its end. */
+  const hidden = (part: Element): number => {
+    const { top: start, bottom } = part.getBoundingClientRect();
+    const end = el.querySelector("[data-frame-side-end]");
+    // The part of the bar itself is under nothing.
+    const edge = end === null || end.contains(part) ? window.innerHeight : end.getBoundingClientRect().top;
+    return start < 0 ? -start : Math.min(0, edge - bottom);
+  };
+  let shown = 0;
+  const onFocus = ({ target }: FocusEvent) => {
+    if (!(target instanceof Element) || !target.matches(":focus-visible")) return;
+    cancelAnimationFrame(shown);
+    // After the browser's own scroll to it, and the column's move with that scroll.
+    shown = requestAnimationFrame(() => {
+      shown = requestAnimationFrame(() => {
+        const away = hidden(target);
+        if (away === 0) return;
+        place(top + away);
+        const left = hidden(target);
+        if (left !== 0) window.scrollBy({ top: -left, behavior: "instant" });
+      });
+    });
+  };
   const sizes = new ResizeObserver(resize);
   sizes.observe(el);
   place(top);
+  el.addEventListener("focusin", onFocus);
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", resize);
   return () => {
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(shown);
     sizes.disconnect();
+    el.removeEventListener("focusin", onFocus);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", resize);
     el.style.top = "";
@@ -402,7 +436,7 @@ export function Frame({ children }: { children: ReactNode }) {
 
 /**
  * The rail, from `tablet`, which grows into the sidebar from `desktop`: the mark, the primary action, the lists of
- * places (the reader's, then those of their rights, apart), and the call's bar at its end.
+ * places (the reader's, then those of their rights, apart), and the call's bar at its end, always in the viewport.
  */
 export function FrameSide({ label, children }: { label: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
@@ -411,6 +445,15 @@ export function FrameSide({ label, children }: { label: string; children: ReactN
     <nav ref={ref} className={frame().side()} aria-label={label}>
       <PlaceContext value="side">{children}</PlaceContext>
     </nav>
+  );
+}
+
+/** The end of the rail and the sidebar, held in the viewport: the call's bar. */
+function FrameSideEnd({ children }: { children: ReactNode }) {
+  return (
+    <div className={frame().sideEnd()} data-frame-side-end="">
+      {children}
+    </div>
   );
 }
 
@@ -1545,7 +1588,7 @@ const call = tv({
       // detail, a link underlined on hover, over its two buttons, each with its label, side by side.
       side: {
         root: [
-          "mt-auto flex-none flex-col items-center gap-shell-inset rounded-overlay bg-surface-raised py-shell-inset",
+          "flex-col items-center gap-shell-inset rounded-overlay bg-surface-raised py-shell-inset",
           "desktop:items-stretch desktop:p-shell-inset",
         ],
         room: [
@@ -1759,7 +1802,7 @@ export function CallBar({
       </CallPart>
     </CallPart>
   );
-  return (
+  const bar = (
     <CallPart
       part="root"
       held={held}
@@ -1815,4 +1858,6 @@ export function CallBar({
       </CallPart>
     </CallPart>
   );
+  if (place !== "side") return bar;
+  return <FrameSideEnd>{bar}</FrameSideEnd>;
 }
