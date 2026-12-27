@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 // status is the status code of a generated operation's result, or its error.
@@ -163,6 +164,31 @@ func TestVoiceRoomMarks(t *testing.T) {
 		if got := res.JSON200; !reflect.DeepEqual(got.BlocksParticipant, tc.blocks) || !reflect.DeepEqual(got.MutesParticipant, tc.mutes) {
 			t.Errorf("%s: BlocksParticipant, MutesParticipant = %v, %v", tc.body, got.BlocksParticipant, got.MutesParticipant)
 		}
+	}
+}
+
+// TestVoiceHandRaisedAt checks that a participant tells when the hand that is up was raised, and
+// has no time without one.
+func TestVoiceHandRaisedAt(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"participants":[{"hand_raised":true,"hand_raised_at":"2026-12-27T09:00:01Z"},{"hand_raised":false}]}`)
+	}))
+	defer srv.Close()
+	api, _ := newTestAPI(t, srv, Config{TokenSource: StaticToken("at")})
+	res, err := api.GetVoiceRoomWithResponse(context.Background(), "r1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.JSON200 == nil || len(res.JSON200.Participants) != 2 {
+		t.Fatalf("the answer %s = %+v, want two participants", res.Status(), res.JSON200)
+	}
+	up, down := res.JSON200.Participants[0], res.JSON200.Participants[1]
+	if want := time.Date(2026, 12, 27, 9, 0, 1, 0, time.UTC); up.HandRaisedAt == nil || !up.HandRaisedAt.Equal(want) {
+		t.Errorf("HandRaisedAt of a raised hand = %v, want %v", up.HandRaisedAt, want)
+	}
+	if down.HandRaisedAt != nil {
+		t.Errorf("HandRaisedAt without a raised hand = %v, want nil", down.HandRaisedAt)
 	}
 }
 

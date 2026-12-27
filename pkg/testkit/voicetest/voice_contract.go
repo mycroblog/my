@@ -28,8 +28,8 @@ type VoiceFactory func(t *testing.T, opts uow.Options) VoiceHarness
 // VoiceRepositoryContract verifies the voice repository of a database adapter (ADR-0100 §12):
 // a room reads back with its settings, hashtags, maximum, host, and ending; the open
 // rooms list by the most participants and filter by a hashtag of the current revision; the
-// participants carry their role, co-host nomination, and raised hand, one room per account; a
-// co-host nomination lasts while its participation does and ends when the co-host becomes the
+// participants carry their role, co-host nomination, and raised hand with its time, one room per
+// account; a co-host nomination lasts while its participation does and ends when the co-host becomes the
 // host; an ended room keeps no participants;
 // participation ends, invitations, their revocations, bans, and endings are recorded once; the
 // speak grants and the host grace read back; and the projections that the projectors keep
@@ -44,6 +44,7 @@ func VoiceRepositoryContract(t *testing.T, newHarness VoiceFactory) {
 		{"RevisesAndChangesTheHost", voiceRevise},
 		{"KeepsTheRoomsMaximum", voiceMaximum},
 		{"TracksParticipants", voiceParticipants},
+		{"TellsWhenAHandWasRaised", voiceHandTimes},
 		{"KeepsOneRoomPerAccount", voiceOneRoom},
 		{"EndsCohostsWithTheirParticipationOrHosting", voiceCohosts},
 		{"KeepsNoParticipantsInAnEndedRoom", voiceEndedParticipants},
@@ -403,6 +404,76 @@ func voiceParticipants(t *testing.T, e *voiceEnv) {
 	if _, err := e.h.Voice.FindParticipant(t.Context(), nil, alice); !errors.Is(err, appvoice.ErrNotFound) {
 		t.Errorf("FindParticipant(alice) after leaving = %v, want ErrNotFound", err)
 	}
+}
+
+// voiceHandTimes checks when the hands that are up were raised (#4287): in every read of the
+// participants, for each way a hand goes down, and after a rebuild from the events.
+func voiceHandTimes(t *testing.T, e *voiceEnv) {
+	host, alice, bob, carol := testkit.NamedID("voice-host"), testkit.NamedID("voice-alice"), testkit.NamedID("voice-bob"), testkit.NamedID("voice-carol")
+	room := e.openRoom(t, host, voiceSettings("Hands"), true)
+	e.join(t, room.ID, host, voice.RoleSpeaker)
+	pa := e.join(t, room.ID, alice, voice.RoleListener)
+	pb := e.join(t, room.ID, bob, voice.RoleListener)
+	e.join(t, room.ID, carol, voice.RoleListener)
+	raise := func(p appvoice.Participation) time.Time {
+		t.Helper()
+		e.hand(t, p, voice.HandRaised)
+		return e.clock.Now()
+	}
+	// want fails unless the hands of times, and no other, are up since their time in UTC.
+	want := func(when string, times map[string]time.Time) {
+		t.Helper()
+		ps := e.participants(t, room.ID)
+		if len(ps) != 4 {
+			t.Fatalf("participants %s = %d, want 4", when, len(ps))
+		}
+		for _, p := range ps {
+			at, up := times[p.AccountID]
+			if p.HandRaised != up || !p.HandRaisedAt.Equal(at) || p.HandRaisedAt.Location() != time.UTC {
+				t.Errorf("the hand of %s %s = %v at %v, want %v at %v", p.AccountID, when, p.HandRaised, p.HandRaisedAt, up, at)
+			}
+			if one, err := e.h.Voice.FindParticipant(t.Context(), nil, p.AccountID); err != nil || !reflect.DeepEqual(one, p) {
+				t.Errorf("FindParticipant %s = %+v, %v; want %+v, as Participants", when, one, err, p)
+			}
+		}
+		if of, err := e.h.Voice.ParticipantsOfRooms(t.Context(), nil, []string{room.ID}); err != nil || !reflect.DeepEqual(of[room.ID], ps) {
+			t.Errorf("ParticipantsOfRooms %s = %+v, %v; want %+v, as Participants", when, of[room.ID], err, ps)
+		}
+	}
+	// rebuilt is want, before and after a rebuild of the projections.
+	rebuilt := func(when string, times map[string]time.Time) {
+		t.Helper()
+		want(when, times)
+		if err := appvoice.RebuildProjections(t.Context(), e.h.UnitOfWork, e.h.Voice); err != nil {
+			t.Fatalf("RebuildProjections = %v", err)
+		}
+		want(when+" and a rebuild", times)
+	}
+	want("before any hand", nil)
+
+	// bob joined after alice and raises a hand before her.
+	bobs := raise(pb)
+	alices := raise(pa)
+	if !bobs.Before(alices) {
+		t.Fatalf("bob's hand at %v is not before alice's at %v", bobs, alices)
+	}
+	rebuilt("after bob's and then alice's", map[string]time.Time{bob: bobs, alice: alices})
+
+	// Another change of a participant leaves the time.
+	e.cohost(t, room.ID, bob, voice.CohostAssigned)
+	want("after bob became a co-host", map[string]time.Time{bob: bobs, alice: alices})
+
+	for _, down := range []voice.HandRaiseChange{voice.HandLowered, voice.HandGranted, voice.HandDismissed} {
+		e.hand(t, pb, down)
+		rebuilt("after bob's was "+string(down), map[string]time.Time{alice: alices})
+		bobs = raise(pb)
+		rebuilt("after bob raised it again", map[string]time.Time{bob: bobs, alice: alices})
+	}
+
+	// The hand of an earlier participation is not up in a new one.
+	e.leave(t, pa, voice.LeftRoom)
+	e.join(t, room.ID, alice, voice.RoleListener)
+	rebuilt("after alice joined again", map[string]time.Time{bob: bobs})
 }
 
 func voiceOneRoom(t *testing.T, e *voiceEnv) {

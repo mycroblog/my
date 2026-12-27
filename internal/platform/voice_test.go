@@ -4,7 +4,9 @@ package platform_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -19,6 +21,7 @@ import (
 	"github.com/mycroblog/my/internal/interface/clientapi"
 	"github.com/mycroblog/my/internal/interface/clientapi/apitest"
 	"github.com/mycroblog/my/internal/platform"
+	"github.com/mycroblog/my/pkg/testkit"
 )
 
 // TestVoiceSettingsThroughAdminAPI drives the voice chat's instance settings on SQLite
@@ -337,6 +340,102 @@ func TestVoiceParticipantsThroughAPI(t *testing.T) {
 			t.Errorf("the removed participant is still in the room: %+v", afterRemoval.Participants)
 		}
 	}
+}
+
+// handTimes returns when the hands that are up in room, a room as the client API answers it, were
+// raised, by account, and fails unless a participant has the member hand_raised_at, with a time,
+// exactly while the hand is up.
+func handTimes(t *testing.T, what string, room json.RawMessage) map[string]time.Time {
+	t.Helper()
+	var r struct {
+		Participants []map[string]json.RawMessage `json:"participants"`
+	}
+	if err := json.Unmarshal(room, &r); err != nil {
+		t.Fatalf("%s: %v", what, err)
+	}
+	if len(r.Participants) == 0 {
+		t.Fatalf("%s: no participants in %s", what, room)
+	}
+	out := map[string]time.Time{}
+	for _, p := range r.Participants {
+		var account clientapi.Account
+		if err := json.Unmarshal(p["account"], &account); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+		raw, ok := p["hand_raised_at"]
+		if up := string(p["hand_raised"]) == "true"; ok != up {
+			t.Errorf("%s: %s has hand_raised = %v and hand_raised_at %q (%v), want the time only while the hand is up", what, account.Username, up, raw, ok)
+		}
+		if !ok {
+			continue
+		}
+		var at *time.Time
+		if err := json.Unmarshal(raw, &at); err != nil || at == nil || at.IsZero() {
+			t.Fatalf("%s: hand_raised_at of %s = %s, %v; want a time", what, account.Username, raw, err)
+		}
+		out[account.Id] = *at
+	}
+	return out
+}
+
+// wantHandTimes fails unless the hands that are up in room are those of want, since their time.
+func wantHandTimes(t *testing.T, what string, room json.RawMessage, want map[string]time.Time) {
+	t.Helper()
+	if got := handTimes(t, what, room); !maps.EqualFunc(got, want, time.Time.Equal) {
+		t.Errorf("%s: the hands are up since %v, want %v", what, got, want)
+	}
+}
+
+// TestVoiceHandTimesThroughAPI checks hand_raised_at in the answers with a room (#4287): the
+// times tell the order the hands went up in, which is not the order of joining, a hand that goes
+// down has no hand_raised_at, and one raised again has the new time.
+func TestVoiceHandTimesThroughAPI(t *testing.T) {
+	t.Parallel()
+	cfg := loadConfig(t, map[string]string{
+		"MY_DATABASE_URL": newDatabase(t, true), "MY_WEB_ORIGIN": webOrigin, "MY_VOICE": "p2p", "MY_VOICE_STUN_URLS": "stun:stun.example.org",
+	})
+	clock := testkit.NewClock(time.Now().UTC().Truncate(time.Second))
+	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), Clock: clock})
+	if err != nil {
+		t.Fatalf("NewApp: %v", err)
+	}
+	t.Cleanup(func() { _ = app.Close() })
+	e := &accountsEnv{t: t, app: app, h: app.Handler(), spec: apitest.Load(t)}
+	alice, bob, carol := e.user("alice"), e.user("bob"), e.user("carol")
+	var opened clientapi.VoiceRoomJoin
+	e.want(e.do(http.MethodPost, "/voice/rooms", alice.token, map[string]any{"name": "Talk"}, &opened), http.StatusCreated, "open")
+	room := "/voice/rooms/" + opened.Room.Id
+	for _, u := range []testUser{bob, carol} {
+		e.want(e.do(http.MethodPost, room+"/participation", u.token, nil, nil), http.StatusOK, "join")
+	}
+	// call checks the hands in the answer to a request, and in the room that the host reads next.
+	call := func(what, method, path, token string, want map[string]time.Time) {
+		t.Helper()
+		var got json.RawMessage
+		e.want(e.do(method, room+path, token, nil, &got), http.StatusOK, what)
+		wantHandTimes(t, what, got, want)
+		got = nil
+		e.want(e.do(http.MethodGet, room, alice.token, nil, &got), http.StatusOK, "get after "+what)
+		wantHandTimes(t, "get after "+what, got, want)
+	}
+	call("get", http.MethodGet, "", bob.token, nil)
+
+	carols := clock.Advance(time.Second)
+	call("raise carol's hand", http.MethodPost, "/hand", carol.token, map[string]time.Time{carol.id: carols})
+	bobs := clock.Advance(time.Second)
+	call("raise bob's hand", http.MethodPost, "/hand", bob.token, map[string]time.Time{carol.id: carols, bob.id: bobs})
+	var joined struct {
+		Room json.RawMessage `json:"room"`
+	}
+	e.want(e.do(http.MethodPost, room+"/participation", alice.token, nil, &joined), http.StatusOK, "join from another device")
+	wantHandTimes(t, "join from another device", joined.Room, map[string]time.Time{carol.id: carols, bob.id: bobs})
+
+	clock.Advance(time.Second)
+	call("lower carol's hand", http.MethodDelete, "/hand", carol.token, map[string]time.Time{bob.id: bobs})
+	carols = clock.Advance(time.Second)
+	call("raise carol's hand again", http.MethodPost, "/hand", carol.token, map[string]time.Time{carol.id: carols, bob.id: bobs})
+	call("grant carol's hand", http.MethodPost, "/participants/"+carol.id+"/speaking_permission", alice.token, map[string]time.Time{bob.id: bobs})
+	call("dismiss bob's hand", http.MethodDelete, "/participants/"+bob.id+"/hand", alice.token, nil)
 }
 
 // TestPermissionsPolicyAllowsTheMicrophoneOnlyWithVoice checks the decider's answer 46 in

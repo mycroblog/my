@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -28,8 +29,8 @@ import (
 
 // TestVoiceStreamsAcrossProcesses runs two web Apps on one database and one broker, as two
 // processes (ADR-0101 §3, §4, §6): alice hosts a room through one and bob joins it through the
-// other, each with a room stream of their own process. A raised hand reaches the other
-// process's stream as state, and a signal, batched and single candidates, a reaction, the
+// other, each with a room stream of their own process. A hand raised, lowered, and raised again
+// reaches the other process's stream as state, with its time while it is up, and a signal, batched and single candidates, a reaction, the
 // microphone, and a mute, sent through one process, reach the stream of the other; every event
 // matches the spec. On the in-memory Bus and on stream = postgres (pgmem in pull requests).
 func TestVoiceStreamsAcrossProcesses(t *testing.T) {
@@ -156,16 +157,26 @@ func checkVoiceStreamsAcrossProcesses(t *testing.T, a, b *platform.App) {
 	}
 	streamA.next("state", "VoiceRoom", &state)
 
-	// bob raises a hand through b; alice's stream in a reads the room again.
-	eb.want(eb.do(http.MethodPost, path+"/hand", bob, nil, nil), http.StatusOK, "raise a hand through b")
-	deadline := time.Now().Add(10 * time.Second)
-	for raised := false; !raised; {
-		if time.Now().After(deadline) {
-			t.Fatal("alice's stream did not see bob's raised hand")
+	// bob raises a hand through b, lowers it, and raises it again; alice's stream in a reads the
+	// room again each time, with the time of the hand while it is up.
+	var last time.Time
+	for _, method := range []string{http.MethodPost, http.MethodDelete, http.MethodPost} {
+		var answer json.RawMessage
+		eb.want(eb.do(method, path+"/hand", bob, nil, &answer), http.StatusOK, method+" the hand through b")
+		want := handTimes(t, method+" the hand through b", answer)
+		if at, up := want[r.AccountID]; up != (method == http.MethodPost) || up && !at.After(last) {
+			t.Fatalf("%s the hand through b = up since %v, want bob's after %v only while it is up", method, want, last)
+		} else if up {
+			last = at
 		}
-		streamA.next("state", "VoiceRoom", &state)
-		for _, p := range state.Participants {
-			raised = raised || (p.Account.Id == r.AccountID && p.HandRaised)
+		deadline := time.Now().Add(10 * time.Second)
+		for seen := false; !seen; {
+			if time.Now().After(deadline) {
+				t.Fatalf("alice's stream did not see the hands up since %v", want)
+			}
+			var raw json.RawMessage
+			streamA.next("state", "VoiceRoom", &raw)
+			seen = maps.EqualFunc(handTimes(t, "the state", raw), want, time.Time.Equal)
 		}
 	}
 
