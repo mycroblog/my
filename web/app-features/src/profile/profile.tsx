@@ -4,11 +4,13 @@
 // for the reader: their own, another local account, a remote one, a locked one, one they block or mute, one whose
 // server they mute. Its head: the banner, the avatar with the reader's actions at the other end of its row (on their
 // own, Edit profile, which leads to the form of the settings, and More with Share; on another's, the bell of its new
-// posts while the reader follows it, follow in its state, more: Share, mute for a chosen time, block and remove a follower, each of the last
-// two after a confirmation, report it, and mute its server), the name with a locked account's lock and a bot's badge,
+// posts while the reader follows it, follow in its state, more: Share, hide its boosts while the reader follows it,
+// mute for a chosen time, block and remove a follower, each of the last two after a confirmation, report it, and mute
+// its server), the name with a locked account's lock and a bot's badge,
 // the handle with "Follows you" and the role badges, the bio, the fields (its images moving even when the app moves
 // less), when it joined and its counts (each opening
-// its list, follows.tsx), the reader's private note on it, the lines of its state (blocked, muted, its server muted, locked,
+// its list, follows.tsx), the reader's private note on it, the lines of its state (blocked, muted, its boosts hidden,
+// its server muted, locked,
 // remote), and the featured hashtags. A moved account (ADR-0089 §4) says where it moved, its main action leading
 // there, with neither follow nor "Follows you"; an account that is not there (§15) shows back and a line, whatever
 // the reason. A failed action is told at the bottom of the page (usePostNotice). Under
@@ -212,6 +214,10 @@ function Follow({ account, relationship, t }: { account: Account; relationship: 
   );
 }
 
+/** Whether the reader hides the boosts of an account they follow (a follow shows them unless its preference is off). */
+const hidesBoosts = (relationship: Relationship) =>
+  relationship.following === true && relationship.show_boosts === false;
+
 /** Which action on an account failed, as profile.action_failed names it. */
 type Failure =
   | "follow"
@@ -223,6 +229,8 @@ type Failure =
   | "remove_follower"
   | "notify"
   | "note"
+  | "hide_boosts"
+  | "show_boosts"
   | "mute_server"
   | "unmute_server"
   | "list_add"
@@ -273,8 +281,9 @@ function Bell({ account, relationship, t }: { account: Account; relationship: Re
 type Asking = { readonly kind: "block" | "remove"; readonly busy: boolean };
 
 /**
- * The menu of what else the reader may do: open the original page of a remote account and share the profile; mute the account for the time
- * chosen in a submenu (until unmuted, or a fixed time), or unmute it; block it
+ * The menu of what else the reader may do: open the original page of a remote account and share the profile; hide the
+ * boosts of an account they follow, or show them again; mute the account for the time chosen in a submenu (until
+ * unmuted, or a fixed time), or unmute it; block it
  * after a confirmation, remove it from their followers (while it follows them) after another, report it (report.tsx);
  * mute its server, or stop muting it (`mutedDomain`, the domain muted that the account's falls under).
  */
@@ -304,6 +313,7 @@ function More({
   const listWrites = useListWrites();
   const muting = relationship.muting ?? false;
   const blocking = relationship.blocking ?? false;
+  const boostsHidden = hidesBoosts(relationship);
   const remote = account.acct.includes("@");
   const handle = sentenceHandleOf(account);
   const confirm = () => {
@@ -394,6 +404,19 @@ function More({
               >
                 {t("profile.add_to_list")}
               </MenuItem>
+              {following && (
+                <MenuItem
+                  id="boosts"
+                  icon="hidden"
+                  on={boostsHidden}
+                  onAction={() => {
+                    if (boostsHidden) void write("show_boosts", () => change(account.id, "show-boosts"));
+                    else void write("hide_boosts", () => change(account.id, "hide-boosts"));
+                  }}
+                >
+                  {t(boostsHidden ? "profile.show_boosts" : "profile.hide_boosts")}
+                </MenuItem>
+              )}
               <MenuItem
                 id="mute"
                 icon="mute"
@@ -730,6 +753,23 @@ function Head({
               }
             >
               {t("profile.muted")}
+            </CaptionLine>
+          )}
+          {/* A mute hides its boosts with its posts: its line stands alone. */}
+          {relationship !== undefined && hidesBoosts(relationship) && relationship.muting !== true && (
+            <CaptionLine
+              icon="hidden"
+              action={
+                <TextButton
+                  onPress={() => {
+                    void write("show_boosts", () => change(account.id, "show-boosts"));
+                  }}
+                >
+                  {t("profile.show_boosts")}
+                </TextButton>
+              }
+            >
+              {t("profile.boosts_hidden")}
             </CaptionLine>
           )}
           {account.note !== "" && <PostContent html={account.note} emojis={account.emojis} lang={undefined} />}

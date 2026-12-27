@@ -5,7 +5,8 @@
 // they are hidden Show boosts, its glyph on. While they are hidden the head says so in a caption line, where a mute's
 // stands, with Show boosts at its end; while they are shown the head says nothing. While the account is muted the
 // mute's line stands alone, as its posts are out of the timelines altogether. Pressing either changes the state. The
-// menu has no such item for an account the reader does not follow. The words are placeholders of the feature's.
+// menu has no such item for an account the reader does not follow. The words are copies of the
+// feature's (appfeatures:profile.*), kept to them by hand.
 
 import { Avatar, Button, CaptionLine, MenuButton, MenuGroup, MenuItem, TextButton, useLocale } from "@my/design-system";
 import { rootPx } from "@my/design-tokens";
@@ -25,7 +26,7 @@ const words = {
     followedOnly: "Only accounts you follow",
     hide: "Hide boosts",
     show: "Show boosts",
-    hidden: "You hid this account's boosts. They stay out of your home timeline and lists.",
+    hidden: "You hid this account's boosts from your home timeline and lists. Its own posts still show.",
     mute: "Mute",
     unmute: "Unmute",
     muted: "You muted this account. Its posts stay out of your timelines.",
@@ -42,7 +43,7 @@ const words = {
     followedOnly: "フォロー中のアカウントのみ",
     hide: "ブーストを隠す",
     show: "ブーストを表示",
-    hidden: "このアカウントのブーストを隠しています。ホームとリストには表示されません。",
+    hidden: "このアカウントのブーストを、ホームとリストから隠しています。アカウント自身の投稿は表示されます。",
     mute: "ミュート",
     unmute: "ミュートを解除",
     muted: "このアカウントをミュートしています。タイムラインには投稿が表示されません。",

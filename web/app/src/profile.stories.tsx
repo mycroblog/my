@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // A profile, a story per relationship the reader (yuki) meets it in: their own, following each other (the bell of new
-// posts off, then on), locked and followed, following them, blocked and muted, an account of another server that
+// posts off, then on, then its boosts hidden), locked and followed, following them, blocked and muted, an account of another server that
 // follows them, and the same with its server muted; one that moved, and one that is not there (nao's, deactivated);
 // the reader's private note on it; the home of a reader who mutes a server; and a story per state every screen is
 // shown in (app.samples.tsx), on a profile of another; a visitor's, of a local account and of a remote one, and the
@@ -29,6 +29,8 @@ type Story = StoryObj<typeof meta>;
 export const Own: Story = {};
 export const FollowingEachOther: Story = { parameters: screen({ at: other }) };
 export const NotifyOn: Story = { parameters: screen({ at: other, server: { subscriptions: ["sam"] } }) };
+/** The boosts of an account the reader follows, hidden: the head says so, and shows them again. */
+export const BoostsHidden: Story = { parameters: screen({ at: other, server: { hiddenBoosts: ["sam"] } }) };
 export const LockedFollowing: Story = { parameters: screen({ at: "/@ren" }) };
 export const FollowsYou: Story = { parameters: screen({ at: "/@mio" }) };
 export const Blocked: Story = { parameters: screen({ at: "/@quickdeals" }) };
