@@ -261,7 +261,7 @@
   },
   "voice.end_close": {
     "defaultMessage": "閉じる",
-    "description": "The button at the end of the toast that says why the reader is no longer in a voice chat room."
+    "description": "The button that closes a notice of a voice chat room: at the end of the toast that says why the reader is no longer in the room, and an icon alone at the end of a line over the room's controls (a microphone that was disconnected, a declined hand, an answer to a hand that failed)."
   },
   "voice.ended": {
     "defaultMessage": "このルームは終了しました。",
@@ -491,9 +491,13 @@
     "defaultMessage": "{op, select, grant {許可する: {name}} other {断る: {name}}}",
     "description": "The names of the two buttons voice.host.hand_answer for assistive technology: they start with the words on the button. name is the display name of the person who raised a hand."
   },
+  "voice.host.hand_became": {
+    "defaultMessage": "{became, select, granted {許可しました} declined {断りました} other {挙手は終わりました}}",
+    "description": "In the band of raised hands, beside a person's name, in place of the two buttons voice.host.hand_answer, for the moment their row stays: became is granted (the host or co-host reading it let them speak), declined (the reader declined), or other (the hand went down without the reader: the person lowered it, or another host answered it, which the page cannot tell apart). Short: it shares a line with the name on a narrow phone."
+  },
   "voice.host.hand_granted": {
     "defaultMessage": "{name} が話せるようになりました。本人が「話す」を押すと話者になります。",
-    "description": "Said to a host or co-host of a voice chat room after they let {name} (a display name) speak: the permission alone does not make them a speaker. Speak is voice.speak, on that person's screen."
+    "description": "Announced by assistive technology alone to a host or co-host of a voice chat room after they let {name} (a display name) speak, while the person's row in the band says voice.host.hand_became: the permission alone does not make them a speaker. Speak is voice.speak, on that person's screen."
   },
   "voice.host.hand_sound": {
     "defaultMessage": "挙手があったら音で知らせる",

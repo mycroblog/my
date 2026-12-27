@@ -225,7 +225,7 @@
   },
   "voice.end_close": {
     "defaultMessage": "Schließen",
-    "description": "The button at the end of the toast that says why the reader is no longer in a voice chat room."
+    "description": "The button that closes a notice of a voice chat room: at the end of the toast that says why the reader is no longer in the room, and an icon alone at the end of a line over the room's controls (a microphone that was disconnected, a declined hand, an answer to a hand that failed)."
   },
   "voice.ended": {
     "defaultMessage": "Dieser Raum ist beendet.",
