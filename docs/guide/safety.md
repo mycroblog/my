@@ -8,7 +8,8 @@ Open "More" on the account's profile or one of its posts and choose "Block…". 
 what follows: you stop following each other, and neither of you can follow the other or see their posts until you
 unblock them. For an account of your server, you also leave the events they organize that have not started, and they
 leave yours (see [Events](events.md#answering-an-event)). The follows and the answers that the block ended do not come
-back when you unblock.
+back when you unblock. A block does not keep the two of you out of the same event of someone else, or the same
+[voice chat room](voice-chat.md#finding-and-joining-a-room): the page tells you that someone you block is there.
 
 "Blocked accounts", under "Blocks, mutes, and hashtags" in the settings, lists the accounts you block and lets you
 "Unblock" them.
@@ -16,7 +17,8 @@ back when you unblock.
 ## Muting an account
 
 "Mute" in the same menu hides the posts of the account, and its notifications, from you. It does not change who follows
-whom. The events they organize leave your lists, except those you answered, co-organize, or are invited to.
+whom. The events they organize and the voice chat rooms they host leave your lists, except those you take part in or are
+invited to.
 "Muted accounts", under "Blocks, mutes, and hashtags" in the settings, lists them, shows when a mute ends ("Until
 ...") and whether "Notifications hidden too", and lets you "Unmute".
 

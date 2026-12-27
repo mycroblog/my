@@ -2,9 +2,9 @@
 
 // The voice chat rooms for the listener (ADR-0100 §5, §8, §9, §10; FR-924, FR-928, FR-930), on the fake server
 // (app.samples.tsx): the list of the open rooms, empty, loading and failing; a room before the reader joins it (who is
-// in it, a co-host, a raised hand, a participant the reader blocks, marked); in it as a listener, with a hand raised,
+// in it, a co-host, a raised hand, and that someone the reader blocks or mutes is); in it as a listener, with a hand raised,
 // as a speaker, muted by a host, with reactions rising and people talking, its sound held back, the microphone
-// refused, the connection lost; why the reader is no longer in it (a host removed them, another device took the call,
+// refused, the connection lost; why the reader is no longer in it (a host removed them, they can no longer be in it, another device took the call,
 // the host ended the room), on its page and in the toast of another screen; a room that ended and one the reader does
 // not see; the page for a visitor, with and without the room's summary, and of a room that ended; the voice chat off;
 // and the ways in: a hashtag's page with its rooms, the profile of a room's host, and the notifications of a room.
@@ -95,7 +95,7 @@ export const MutedByHost: Story = {
   parameters: screen({ at: "/voice/{room:1}", joined: { room: 1, steps: ["speaker", "muted"] } }),
 };
 /**
- * Reactions over the stage (one from a participant the reader blocks is hidden), held at a moment of their rise so that
+ * Reactions over the stage (the server sends none of a participant the reader blocks), held at a moment of their rise so that
  * a shot shows them, and the host talking.
  */
 export const Reactions: Story = {
@@ -131,6 +131,10 @@ export const OverMax: Story = {
 /** A host removed the reader: the room's page says so over the room. */
 export const Removed: Story = {
   parameters: screen({ at: "/voice/{room:0}", joined: { room: 0, steps: ["removed"] } }),
+};
+/** The reader can no longer be in the room: the page says that alone, and not why. */
+export const Unavailable: Story = {
+  parameters: screen({ at: "/voice/{room:0}", joined: { room: 0, steps: ["unavailable"] } }),
 };
 /** The reader joined on another device: the call ended here. */
 export const Replaced: Story = {

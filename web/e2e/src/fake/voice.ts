@@ -15,6 +15,12 @@ import type { Handlers, Refusal, Schema } from "./spec";
 type Room = Schema<"VoiceRoom">;
 type Participant = Schema<"VoiceRoomParticipant">;
 
+/**
+ * What the server still says of a participant for a client of an earlier version, whether the reader blocks them: the
+ * client reads `blocks_participant` of the room in its place.
+ */
+export const sentToEarlierClients = (blocked: boolean) => ({ blocked });
+
 /** The longest text of a start post the fake takes, the room's link aside. */
 const startPostLimit = 500;
 
@@ -40,8 +46,10 @@ export type FakeVoice = {
   /** The reader's live session, and its room; null while the reader is in no room. */
   readonly joined: () => { readonly room: string; readonly session: string } | null;
   /**
-   * Sends `event` on the stream of the reader's session. `removed`, `replaced` and `ended` then close it, and the
-   * server holds the session no more (its heartbeat and stream answer 404); `ended` ends the room too.
+   * Sends `event` on the stream of the reader's session, but for a reaction of someone in a block with the reader, which
+   * the server withholds. `removed`, `replaced` and `ended` then close it, and the
+   * server holds the session no more (its heartbeat and stream answer 404); `ended` ends the room too, and `removed` for `unavailable`
+   * leaves it open, unseen by the reader (its summary says it is open, and the room answers 404).
    */
   readonly send: (event: FakeVoiceEvent) => void;
   /** Closes the stream of the reader's session without an event, as a network or a proxy does; the session stays. */
@@ -52,6 +60,8 @@ export type FakeVoice = {
   readonly endedRoomId: () => string;
   /** The ID of the fake's open room the reader does not see: its summary says it is open, and the room answers 404. */
   readonly hiddenRoomId: () => string;
+  /** The person of `username` joins the open room `id` as a listener: the stream of the reader in it says the room again. */
+  readonly participantJoins: (id: string, username: string) => void;
   /** The participant of `accountId` leaves the reader's room: its stream says the room again. */
   readonly participantLeaves: (accountId: string) => void;
   /** A host lets the reader speak in the room they are in (an explicit grant): its stream says the room again. */
@@ -138,6 +148,10 @@ export type VoiceContext = {
   readonly accountById: (id: string) => Schema<"Account"> | undefined;
   /** Whether the account of `follower` follows the account of `followee`, by their IDs. */
   readonly follows: (follower: string, followee: string) => boolean;
+  /** Whether the reader blocks the account of `id`. */
+  readonly blocks: (id: string) => boolean;
+  /** Whether the reader mutes the account of `id`. */
+  readonly mutes: (id: string) => boolean;
   /** Whether the reader blocks the account of `id`, or it blocks the reader. */
   readonly blocked: (id: string) => boolean;
   readonly problem: (status: number, title: string, more?: Partial<Schema<"Problem">>) => Refusal;
@@ -167,6 +181,9 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
   let reserved: string | undefined;
   /** The rooms that ended while the fake ran, by their IDs: their summary says so. */
   const endedRooms = new Map<string, string>([[c.ended.id, c.ended.name]]);
+
+  /** The open rooms the reader can no longer be in, nor see, by their IDs. */
+  const unseen = new Map<string, Room>();
 
   const roomOf = (id: string) => c.rooms.find((r) => r.id === id);
 
@@ -236,8 +253,14 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
     else mics.delete(participant);
     write("mic", { participant, on });
   };
+  /** That someone the reader blocks, or mutes, is in `room`, never who (ADR-0100 §18). */
+  const known = (room: Room): Pick<Room, "blocks_participant" | "mutes_participant"> => ({
+    blocks_participant: room.participants.some((p) => c.blocks(p.account.id)),
+    mutes_participant: room.participants.some((p) => c.mutes(p.account.id)),
+  });
   const streamed = (room: Room): Room => ({
     ...room,
+    ...known(room),
     can_speak: canSpeak(room),
     participants: room.participants.map((p) => ({
       ...p,
@@ -246,6 +269,7 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
   });
   const shown = (room: Room): Room => ({
     ...room,
+    ...known(room),
     can_speak: canSpeak(room),
     participants: room.participants.map((p) => {
       const copy = { ...p };
@@ -285,6 +309,10 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
         c.rooms.splice(c.rooms.indexOf(room), 1);
         endedRooms.set(room.id, room.name);
       } else takeOut(room);
+      if (event === "removed" && (reason === "unavailable" || reason === "blocked")) {
+        c.rooms.splice(c.rooms.indexOf(room), 1);
+        unseen.set(room.id, room);
+      }
     }
     joined = null;
   };
@@ -312,7 +340,7 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       hosting,
       cohosting: false,
       hand_raised: false,
-      blocked: false,
+      ...sentToEarlierClients(false),
       session,
     });
     room.participants_count += 1;
@@ -427,7 +455,7 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
     },
     "GET /voice/rooms/{id}/summary": ({ params }) => {
       if (c.off) return c.notFound();
-      const room = roomOf(params.id);
+      const room = roomOf(params.id) ?? unseen.get(params.id);
       if (room !== undefined) {
         const shows = c.summaries && room.visibility === "local";
         const about = shows
@@ -742,6 +770,7 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
         hearMic(event.data);
         return;
       }
+      if (event.event === "reaction" && c.blocked(event.data.participant)) return;
       write(event.event, event.data);
     },
     drop: closeStream,
@@ -755,6 +784,22 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       if (room === undefined) return;
       room.max_participants = max;
       write("state", streamed(room));
+    },
+    participantJoins: (id, username) => {
+      const room = roomOf(id);
+      const account = c.accountByName(username);
+      if (room === undefined || account === undefined) return;
+      room.participants.push({
+        account,
+        role: "listener",
+        hosting: false,
+        cohosting: false,
+        hand_raised: false,
+        ...sentToEarlierClients(c.blocks(account.id)),
+        session: `fake-peer-${username}`,
+      });
+      room.participants_count += 1;
+      if (joined?.room === id) write("state", streamed(room));
     },
     participantLeaves: (accountId) => {
       const room = joined === null ? undefined : roomOf(joined.room);

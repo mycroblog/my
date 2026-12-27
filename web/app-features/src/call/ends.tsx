@@ -11,12 +11,17 @@ import { dismissRoomEnd, useRoomEnd, type RoomEnd } from "./room-end";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
+/**
+ * Whether the call ended since the reader can no longer be in the room, for a reason they are not told; a server of an
+ * earlier version says `blocked`, which the reader must not learn (ADR-0100 §18).
+ */
+export const isUnavailableEnd = ({ reason }: RoomEnd["end"]): boolean =>
+  reason === "unavailable" || reason === "blocked";
+
 /** The sentence that says why the call in a room ended. */
 export function endSentence({ room, end }: RoomEnd, t: T): string {
   const kind = ["removed", "replaced", "ended", "lost"].includes(end.kind) ? end.kind : "other";
-  // A server of an earlier version says `blocked`, which the reader must not learn (ADR-0100 §18).
-  const reason = end.reason === "blocked" ? "unavailable" : end.reason;
-  return t("voice.end", { kind, reason, room });
+  return t("voice.end", { kind, reason: isUnavailableEnd(end) ? "unavailable" : end.reason, room });
 }
 
 /** The toast of the call that ended, unless the reader is on its room's page (`pathname`); `onOpen` opens the room. */

@@ -79,6 +79,7 @@ import { financeAdminHandlers, type FakeFinanceAdmin, type FakeFinanceAdminOptio
 import { supporterHandlers, type FakeSupporterOptions, type FakeSupporters } from "./supporters";
 import { supportersAdminHandlers, type FakeSupportersAdmin, type FakeSupportersAdminOptions } from "./supporters-admin";
 import {
+  sentToEarlierClients,
   voiceHandlers,
   type FakeVoice,
   type FakeVoiceMany,
@@ -2576,7 +2577,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     hosting: username === r.host,
     cohosting: r.co?.includes(username) === true,
     hand_raised: r.hand?.includes(username) === true,
-    blocked: blocksEither(username),
+    ...sentToEarlierClients(blocking.has(`${viewer}>${username}`)),
     // Their live session, which the room's stream names, and nothing connects to.
     session: `fake-peer-${username}`,
   });
@@ -2656,6 +2657,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       const b = usernameOf.get(followee);
       return a !== undefined && b !== undefined && follows_(a, b);
     },
+    blocks: (id) => blocking.has(`${viewer}>${usernameOf.get(id) ?? ""}`),
+    mutes: (id) => muting.has(`${viewer}>${usernameOf.get(id) ?? ""}`),
     blocked: (id) => {
       const username = usernameOf.get(id);
       return username !== undefined && blocksEither(username);

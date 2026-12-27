@@ -389,15 +389,18 @@ export async function markAccountLists(queryClient: QueryClient, id: string, mar
   ]);
 }
 
-/** The changes that begin or end a block or a mute, which change what the events tell the viewer (ADR-0161 §18). */
+/**
+ * The changes that begin or end a block or a mute, which change what the events (ADR-0161 §18) and the voice chat
+ * rooms (ADR-0100 §18) tell the viewer.
+ */
 const hides: ReadonlySet<RelationshipChange> = new Set(["block", "unblock", "mute", "unmute"]);
 
 /**
  * Marks what a block or a mute, made or ended, changes of the events: which ones the viewer sees and lists, and what
  * each tells of its people. The shown ones are read now; a board only as `marking` says, since a post pressed on it
- * stays where it is.
+ * stays where it is. The voice chat rooms, which tell the same of theirs, are read as they open again.
  */
-async function markEvents(queryClient: QueryClient, marking: Marking): Promise<void> {
+async function markGatherings(queryClient: QueryClient, marking: Marking): Promise<void> {
   const isBoard = (path: unknown) => path === "/events/{id}/board";
   await Promise.all([
     queryClient.invalidateQueries({
@@ -407,6 +410,10 @@ async function markEvents(queryClient: QueryClient, marking: Marking): Promise<v
     queryClient.invalidateQueries({
       predicate: ({ queryKey: [, path] }) => isBoard(path),
       refetchType: marking === "shown" ? "active" : "none",
+    }),
+    queryClient.invalidateQueries({
+      predicate: ({ queryKey: [, path] }) => typeof path === "string" && path.startsWith("/voice/rooms"),
+      refetchType: "none",
     }),
   ]);
 }
@@ -424,7 +431,7 @@ export async function changeRelationship(
   const relationship = await send(data, id, change);
   await Promise.all([
     relationship === undefined ? undefined : cacheRelationship(data, relationship, marking),
-    typeof change !== "string" || hides.has(change) ? markEvents(data.queryClient, marking) : undefined,
+    typeof change !== "string" || hides.has(change) ? markGatherings(data.queryClient, marking) : undefined,
   ]);
 }
 
