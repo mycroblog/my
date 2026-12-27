@@ -12,9 +12,10 @@
 // image has no border and blends into the surface; it is described by the page's own description of it, or is
 // decorative. The link is named by what it shows, in its order: the site, the title, the description, the author.
 
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { cloneElement, useId, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { tv } from "tailwind-variants/lite";
 import { Blurhash } from "./blurhash";
+import { raisedSurface } from "./button";
 import { Box, Column, Row, Stack } from "./layout";
 import { stringsIn, useReader } from "./locale";
 import { SensitiveLine, sensitiveLabel } from "./media";
@@ -73,7 +74,7 @@ const card = tv({
 });
 
 /** The line of the page's author: an inline avatar and the name, which ends in an ellipsis where the line is narrower. */
-function AuthorLine({ className, children }: { className: string; children: ReactNode }) {
+export function AuthorLine({ className, children }: { className: string; children: ReactNode }) {
   return (
     <Row
       as="span"
@@ -92,7 +93,7 @@ function AuthorLine({ className, children }: { className: string; children: Reac
  * The lines its title takes, one or two, as laid out at the card's width: the description takes the rest of three. Two
  * until it is laid out, or where a line's height cannot be read.
  */
-function useTitleLines() {
+export function useTitleLines() {
   const ref = useRef<HTMLElement>(null);
   const [lines, setLines] = useState<1 | 2>(2);
   useLayoutEffect(() => {
@@ -114,23 +115,33 @@ function useTitleLines() {
   return [ref, lines] as const;
 }
 
-export function LinkCard({
-  href,
-  title,
-  description,
-  site,
+/** The picture of a card, and how it shows: what every card with one takes (`LinkCard`, `PageCard`). */
+export type CardPicture = Pick<LinkCardProps, "image" | "size" | "sensitive" | "defaultShown">;
+
+/**
+ * A card, as one link: its picture above or beside its text, on the raised surface; a sensitive one covered, under the
+ * line that shows it, outside the link. `link` is the link's element, with its address and how it opens; `after` what a
+ * screen reader reads at the link's end.
+ */
+export function CardFrame({
+  link: element,
   image,
   size = "large",
   sensitive = false,
   defaultShown = false,
-  author,
   lang,
-}: LinkCardProps) {
+  after,
+  children,
+}: CardPicture & {
+  link: ReactElement<{ id?: string; dir?: string; className?: string }>;
+  lang?: string | undefined;
+  after?: ReactNode;
+  children: ReactNode;
+}) {
   const { lang: reader, direction } = useReader(undefined);
   const { t } = stringsIn(reader);
   const [shown, setShown] = useState(defaultShown);
   const id = useId();
-  const [titleRef, titleLines] = useTitleLines();
   const coverable = sensitive && image !== undefined;
   const covered = coverable && !shown;
   const s = card({ size, covered });
@@ -139,11 +150,7 @@ export function LinkCard({
   // The image above the text, or beside it.
   const Layout = size === "large" ? Column : Row;
   const link = (
-    <Layout
-      as={<a id={id} href={href} target="_blank" rel="noopener noreferrer nofollow" dir={direction} />}
-      clip
-      className={s.root()}
-    >
+    <Layout as={cloneElement(element, { id, dir: direction })} clip className={s.root()} {...raisedSurface}>
       {image !== undefined && (
         <Box
           as="span"
@@ -173,25 +180,9 @@ export function LinkCard({
         </Box>
       )}
       <Stack as="span" grow pack="start" gap="hair" className={s.text()} lang={lang}>
-        <Box as="bdi" lines={1} className={s.site()} dir="auto">
-          {site}
-        </Box>
-        <Box as={<span ref={titleRef} />} lines={2} className={s.title()} dir="auto">
-          {title}
-        </Box>
-        {description !== "" && (
-          <Box as="span" lines={titleLines === 1 ? 2 : 1} className={s.description()} dir="auto">
-            {description}
-          </Box>
-        )}
-        {author !== undefined && (
-          <>
-            <AuthorLine className={s.author()}>{author.shown}</AuthorLine>
-            <span className="sr-only">{t("card.author", { name: author.name })}</span>
-          </>
-        )}
+        {children}
       </Stack>
-      <span className="sr-only"> {t("media.new_tab")}</span>
+      {after}
     </Layout>
   );
   if (!coverable) return link;
@@ -207,5 +198,37 @@ export function LinkCard({
       />
       {link}
     </Stack>
+  );
+}
+
+export function LinkCard({ href, title, description, site, author, lang, ...picture }: LinkCardProps) {
+  const { t } = stringsIn(useReader(undefined).lang);
+  const [titleRef, titleLines] = useTitleLines();
+  const s = card({ size: picture.size ?? "large" });
+  return (
+    <CardFrame
+      {...picture}
+      link={<a href={href} target="_blank" rel="noopener noreferrer nofollow" />}
+      lang={lang}
+      after={<span className="sr-only"> {t("media.new_tab")}</span>}
+    >
+      <Box as="bdi" lines={1} className={s.site()} dir="auto">
+        {site}
+      </Box>
+      <Box as={<span ref={titleRef} />} lines={2} className={s.title()} dir="auto">
+        {title}
+      </Box>
+      {description !== "" && (
+        <Box as="span" lines={titleLines === 1 ? 2 : 1} className={s.description()} dir="auto">
+          {description}
+        </Box>
+      )}
+      {author !== undefined && (
+        <>
+          <AuthorLine className={s.author()}>{author.shown}</AuthorLine>
+          <span className="sr-only">{t("card.author", { name: author.name })}</span>
+        </>
+      )}
+    </CardFrame>
   );
 }
