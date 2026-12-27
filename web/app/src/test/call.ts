@@ -25,10 +25,18 @@ type FakeRoomSession = RoomSession & {
   /** Has it refuse the next ones, as a browser that does not give the microphone. */
   readonly refuseProcessing: () => void;
   readonly reconnected: Parameters<RoomSession["reconnect"]>[0][];
+  /** The sound outputs it was given, in their order. */
+  readonly outputs: readonly string[];
+  /** The microphone it hears goes away, as one unplugged: the browser's default takes its place. */
+  readonly loseInput: () => void;
   readonly closed: () => boolean;
 };
 
-function fakeRoomSession(options: RoomSessionOptions): FakeRoomSession {
+/** A RoomSession on fakes; `outputSelection`: in a browser that chooses where the sound plays. */
+function fakeRoomSession(options: RoomSessionOptions, outputSelection: boolean): FakeRoomSession {
+  const listeners = new Map<string, Set<(...args: never[]) => void>>();
+  const outputs: string[] = [];
+  let input = "";
   const renewed: Parameters<RoomSession["renew"]>[0][] = [];
   const reconnected: Parameters<RoomSession["reconnect"]>[0][] = [];
   const microphones: boolean[] = [];
@@ -39,7 +47,12 @@ function fakeRoomSession(options: RoomSessionOptions): FakeRoomSession {
   return {
     kind: "p2p",
     session: options.session,
-    capabilities: { outputSelection: false },
+    capabilities: { outputSelection },
+    outputs,
+    loseInput: () => {
+      input = "";
+      for (const listener of listeners.get("inputDevice") ?? []) (listener as (deviceId: string) => void)(input);
+    },
     options,
     renewed,
     reconnected,
@@ -53,13 +66,20 @@ function fakeRoomSession(options: RoomSessionOptions): FakeRoomSession {
       microphones.push(on);
       return Promise.resolve();
     },
-    setInputDevice: () => Promise.resolve(),
+    setInputDevice: (deviceId) => {
+      input = deviceId;
+      return Promise.resolve();
+    },
     setProcessing: (processing) => {
       if (refusesProcessing) return Promise.reject(new Error("fake: no microphone"));
       processings.push(processing);
       return Promise.resolve();
     },
-    setOutputDevice: () => Promise.reject(new Error("fake: no output selection")),
+    setOutputDevice: (deviceId) => {
+      if (!outputSelection) return Promise.reject(new Error("fake: no output selection"));
+      outputs.push(deviceId);
+      return Promise.resolve();
+    },
     renew: (grant) => {
       renewed.push(grant);
     },
@@ -73,11 +93,18 @@ function fakeRoomSession(options: RoomSessionOptions): FakeRoomSession {
       talking: new Set(),
       playbackBlocked: false,
       microphone: microphones.at(-1) ?? false,
-      inputDevice: "",
+      inputDevice: input,
       quality: null,
       failure: null,
     }),
-    on: () => () => undefined,
+    on: (event, listener) => {
+      const heard = listeners.get(event) ?? new Set();
+      listeners.set(event, heard);
+      heard.add(listener);
+      return () => {
+        heard.delete(listener);
+      };
+    },
     close: () => {
       closed = true;
       state = "closed";
@@ -148,9 +175,9 @@ export type FakeCalls = {
 
 /**
  * Runs the calls on fakes until the test ends, and then ends the call the test left on, as a page that closes does.
- * Call it before the test joins.
+ * Call it before the test joins; `outputs`: in a browser that chooses where the sound plays.
  */
-export function callsOnFakes(): FakeCalls {
+export function callsOnFakes({ outputs = false }: { outputs?: boolean } = {}): FakeCalls {
   const clock = manualClock();
   const sessions: FakeRoomSession[] = [];
   const hides = new Set<() => void>();
@@ -170,7 +197,7 @@ export function callsOnFakes(): FakeCalls {
   const restore = runCallsOn({
     clock,
     createSession: (options) => {
-      const made = fakeRoomSession(options);
+      const made = fakeRoomSession(options, outputs);
       sessions.push(made);
       return made;
     },

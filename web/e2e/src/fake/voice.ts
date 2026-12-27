@@ -82,6 +82,8 @@ export type FakeVoice = {
   readonly grantReader: () => void;
   /** A host declines the reader's raised hand in the room they are in: its stream says the room again. */
   readonly declineReader: () => void;
+  /** The host names the reader a co-host of the room they are in: its stream says the room again. */
+  readonly cohostReader: () => void;
   /**
    * The host of the reader's room, another than the reader, sets its maximum to `max`, below the people in it too
    * (nobody leaves): its stream says the room again.
@@ -902,6 +904,11 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
     },
     declineReader: () => {
       changeOther(c.viewer().id, lower);
+    },
+    cohostReader: () => {
+      changeOther(c.viewer().id, (self) => {
+        self.cohosting = true;
+      });
     },
     entryOf: (id) => {
       if (c.off) return undefined;
