@@ -188,7 +188,11 @@ WHERE e.author_account_id IN (
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.arg(viewer) AND e.kind = 'boost' AND e.author_account_id <> sqlc.arg(viewer)
       AND (dm.domain = e.original_author_domain OR right(e.original_author_domain, length(dm.domain) + 1) = '.' || dm.domain))
-  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und' OR e.language = ANY(sqlc.arg(languages)::text[]))
+  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY(sqlc.arg(language_heads)::text[])
+    OR (split_part(e.language, '-', 1) = ANY(sqlc.arg(language_bases)::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL(sqlc.arg(other_language_regions)::text[])))
 ORDER BY e.id DESC
 LIMIT sqlc.arg(page_limit);
 
@@ -217,7 +221,11 @@ WHERE e.is_local AND e.kind = 'post' AND e.visibility IN ('public', 'local')
     SELECT 1 FROM feed_exclusions x
     WHERE x.viewer_account_id = sqlc.narg(viewer)::uuid AND x.target_account_id = e.author_account_id
       AND (x.expires_at IS NULL OR x.expires_at > sqlc.arg(now)::timestamptz))
-  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und' OR e.language = ANY(sqlc.arg(languages)::text[]))
+  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY(sqlc.arg(language_heads)::text[])
+    OR (split_part(e.language, '-', 1) = ANY(sqlc.arg(language_bases)::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL(sqlc.arg(other_language_regions)::text[])))
 ORDER BY e.id DESC
 LIMIT sqlc.arg(page_limit);
 
@@ -254,7 +262,11 @@ WHERE e.kind = 'post' AND e.visibility = 'public'
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.narg(viewer)::uuid
       AND (dm.domain = e.author_domain OR right(e.author_domain, length(dm.domain) + 1) = '.' || dm.domain))
-  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und' OR e.language = ANY(sqlc.arg(languages)::text[]))
+  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY(sqlc.arg(language_heads)::text[])
+    OR (split_part(e.language, '-', 1) = ANY(sqlc.arg(language_bases)::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL(sqlc.arg(other_language_regions)::text[])))
 ORDER BY e.id DESC
 LIMIT sqlc.arg(page_limit);
 
@@ -291,7 +303,11 @@ WHERE t.tag_id = sqlc.arg(tag_id) AND t.visibility IN ('public', 'local')
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.narg(viewer)::uuid
       AND (dm.domain = e.author_domain OR right(e.author_domain, length(dm.domain) + 1) = '.' || dm.domain))
-  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und' OR e.language = ANY(sqlc.arg(languages)::text[]))
+  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY(sqlc.arg(language_heads)::text[])
+    OR (split_part(e.language, '-', 1) = ANY(sqlc.arg(language_bases)::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL(sqlc.arg(other_language_regions)::text[])))
 ORDER BY t.entry_id DESC
 LIMIT sqlc.arg(page_limit);
 
@@ -335,7 +351,11 @@ WHERE e.author_account_id = sqlc.arg(author)
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.narg(viewer)::uuid
       AND (dm.domain = e.original_author_domain OR right(e.original_author_domain, length(dm.domain) + 1) = '.' || dm.domain)))
-  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und' OR e.language = ANY(sqlc.arg(languages)::text[]))
+  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY(sqlc.arg(language_heads)::text[])
+    OR (split_part(e.language, '-', 1) = ANY(sqlc.arg(language_bases)::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL(sqlc.arg(other_language_regions)::text[])))
   AND (NOT sqlc.arg(exclude_replies)::boolean OR NOT e.is_reply)
   AND (NOT sqlc.arg(exclude_boosts)::boolean OR e.kind = 'post')
   AND (NOT sqlc.arg(only_media)::boolean OR e.has_media)
@@ -361,7 +381,11 @@ WHERE t.author_account_id = sqlc.arg(author) AND t.tag_id = sqlc.arg(tag_id)
     OR (sqlc.arg(include_direct)::boolean
     AND t.visibility = 'direct' AND (t.author_account_id = sqlc.narg(viewer)::uuid OR EXISTS (
       SELECT 1 FROM feed_direct_recipients d WHERE d.recipient_account_id = sqlc.narg(viewer)::uuid AND d.entry_id = t.entry_id))))
-  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und' OR e.language = ANY(sqlc.arg(languages)::text[]))
+  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY(sqlc.arg(language_heads)::text[])
+    OR (split_part(e.language, '-', 1) = ANY(sqlc.arg(language_bases)::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL(sqlc.arg(other_language_regions)::text[])))
   AND (NOT sqlc.arg(exclude_replies)::boolean OR NOT e.is_reply)
   AND (NOT sqlc.arg(only_media)::boolean OR e.has_media)
   AND (NOT sqlc.arg(only_links)::boolean OR e.has_link)
@@ -524,7 +548,11 @@ WHERE e.author_account_id IN (
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.arg(viewer) AND e.kind = 'boost'
       AND (dm.domain = e.original_author_domain OR right(e.original_author_domain, length(dm.domain) + 1) = '.' || dm.domain))
-  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und' OR e.language = ANY(sqlc.arg(languages)::text[]))
+  AND (sqlc.arg(all_languages)::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY(sqlc.arg(language_heads)::text[])
+    OR (split_part(e.language, '-', 1) = ANY(sqlc.arg(language_bases)::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL(sqlc.arg(other_language_regions)::text[])))
 ORDER BY e.id DESC
 LIMIT sqlc.arg(page_limit);
 

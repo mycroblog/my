@@ -127,6 +127,16 @@ type OauthClientSecretRotation struct {
 	RotatedAt     int64
 }
 
+type OauthClientTrustAttempt struct {
+	ID          string
+	TrustID     string
+	Outcome     string
+	Claim       sql.NullString
+	Subject     string
+	JwtID       sql.NullString
+	AttemptedAt int64
+}
+
 type PasskeyCredential struct {
 	ID             string
 	UserID         string

@@ -1785,6 +1785,7 @@ const (
 	ConfirmedOperationAccountDeletion     ConfirmedOperation = "account_deletion"
 	ConfirmedOperationAccountMove         ConfirmedOperation = "account_move"
 	ConfirmedOperationLink                ConfirmedOperation = "link"
+	ConfirmedOperationOauthAppTrust       ConfirmedOperation = "oauth_app_trust"
 	ConfirmedOperationPasskeyRegistration ConfirmedOperation = "passkey_registration"
 	ConfirmedOperationPasswordChange      ConfirmedOperation = "password_change"
 	ConfirmedOperationPasswordRemoval     ConfirmedOperation = "password_removal"
@@ -1800,6 +1801,8 @@ func (e ConfirmedOperation) Valid() bool {
 	case ConfirmedOperationAccountMove:
 		return true
 	case ConfirmedOperationLink:
+		return true
+	case ConfirmedOperationOauthAppTrust:
 		return true
 	case ConfirmedOperationPasskeyRegistration:
 		return true
@@ -4602,6 +4605,39 @@ const (
 func (e OAuthAppTokenTokenType) Valid() bool {
 	switch e {
 	case OAuthAppTokenTokenTypeBearer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OAuthAppTrustOutcome.
+const (
+	OAuthAppTrustOutcomeAudience OAuthAppTrustOutcome = "audience"
+	OAuthAppTrustOutcomeClaim    OAuthAppTrustOutcome = "claim"
+	OAuthAppTrustOutcomeIssued   OAuthAppTrustOutcome = "issued"
+	OAuthAppTrustOutcomeLifetime OAuthAppTrustOutcome = "lifetime"
+	OAuthAppTrustOutcomeScope    OAuthAppTrustOutcome = "scope"
+	OAuthAppTrustOutcomeSubject  OAuthAppTrustOutcome = "subject"
+	OAuthAppTrustOutcomeType     OAuthAppTrustOutcome = "type"
+)
+
+// Valid indicates whether the value is a known member of the OAuthAppTrustOutcome enum.
+func (e OAuthAppTrustOutcome) Valid() bool {
+	switch e {
+	case OAuthAppTrustOutcomeAudience:
+		return true
+	case OAuthAppTrustOutcomeClaim:
+		return true
+	case OAuthAppTrustOutcomeIssued:
+		return true
+	case OAuthAppTrustOutcomeLifetime:
+		return true
+	case OAuthAppTrustOutcomeScope:
+		return true
+	case OAuthAppTrustOutcomeSubject:
+		return true
+	case OAuthAppTrustOutcomeType:
 		return true
 	default:
 		return false
@@ -10317,8 +10353,8 @@ type CloseServiceRequest struct {
 
 // ConfirmedOperation An operation that the user confirms: registering a passkey (`passkey_registration`),
 // changing or setting the password (`password_change`), removing it (`password_removal`),
-// deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), and linking an
-// account at a login provider (`link`).
+// deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), linking an
+// account at a login provider (`link`), and trusting an external issuer (`oauth_app_trust`).
 type ConfirmedOperation string
 
 // Conversation A conversation of the user's direct messages: the `direct` posts that the user sent or
@@ -10844,6 +10880,34 @@ type CreateOAuthAppRequest struct {
 
 	// Website The app's home page, an absolute `https` or `http` URL of at most 2048 bytes.
 	Website *string `json:"website,omitempty"`
+}
+
+// CreateOAuthAppTrustRequest The external issuer to trust, the conditions on its JWTs, and what confirms the request:
+// the user's `password`, a `passkey` of the user, or an `external_confirmation`.
+type CreateOAuthAppTrustRequest struct {
+	// Claims Conditions on other claims; the JWT meets all of them. Each names another claim.
+	Claims *[]OAuthAppTrustClaim `json:"claims,omitempty"`
+
+	// ExternalConfirmation The `external_confirmation` token of a re-authentication with a linked login provider
+	// (`POST /linked_identities/confirmation`) for this operation, in place of the password.
+	ExternalConfirmation *ExternalConfirmationToken `json:"external_confirmation,omitempty"`
+
+	// Issuer The issuer, exactly as its JWTs have it in `iss`: an `https` URL without a query or a
+	// fragment, whose `/.well-known/openid-configuration` the server can read.
+	Issuer string `json:"issuer"`
+
+	// Passkey The browser's answer to a confirmation with a passkey, which confirms an operation.
+	Passkey *PasskeyAssertion `json:"passkey,omitempty"`
+
+	// Password The user's current password.
+	Password *string `json:"password,omitempty"`
+
+	// Scope Space-separated scopes of the access tokens, within the app's; omitted or empty, the
+	// app's whole scope. A permission scope needs the permission on the user's roles.
+	Scope *string `json:"scope,omitempty"`
+
+	// Subjects The accepted values of `sub`; the JWT has one of them exactly.
+	Subjects []string `json:"subjects"`
 }
 
 // CreateOwnInviteRequest A new invite of the user's own, within the caps of the instance settings.
@@ -12847,8 +12911,8 @@ type ExternalAuthorizationStart struct {
 type ExternalConfirmationRequest struct {
 	// Operation An operation that the user confirms: registering a passkey (`passkey_registration`),
 	// changing or setting the password (`password_change`), removing it (`password_removal`),
-	// deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), and linking an
-	// account at a login provider (`link`).
+	// deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), linking an
+	// account at a login provider (`link`), and trusting an external issuer (`oauth_app_trust`).
 	Operation ConfirmedOperation `json:"operation"`
 
 	// ProviderId The ID of a resource, a UUIDv7 in its canonical string form.
@@ -15923,6 +15987,80 @@ type OAuthAppToken struct {
 // OAuthAppTokenTokenType defines model for OAuthAppToken.TokenType.
 type OAuthAppTokenTokenType string
 
+// OAuthAppTrust An external issuer whose JWTs get an access token of the app, and the conditions on them.
+type OAuthAppTrust struct {
+	// Attempts The latest attempts with a JWT that the issuer signed, newest first, at most 20. An
+	// attempt with a JWT whose signature does not verify is not recorded.
+	Attempts []OAuthAppTrustAttempt `json:"attempts"`
+
+	// Claims The conditions on other claims; empty when there are none.
+	Claims []OAuthAppTrustClaim `json:"claims"`
+
+	// CreatedAt When the trust was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// Id The ID of a resource, a UUIDv7 in its canonical string form.
+	//
+	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+	Id Id `json:"id"`
+
+	// Issuer The `iss` of the JWTs.
+	Issuer string `json:"issuer"`
+
+	// LastIssuedAt When the trust last gave an access token; absent when it never did.
+	LastIssuedAt *time.Time `json:"last_issued_at,omitempty"`
+
+	// Scope The most an access token gets, space-separated scopes.
+	Scope string `json:"scope"`
+
+	// Subjects The accepted values of `sub`.
+	Subjects []string `json:"subjects"`
+}
+
+// OAuthAppTrustAttempt A JWT of the issuer that asked for an access token of the app.
+type OAuthAppTrustAttempt struct {
+	// AttemptedAt When the server received it.
+	AttemptedAt time.Time `json:"attempted_at"`
+
+	// Claim The claim that did not meet its condition; only with the outcome `claim`.
+	Claim *string `json:"claim,omitempty"`
+
+	// JwtId The `jti` of the JWT, cut to 256 characters; absent when it has none.
+	JwtId *string `json:"jwt_id,omitempty"`
+
+	// Outcome What came of an attempt: `issued` an access token, or the first check that the JWT failed.
+	// `type` is its `typ` header, `audience` an `aud` other than the server's origin alone,
+	// `lifetime` an `exp`, `iat`, or `nbf` that is absent or out of range or a lifetime over 24
+	// hours, `subject` its `sub`, `claim` a condition on another claim, and `scope` a request
+	// for more than the trust gives.
+	Outcome OAuthAppTrustOutcome `json:"outcome"`
+
+	// Subject The `sub` of the JWT, cut to 1024 characters; empty when it has none.
+	Subject string `json:"subject"`
+}
+
+// OAuthAppTrustClaim A condition on a claim of the JWT. The claim is a string, a number, or a boolean, compared
+// as text (`123`, `true`); a claim that is absent or of another type does not meet it.
+type OAuthAppTrustClaim struct {
+	// Name The claim, other than `iss`, `sub`, `aud`, `exp`, `nbf`, `iat`, and `jti`.
+	Name string `json:"name"`
+
+	// Values The accepted values; the claim has one of them exactly.
+	Values []string `json:"values"`
+}
+
+// OAuthAppTrustList The trusts of an OAuth app, oldest first; there are at most 10.
+type OAuthAppTrustList struct {
+	Items []OAuthAppTrust `json:"items"`
+}
+
+// OAuthAppTrustOutcome What came of an attempt: `issued` an access token, or the first check that the JWT failed.
+// `type` is its `typ` header, `audience` an `aud` other than the server's origin alone,
+// `lifetime` an `exp`, `iat`, or `nbf` that is absent or out of range or a lifetime over 24
+// hours, `subject` its `sub`, `claim` a condition on another claim, and `scope` a request
+// for more than the trust gives.
+type OAuthAppTrustOutcome string
+
 // OAuthClientRegistration The route by which an OAuth client was registered: `first_party` is one of the
 // server's own clients, `user` a client that a signed-in user registered, `metadata_document` a
 // client whose `client_id` is the URL of a Client ID Metadata Document, and `dynamic` a client
@@ -16429,6 +16567,11 @@ type Preferences struct {
 	TimelineAutoInsert bool `json:"timeline_auto_insert"`
 
 	// TimelineLanguages The languages that timelines show, sorted; empty shows every language.
+	//
+	// Languages compare by language and script, in every timeline and in the events of its stream. A tag
+	// without a script has the usual one of its language and region, so `zh`, `zh-CN` and `zh-Hans` are one
+	// choice, `zh-TW`, `zh-HK` and `zh-Hant` another, and `pt` is `pt-BR` and `pt-PT` too. Posts without a
+	// language always show.
 	TimelineLanguages []string `json:"timeline_languages"`
 }
 
@@ -16529,6 +16672,8 @@ type PreviewDomainBlockImportRequest struct {
 //     provider already.
 //   - `/api/v1/problems/too-many-oauth-apps` (409): the user already has the most OAuth apps
 //     allowed (25). Delete one first.
+//   - `/api/v1/problems/too-many-oauth-app-trusts` (409): the OAuth app already has the most
+//     trusts allowed (10). Delete one first.
 //   - `/api/v1/problems/oauth-app-registration-disabled` (403): the server does not let users
 //     register OAuth apps.
 //   - `/api/v1/problems/public-oauth-app` (409): the OAuth app is public and has no secret.
@@ -18789,7 +18934,8 @@ type UpdatePreferencesRequest struct {
 	// TimelineAutoInsert Whether the web client inserts new timeline posts without asking.
 	TimelineAutoInsert *bool `json:"timeline_auto_insert,omitempty"`
 
-	// TimelineLanguages The languages that timelines show, at most 64; empty shows every language.
+	// TimelineLanguages The languages that timelines show, at most 64; empty shows every language. `Preferences` says how
+	// they compare.
 	TimelineLanguages *[]string `json:"timeline_languages,omitempty"`
 }
 
@@ -19840,6 +19986,11 @@ type LoginProviderId = Id
 //
 // Examples: 01890a5d-ac96-774b-bcce-b302099a8057
 type OAuthAppId = Id
+
+// OAuthAppTrustId The ID of a resource, a UUIDv7 in its canonical string form.
+//
+// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+type OAuthAppTrustId = Id
 
 // OAuthClientHost defines model for OAuthClientHost.
 type OAuthClientHost = string
@@ -21359,6 +21510,9 @@ type UpdateOAuthAppJSONRequestBody = UpdateOAuthAppRequest
 
 // IssueOAuthAppTokenJSONRequestBody defines body for IssueOAuthAppToken for application/json ContentType.
 type IssueOAuthAppTokenJSONRequestBody = IssueOAuthAppTokenRequest
+
+// CreateOAuthAppTrustJSONRequestBody defines body for CreateOAuthAppTrust for application/json ContentType.
+type CreateOAuthAppTrustJSONRequestBody = CreateOAuthAppTrustRequest
 
 // CreatePasskeyJSONRequestBody defines body for CreatePasskey for application/json ContentType.
 type CreatePasskeyJSONRequestBody = CreatePasskeyRequest
@@ -30206,6 +30360,71 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /oauth_apps/{id}/tokens (the `IssueOAuthAppToken` operationId).
 	IssueOAuthAppToken(ctx context.Context, id OAuthAppId, body IssueOAuthAppTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListOAuthAppTrusts List the trusts of an OAuth app
+	//
+	// The external issuers whose JWTs get an access token of the app for the authenticated
+	// user (the JWT bearer grant of `/oauth/token`), oldest first, each with its latest
+	// attempts. An unknown or deleted app, or one that another user registered, is a 404.
+	//
+	// Corresponds with GET /oauth_apps/{id}/trusts (the `ListOAuthAppTrusts` operationId).
+	ListOAuthAppTrusts(ctx context.Context, id OAuthAppId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateOAuthAppTrustWithBody Trust the JWTs of an external issuer
+	//
+	// Lets a workload whose JWT meets every condition of the trust get an access token of the
+	// app that acts as the authenticated user. A trust does not expire and cannot be changed:
+	// delete it and create another. The server reads the issuer's OpenID Connect Discovery
+	// document first; one that it cannot reach or use is a 422 naming `issuer`.
+	//
+	// The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+	// `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+	// passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+	// 422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+	// external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+	// wrong ones per user are accepted every hour.
+	//
+	// A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+	// `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+	// 409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+	// user registered, is a 404.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /oauth_apps/{id}/trusts (the `CreateOAuthAppTrust` operationId).
+	CreateOAuthAppTrustWithBody(ctx context.Context, id OAuthAppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateOAuthAppTrust Trust the JWTs of an external issuer
+	//
+	// Lets a workload whose JWT meets every condition of the trust get an access token of the
+	// app that acts as the authenticated user. A trust does not expire and cannot be changed:
+	// delete it and create another. The server reads the issuer's OpenID Connect Discovery
+	// document first; one that it cannot reach or use is a 422 naming `issuer`.
+	//
+	// The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+	// `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+	// passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+	// 422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+	// external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+	// wrong ones per user are accepted every hour.
+	//
+	// A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+	// `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+	// 409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+	// user registered, is a 404.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /oauth_apps/{id}/trusts (the `CreateOAuthAppTrust` operationId).
+	CreateOAuthAppTrust(ctx context.Context, id OAuthAppId, body CreateOAuthAppTrustJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteOAuthAppTrust Delete a trust of an OAuth app
+	//
+	// Deletes the trust for good and revokes every access token it gave. An unknown or deleted
+	// trust or app, or an app that another user registered, is a 404.
+	//
+	// Corresponds with DELETE /oauth_apps/{id}/trusts/{trust_id} (the `DeleteOAuthAppTrust` operationId).
+	DeleteOAuthAppTrust(ctx context.Context, id OAuthAppId, trustId OAuthAppTrustId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListPasskeys List the authenticated user's passkeys
 	//
@@ -42925,6 +43144,111 @@ func (c *Client) IssueOAuthAppTokenWithBody(ctx context.Context, id OAuthAppId, 
 // Corresponds with POST /oauth_apps/{id}/tokens (the `IssueOAuthAppToken` operationId).
 func (c *Client) IssueOAuthAppToken(ctx context.Context, id OAuthAppId, body IssueOAuthAppTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssueOAuthAppTokenRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListOAuthAppTrusts List the trusts of an OAuth app
+//
+// The external issuers whose JWTs get an access token of the app for the authenticated
+// user (the JWT bearer grant of `/oauth/token`), oldest first, each with its latest
+// attempts. An unknown or deleted app, or one that another user registered, is a 404.
+//
+// Corresponds with GET /oauth_apps/{id}/trusts (the `ListOAuthAppTrusts` operationId).
+func (c *Client) ListOAuthAppTrusts(ctx context.Context, id OAuthAppId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListOAuthAppTrustsRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateOAuthAppTrustWithBody Trust the JWTs of an external issuer
+//
+// Lets a workload whose JWT meets every condition of the trust get an access token of the
+// app that acts as the authenticated user. A trust does not expire and cannot be changed:
+// delete it and create another. The server reads the issuer's OpenID Connect Discovery
+// document first; one that it cannot reach or use is a 422 naming `issuer`.
+//
+// The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+// `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+// passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+// 422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+// external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+// wrong ones per user are accepted every hour.
+//
+// A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+// `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+// 409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+// user registered, is a 404.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /oauth_apps/{id}/trusts (the `CreateOAuthAppTrust` operationId).
+func (c *Client) CreateOAuthAppTrustWithBody(ctx context.Context, id OAuthAppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateOAuthAppTrustRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateOAuthAppTrust Trust the JWTs of an external issuer
+//
+// Lets a workload whose JWT meets every condition of the trust get an access token of the
+// app that acts as the authenticated user. A trust does not expire and cannot be changed:
+// delete it and create another. The server reads the issuer's OpenID Connect Discovery
+// document first; one that it cannot reach or use is a 422 naming `issuer`.
+//
+// The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+// `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+// passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+// 422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+// external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+// wrong ones per user are accepted every hour.
+//
+// A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+// `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+// 409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+// user registered, is a 404.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /oauth_apps/{id}/trusts (the `CreateOAuthAppTrust` operationId).
+func (c *Client) CreateOAuthAppTrust(ctx context.Context, id OAuthAppId, body CreateOAuthAppTrustJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateOAuthAppTrustRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteOAuthAppTrust Delete a trust of an OAuth app
+//
+// Deletes the trust for good and revokes every access token it gave. An unknown or deleted
+// trust or app, or an app that another user registered, is a 404.
+//
+// Corresponds with DELETE /oauth_apps/{id}/trusts/{trust_id} (the `DeleteOAuthAppTrust` operationId).
+func (c *Client) DeleteOAuthAppTrust(ctx context.Context, id OAuthAppId, trustId OAuthAppTrustId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteOAuthAppTrustRequest(c.Server, id, trustId)
 	if err != nil {
 		return nil, err
 	}
@@ -62981,6 +63305,128 @@ func NewIssueOAuthAppTokenRequestWithBody(server string, id OAuthAppId, contentT
 	return req, nil
 }
 
+// NewListOAuthAppTrustsRequest constructs an http.Request for the ListOAuthAppTrusts method
+func NewListOAuthAppTrustsRequest(server string, id OAuthAppId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oauth_apps/" + pathParam0 + "/trusts"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateOAuthAppTrustRequest calls the generic CreateOAuthAppTrust builder with application/json body
+func NewCreateOAuthAppTrustRequest(server string, id OAuthAppId, body CreateOAuthAppTrustJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateOAuthAppTrustRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewCreateOAuthAppTrustRequestWithBody constructs an http.Request for the CreateOAuthAppTrust method, with any body, and a specified content type
+func NewCreateOAuthAppTrustRequestWithBody(server string, id OAuthAppId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oauth_apps/" + pathParam0 + "/trusts"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteOAuthAppTrustRequest constructs an http.Request for the DeleteOAuthAppTrust method
+func NewDeleteOAuthAppTrustRequest(server string, id OAuthAppId, trustId OAuthAppTrustId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "trust_id", trustId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oauth_apps/" + pathParam0 + "/trusts/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListPasskeysRequest constructs an http.Request for the ListPasskeys method
 func NewListPasskeysRequest(server string) (*http.Request, error) {
 	var err error
@@ -74203,6 +74649,75 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /oauth_apps/{id}/tokens (the `IssueOAuthAppToken` operationId).
 	IssueOAuthAppTokenWithResponse(ctx context.Context, id OAuthAppId, body IssueOAuthAppTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*IssueOAuthAppTokenResponse, error)
+
+	// ListOAuthAppTrustsWithResponse List the trusts of an OAuth app
+	//
+	// The external issuers whose JWTs get an access token of the app for the authenticated
+	// user (the JWT bearer grant of `/oauth/token`), oldest first, each with its latest
+	// attempts. An unknown or deleted app, or one that another user registered, is a 404.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /oauth_apps/{id}/trusts (the `ListOAuthAppTrusts` operationId).
+	ListOAuthAppTrustsWithResponse(ctx context.Context, id OAuthAppId, reqEditors ...RequestEditorFn) (*ListOAuthAppTrustsResponse, error)
+
+	// CreateOAuthAppTrustWithBodyWithResponse Trust the JWTs of an external issuer
+	//
+	// Lets a workload whose JWT meets every condition of the trust get an access token of the
+	// app that acts as the authenticated user. A trust does not expire and cannot be changed:
+	// delete it and create another. The server reads the issuer's OpenID Connect Discovery
+	// document first; one that it cannot reach or use is a 422 naming `issuer`.
+	//
+	// The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+	// `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+	// passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+	// 422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+	// external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+	// wrong ones per user are accepted every hour.
+	//
+	// A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+	// `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+	// 409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+	// user registered, is a 404.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /oauth_apps/{id}/trusts (the `CreateOAuthAppTrust` operationId).
+	CreateOAuthAppTrustWithBodyWithResponse(ctx context.Context, id OAuthAppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOAuthAppTrustResponse, error)
+
+	// CreateOAuthAppTrustWithResponse Trust the JWTs of an external issuer
+	//
+	// Lets a workload whose JWT meets every condition of the trust get an access token of the
+	// app that acts as the authenticated user. A trust does not expire and cannot be changed:
+	// delete it and create another. The server reads the issuer's OpenID Connect Discovery
+	// document first; one that it cannot reach or use is a 422 naming `issuer`.
+	//
+	// The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+	// `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+	// passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+	// 422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+	// external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+	// wrong ones per user are accepted every hour.
+	//
+	// A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+	// `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+	// 409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+	// user registered, is a 404.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /oauth_apps/{id}/trusts (the `CreateOAuthAppTrust` operationId).
+	CreateOAuthAppTrustWithResponse(ctx context.Context, id OAuthAppId, body CreateOAuthAppTrustJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOAuthAppTrustResponse, error)
+
+	// DeleteOAuthAppTrustWithResponse Delete a trust of an OAuth app
+	//
+	// Deletes the trust for good and revokes every access token it gave. An unknown or deleted
+	// trust or app, or an app that another user registered, is a 404.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /oauth_apps/{id}/trusts/{trust_id} (the `DeleteOAuthAppTrust` operationId).
+	DeleteOAuthAppTrustWithResponse(ctx context.Context, id OAuthAppId, trustId OAuthAppTrustId, reqEditors ...RequestEditorFn) (*DeleteOAuthAppTrustResponse, error)
 
 	// ListPasskeysWithResponse List the authenticated user's passkeys
 	//
@@ -100593,6 +101108,187 @@ func (r IssueOAuthAppTokenResponse) ContentType() string {
 	return ""
 }
 
+// ListOAuthAppTrustsResponse200Headers the declared response headers of an HTTP 200 response for ListOAuthAppTrusts
+type ListOAuthAppTrustsResponse200Headers struct {
+	CacheControl *string
+}
+
+// ListOAuthAppTrustsResponseDefaultHeaders the declared response headers of an HTTP default response for ListOAuthAppTrusts
+type ListOAuthAppTrustsResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type ListOAuthAppTrustsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OAuthAppTrustList
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListOAuthAppTrustsResponse200Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ListOAuthAppTrustsResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListOAuthAppTrustsResponse) GetJSON200() *OAuthAppTrustList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ListOAuthAppTrustsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListOAuthAppTrustsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListOAuthAppTrustsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListOAuthAppTrustsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListOAuthAppTrustsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateOAuthAppTrustResponse201Headers the declared response headers of an HTTP 201 response for CreateOAuthAppTrust
+type CreateOAuthAppTrustResponse201Headers struct {
+	CacheControl *string
+}
+
+// CreateOAuthAppTrustResponseDefaultHeaders the declared response headers of an HTTP default response for CreateOAuthAppTrust
+type CreateOAuthAppTrustResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type CreateOAuthAppTrustResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *OAuthAppTrust
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CreateOAuthAppTrustResponse201Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *CreateOAuthAppTrustResponseDefaultHeaders
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateOAuthAppTrustResponse) GetJSON201() *OAuthAppTrust {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r CreateOAuthAppTrustResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateOAuthAppTrustResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateOAuthAppTrustResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateOAuthAppTrustResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateOAuthAppTrustResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteOAuthAppTrustResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteOAuthAppTrust
+type DeleteOAuthAppTrustResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type DeleteOAuthAppTrustResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteOAuthAppTrustResponseDefaultHeaders
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r DeleteOAuthAppTrustResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteOAuthAppTrustResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteOAuthAppTrustResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteOAuthAppTrustResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteOAuthAppTrustResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListPasskeysResponse200Headers the declared response headers of an HTTP 200 response for ListPasskeys
 type ListPasskeysResponse200Headers struct {
 	CacheControl *string
@@ -117063,6 +117759,99 @@ func (c *ClientWithResponses) IssueOAuthAppTokenWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseIssueOAuthAppTokenResponse(rsp)
+}
+
+// ListOAuthAppTrustsWithResponse List the trusts of an OAuth app
+//
+// The external issuers whose JWTs get an access token of the app for the authenticated
+// user (the JWT bearer grant of `/oauth/token`), oldest first, each with its latest
+// attempts. An unknown or deleted app, or one that another user registered, is a 404.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /oauth_apps/{id}/trusts (the `ListOAuthAppTrusts` operationId).
+func (c *ClientWithResponses) ListOAuthAppTrustsWithResponse(ctx context.Context, id OAuthAppId, reqEditors ...RequestEditorFn) (*ListOAuthAppTrustsResponse, error) {
+	rsp, err := c.ListOAuthAppTrusts(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListOAuthAppTrustsResponse(rsp)
+}
+
+// CreateOAuthAppTrustWithBodyWithResponse Trust the JWTs of an external issuer
+//
+// Lets a workload whose JWT meets every condition of the trust get an access token of the
+// app that acts as the authenticated user. A trust does not expire and cannot be changed:
+// delete it and create another. The server reads the issuer's OpenID Connect Discovery
+// document first; one that it cannot reach or use is a 422 naming `issuer`.
+//
+// The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+// `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+// passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+// 422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+// external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+// wrong ones per user are accepted every hour.
+//
+// A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+// `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+// 409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+// user registered, is a 404.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /oauth_apps/{id}/trusts (the `CreateOAuthAppTrust` operationId).
+func (c *ClientWithResponses) CreateOAuthAppTrustWithBodyWithResponse(ctx context.Context, id OAuthAppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOAuthAppTrustResponse, error) {
+	rsp, err := c.CreateOAuthAppTrustWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateOAuthAppTrustResponse(rsp)
+}
+
+// CreateOAuthAppTrustWithResponse Trust the JWTs of an external issuer
+//
+// Lets a workload whose JWT meets every condition of the trust get an access token of the
+// app that acts as the authenticated user. A trust does not expire and cannot be changed:
+// delete it and create another. The server reads the issuer's OpenID Connect Discovery
+// document first; one that it cannot reach or use is a 422 naming `issuer`.
+//
+// The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+// `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+// passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+// 422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+// external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+// wrong ones per user are accepted every hour.
+//
+// A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+// `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+// 409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+// user registered, is a 404.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /oauth_apps/{id}/trusts (the `CreateOAuthAppTrust` operationId).
+func (c *ClientWithResponses) CreateOAuthAppTrustWithResponse(ctx context.Context, id OAuthAppId, body CreateOAuthAppTrustJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOAuthAppTrustResponse, error) {
+	rsp, err := c.CreateOAuthAppTrust(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateOAuthAppTrustResponse(rsp)
+}
+
+// DeleteOAuthAppTrustWithResponse Delete a trust of an OAuth app
+//
+// Deletes the trust for good and revokes every access token it gave. An unknown or deleted
+// trust or app, or an app that another user registered, is a 404.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /oauth_apps/{id}/trusts/{trust_id} (the `DeleteOAuthAppTrust` operationId).
+func (c *ClientWithResponses) DeleteOAuthAppTrustWithResponse(ctx context.Context, id OAuthAppId, trustId OAuthAppTrustId, reqEditors ...RequestEditorFn) (*DeleteOAuthAppTrustResponse, error) {
+	rsp, err := c.DeleteOAuthAppTrust(ctx, id, trustId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteOAuthAppTrustResponse(rsp)
 }
 
 // ListPasskeysWithResponse List the authenticated user's passkeys
@@ -149215,6 +150004,223 @@ func ParseIssueOAuthAppTokenResponse(rsp *http.Response) (*IssueOAuthAppTokenRes
 		response.Headers201 = &headers
 	case true:
 		var headers IssueOAuthAppTokenResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListOAuthAppTrustsResponse parses an HTTP response from a ListOAuthAppTrustsWithResponse call
+func ParseListOAuthAppTrustsResponse(rsp *http.Response) (*ListOAuthAppTrustsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListOAuthAppTrustsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OAuthAppTrustList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ListOAuthAppTrustsResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers200 = &headers
+	case true:
+		var headers ListOAuthAppTrustsResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCreateOAuthAppTrustResponse parses an HTTP response from a CreateOAuthAppTrustWithResponse call
+func ParseCreateOAuthAppTrustResponse(rsp *http.Response) (*CreateOAuthAppTrustResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateOAuthAppTrustResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest OAuthAppTrust
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CreateOAuthAppTrustResponse201Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers201 = &headers
+	case true:
+		var headers CreateOAuthAppTrustResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteOAuthAppTrustResponse parses an HTTP response from a DeleteOAuthAppTrustWithResponse call
+func ParseDeleteOAuthAppTrustResponse(rsp *http.Response) (*DeleteOAuthAppTrustResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteOAuthAppTrustResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case true:
+		var headers DeleteOAuthAppTrustResponseDefaultHeaders
 		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

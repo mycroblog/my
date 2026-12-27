@@ -67,6 +67,25 @@ type ScopeRisk = (typeof scopeRisks)[number];
 /** The scopes of `scope`, a space-separated list as the server writes one. */
 export const scopesOf = (scope: string): string[] => scope.split(/\s+/).filter((name) => name !== "");
 
+/** The permission a permission scope names (`admin:manage_invites`); undefined for any other scope. */
+function permissionOf(scope: string): string | undefined {
+  const name = /^admin:(.+)$/.exec(scope)?.[1];
+  // The broad administration scopes are no permission's, and no app has them.
+  return name === undefined || name === "read" || name === "write" ? undefined : name;
+}
+
+/**
+ * The scopes a token of the reader's own may have, of an app's `scope`: all but the permission scopes that the
+ * reader's `permissions` do not have.
+ */
+export const offeredScopes = (scope: string, permissions: readonly string[]): string =>
+  scopesOf(scope)
+    .filter((name) => {
+      const permission = permissionOf(name);
+      return permission === undefined || permissions.includes(permission);
+    })
+    .join(" ");
+
 /** The weight of a scope: one with a caution or of the administration, one that changes things, or one that reads. */
 function riskOf(scope: string): ScopeRisk {
   if (cautions[scope] !== undefined || scope === "admin" || scope.startsWith("admin:")) return "caution";

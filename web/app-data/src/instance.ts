@@ -63,6 +63,18 @@ export function useInstance(): Instance | undefined {
 }
 
 /**
+ * The origin of the server, which is the issuer of its tokens and so the audience of an ID token shown to it: the one
+ * the app talks to, else the one at the instance's domain; empty until either is known.
+ */
+export function useServerOrigin(): string {
+  const data = useAppData();
+  const domain = useInstance()?.domain;
+  const server = serverOf(data);
+  if (server !== "") return new URL(server).origin;
+  return domain === undefined ? "" : `https://${domain}`;
+}
+
+/**
  * The address of the instance's status page: the last answer's, which the device keeps while the server does not
  * answer; undefined when it has none.
  */

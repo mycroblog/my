@@ -430,6 +430,77 @@ CREATE TABLE oauth_token_family_last_used (
   last_used_at timestamptz NOT NULL
 );
 
+-- Resource: an external issuer whose JWTs get an access token of a client that acts as the user who
+-- registered the client (ADR-0090 §20). issuer is the iss of the JWTs, exactly; scope is the most a
+-- token gets. A trust never changes: its owner deletes it and creates another.
+CREATE TABLE oauth_client_trusts (
+  id uuid NOT NULL PRIMARY KEY,
+  oauth_client_id uuid NOT NULL,
+  issuer text NOT NULL CHECK (length(issuer) BETWEEN 1 AND 2048),
+  scope text NOT NULL,
+  created_at timestamptz NOT NULL
+);
+CREATE INDEX oauth_client_trusts_oauth_client_id ON oauth_client_trusts (oauth_client_id, id);
+
+-- Resource (child of a trust): a sub that the JWTs may have. The key is the position, because a sub
+-- can be longer than an index entry.
+CREATE TABLE oauth_client_trust_subjects (
+  trust_id uuid NOT NULL,
+  position integer NOT NULL CHECK (position >= 0),
+  subject text NOT NULL CHECK (length(subject) BETWEEN 1 AND 1024),
+  PRIMARY KEY (trust_id, position)
+);
+
+-- Resource (child of a trust): a value that another claim may have. A JWT meets the conditions
+-- when each claim named here has one of its values. The positions keep the order of the claims
+-- and of their values.
+CREATE TABLE oauth_client_trust_claims (
+  trust_id uuid NOT NULL,
+  position integer NOT NULL CHECK (position >= 0),
+  claim text NOT NULL CHECK (length(claim) BETWEEN 1 AND 128),
+  value text NOT NULL CHECK (length(value) BETWEEN 1 AND 1024),
+  PRIMARY KEY (trust_id, position)
+);
+
+-- Event: the owner deleted a trust, at most once; it revoked the tokens the trust gave.
+CREATE TABLE oauth_client_trust_deletions (
+  trust_id uuid NOT NULL PRIMARY KEY,
+  deleted_at timestamptz NOT NULL
+);
+
+-- Event: a JWT that the issuer of a trust signed asked for an access token. outcome is issued or the
+-- first check that it failed, and claim names the claim of the outcome claim. subject ('' for none)
+-- and jwt_id (NULL for none) are its sub and jti, cut. A trust keeps its latest attempts, and none
+-- past their retention.
+CREATE TABLE oauth_client_trust_attempts (
+  id uuid NOT NULL PRIMARY KEY,
+  trust_id uuid NOT NULL,
+  outcome text NOT NULL CHECK (outcome IN ('issued', 'type', 'audience', 'lifetime', 'subject', 'claim', 'scope')),
+  claim text,
+  subject text NOT NULL,
+  jwt_id text,
+  attempted_at timestamptz NOT NULL,
+  CHECK ((outcome = 'claim') = (claim IS NOT NULL))
+);
+CREATE INDEX oauth_client_trust_attempts_trust_id ON oauth_client_trust_attempts (trust_id, id DESC);
+CREATE INDEX oauth_client_trust_attempts_attempted_at ON oauth_client_trust_attempts (attempted_at);
+
+-- Resource (child of an access token): the trust that gave the token, which its deletion revokes.
+-- It stays as long as the token, also when the attempt is gone. The token starts its family, which
+-- has no refresh token.
+CREATE TABLE oauth_client_trust_tokens (
+  token_id uuid NOT NULL PRIMARY KEY,
+  trust_id uuid NOT NULL
+);
+CREATE INDEX oauth_client_trust_tokens_trust_id ON oauth_client_trust_tokens (trust_id);
+
+-- Current value: when a trust last gave an access token. The row exists once it gave one, and stays
+-- when the attempt and the token are gone.
+CREATE TABLE oauth_client_trust_last_issued (
+  trust_id uuid NOT NULL PRIMARY KEY,
+  last_issued_at timestamptz NOT NULL
+);
+
 -- ---------------------------------------------------------------------------------------------
 -- identity: registration, invites, email verification, and one-time tokens
 -- (FR-001, FR-002).

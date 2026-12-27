@@ -4,7 +4,8 @@
 // reader allows an app at the consent screen, the app trades its code for a token, and the settings list it among
 // the apps the reader authorized; revoked there, it is gone at once and after a reload, and its token is refused. And
 // a reader registers an app of their own, issues a token of it for their account, and the token answers at the API
-// as them. Each reader is a fresh person, who alone authorizes and registers. What each screen shows and asks is a
+// as them. And a reader adds a trust policy (§20) to an app of theirs and deletes it. Each reader is a fresh person,
+// who alone authorizes and registers. What each screen shows and asks is a
 // component test on the fake (app-features, settings/apps/*.dom.test.tsx).
 
 import type { Page } from "@playwright/test";
@@ -86,4 +87,37 @@ test("a reader registers an app of their own, which shows its client ID and its 
   // The token is not shown again: back on the app's screen, it is nowhere.
   await app.finish();
   await expect(app.accessToken).toHaveCount(0);
+});
+
+// The server reads the issuer's OpenID configuration as it adds the policy: GitHub's is on the public network, so the
+// policy is of the fake OpenID Connect provider beside the demo server, as one of any other platform. What GitHub's
+// fields fill in is a component test (app-features, settings/apps/trust-form.dom.test.tsx).
+test("a reader adds a trust policy to an app of their own, which the server keeps, and deletes it", async ({
+  page,
+  signIn,
+  fresh,
+}) => {
+  const issuer = process.env["E2E_OIDC_ISSUER"];
+  if (issuer === undefined) throw new Error("e2e: no issuer; run the specs with scripts/task.sh web:e2e");
+  const reader = await fresh.person();
+  await signIn(reader);
+  const apps = new Apps(page);
+  await apps.goTo();
+  await apps.register({ name: "E2E news", redirectUri: "https://news.test/callback", scopes: "read write:statuses" });
+  await apps.finish();
+  const app = await apps.openOwn("E2E news");
+
+  await app.addTrust({ issuer, subject: "publisher", scopes: "write:statuses" }, reader.password);
+
+  await expect(app.trust("publisher")).toBeVisible();
+  await page.reload();
+  await expect(app.trust("publisher")).toBeVisible();
+
+  await app.deleteTrust("publisher");
+
+  await expect(app.trusts).toBeVisible();
+  await expect(app.trust("publisher")).toHaveCount(0);
+  await page.reload();
+  await expect(app.trusts.getByRole("link", { name: "Add a trust policy", exact: true })).toBeVisible();
+  await expect(app.trust("publisher")).toHaveCount(0);
 });

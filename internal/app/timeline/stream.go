@@ -10,6 +10,7 @@ import (
 	"github.com/mycroblog/my/internal/app/stream"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/timeline"
+	"github.com/mycroblog/my/internal/i18n"
 )
 
 // RegisterCommitHooks signals every new home timeline entry to pub once the command that adds
@@ -396,7 +397,7 @@ func (s *Service) entryFor(ctx context.Context, vctx appcontent.ViewContext, vie
 		if len(f.Exclusions[e.AuthorAccountID]) > 0 || len(muted[v.Viewer.AccountID]) > 0 {
 			continue // the viewer's listing leaves it out
 		}
-		if len(v.Languages) > 0 && e.Language != "und" && !slices.Contains(v.Languages, e.Language) {
+		if !i18n.NewLanguageFilter(v.Languages).Keeps(e.Language) {
 			continue
 		}
 		if f.canView(vctx, v.Viewer, e) {

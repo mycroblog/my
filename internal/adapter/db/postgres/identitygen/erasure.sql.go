@@ -160,6 +160,78 @@ func (q *Queries) EraseExternalIdentityUnlinks(ctx context.Context, userID strin
 	return err
 }
 
+const eraseOAuthClientTrustAttempts = `-- name: EraseOAuthClientTrustAttempts :exec
+
+DELETE FROM oauth_client_trust_attempts WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = $1::uuid)
+`
+
+// The trusts of the clients that the user registered: every token they gave is the user's.
+func (q *Queries) EraseOAuthClientTrustAttempts(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, eraseOAuthClientTrustAttempts, userID)
+	return err
+}
+
+const eraseOAuthClientTrustClaims = `-- name: EraseOAuthClientTrustClaims :exec
+DELETE FROM oauth_client_trust_claims WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = $1::uuid)
+`
+
+func (q *Queries) EraseOAuthClientTrustClaims(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, eraseOAuthClientTrustClaims, userID)
+	return err
+}
+
+const eraseOAuthClientTrustDeletions = `-- name: EraseOAuthClientTrustDeletions :exec
+DELETE FROM oauth_client_trust_deletions WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = $1::uuid)
+`
+
+func (q *Queries) EraseOAuthClientTrustDeletions(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, eraseOAuthClientTrustDeletions, userID)
+	return err
+}
+
+const eraseOAuthClientTrustLastIssued = `-- name: EraseOAuthClientTrustLastIssued :exec
+DELETE FROM oauth_client_trust_last_issued WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = $1::uuid)
+`
+
+func (q *Queries) EraseOAuthClientTrustLastIssued(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, eraseOAuthClientTrustLastIssued, userID)
+	return err
+}
+
+const eraseOAuthClientTrustSubjects = `-- name: EraseOAuthClientTrustSubjects :exec
+DELETE FROM oauth_client_trust_subjects WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = $1::uuid)
+`
+
+func (q *Queries) EraseOAuthClientTrustSubjects(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, eraseOAuthClientTrustSubjects, userID)
+	return err
+}
+
+const eraseOAuthClientTrustTokens = `-- name: EraseOAuthClientTrustTokens :exec
+DELETE FROM oauth_client_trust_tokens WHERE trust_id IN (
+  SELECT t.id FROM oauth_client_trusts t JOIN oauth_clients c ON c.id = t.oauth_client_id WHERE c.owner_user_id = $1::uuid)
+`
+
+func (q *Queries) EraseOAuthClientTrustTokens(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, eraseOAuthClientTrustTokens, userID)
+	return err
+}
+
+const eraseOAuthClientTrusts = `-- name: EraseOAuthClientTrusts :exec
+DELETE FROM oauth_client_trusts WHERE oauth_client_id IN (
+  SELECT c.id FROM oauth_clients c WHERE c.owner_user_id = $1::uuid)
+`
+
+func (q *Queries) EraseOAuthClientTrusts(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, eraseOAuthClientTrusts, userID)
+	return err
+}
+
 const erasePasskeyCredentialRevocations = `-- name: ErasePasskeyCredentialRevocations :exec
 DELETE FROM passkey_credential_revocations WHERE passkey_id IN (
   SELECT c.id FROM passkey_credentials c WHERE c.user_id = $1)

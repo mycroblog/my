@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+description: |
+  A condition on a claim of the JWT. The claim is a string, a number, or a boolean, compared
+  as text (`123`, `true`); a claim that is absent or of another type does not meet it.
+type: object
+required: [name, values]
+properties:
+  name:
+    description: The claim, other than `iss`, `sub`, `aud`, `exp`, `nbf`, `iat`, and `jti`.
+    type: string
+    minLength: 1
+    maxLength: 128
+  values:
+    description: The accepted values; the claim has one of them exactly.
+    type: array
+    minItems: 1
+    maxItems: 10
+    items:
+      type: string
+      minLength: 1
+      maxLength: 1024

@@ -73,9 +73,9 @@ These names are used under the activities below. List each one you use.
 | --- | --- |
 | Purposes | Creating accounts, signing in, recovering access, deciding registrations |
 | Data subjects | People with an account, people applying for one |
-| Personal data | Email addresses, password hash, two-factor secret and hashed recovery codes, passkeys, the identifier at a login provider, preferences (language, time zone, posting defaults), registration reason, invite and decision, roles, hashed session and app tokens |
+| Personal data | Email addresses, password hash, two-factor secret and hashed recovery codes, passkeys, the identifier at a login provider, preferences (language, time zone, posting defaults), registration reason, invite and decision, roles, hashed session and app tokens, the trust policies of their apps and the identifiers of the jobs that used them |
 | Recipients | Hosting, mail provider, login providers, staff with `manage_accounts` |
-| Erasure | Account erasure: 7 days after deletion. A deactivated account is deleted after 30 days. Sessions, tokens, and codes: 30 days after expiry. Invites and role grants, the account URI, and the username stay. An account that nobody deletes stays |
+| Erasure | Account erasure: 7 days after deletion. A deactivated account is deleted after 30 days. Sessions, tokens, and codes: 30 days after expiry. Attempts with a trust policy: 14 days. Invites and role grants, the account URI, and the username stay. An account that nobody deletes stays |
 | Legal basis | {{e.g. contract}} |
 
 ### 2. Protecting sign-in and registration

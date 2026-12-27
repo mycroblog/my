@@ -103,6 +103,7 @@ type Speakers string
 const (
 	SpeakersEveryone  Speakers = "everyone"
 	SpeakersFollowers Speakers = "followers"
+	SpeakersFollowing Speakers = "following"
 	SpeakersMutuals   Speakers = "mutuals"
 	SpeakersManual    Speakers = "manual"
 )
@@ -110,7 +111,7 @@ const (
 // Valid reports whether s is a known speakers setting.
 func (s Speakers) Valid() bool {
 	switch s {
-	case SpeakersEveryone, SpeakersFollowers, SpeakersMutuals, SpeakersManual:
+	case SpeakersEveryone, SpeakersFollowers, SpeakersFollowing, SpeakersMutuals, SpeakersManual:
 		return true
 	}
 	return false

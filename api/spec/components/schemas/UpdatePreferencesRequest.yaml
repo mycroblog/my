@@ -32,7 +32,9 @@ properties:
   link_card_size:
     $ref: ./LinkCardSize.yaml
   timeline_languages:
-    description: The languages that timelines show, at most 64; empty shows every language.
+    description: |
+      The languages that timelines show, at most 64; empty shows every language. `Preferences` says how
+      they compare.
     type: array
     maxItems: 64
     items:

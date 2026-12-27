@@ -256,20 +256,26 @@ WHERE t.tag_id IN (SELECT ft.tag_id FROM feed_tag_follows ft WHERE ft.account_id
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = ?1
       AND (dm.domain = e.author_domain OR substr(e.author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain))
-  AND (CAST(?5 AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(?6 AS TEXT))))
+  AND (CAST(?5 AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(?6 AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(?7 AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(?8 AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 GROUP BY t.entry_id
 ORDER BY t.entry_id DESC
-LIMIT ?7
+LIMIT ?9
 `
 
 type ListHomeTagEntriesParams struct {
-	Viewer       string
-	Before       string
-	WindowFloor  string
-	Now          int64
-	AllLanguages int64
-	Languages    string
-	PageLimit    int64
+	Viewer               string
+	Before               string
+	WindowFloor          string
+	Now                  int64
+	AllLanguages         int64
+	LanguageHeads        string
+	LanguageBases        string
+	OtherLanguageRegions string
+	PageLimit            int64
 }
 
 type ListHomeTagEntriesRow struct {
@@ -307,7 +313,9 @@ func (q *Queries) ListHomeTagEntries(ctx context.Context, arg ListHomeTagEntries
 		arg.WindowFloor,
 		arg.Now,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {

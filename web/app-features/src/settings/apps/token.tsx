@@ -33,21 +33,14 @@ import type { SettingsSubProps } from "../entries";
 import { useFaultFocus } from "../parts";
 import { refusedOf } from "./form";
 import { Once, Unread, type AppScreenProps } from "./parts";
-import { scopesOf } from "./scopes";
-
-/** The permission a permission scope names (`admin:manage_invites`); undefined for any other scope. */
-function permissionOf(scope: string): string | undefined {
-  const name = /^admin:(.+)$/.exec(scope)?.[1];
-  // The broad administration scopes are no permission's, and no app has them.
-  return name === undefined || name === "read" || name === "write" ? undefined : name;
-}
+import { offeredScopes, scopesOf } from "./scopes";
 
 export function AppToken({ id, onBack }: SettingsSubProps & AppScreenProps) {
   const { t } = stringsIn(useLocale().locale);
   const fieldId = useId();
   const { status, retry } = useOAuthAppTokenRead(id);
   const app = useOAuthApp(id);
-  const permissions: readonly string[] = usePermissions();
+  const permissions = usePermissions();
   const { issueToken } = useOAuthAppWrites();
   const [busy, setBusy] = useState(false);
   const [fault, setFault] = useState<string>();
@@ -84,12 +77,7 @@ export function AppToken({ id, onBack }: SettingsSubProps & AppScreenProps) {
     );
 
   // The scopes the reader may put in a token: the app's, without the permission scopes their account cannot have.
-  const offered = scopesOf(app.scope)
-    .filter((scope) => {
-      const permission = permissionOf(scope);
-      return permission === undefined || permissions.includes(permission);
-    })
-    .join(" ");
+  const offered = offeredScopes(app.scope, permissions);
 
   const submit = (form: HTMLFormElement) => {
     if (busy) return;

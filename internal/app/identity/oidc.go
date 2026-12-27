@@ -7,6 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"time"
+
+	"github.com/mycroblog/my/internal/app/kernel"
+	"github.com/mycroblog/my/internal/domain/identity"
 )
 
 // OIDCClient is the relying party's side of an OpenID Connect provider that an administrator
@@ -29,7 +32,35 @@ type OIDCClient interface {
 	// token does not verify, and with another error when the JWKS cannot be fetched or read
 	// (the provider's failure, not the token's).
 	VerifyIDToken(ctx context.Context, p OIDCProvider, raw string, check IDTokenCheck) (IDToken, error)
+	// DiscoverJWTIssuer returns where the JWTs of an issuer that a user trusts (ADR-0090 §20)
+	// verify, from the same document as Discover and with the same errors, except that the issuer
+	// needs no authorization or token endpoint: a platform that signs ID tokens for its workloads
+	// has none. Its requests, and those of VerifyJWT, count against JWTIssuerFetchLimit; over it,
+	// both fail with an error wrapping a *kernel.RateLimitedError.
+	DiscoverJWTIssuer(ctx context.Context, issuer string) (JWTIssuer, error)
+	// VerifyJWT verifies the signature of the compact JWS raw with a key of i's JWKS, fetched as by
+	// VerifyIDToken, and that its iss is i's, and returns its type and claims, which the caller
+	// checks. It fails with an error wrapping ErrInvalidIDToken when the JWT does not verify, and
+	// with another error when the JWKS cannot be fetched or read.
+	VerifyJWT(ctx context.Context, i JWTIssuer, raw string) (identity.JWTGrant, error)
 }
+
+// JWTIssuer is an issuer of JWTs as its Discovery document describes it.
+type JWTIssuer struct {
+	// Issuer is the issuer identifier, equal to the one DiscoverJWTIssuer was asked for.
+	Issuer  string
+	JWKSURI string
+	// SigningAlgs are the algorithms of OIDCSigningAlgs that the issuer lists; VerifyJWT accepts
+	// only these.
+	SigningAlgs []string
+}
+
+// JWTIssuerFetchLimit bounds the requests for the documents of the issuers that users trust, per
+// host: a user chooses the URLs, and anyone who knows a client_id can present a JWT.
+var JWTIssuerFetchLimit = kernel.Limit{Name: "oauth.jwt_issuer.host", Max: 60, Window: 10 * time.Minute}
+
+// OIDCClockSkew is the leeway of the time claims of an ID token and of a JWT of a trusted issuer.
+const OIDCClockSkew = time.Minute
 
 // OIDCSigningAlgs are the JWS algorithms an ID token may be signed with (ADR-0106 §1): never
 // none, and never an HMAC, whose key would be the client secret.

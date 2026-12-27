@@ -10,6 +10,7 @@ import (
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/timeline"
+	"github.com/mycroblog/my/internal/i18n"
 )
 
 // ErrNotFound reports that no row matches a lookup.
@@ -164,9 +165,8 @@ type Window struct {
 	Before string
 	// Limit is the largest number of entries to return.
 	Limit int
-	// Languages keeps only the entries in these languages and in UndeterminedLanguage; nil or
-	// empty keeps every language (FR-208).
-	Languages []string
+	// Languages keeps only the entries in some languages (FR-208).
+	Languages i18n.LanguageFilter
 	// Now decides which mutes and restrictions are in force.
 	Now time.Time
 }

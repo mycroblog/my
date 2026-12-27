@@ -15,7 +15,8 @@ import (
 // Retention of the expired sign-in records.
 const (
 	// JobPurgeAuthRecords deletes the expired sessions, authorization codes, token families, and
-	// one-time tokens past their retention; no payload.
+	// one-time tokens, and the attempts on the trusts of OAuth apps, past their retention; no
+	// payload.
 	JobPurgeAuthRecords = "identity.purge_auth_records"
 	// AuthRecordPurgeInterval is the period of the purge's schedule.
 	AuthRecordPurgeInterval = time.Hour
@@ -23,6 +24,8 @@ const (
 	// clock starts when its last token expires, so that the reuse of a rotated refresh token is
 	// detected for as long as any token of the family works.
 	AuthRecordRetention = 30 * 24 * time.Hour
+	// OAuthAppTrustAttemptRetention is how long an attempt with a JWT on a trust stays.
+	OAuthAppTrustAttemptRetention = 14 * 24 * time.Hour
 	// AuthRecordPurgeBatch is the number of parent rows (families, codes, sessions, or tokens) one
 	// transaction deletes; authRecordPurgeMaxBatches bounds the batches of one kind in one run, and
 	// the next run continues.
@@ -35,8 +38,8 @@ const (
 // parents it deleted. The database adapters implement it and pass federationtest.AccountErasureContract.
 type AuthRecordPurgeRepository interface {
 	// DeleteExpiredTokenFamilies deletes the token families whose every access and refresh token
-	// expired before t, with their revocations, last use, and the authorization code that started
-	// them with its redemption.
+	// expired before t, with their revocations, last use, the authorization code that started
+	// them with its redemption, and what ties them to the trust that gave them.
 	DeleteExpiredTokenFamilies(ctx context.Context, tx uow.Tx, t time.Time, limit int) (int64, error)
 	// DeleteExpiredUnredeemedCodes deletes the authorization codes that expired before t without
 	// being exchanged.
@@ -48,6 +51,8 @@ type AuthRecordPurgeRepository interface {
 	// DeleteExpiredUserTokens deletes the one-time tokens that expired before t with their
 	// redemptions.
 	DeleteExpiredUserTokens(ctx context.Context, tx uow.Tx, t time.Time, limit int) (int64, error)
+	// DeleteOldOAuthAppTrustAttempts deletes the attempts on the trusts of OAuth apps made before t.
+	DeleteOldOAuthAppTrustAttempts(ctx context.Context, tx uow.Tx, t time.Time, limit int) (int64, error)
 }
 
 // AuthRecordPurgeDeps are the ports of the purge.
@@ -85,16 +90,18 @@ func (p *AuthRecordPurger) RegisterJobs(h *queue.JobHandlerRegistry, s *queue.Sc
 // Run deletes the records past their retention, at most authRecordPurgeMaxBatches batches of each
 // kind, and returns how many parent rows it deleted. It is safe to repeat.
 func (p *AuthRecordPurger) Run(ctx context.Context) (int64, error) {
-	before := p.d.Clock.Now().Add(-AuthRecordRetention)
+	now := p.d.Clock.Now()
 	r := p.d.Repository
 	steps := []struct {
-		name string
-		del  func(context.Context, uow.Tx, time.Time, int) (int64, error)
+		name      string
+		retention time.Duration
+		del       func(context.Context, uow.Tx, time.Time, int) (int64, error)
 	}{
-		{"token families", r.DeleteExpiredTokenFamilies},
-		{"authorization codes", r.DeleteExpiredUnredeemedCodes},
-		{"sessions", r.DeleteExpiredSessions},
-		{"user tokens", r.DeleteExpiredUserTokens},
+		{"token families", AuthRecordRetention, r.DeleteExpiredTokenFamilies},
+		{"authorization codes", AuthRecordRetention, r.DeleteExpiredUnredeemedCodes},
+		{"sessions", AuthRecordRetention, r.DeleteExpiredSessions},
+		{"user tokens", AuthRecordRetention, r.DeleteExpiredUserTokens},
+		{"attempts on OAuth app trusts", OAuthAppTrustAttemptRetention, r.DeleteOldOAuthAppTrustAttempts},
 	}
 	var total int64
 	for _, s := range steps {
@@ -102,7 +109,7 @@ func (p *AuthRecordPurger) Run(ctx context.Context) (int64, error) {
 			var n int64
 			err := p.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 				var err error
-				n, err = s.del(ctx, tx, before, p.d.Batch)
+				n, err = s.del(ctx, tx, now.Add(-s.retention), p.d.Batch)
 				return err
 			})
 			if err != nil {

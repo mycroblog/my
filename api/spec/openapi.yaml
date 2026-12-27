@@ -265,6 +265,10 @@ paths:
     $ref: ./paths/oauth_apps_{id}_rotate_secret.yaml
   /oauth_apps/{id}/tokens:
     $ref: ./paths/oauth_apps_{id}_tokens.yaml
+  /oauth_apps/{id}/trusts:
+    $ref: ./paths/oauth_apps_{id}_trusts.yaml
+  /oauth_apps/{id}/trusts/{trust_id}:
+    $ref: ./paths/oauth_apps_{id}_trusts_{trust_id}.yaml
   /accounts/lookup:
     $ref: ./paths/accounts_lookup.yaml
   /accounts/relationships:
@@ -1118,6 +1122,8 @@ components:
       $ref: ./components/parameters/HashtagName.yaml
     OAuthAppId:
       $ref: ./components/parameters/OAuthAppId.yaml
+    OAuthAppTrustId:
+      $ref: ./components/parameters/OAuthAppTrustId.yaml
     RegistrationId:
       $ref: ./components/parameters/RegistrationId.yaml
     RelayId:
@@ -1886,6 +1892,8 @@ components:
       $ref: ./components/schemas/CreateOwnInviteRequest.yaml
     CreateOAuthAppRequest:
       $ref: ./components/schemas/CreateOAuthAppRequest.yaml
+    CreateOAuthAppTrustRequest:
+      $ref: ./components/schemas/CreateOAuthAppTrustRequest.yaml
     CreatePasskeyRequest:
       $ref: ./components/schemas/CreatePasskeyRequest.yaml
     CreateRelayRequest:
@@ -2318,6 +2326,16 @@ components:
       $ref: ./components/schemas/OAuthAppSecret.yaml
     OAuthAppToken:
       $ref: ./components/schemas/OAuthAppToken.yaml
+    OAuthAppTrust:
+      $ref: ./components/schemas/OAuthAppTrust.yaml
+    OAuthAppTrustAttempt:
+      $ref: ./components/schemas/OAuthAppTrustAttempt.yaml
+    OAuthAppTrustClaim:
+      $ref: ./components/schemas/OAuthAppTrustClaim.yaml
+    OAuthAppTrustList:
+      $ref: ./components/schemas/OAuthAppTrustList.yaml
+    OAuthAppTrustOutcome:
+      $ref: ./components/schemas/OAuthAppTrustOutcome.yaml
     OwnCustomEmoji:
       $ref: ./components/schemas/OwnCustomEmoji.yaml
     OwnCustomEmojiPage:

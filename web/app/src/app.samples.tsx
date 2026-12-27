@@ -26,6 +26,7 @@ import {
   fakeHost,
   fakeOrigin,
   type FakeApi,
+  type FakeAppTrust,
   type FakeLoginProviderKind,
   type FakeOptions,
 } from "@my/e2e/fake";
@@ -45,6 +46,7 @@ export type Fake = {
   /**
    * The app's path (`{provider:github}` in it is the ID of the fake's login provider of that kind, `{app:own:0}` and
    * `{app:authorized:1}` the ID of the fake's app at that index of the apps the reader registered or authorized,
+   * `{trust:working}` the ID of the trust policy of that key of the first app of their own,
    * `{invite:0}` the ID of the reader's invite at that index of their list, `{room:1}` the ID of the fake's open room at
    * that index, `{room:opened}` of the room the story's reader opens, `{event:book-swap}` of the fake's event of that
    * key), `{tip:open}` and `{tip:paid}` of the reader's tip of the fake's supporters left open or paid, `{report:deals}`
@@ -209,6 +211,7 @@ function pathOf(fake: FakeApi, at: string): string {
       .replace(/\{app:(authorized|own):(\d+)\}/g, (_, list: "authorized" | "own", index: string) =>
         fake.appId(list, Number(index)),
       )
+      .replace(/\{trust:(working|failing|unused|mistaken)\}/g, (_, key: FakeAppTrust) => fake.appTrustId(key))
       .replace(/\{invite:(\d+)\}/g, (_, index: string) => fake.inviteId(Number(index)))
       .replace(/\{room:(\d+|ended|hidden|opened)\}/g, (_, room: string) =>
         room === "ended"

@@ -118,6 +118,32 @@ func TestEventVoiceRoomOpensAtTheStart(t *testing.T) {
 	}
 }
 
+// TestEventVoiceRoomHasTheSpeakersOfTheEvent checks ADR-0161 §10 through the app: the
+// room of an event opens with the speakers that the organizer chose.
+func TestEventVoiceRoomHasTheSpeakersOfTheEvent(t *testing.T) {
+	t.Parallel()
+	e := newVoiceEventEnv(t)
+	ctx := t.Context()
+	e.event = e.createVoiceEvent(t, "alice", gathering.VisibilityPublic, 3*time.Hour)
+	places := []gathering.Place{{Kind: gathering.PlaceVoice, Speakers: gathering.SpeakersFollowing}}
+	if _, err := e.app.Events.Update(ctx, e.ids["alice"], e.event.ID, appgathering.Patch{Places: &places}); err != nil {
+		t.Fatalf("Update = %v", err)
+	}
+	e.drain(t)
+	e.at(t, 3*time.Hour+time.Minute)
+	v, err := e.app.Events.Get(ctx, e.ids["alice"], e.event.ID)
+	if err != nil || v.Room == nil || v.Room.RoomID == "" {
+		t.Fatalf("Get = %+v, %v; want the room that opened", v.Room, err)
+	}
+	room, err := e.app.VoiceRooms.Get(ctx, e.ids["alice"], v.Room.RoomID)
+	if err != nil {
+		t.Fatalf("VoiceRooms.Get = %v", err)
+	}
+	if got := room.Revision.Settings.Speakers; got != voice.SpeakersFollowing {
+		t.Errorf("speakers = %q, want following", got)
+	}
+}
+
 // TestEventVoiceRoomThatCannotOpen checks ADR-0161 §10 through the app: when the room cannot open
 // (as many rooms are open as the server allows), the event goes on, the organizer gets
 // event_room_unavailable, the attendees get event_started, and the event shows why.

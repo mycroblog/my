@@ -79,6 +79,7 @@ func TimelineFlows(t *testing.T, newHarness TimelineFactory) {
 		{"ProfilePagesOfMediaAndLinksAreFull", timelineProfileMediaPages},
 		{"MediaAndLinksFollowEditsAndRebuilds", timelineMediaAndLinksFollowEdits},
 		{"FiltersLanguages", timelineLanguages},
+		{"ShowsALanguageHoweverItIsTagged", timelineLanguageTags},
 		{"AppliesModerationRestrictions", timelineModeration},
 		{"PagesByKeyset", timelinePaging},
 		{"ForgetsDeletedStatuses", timelineDeletes},
@@ -763,6 +764,40 @@ func timelineLanguages(t *testing.T, e *timelineEnv) {
 	e.reviseWith(t, en, postOpts{language: "ja"})
 	p, err = e.svc.Home(t.Context(), viewerOf(alice), q)
 	expectPage(t, "Home(ja) after the edit", p, err, en.ID, ja.ID, und.ID, boost.ID)
+}
+
+// timelineLanguageTags checks that the pages and the streams show the posts of a chosen language
+// whichever way they are tagged, and not those in another script.
+func timelineLanguageTags(t *testing.T, e *timelineEnv) {
+	alice, bob := e.account(true), e.account(true)
+	e.follow(t, bob, alice)
+	l := e.createList(t, bob, "friends")
+	e.addMember(t, bob, l.ID, alice)
+	posts := func(langs ...string) []string {
+		var out []string
+		for _, lang := range langs {
+			out = append(out, e.post(t, alice, content.VisibilityPublic, postOpts{language: lang}).ID)
+		}
+		return out
+	}
+	simplified := posts("zh", "zh-CN", "zh-Hans", "zh-Hans-CN")
+	traditional := posts("zh-TW", "zh-HK", "zh-Hant")
+	portuguese := posts("pt", "pt-BR", "pt-PT")
+	all := slices.Concat(simplified, traditional, portuguese)
+	for _, tc := range []struct {
+		chosen []string
+		want   []string
+	}{
+		{[]string{"zh-CN"}, simplified}, {[]string{"zh-Hans"}, simplified}, {[]string{"zh"}, simplified},
+		{[]string{"zh-TW"}, traditional}, {[]string{"zh-Hant"}, traditional},
+		{[]string{"pt-BR"}, portuguese},
+		{[]string{"zh-Hans", "zh-Hant", "pt"}, all},
+	} {
+		q := apptimeline.Query{Limit: apptimeline.MaxLimit, Languages: tc.chosen}
+		p, err := e.svc.Home(t.Context(), viewerOf(bob), q)
+		expectPage(t, fmt.Sprintf("Home(%v)", tc.chosen), p, err, tc.want...)
+		e.streamsAgree(t, fmt.Sprint(tc.chosen), bob, []string{l.ID}, all, tc.chosen...)
+	}
 }
 
 func timelinePaging(t *testing.T, e *timelineEnv) {

@@ -1368,8 +1368,8 @@ type ListFeedFollowersAmongParams struct {
 // A list argument is a JSON array of strings, read with json_each: the SQLite engine of sqlc
 // expands sqlc.slice into plain ? placeholders, which SQLite numbers after the largest ?N, so a
 // slice followed by another argument would bind the wrong values.
-// before = ” starts at the newest entry. A language filter applies when all_languages is 0:
-// entries in an undetermined language ('und') always pass. A restriction or mute applies while
+// before = ” starts at the newest entry. A language filter applies when all_languages is 0,
+// as i18n.LanguageFilter says: entries in an undetermined language ('und') always pass. A restriction or mute applies while
 // its end is NULL or after now. A domain restriction also covers the subdomains of its domain.
 // The accounts among follower_ids whose home timelines follow the followee.
 func (q *Queries) ListFeedFollowersAmong(ctx context.Context, arg ListFeedFollowersAmongParams) ([]string, error) {
@@ -1433,19 +1433,25 @@ WHERE e.author_account_id IN (
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = ?1 AND e.kind = 'boost' AND e.author_account_id <> ?1
       AND (dm.domain = e.original_author_domain OR substr(e.original_author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain))
-  AND (CAST(?5 AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(?6 AS TEXT))))
+  AND (CAST(?5 AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(?6 AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(?7 AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(?8 AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 ORDER BY e.id DESC
-LIMIT ?7
+LIMIT ?9
 `
 
 type ListHomeEntriesParams struct {
-	Viewer       string
-	Before       string
-	WindowFloor  string
-	Now          int64
-	AllLanguages int64
-	Languages    string
-	PageLimit    int64
+	Viewer               string
+	Before               string
+	WindowFloor          string
+	Now                  int64
+	AllLanguages         int64
+	LanguageHeads        string
+	LanguageBases        string
+	OtherLanguageRegions string
+	PageLimit            int64
 }
 
 // ListHomeEntries is the home timeline (FR-201) of a viewer: the posts of the viewer and of the
@@ -1459,7 +1465,9 @@ func (q *Queries) ListHomeEntries(ctx context.Context, arg ListHomeEntriesParams
 		arg.WindowFloor,
 		arg.Now,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {
@@ -1540,20 +1548,26 @@ WHERE e.author_account_id IN (
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = ?2 AND e.kind = 'boost'
       AND (dm.domain = e.original_author_domain OR substr(e.original_author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain))
-  AND (CAST(?6 AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(?7 AS TEXT))))
+  AND (CAST(?6 AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(?7 AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(?8 AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(?9 AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 ORDER BY e.id DESC
-LIMIT ?8
+LIMIT ?10
 `
 
 type ListListEntriesParams struct {
-	ListID       string
-	Viewer       string
-	Before       string
-	WindowFloor  string
-	Now          int64
-	AllLanguages int64
-	Languages    string
-	PageLimit    int64
+	ListID               string
+	Viewer               string
+	Before               string
+	WindowFloor          string
+	Now                  int64
+	AllLanguages         int64
+	LanguageHeads        string
+	LanguageBases        string
+	OtherLanguageRegions string
+	PageLimit            int64
 }
 
 // ListListEntries is the timeline of a list: ListHomeEntries with the authors (posters and
@@ -1567,7 +1581,9 @@ func (q *Queries) ListListEntries(ctx context.Context, arg ListListEntriesParams
 		arg.WindowFloor,
 		arg.Now,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {
@@ -1742,20 +1758,26 @@ WHERE e.is_local = 1 AND e.kind = 'post' AND e.visibility IN ('public', 'local')
     SELECT 1 FROM feed_exclusions x
     WHERE x.viewer_account_id = ?5 AND x.target_account_id = e.author_account_id
       AND (x.expires_at IS NULL OR x.expires_at > CAST(?4 AS INTEGER)))
-  AND (CAST(?6 AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(?7 AS TEXT))))
+  AND (CAST(?6 AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(?7 AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(?8 AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(?9 AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 ORDER BY e.id DESC
-LIMIT ?8
+LIMIT ?10
 `
 
 type ListLocalEntriesParams struct {
-	IncludeLocal int64
-	Before       string
-	WindowFloor  string
-	Now          int64
-	Viewer       string
-	AllLanguages int64
-	Languages    string
-	PageLimit    int64
+	IncludeLocal         int64
+	Before               string
+	WindowFloor          string
+	Now                  int64
+	Viewer               string
+	AllLanguages         int64
+	LanguageHeads        string
+	LanguageBases        string
+	OtherLanguageRegions string
+	PageLimit            int64
 }
 
 // ListLocalEntries is the local timeline (FR-202): the public and local posts of local accounts
@@ -1772,7 +1794,9 @@ func (q *Queries) ListLocalEntries(ctx context.Context, arg ListLocalEntriesPara
 		arg.Now,
 		arg.Viewer,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {
@@ -1846,32 +1870,38 @@ WHERE e.author_account_id = ?1
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = ?8
       AND (dm.domain = e.original_author_domain OR substr(e.original_author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain)))
-  AND (CAST(?10 AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(?11 AS TEXT))))
-  AND (CAST(?12 AS INTEGER) = 0 OR e.is_reply = 0)
-  AND (CAST(?13 AS INTEGER) = 0 OR e.kind = 'post')
-  AND (CAST(?14 AS INTEGER) = 0 OR e.has_media = 1)
-  AND (CAST(?15 AS INTEGER) = 0 OR e.has_link = 1)
+  AND (CAST(?10 AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(?11 AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(?12 AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(?13 AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
+  AND (CAST(?14 AS INTEGER) = 0 OR e.is_reply = 0)
+  AND (CAST(?15 AS INTEGER) = 0 OR e.kind = 'post')
+  AND (CAST(?16 AS INTEGER) = 0 OR e.has_media = 1)
+  AND (CAST(?17 AS INTEGER) = 0 OR e.has_link = 1)
 ORDER BY e.id DESC
-LIMIT ?16
+LIMIT ?18
 `
 
 type ListProfileEntriesParams struct {
-	Author          string
-	Before          string
-	IncludePublic   int64
-	IncludeLocal    int64
-	IncludeUnlisted int64
-	IncludePrivate  int64
-	IncludeDirect   int64
-	Viewer          string
-	Now             int64
-	AllLanguages    int64
-	Languages       string
-	ExcludeReplies  int64
-	ExcludeBoosts   int64
-	OnlyMedia       int64
-	OnlyLinks       int64
-	PageLimit       int64
+	Author               string
+	Before               string
+	IncludePublic        int64
+	IncludeLocal         int64
+	IncludeUnlisted      int64
+	IncludePrivate       int64
+	IncludeDirect        int64
+	Viewer               string
+	Now                  int64
+	AllLanguages         int64
+	LanguageHeads        string
+	LanguageBases        string
+	OtherLanguageRegions string
+	ExcludeReplies       int64
+	ExcludeBoosts        int64
+	OnlyMedia            int64
+	OnlyLinks            int64
+	PageLimit            int64
 }
 
 // ListProfileEntries is the profile timeline (FR-204) of an author: the author's posts and
@@ -1893,7 +1923,9 @@ func (q *Queries) ListProfileEntries(ctx context.Context, arg ListProfileEntries
 		arg.Viewer,
 		arg.Now,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.ExcludeReplies,
 		arg.ExcludeBoosts,
 		arg.OnlyMedia,
@@ -1953,30 +1985,36 @@ WHERE t.author_account_id = ?1 AND t.tag_id = ?2
     OR (CAST(?8 AS INTEGER) = 1
     AND t.visibility = 'direct' AND (t.author_account_id = ?9 OR EXISTS (
       SELECT 1 FROM feed_direct_recipients d WHERE d.recipient_account_id = ?9 AND d.entry_id = t.entry_id))))
-  AND (CAST(?10 AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(?11 AS TEXT))))
-  AND (CAST(?12 AS INTEGER) = 0 OR e.is_reply = 0)
-  AND (CAST(?13 AS INTEGER) = 0 OR e.has_media = 1)
-  AND (CAST(?14 AS INTEGER) = 0 OR e.has_link = 1)
+  AND (CAST(?10 AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(?11 AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(?12 AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(?13 AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
+  AND (CAST(?14 AS INTEGER) = 0 OR e.is_reply = 0)
+  AND (CAST(?15 AS INTEGER) = 0 OR e.has_media = 1)
+  AND (CAST(?16 AS INTEGER) = 0 OR e.has_link = 1)
 ORDER BY t.entry_id DESC
-LIMIT ?15
+LIMIT ?17
 `
 
 type ListProfileTagEntriesParams struct {
-	Author          string
-	TagID           string
-	Before          string
-	IncludePublic   int64
-	IncludeLocal    int64
-	IncludeUnlisted int64
-	IncludePrivate  int64
-	IncludeDirect   int64
-	Viewer          string
-	AllLanguages    int64
-	Languages       string
-	ExcludeReplies  int64
-	OnlyMedia       int64
-	OnlyLinks       int64
-	PageLimit       int64
+	Author               string
+	TagID                string
+	Before               string
+	IncludePublic        int64
+	IncludeLocal         int64
+	IncludeUnlisted      int64
+	IncludePrivate       int64
+	IncludeDirect        int64
+	Viewer               string
+	AllLanguages         int64
+	LanguageHeads        string
+	LanguageBases        string
+	OtherLanguageRegions string
+	ExcludeReplies       int64
+	OnlyMedia            int64
+	OnlyLinks            int64
+	PageLimit            int64
 }
 
 // ListProfileTagEntries is ListProfileEntries narrowed to the author's posts with the hashtag
@@ -1994,7 +2032,9 @@ func (q *Queries) ListProfileTagEntries(ctx context.Context, arg ListProfileTagE
 		arg.IncludeDirect,
 		arg.Viewer,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.ExcludeReplies,
 		arg.OnlyMedia,
 		arg.OnlyLinks,
@@ -2065,19 +2105,25 @@ WHERE e.kind = 'post' AND e.visibility = 'public'
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = ?4
       AND (dm.domain = e.author_domain OR substr(e.author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain))
-  AND (CAST(?5 AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(?6 AS TEXT))))
+  AND (CAST(?5 AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(?6 AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(?7 AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(?8 AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 ORDER BY e.id DESC
-LIMIT ?7
+LIMIT ?9
 `
 
 type ListPublicEntriesParams struct {
-	Before       string
-	WindowFloor  string
-	Now          int64
-	Viewer       string
-	AllLanguages int64
-	Languages    string
-	PageLimit    int64
+	Before               string
+	WindowFloor          string
+	Now                  int64
+	Viewer               string
+	AllLanguages         int64
+	LanguageHeads        string
+	LanguageBases        string
+	OtherLanguageRegions string
+	PageLimit            int64
 }
 
 // ListPublicEntries is the federated timeline (FR-202): the public posts of local and remote
@@ -2093,7 +2139,9 @@ func (q *Queries) ListPublicEntries(ctx context.Context, arg ListPublicEntriesPa
 		arg.Now,
 		arg.Viewer,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {
@@ -2163,22 +2211,28 @@ WHERE t.tag_id = ?1 AND t.visibility IN ('public', 'local')
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = ?7
       AND (dm.domain = e.author_domain OR substr(e.author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain))
-  AND (CAST(?8 AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(?9 AS TEXT))))
+  AND (CAST(?8 AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(?9 AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(?10 AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(?11 AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 ORDER BY t.entry_id DESC
-LIMIT ?10
+LIMIT ?12
 `
 
 type ListTagEntriesParams struct {
-	TagID          string
-	IncludeLocal   int64
-	LocalOnly      int64
-	ExcludeReplies int64
-	Before         string
-	Now            int64
-	Viewer         string
-	AllLanguages   int64
-	Languages      string
-	PageLimit      int64
+	TagID                string
+	IncludeLocal         int64
+	LocalOnly            int64
+	ExcludeReplies       int64
+	Before               string
+	Now                  int64
+	Viewer               string
+	AllLanguages         int64
+	LanguageHeads        string
+	LanguageBases        string
+	OtherLanguageRegions string
+	PageLimit            int64
 }
 
 // ListTagEntries is the timeline of a hashtag (FR-203): the public and local posts with the tag
@@ -2195,7 +2249,9 @@ func (q *Queries) ListTagEntries(ctx context.Context, arg ListTagEntriesParams) 
 		arg.Now,
 		arg.Viewer,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {

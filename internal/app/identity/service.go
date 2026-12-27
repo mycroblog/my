@@ -80,7 +80,8 @@ type Deps struct {
 	HTTP kernel.HTTPClient
 	// OIDC discovers the OpenID Connect providers that administrators set up and verifies their
 	// ID tokens; with HTTP, which exchanges the codes for tokens, it turns on signing in and
-	// signing up with them (external_login.go, ADR-0106 §3). Nil turns them off.
+	// signing up with them (external_login.go, ADR-0106 §3). It also verifies the JWTs of the
+	// issuers that the owners of OAuth apps trust (oauth_trust.go). Nil turns them off.
 	OIDC OIDCClient
 	// LoginProviderDomainRestricted reports whether a host, the server of a mastodon login
 	// provider, or one of its parent domains has a domain action in effect (FR-702), which
@@ -161,7 +162,8 @@ type Deps struct {
 	Unsubscriptions EmailUnsubscriptions
 	// Messages words the emails; nil means the embedded catalogs (i18n.Load).
 	Messages *i18n.Bundle
-	// BaseURL is the origin that links in emails point to, such as https://social.example.
+	// BaseURL is the origin of the server, such as https://social.example: links in emails point to
+	// it, and it is the audience of the JWTs of ExchangeJWT.
 	BaseURL string
 	// WebOrigin is the origin of the web client, whose pages some emails link to; "" means
 	// BaseURL.

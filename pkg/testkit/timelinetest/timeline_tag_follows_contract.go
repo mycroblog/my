@@ -14,6 +14,7 @@ import (
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/timeline"
+	"github.com/mycroblog/my/internal/i18n"
 )
 
 // timelineRepoTagFollows checks the followed hashtags: inserted once, counted, listed the latest
@@ -148,7 +149,7 @@ func timelineRepoHomeTags(t *testing.T, r *timelineRepo) {
 	got, err = list(apptimeline.HomeQuery{Window: w})
 	checkTimeline(t, "ListHomeTags(page)", got, err, both)
 	w = r.window(viewer)
-	w.Languages = []string{"en"}
+	w.Languages = i18n.NewLanguageFilter([]string{"en"})
 	got, err = list(apptimeline.HomeQuery{Window: w})
 	checkTimeline(t, "ListHomeTags(languages)", got, err, pub, both, loc, relayed, mutedPost, silencedPost)
 

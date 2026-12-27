@@ -396,6 +396,8 @@ const segments = tv({
   slots: {
     label: "[word-break:auto-phrase]",
     name: "text-caption text-muted-text [word-break:auto-phrase]",
+    // Among the fields of a form: a field's label (form-page.tsx).
+    field: "font-label [word-break:auto-phrase]",
     note: "text-caption font-normal [word-break:auto-phrase]",
     about: "text-caption text-muted-text [word-break:auto-phrase]",
   },
@@ -406,7 +408,8 @@ const segments = tv({
  * amounts of a tip): a radio group the arrow keys move along, each radio over the whole of its segment, a finger's
  * target tall; each its words, and a short note under them; the chosen one knocked out. `about`, under them, says what
  * the choice means and describes it. `shown`, its name stands over it, muted, where the segments alone do not say what
- * is chosen (the period's length beside how payments count); `fit`, each segment is as wide as its words where there
+ * is chosen (the period's length beside how payments count), or, as `"label"`, in the look of a field's label, among
+ * the fields of a form; `fit`, each segment is as wide as its words where there
  * is room (three at most), for options of a few words; `quiet`, the chosen one alone on the raised surface rather than
  * knocked out, the others plain, each a form control's height and as wide as its words, close under their name, for a choice of how the figures under it are shown (a
  * period, how payments count), which should not outweigh them.
@@ -430,7 +433,7 @@ export function SegmentChoice<T extends string>({
   /** No option may be chosen now. */
   isDisabled?: boolean | undefined;
   about?: string | undefined;
-  shown?: boolean | undefined;
+  shown?: boolean | "label" | undefined;
   fit?: boolean | undefined;
   quiet?: boolean | undefined;
 }) {
@@ -440,13 +443,13 @@ export function SegmentChoice<T extends string>({
   const labelId = useId();
   return (
     <Stack
-      gap={quiet ? "hair" : "entry-line"}
+      gap={quiet ? "hair" : shown === "label" ? "form-page-field-gap" : "entry-line"}
       role="radiogroup"
-      {...(shown ? { "aria-labelledby": labelId } : { "aria-label": label })}
+      {...(shown !== false ? { "aria-labelledby": labelId } : { "aria-label": label })}
       {...(about === undefined ? {} : { "aria-describedby": aboutId })}
     >
-      {shown && (
-        <span id={labelId} className={s.name()}>
+      {shown !== false && (
+        <span id={labelId} className={shown === "label" ? s.field() : s.name()}>
           {label}
         </span>
       )}

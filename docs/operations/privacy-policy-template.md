@@ -57,6 +57,7 @@ These periods are fixed by the software, and no setting changes them:
 | Deleting a deactivated account | 30 days after the deactivation |
 | Sign-up blocks | 30 days after the lift or the expiry; without either, as long as they are in effect |
 | Sessions, tokens, and authorization codes | 30 days after they expire |
+| Attempts of jobs to get a token with an app's trust policy (the `sub` and `jti` of their ID tokens) | 14 days, and the latest 20 of each trust policy |
 | Archives of data exports, and data imports | 7 days |
 | Records of activities received from other servers | 30 days, and the document itself up to 7 days |
 | Records of activities delivered to other servers | 30 days; the delivery of a post until 30 days after the post or its author is deleted |

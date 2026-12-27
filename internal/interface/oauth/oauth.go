@@ -2,8 +2,9 @@
 
 // Package oauth serves the token endpoints of the OAuth 2.0 authorization server
 // (ADR-0016, ADR-0019 §4, ADR-0090): the token endpoint (RFC 6749 §3.2) for the
-// authorization_code and refresh_token grants, revocation (RFC 7009), and the web client's
-// refresh endpoint. The authorization endpoint is a server-rendered screen in authpages.
+// authorization_code, refresh_token, and JWT bearer (RFC 7523) grants, revocation (RFC 7009), and
+// the web client's refresh endpoint. The authorization endpoint is a server-rendered screen in
+// authpages.
 //
 // The web client never sees its refresh token: the token endpoint hands it over in the
 // __Host-my_rt cookie (HttpOnly, Secure, SameSite=Strict, Path=/) instead of the response body,
@@ -79,12 +80,16 @@ func (h *Handler) limited(w http.ResponseWriter, r *http.Request, limits ...limi
 			continue
 		}
 		if !d.Allowed {
-			w.Header().Set("Retry-After", strconv.Itoa(max(int(math.Ceil(d.RetryAfter.Seconds())), 1)))
-			writeError(w, http.StatusTooManyRequests, &appidentity.OAuthError{Code: "temporarily_unavailable", Description: "too many requests; retry after the time in Retry-After"})
+			setRetryAfter(w, d.RetryAfter)
+			writeError(w, http.StatusTooManyRequests, &appidentity.OAuthError{Code: appidentity.OAuthTemporarilyUnavailable, Description: "too many requests; retry after the time in Retry-After"})
 			return true
 		}
 	}
 	return false
+}
+
+func setRetryAfter(w http.ResponseWriter, d time.Duration) {
+	w.Header().Set("Retry-After", strconv.Itoa(max(int(math.Ceil(d.Seconds())), 1)))
 }
 
 // limitKey is a limit with the key to take from it.
@@ -99,6 +104,7 @@ type Identity interface {
 	ExchangeAuthorizationCode(ctx context.Context, in appidentity.CodeExchange) (appidentity.IssuedTokens, error)
 	RefreshAccessToken(ctx context.Context, in appidentity.RefreshRequest) (appidentity.IssuedTokens, error)
 	RefreshWebClient(ctx context.Context, refreshToken string) (appidentity.IssuedTokens, error)
+	ExchangeJWT(ctx context.Context, in appidentity.JWTExchange) (appidentity.IssuedTokens, error)
 	RevokeToken(ctx context.Context, in appidentity.RevokeRequest) error
 	DynamicClientRegistrationEnabled(ctx context.Context) (bool, error)
 	MetadataDocumentClientsEnabled(ctx context.Context) (bool, error)
@@ -242,6 +248,10 @@ func (h *Handler) token(w http.ResponseWriter, r *http.Request) {
 		issued, err = h.o.Identity.RefreshAccessToken(ctx, appidentity.RefreshRequest{
 			ClientCredentials: creds, RefreshToken: form.Get("refresh_token"), Scope: form.Get("scope"),
 		})
+	case appidentity.GrantTypeJWTBearer:
+		issued, err = h.o.Identity.ExchangeJWT(ctx, appidentity.JWTExchange{
+			ClientCredentials: creds, Assertion: form.Get("assertion"), Scope: form.Get("scope"),
+		})
 	case "":
 		err = &appidentity.OAuthError{Code: appidentity.OAuthInvalidRequest, Description: "grant_type is required"}
 	default:
@@ -357,10 +367,16 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error, basic 
 		return
 	}
 	status := http.StatusBadRequest
-	if oe.Code == appidentity.OAuthInvalidClient {
+	switch oe.Code {
+	case appidentity.OAuthInvalidClient:
 		status = http.StatusUnauthorized
 		if basic {
 			w.Header().Set("WWW-Authenticate", `Basic realm="oauth"`)
+		}
+	case appidentity.OAuthTemporarilyUnavailable:
+		status = http.StatusServiceUnavailable
+		if limited := (*kernel.RateLimitedError)(nil); errors.As(err, &limited) {
+			setRetryAfter(w, limited.RetryAfter)
 		}
 	}
 	writeError(w, status, oe)

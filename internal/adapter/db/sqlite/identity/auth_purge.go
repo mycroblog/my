@@ -31,7 +31,7 @@ func (r *Repository) DeleteExpiredTokenFamilies(ctx context.Context, tx uow.Tx, 
 	}
 	return int64(len(ids)), sqlite.RunSteps(ctx, list, "delete token families",
 		q.DeleteCodesOfTokenFamilies, q.DeleteCodeRedemptionsOfTokenFamilies, q.DeleteRevocationsOfTokenFamilies,
-		q.DeleteLastUsedOfTokenFamilies, q.DeleteTokensOfTokenFamilies)
+		q.DeleteLastUsedOfTokenFamilies, q.DeleteTrustTokensOfTokenFamilies, q.DeleteTokensOfTokenFamilies)
 }
 
 // DeleteExpiredUnredeemedCodes implements identity.AuthRecordPurgeRepository.
@@ -84,4 +84,14 @@ func (r *Repository) DeleteExpiredUserTokens(ctx context.Context, tx uow.Tx, t t
 	}
 	return int64(len(ids)), sqlite.RunSteps(ctx, list, "delete user tokens",
 		q.DeleteRedemptionsOfUserTokens, q.DeleteUserTokens)
+}
+
+// DeleteOldOAuthAppTrustAttempts implements identity.AuthRecordPurgeRepository.
+func (r *Repository) DeleteOldOAuthAppTrustAttempts(ctx context.Context, tx uow.Tx, t time.Time, limit int) (int64, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return 0, err
+	}
+	n, err := q.DeleteOldOAuthClientTrustAttempts(ctx, identitygen.DeleteOldOAuthClientTrustAttemptsParams{AttemptedBefore: sqlite.ToMillis(t), BatchLimit: int64(limit)})
+	return n, sqlite.Wrap(err, "delete old oauth client trust attempts")
 }

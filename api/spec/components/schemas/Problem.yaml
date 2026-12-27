@@ -91,6 +91,8 @@ description: |
     provider already.
   - `/api/v1/problems/too-many-oauth-apps` (409): the user already has the most OAuth apps
     allowed (25). Delete one first.
+  - `/api/v1/problems/too-many-oauth-app-trusts` (409): the OAuth app already has the most
+    trusts allowed (10). Delete one first.
   - `/api/v1/problems/oauth-app-registration-disabled` (403): the server does not let users
     register OAuth apps.
   - `/api/v1/problems/public-oauth-app` (409): the OAuth app is public and has no secret.

@@ -7,6 +7,7 @@
 // tokens for real; here the authenticator's code is `fakeTotpCode`, and the confirmation a linked provider gives
 // `fakeExternalConfirmation`, since a link leaves the page for the provider and no test can make it come back with one.
 
+import { appTrustHandlers, type FakeAppTrusts } from "./app-trusts";
 import type { Handlers, Refusal, Schema } from "./spec";
 
 /** The code of the reader's authenticator app, which the fake accepts as a two-factor code. */
@@ -40,6 +41,8 @@ export type AccessOptions = {
   authorizedApps?: "some" | "none";
   /** The reader's own OAuth apps: three by default (a public, a confidential, a disabled one), or none; `disabled` is a server that does not let users register apps. */
   oauthApps?: "some" | "none" | "disabled";
+  /** The trust policies each of those apps starts with; none by default. */
+  appTrusts?: FakeAppTrusts;
   /**
    * The reader's invites: one in each state by default (and two more usable); `none` has none; `not-allowed` is a
    * reader who may no longer create invites (every invite that would work is then `creator_ineligible`); `at-cap` holds
@@ -791,6 +794,8 @@ export function accessHandlers(c: AccessContext): Handlers {
         },
       };
     },
+
+    ...appTrustHandlers({ apps: () => ownApps, start: o.appTrusts, started, idAt, problem, notFound, confirm }),
 
     // The reader's invites
     "GET /invites": ({ query }) => {

@@ -2659,6 +2659,102 @@ paths:
                 $ref: '#/components/schemas/OAuthAppToken'
         default:
           $ref: '#/components/responses/Problem'
+  /oauth_apps/{id}/trusts:
+    parameters:
+      - $ref: '#/components/parameters/OAuthAppId'
+    get:
+      operationId: listOAuthAppTrusts
+      x-first-party-only: true
+      summary: List the trusts of an OAuth app
+      description: |
+        The external issuers whose JWTs get an access token of the app for the authenticated
+        user (the JWT bearer grant of `/oauth/token`), oldest first, each with its latest
+        attempts. An unknown or deleted app, or one that another user registered, is a 404.
+      tags:
+        - oauth-apps
+      security:
+        - oauth2:
+            - read:accounts
+      responses:
+        '200':
+          description: The trusts.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthAppTrustList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createOAuthAppTrust
+      x-first-party-only: true
+      summary: Trust the JWTs of an external issuer
+      description: |
+        Lets a workload whose JWT meets every condition of the trust get an access token of the
+        app that acts as the authenticated user. A trust does not expire and cannot be changed:
+        delete it and create another. The server reads the issuer's OpenID Connect Discovery
+        document first; one that it cannot reach or use is a 422 naming `issuer`.
+
+        The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+        `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+        passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+        422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+        external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+        wrong ones per user are accepted every hour.
+
+        A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+        `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+        409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+        user registered, is a 404.
+      tags:
+        - oauth-apps
+      security:
+        - oauth2:
+            - write:accounts
+      x-no-idempotency-key: The request carries a confirmation that works once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOAuthAppTrustRequest'
+      responses:
+        '201':
+          description: The new trust.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthAppTrust'
+        default:
+          $ref: '#/components/responses/Problem'
+  /oauth_apps/{id}/trusts/{trust_id}:
+    parameters:
+      - $ref: '#/components/parameters/OAuthAppId'
+      - $ref: '#/components/parameters/OAuthAppTrustId'
+    delete:
+      operationId: deleteOAuthAppTrust
+      x-first-party-only: true
+      summary: Delete a trust of an OAuth app
+      description: |
+        Deletes the trust for good and revokes every access token it gave. An unknown or deleted
+        trust or app, or an app that another user registered, is a 404.
+      tags:
+        - oauth-apps
+      security:
+        - oauth2:
+            - write:accounts
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: The trust is deleted.
+        default:
+          $ref: '#/components/responses/Problem'
   /accounts/lookup:
     get:
       operationId: lookupAccount
@@ -15641,6 +15737,13 @@ components:
       description: The ID of the OAuth app (not its `client_id`).
       schema:
         $ref: '#/components/schemas/Id'
+    OAuthAppTrustId:
+      name: trust_id
+      in: path
+      required: true
+      description: The ID of the trust.
+      schema:
+        $ref: '#/components/schemas/Id'
     RegistrationId:
       name: id
       in: path
@@ -22938,8 +23041,8 @@ components:
       description: |
         An operation that the user confirms: registering a passkey (`passkey_registration`),
         changing or setting the password (`password_change`), removing it (`password_removal`),
-        deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), and linking an
-        account at a login provider (`link`).
+        deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), linking an
+        account at a login provider (`link`), and trusting an external issuer (`oauth_app_trust`).
       type: string
       enum:
         - passkey_registration
@@ -22949,6 +23052,7 @@ components:
         - account_deactivation
         - account_move
         - link
+        - oauth_app_trust
     CopyCustomEmojiRequest:
       description: The local custom emoji that a copy of a remote one becomes.
       type: object
@@ -23518,6 +23622,51 @@ components:
           type: string
         client_type:
           $ref: '#/components/schemas/OAuthAppClientType'
+    CreateOAuthAppTrustRequest:
+      description: |
+        The external issuer to trust, the conditions on its JWTs, and what confirms the request:
+        the user's `password`, a `passkey` of the user, or an `external_confirmation`.
+      type: object
+      required:
+        - issuer
+        - subjects
+      properties:
+        issuer:
+          description: |
+            The issuer, exactly as its JWTs have it in `iss`: an `https` URL without a query or a
+            fragment, whose `/.well-known/openid-configuration` the server can read.
+          type: string
+          minLength: 1
+          maxLength: 2048
+        subjects:
+          description: The accepted values of `sub`; the JWT has one of them exactly.
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 1024
+        claims:
+          description: Conditions on other claims; the JWT meets all of them. Each names another claim.
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/OAuthAppTrustClaim'
+        scope:
+          description: |
+            Space-separated scopes of the access tokens, within the app's; omitted or empty, the
+            app's whole scope. A permission scope needs the permission on the user's roles.
+          type: string
+        password:
+          description: The user's current password.
+          type: string
+          minLength: 1
+          maxLength: 1024
+        passkey:
+          $ref: '#/components/schemas/PasskeyAssertion'
+        external_confirmation:
+          $ref: '#/components/schemas/ExternalConfirmationToken'
     CreatePasskeyRequest:
       description: The browser's answer to a passkey registration.
       type: object
@@ -28707,6 +28856,123 @@ components:
         scope:
           description: The granted scopes, space-separated.
           type: string
+    OAuthAppTrust:
+      description: An external issuer whose JWTs get an access token of the app, and the conditions on them.
+      type: object
+      required:
+        - id
+        - issuer
+        - subjects
+        - claims
+        - scope
+        - attempts
+        - created_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        issuer:
+          description: The `iss` of the JWTs.
+          type: string
+        subjects:
+          description: The accepted values of `sub`.
+          type: array
+          items:
+            type: string
+        claims:
+          description: The conditions on other claims; empty when there are none.
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuthAppTrustClaim'
+        scope:
+          description: The most an access token gets, space-separated scopes.
+          type: string
+        attempts:
+          description: |
+            The latest attempts with a JWT that the issuer signed, newest first, at most 20. An
+            attempt with a JWT whose signature does not verify is not recorded.
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuthAppTrustAttempt'
+        last_issued_at:
+          description: When the trust last gave an access token; absent when it never did.
+          type: string
+          format: date-time
+        created_at:
+          description: When the trust was created.
+          type: string
+          format: date-time
+    OAuthAppTrustAttempt:
+      description: A JWT of the issuer that asked for an access token of the app.
+      type: object
+      required:
+        - outcome
+        - subject
+        - attempted_at
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OAuthAppTrustOutcome'
+        claim:
+          description: The claim that did not meet its condition; only with the outcome `claim`.
+          type: string
+        subject:
+          description: The `sub` of the JWT, cut to 1024 characters; empty when it has none.
+          type: string
+        jwt_id:
+          description: The `jti` of the JWT, cut to 256 characters; absent when it has none.
+          type: string
+        attempted_at:
+          description: When the server received it.
+          type: string
+          format: date-time
+    OAuthAppTrustClaim:
+      description: |
+        A condition on a claim of the JWT. The claim is a string, a number, or a boolean, compared
+        as text (`123`, `true`); a claim that is absent or of another type does not meet it.
+      type: object
+      required:
+        - name
+        - values
+      properties:
+        name:
+          description: The claim, other than `iss`, `sub`, `aud`, `exp`, `nbf`, `iat`, and `jti`.
+          type: string
+          minLength: 1
+          maxLength: 128
+        values:
+          description: The accepted values; the claim has one of them exactly.
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 1024
+    OAuthAppTrustList:
+      description: The trusts of an OAuth app, oldest first; there are at most 10.
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuthAppTrust'
+    OAuthAppTrustOutcome:
+      description: |
+        What came of an attempt: `issued` an access token, or the first check that the JWT failed.
+        `type` is its `typ` header, `audience` an `aud` other than the server's origin alone,
+        `lifetime` an `exp`, `iat`, or `nbf` that is absent or out of range or a lifetime over 24
+        hours, `subject` its `sub`, `claim` a condition on another claim, and `scope` a request
+        for more than the trust gives.
+      type: string
+      enum:
+        - issued
+        - type
+        - audience
+        - lifetime
+        - subject
+        - claim
+        - scope
     OwnCustomEmoji:
       description: A local custom emoji that the user made.
       type: object
@@ -29430,7 +29696,13 @@ components:
           allOf:
             - $ref: '#/components/schemas/LinkCardSize'
         timeline_languages:
-          description: The languages that timelines show, sorted; empty shows every language.
+          description: |
+            The languages that timelines show, sorted; empty shows every language.
+
+            Languages compare by language and script, in every timeline and in the events of its stream. A tag
+            without a script has the usual one of its language and region, so `zh`, `zh-CN` and `zh-Hans` are one
+            choice, `zh-TW`, `zh-HK` and `zh-Hant` another, and `pt` is `pt-BR` and `pt-PT` too. Posts without a
+            language always show.
           type: array
           items:
             type: string
@@ -29536,6 +29808,8 @@ components:
           provider already.
         - `/api/v1/problems/too-many-oauth-apps` (409): the user already has the most OAuth apps
           allowed (25). Delete one first.
+        - `/api/v1/problems/too-many-oauth-app-trusts` (409): the OAuth app already has the most
+          trusts allowed (10). Delete one first.
         - `/api/v1/problems/oauth-app-registration-disabled` (403): the server does not let users
           register OAuth apps.
         - `/api/v1/problems/public-oauth-app` (409): the OAuth app is public and has no secret.
@@ -32390,7 +32664,9 @@ components:
         link_card_size:
           $ref: '#/components/schemas/LinkCardSize'
         timeline_languages:
-          description: The languages that timelines show, at most 64; empty shows every language.
+          description: |
+            The languages that timelines show, at most 64; empty shows every language. `Preferences` says how
+            they compare.
           type: array
           maxItems: 64
           items:

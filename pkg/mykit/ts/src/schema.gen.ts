@@ -1696,6 +1696,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oauth_apps/{id}/trusts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of the OAuth app (not its `client_id`). */
+                id: components["parameters"]["OAuthAppId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the trusts of an OAuth app
+         * @description The external issuers whose JWTs get an access token of the app for the authenticated
+         *     user (the JWT bearer grant of `/oauth/token`), oldest first, each with its latest
+         *     attempts. An unknown or deleted app, or one that another user registered, is a 404.
+         */
+        get: operations["listOAuthAppTrusts"];
+        put?: never;
+        /**
+         * Trust the JWTs of an external issuer
+         * @description Lets a workload whose JWT meets every condition of the trust get an access token of the
+         *     app that acts as the authenticated user. A trust does not expire and cannot be changed:
+         *     delete it and create another. The server reads the issuer's OpenID Connect Discovery
+         *     document first; one that it cannot reach or use is a 422 naming `issuer`.
+         *
+         *     The user confirms with their `password`, a `passkey`, or an `external_confirmation` for
+         *     `oauth_app_trust`. A wrong password is a 422 `/api/v1/problems/wrong-password`, a
+         *     passkey that does not verify a 422 `/api/v1/problems/invalid-passkey`, an expired one a
+         *     422 `/api/v1/problems/passkey-confirmation-expired`, and an unknown, expired, or used
+         *     external confirmation a 422 `/api/v1/problems/external-confirmation-expired`; at most 5
+         *     wrong ones per user are accepted every hour.
+         *
+         *     A setting that breaks a rule is a 422 naming it, an app with 10 trusts a 409
+         *     `/api/v1/problems/too-many-oauth-app-trusts`, and an app that an administrator disabled a
+         *     409 `/api/v1/problems/oauth-app-disabled`. An unknown or deleted app, or one that another
+         *     user registered, is a 404.
+         */
+        post: operations["createOAuthAppTrust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth_apps/{id}/trusts/{trust_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of the OAuth app (not its `client_id`). */
+                id: components["parameters"]["OAuthAppId"];
+                /** @description The ID of the trust. */
+                trust_id: components["parameters"]["OAuthAppTrustId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a trust of an OAuth app
+         * @description Deletes the trust for good and revokes every access token it gave. An unknown or deleted
+         *     trust or app, or an app that another user registered, is a 404.
+         */
+        delete: operations["deleteOAuthAppTrust"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/lookup": {
         parameters: {
             query?: never;
@@ -14408,11 +14478,11 @@ export interface components {
         /**
          * @description An operation that the user confirms: registering a passkey (`passkey_registration`),
          *     changing or setting the password (`password_change`), removing it (`password_removal`),
-         *     deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), and linking an
-         *     account at a login provider (`link`).
+         *     deleting the account (`account_deletion`), deactivating it (`account_deactivation`), moving it (`account_move`), linking an
+         *     account at a login provider (`link`), and trusting an external issuer (`oauth_app_trust`).
          * @enum {string}
          */
-        ConfirmedOperation: "passkey_registration" | "password_change" | "password_removal" | "account_deletion" | "account_deactivation" | "account_move" | "link";
+        ConfirmedOperation: "passkey_registration" | "password_change" | "password_removal" | "account_deletion" | "account_deactivation" | "account_move" | "link" | "oauth_app_trust";
         /** @description The local custom emoji that a copy of a remote one becomes. */
         CopyCustomEmojiRequest: {
             /**
@@ -14740,6 +14810,30 @@ export interface components {
              */
             scope: string;
             client_type: components["schemas"]["OAuthAppClientType"];
+        };
+        /**
+         * @description The external issuer to trust, the conditions on its JWTs, and what confirms the request:
+         *     the user's `password`, a `passkey` of the user, or an `external_confirmation`.
+         */
+        CreateOAuthAppTrustRequest: {
+            /**
+             * @description The issuer, exactly as its JWTs have it in `iss`: an `https` URL without a query or a
+             *     fragment, whose `/.well-known/openid-configuration` the server can read.
+             */
+            issuer: string;
+            /** @description The accepted values of `sub`; the JWT has one of them exactly. */
+            subjects: string[];
+            /** @description Conditions on other claims; the JWT meets all of them. Each names another claim. */
+            claims?: components["schemas"]["OAuthAppTrustClaim"][];
+            /**
+             * @description Space-separated scopes of the access tokens, within the app's; omitted or empty, the
+             *     app's whole scope. A permission scope needs the permission on the user's roles.
+             */
+            scope?: string;
+            /** @description The user's current password. */
+            password?: string;
+            passkey?: components["schemas"]["PasskeyAssertion"];
+            external_confirmation?: components["schemas"]["ExternalConfirmationToken"];
         };
         /** @description The browser's answer to a passkey registration. */
         CreatePasskeyRequest: {
@@ -17975,6 +18069,71 @@ export interface components {
             /** @description The granted scopes, space-separated. */
             scope: string;
         };
+        /** @description An external issuer whose JWTs get an access token of the app, and the conditions on them. */
+        OAuthAppTrust: {
+            id: components["schemas"]["Id"];
+            /** @description The `iss` of the JWTs. */
+            issuer: string;
+            /** @description The accepted values of `sub`. */
+            subjects: string[];
+            /** @description The conditions on other claims; empty when there are none. */
+            claims: components["schemas"]["OAuthAppTrustClaim"][];
+            /** @description The most an access token gets, space-separated scopes. */
+            scope: string;
+            /**
+             * @description The latest attempts with a JWT that the issuer signed, newest first, at most 20. An
+             *     attempt with a JWT whose signature does not verify is not recorded.
+             */
+            attempts: components["schemas"]["OAuthAppTrustAttempt"][];
+            /**
+             * Format: date-time
+             * @description When the trust last gave an access token; absent when it never did.
+             */
+            last_issued_at?: string;
+            /**
+             * Format: date-time
+             * @description When the trust was created.
+             */
+            created_at: string;
+        };
+        /** @description A JWT of the issuer that asked for an access token of the app. */
+        OAuthAppTrustAttempt: {
+            outcome: components["schemas"]["OAuthAppTrustOutcome"];
+            /** @description The claim that did not meet its condition; only with the outcome `claim`. */
+            claim?: string;
+            /** @description The `sub` of the JWT, cut to 1024 characters; empty when it has none. */
+            subject: string;
+            /** @description The `jti` of the JWT, cut to 256 characters; absent when it has none. */
+            jwt_id?: string;
+            /**
+             * Format: date-time
+             * @description When the server received it.
+             */
+            attempted_at: string;
+        };
+        /**
+         * @description A condition on a claim of the JWT. The claim is a string, a number, or a boolean, compared
+         *     as text (`123`, `true`); a claim that is absent or of another type does not meet it.
+         */
+        OAuthAppTrustClaim: {
+            /** @description The claim, other than `iss`, `sub`, `aud`, `exp`, `nbf`, `iat`, and `jti`. */
+            name: string;
+            /** @description The accepted values; the claim has one of them exactly. */
+            values: string[];
+        };
+        /** @description The trusts of an OAuth app, oldest first; there are at most 10. */
+        OAuthAppTrustList: {
+            items: components["schemas"]["OAuthAppTrust"][];
+        };
+        /**
+         * @description What came of an attempt: `issued` an access token, or the first check that the JWT failed.
+         *     `type` is its `typ` header, `audience` an `aud` other than the server's origin alone,
+         *     `lifetime` an `exp`, `iat`, or `nbf` that is absent or out of range or a lifetime over 24
+         *     hours, `subject` its `sub`, `claim` a condition on another claim, and `scope` a request
+         *     for more than the trust gives.
+         * @enum {string}
+         */
+        OAuthAppTrustOutcome: "issued" | "type" | "audience" | "lifetime" | "subject" | "claim" | "scope";
         /** @description A local custom emoji that the user made. */
         OwnCustomEmoji: {
             id: components["schemas"]["Id"];
@@ -18430,7 +18589,14 @@ export interface components {
              *     a square image beside it. `large` for a new user; the same on every device.
              */
             link_card_size: components["schemas"]["LinkCardSize"];
-            /** @description The languages that timelines show, sorted; empty shows every language. */
+            /**
+             * @description The languages that timelines show, sorted; empty shows every language.
+             *
+             *     Languages compare by language and script, in every timeline and in the events of its stream. A tag
+             *     without a script has the usual one of its language and region, so `zh`, `zh-CN` and `zh-Hans` are one
+             *     choice, `zh-TW`, `zh-HK` and `zh-Hant` another, and `pt` is `pt-BR` and `pt-PT` too. Posts without a
+             *     language always show.
+             */
             timeline_languages: string[];
         };
         /** @description A domain block CSV to preview. */
@@ -18530,6 +18696,8 @@ export interface components {
          *       provider already.
          *     - `/api/v1/problems/too-many-oauth-apps` (409): the user already has the most OAuth apps
          *       allowed (25). Delete one first.
+         *     - `/api/v1/problems/too-many-oauth-app-trusts` (409): the OAuth app already has the most
+         *       trusts allowed (10). Delete one first.
          *     - `/api/v1/problems/oauth-app-registration-disabled` (403): the server does not let users
          *       register OAuth apps.
          *     - `/api/v1/problems/public-oauth-app` (409): the OAuth app is public and has no secret.
@@ -20360,7 +20528,10 @@ export interface components {
             /** @description Whether the web client inserts new timeline posts without asking. */
             timeline_auto_insert?: boolean;
             link_card_size?: components["schemas"]["LinkCardSize"];
-            /** @description The languages that timelines show, at most 64; empty shows every language. */
+            /**
+             * @description The languages that timelines show, at most 64; empty shows every language. `Preferences` says how
+             *     they compare.
+             */
             timeline_languages?: string[];
         };
         /** @description The changes to a role; what is omitted stays. */
@@ -21937,6 +22108,8 @@ export interface components {
         HashtagName: string;
         /** @description The ID of the OAuth app (not its `client_id`). */
         OAuthAppId: components["schemas"]["Id"];
+        /** @description The ID of the trust. */
+        OAuthAppTrustId: components["schemas"]["Id"];
         /** @description The ID of the registration. */
         RegistrationId: components["schemas"]["Id"];
         /** @description The ID of the relay. */
@@ -24305,6 +24478,97 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OAuthAppToken"];
                 };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOAuthAppTrusts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of the OAuth app (not its `client_id`). */
+                id: components["parameters"]["OAuthAppId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The trusts. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthAppTrustList"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createOAuthAppTrust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of the OAuth app (not its `client_id`). */
+                id: components["parameters"]["OAuthAppId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOAuthAppTrustRequest"];
+            };
+        };
+        responses: {
+            /** @description The new trust. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthAppTrust"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteOAuthAppTrust: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description A key the client chooses per request, which makes the request safe to send again. Within
+                 *     24 hours, a request with a key that the same sign-in of the user in the same client (an
+                 *     anonymous client: the same address) already sent to the operation gets the first answer
+                 *     again instead of being carried out again. The same key with another request (another
+                 *     path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+                 *     while the first request is still being carried out is a 409
+                 *     `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+                 *     or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+                 *     256 characters, or one that is not UTF-8 without U+0000, is a 422.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The ID of the OAuth app (not its `client_id`). */
+                id: components["parameters"]["OAuthAppId"];
+                /** @description The ID of the trust. */
+                trust_id: components["parameters"]["OAuthAppTrustId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The trust is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Problem"];
         };

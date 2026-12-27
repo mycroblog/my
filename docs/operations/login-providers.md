@@ -242,3 +242,8 @@ Connect provider, or have users keep a password or a passkey, when this matters.
 The server reaches providers through its outbound HTTP guard, which refuses loopback and private addresses. To use a
 provider on your own network, such as a Keycloak next to the server, list its host or address range in
 [`login_provider_allowed_destinations`](../reference/configuration.md#login_provider_allowed_destinations).
+
+The same list decides which internal issuers users may trust for the automations of their own apps
+([developer documentation](../developers/authentication.md#automations-without-a-stored-secret)). Every user who may register an
+app can then have the server read an OpenID Connect discovery document and keys on a listed destination, so list hosts rather than
+wide address ranges.

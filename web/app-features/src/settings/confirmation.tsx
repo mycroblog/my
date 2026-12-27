@@ -2,7 +2,7 @@
 
 // The confirmation that asks the reader to authenticate again (ADR-0106 §3.7), shared by every screen of the settings
 // whose operation the server takes only with a `Confirmation`: changing or removing the password, adding a passkey,
-// linking an account, and moving, deactivating or deleting the account. A screen calls `useConfirmation` with its
+// linking an account, adding a trust policy to an app, and moving, deactivating or deleting the account. A screen calls `useConfirmation` with its
 // operation, places the hook's `dialog` once and its `notice` where the reader looks, and runs its write through
 // `ask`: the dialog opens, the reader proves it is them, and the write runs with that proof while the dialog spins.
 //

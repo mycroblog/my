@@ -4,6 +4,7 @@ package timeline_test
 
 import (
 	"context"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/domain/timeline"
+	"github.com/mycroblog/my/internal/i18n"
 )
 
 // leakyRepository returns whatever rows the test gives it, as a repository whose SQL forgot
@@ -148,7 +150,7 @@ func TestHomeEntry(t *testing.T) {
 	if err != nil || !ok || e.ID != testID(1) {
 		t.Errorf("HomeEntry(01) = %+v, %v, %v; want the entry", e, ok, err)
 	}
-	if hq := repo.homes[len(repo.homes)-1]; hq.Floor != testID(1) || hq.ViewerAccountID != viewerID || !slices.Equal(hq.Languages, q.Languages) {
+	if hq := repo.homes[len(repo.homes)-1]; hq.Floor != testID(1) || hq.ViewerAccountID != viewerID || !reflect.DeepEqual(hq.Languages, i18n.NewLanguageFilter(q.Languages)) {
 		t.Errorf("HomeEntry read %+v, want the viewer's entries from 01 up in its languages", hq)
 	}
 	// CanView still applies: a direct post not addressed to the viewer is not listed.
