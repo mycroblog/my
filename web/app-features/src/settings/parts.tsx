@@ -133,7 +133,7 @@ export function useMoment(time = true): (iso: string) => string {
 }
 
 /** Copying `text`, and what came of the last copy, in words; undefined until one was asked. */
-function useCopy(text: string): { copy: () => void; result: string | undefined } {
+export function useCopy(text: string): { copy: () => void; result: string | undefined } {
   const { t } = stringsIn(useLocale().locale);
   const [copied, setCopied] = useState<boolean>();
   return {

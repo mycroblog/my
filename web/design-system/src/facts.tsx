@@ -89,6 +89,8 @@ export type Fact = {
   term: string;
   /** Its value, as the app writes it; none while it is kept. */
   value?: ReactNode;
+  /** Its values where it has several, each on a line of its own, in the place of `value`. */
+  values?: readonly string[] | undefined;
   /** Its value is copied or compared character by character (an IP address, an endpoint): in the code's face. */
   code?: boolean | undefined;
   /**
@@ -162,7 +164,13 @@ function FactItem({ fact, beside }: { fact: Fact; beside?: readonly string[] | u
         {fact.term}
       </dt>
       <dd className={s.value()}>
-        {fact.reveal === undefined ? (
+        {fact.values !== undefined ? (
+          <Stack as="span" gap="hair">
+            {fact.values.map((value) => (
+              <span key={value}>{fact.code === true ? shownValue(value) : value}</span>
+            ))}
+          </Stack>
+        ) : fact.reveal === undefined ? (
           fact.code === true ? (
             shownValue(fact.value)
           ) : (

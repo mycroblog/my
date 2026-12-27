@@ -93,6 +93,8 @@ const tokenRow = (id: string) =>
   row("Issue token An access token and a refresh token for your own account, with no page to allow the app", {
     leads: `/settings/apps/${id}/token`,
   });
+/** What the section of the trust policies says of an app with none, which an app starts as. */
+const noTrusts = "No trust policies yet.Add a trust policy";
 const isDisabled = "The server's administrators have disabled this app";
 const stopped =
   "Its tokens have stopped working and will not work again. Until the administrators enable it again, nobody can allow it and it gets no new tokens.";
@@ -119,7 +121,7 @@ describe("until the app is read", () => {
     held?.release();
 
     await screen.findByRole("region", { name: "Credentials" });
-    expect(said()).toEqual([]);
+    expect(said()).toEqual([noTrusts]);
   });
 
   test("the screen says that the settings could not be loaded when the read fails, and Try again reads the app", async () => {
@@ -144,7 +146,7 @@ describe("a confidential app", () => {
   test("shows its client ID to copy, the row that makes a new secret, the way to issue a token, its settings as the server holds them, and deleting it; and keeps the rules of a settings screen (ADR-0110 §6)", async () => {
     const { app } = await read(confidential);
 
-    expect(sections()).toEqual(["Credentials", "App settings", "Delete app"]);
+    expect(sections()).toEqual(["Credentials", "OIDC trust policies", "App settings", "Delete app"]);
     expect(shown("Client ID")).toBe(app.client_id);
     expect(rows("Credentials")).toEqual([secretRow, tokenRow(app.id)]);
     expect([field("Name").value, field("Website").value, field("Redirect URIs").value, field("Scopes").value]).toEqual([
@@ -178,7 +180,7 @@ describe("a confidential app", () => {
     await waitFor(() => {
       if (said().length === 0) throw new Error("test: the screen says nothing yet");
     });
-    expect(said()).toEqual(["Copied"]);
+    expect(said()).toEqual(["Copied", noTrusts]);
     expect(await clipboard().readText()).toBe(app.client_id);
   });
 });
@@ -215,7 +217,7 @@ describe("Make a new secret", () => {
 
     await closed();
     expect(sent.seen).toHaveLength(0);
-    expect(sections()).toEqual(["Credentials", "App settings", "Delete app"]);
+    expect(sections()).toEqual(["Credentials", "OIDC trust policies", "App settings", "Delete app"]);
   });
 
   /** A new secret made for the confidential app, on the screen. */
@@ -263,7 +265,7 @@ describe("Make a new secret", () => {
     await user.click(screen.getByRole("button", { name: "Finish" }));
 
     await screen.findByRole("region", { name: "Credentials" });
-    expect(sections()).toEqual(["Credentials", "App settings", "Delete app"]);
+    expect(sections()).toEqual(["Credentials", "OIDC trust policies", "App settings", "Delete app"]);
     expect(words(screen.getByRole("main"))).not.toContain(secret);
     expect(address.backs).toBe(0);
   });
@@ -283,7 +285,7 @@ describe("Save changes", () => {
     await waitFor(() => {
       if (said().length === 0) throw new Error("test: the screen says nothing yet");
     });
-    expect(said()).toEqual(["Saved"]);
+    expect(said()).toEqual([noTrusts, "Saved"]);
     const [status] = screen.getAllByRole("status").filter((place) => words(place) === "Saved");
     expect(status === undefined ? false : before(status, save())).toBe(true);
     expect(sent.seen.map((s) => [s.url.pathname.split("/").at(-1), s.body])).toEqual([
@@ -334,7 +336,7 @@ describe("Save changes", () => {
       await focusOn(field(name));
       expect(describedBy(field(name))).toEqual([hints[name], needs]);
       expect(sent.seen).toHaveLength(0);
-      expect(said()).toEqual([]);
+      expect(said()).toEqual([noTrusts]);
     });
 
   test("a field the server refuses is said under it in the server's words and takes the focus, the form says before its button that this could not be done, and not that it saved", async () => {

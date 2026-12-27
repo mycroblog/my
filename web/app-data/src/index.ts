@@ -341,6 +341,7 @@ export {
   useInstance,
   useInstanceCounts,
   useServerActions,
+  useServerOrigin,
   useServerState,
   useStatusPageUrl,
   useWritesInFlight,
@@ -516,6 +517,21 @@ export {
   type OAuthAppWrites,
   type UpdateOAuthApp,
 } from "./oauth-apps";
+export {
+  createOAuthAppTrust,
+  deleteOAuthAppTrust,
+  knownTrustOutcome,
+  oAuthAppTrustLimits,
+  oAuthAppTrustsQuery,
+  reservedTrustClaims,
+  useOAuthAppTrusts,
+  useOAuthAppTrustWrites,
+  type CreateOAuthAppTrust,
+  type OAuthAppTrust,
+  type OAuthAppTrustAttempt,
+  type OAuthAppTrustOutcome,
+  type OAuthAppTrustWrites,
+} from "./oauth-app-trusts";
 export {
   createOwnInvite,
   invitesNotAllowed,

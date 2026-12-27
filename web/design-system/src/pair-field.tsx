@@ -3,7 +3,7 @@
 // Pairs the reader writes, each a short name and what goes under it (the fields of a profile): a list of them in the
 // order they were entered, each pair two fields side by side, the name first, which go one under the other where the
 // row is too narrow for both, and its remove at its end. A field is named by its placeholder's words, as an option of
-// a poll is, and takes the page's surface on a raised section. What is wrong with one field marks that field alone
+// a poll is, or by a label over it (`labelled`), among the labelled fields of a form, and takes the page's surface on a raised section. What is wrong with one field marks that field alone
 // and stands directly under it (under a name, on a line of its own before the other field); what is wrong with the
 // pairs as a whole (too many) stands under the list and marks none.
 //
@@ -19,6 +19,9 @@ import { Box, Row, Stack } from "./layout";
 
 const pair = tv({
   slots: {
+    // A label over a field, as a form's other fields have it (form-page.tsx).
+    label: "font-label [word-break:auto-phrase]",
+    beside: "h-control-form",
     field: [
       "box-border h-control-form rounded-control border-0 bg-surface-raised px-control-timeline-inline font-sans",
       // Its line is as tall as the field: a field cuts what reaches under a shorter line (the tail of a g).
@@ -83,6 +86,8 @@ export type PairFieldProps = {
   valueLabel: string;
   value: string;
   onValue: (value: string) => void;
+  /** Each field's name stands over it as its label, not in it as its placeholder. */
+  labelled?: boolean | undefined;
   /** The most characters of each field. */
   maxLength: number;
   /** Removes the pair, under these words ("Remove field 2"). */
@@ -105,6 +110,7 @@ export function PairField({
   valueLabel,
   value,
   onValue,
+  labelled = false,
   maxLength,
   remove,
   error,
@@ -115,16 +121,16 @@ export function PairField({
   const own = useId();
   const fieldId = { name: id ?? own, value: `${id ?? own}-value` } as const;
   const errorId = error === undefined ? undefined : `${fieldId[error.of]}-error`;
-  const field = (of: "name" | "value", label: string, text: string, onChange: (text: string) => void) => (
+  const inputOf = (of: "name" | "value", label: string, text: string, onChange: (text: string) => void) => (
     <Box
-      grow="names"
+      {...(labelled ? { full: true } : { grow: "names" as const })}
       className={s.field()}
       as={
         <input
           id={fieldId[of]}
           value={text}
-          placeholder={label}
-          aria-label={label}
+          placeholder={labelled ? undefined : label}
+          aria-label={labelled ? undefined : label}
           aria-invalid={error?.of === of ? true : undefined}
           aria-describedby={error?.of === of ? errorId : undefined}
           maxLength={maxLength}
@@ -138,9 +144,20 @@ export function PairField({
       }
     />
   );
+  const field: typeof inputOf = (of, label, text, onChange) =>
+    labelled ? (
+      <Stack grow="names" gap="form-page-field-gap">
+        <label htmlFor={fieldId[of]} className={s.label()}>
+          {label}
+        </label>
+        {inputOf(of, label, text, onChange)}
+      </Stack>
+    ) : (
+      inputOf(of, label, text, onChange)
+    );
   return (
     <Stack as="li" gap="form-page-field-gap">
-      <Row wrap align="center" gap="entry-caption" role="group" aria-label={legend}>
+      <Row wrap align={labelled ? "end" : "center"} gap="entry-caption" role="group" aria-label={legend}>
         {field("name", nameLabel, name, onName)}
         {/* What is wrong with the name stands on a line of its own right under it, the other field after it. */}
         {error?.of === "name" && (
@@ -149,7 +166,10 @@ export function PairField({
           </Box>
         )}
         {field("value", valueLabel, value, onValue)}
-        <IconButton icon="close" label={remove.label} isDisabled={isDisabled} onPress={remove.onPress} />
+        {/* Under labels, the row ends on its fields' feet: the remove stands at the middle of the field's height. */}
+        <Row as="span" inline align="center" className={labelled ? s.beside() : undefined}>
+          <IconButton icon="close" label={remove.label} isDisabled={isDisabled} onPress={remove.onPress} />
+        </Row>
       </Row>
       {error?.of === "value" && <FieldError id={errorId}>{error.text}</FieldError>}
     </Stack>

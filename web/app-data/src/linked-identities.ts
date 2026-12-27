@@ -106,6 +106,7 @@ const operations: ReadonlySet<string> = new Set<ConfirmedOperation>([
   "account_deactivation",
   "account_move",
   "link",
+  "oauth_app_trust",
 ]);
 
 /** How a link or a confirmation at a provider ended; `provider` is the provider's ID and `operation` the one confirmed. */

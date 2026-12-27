@@ -104,6 +104,7 @@ import {
   type AccessOptions,
   type FakeLoginProviderKind,
 } from "./access";
+import { appTrustId, type FakeAppTrust } from "./app-trusts";
 import { createRouter, exact, type Answer, type Handlers, type Refusal, type Route, type Schema } from "./spec";
 
 type Account = Schema<"Account">;
@@ -738,6 +739,8 @@ export type FakeApi = {
    * registered (`own`: a confidential, a public and a disabled one); an ID that names no app past them.
    */
   appId: (list: "authorized" | "own", index: number) => string;
+  /** The ID of the trust policy of `key` of the first of the reader's own apps (`access.appTrusts`). */
+  appTrustId: (key: FakeAppTrust) => string;
   /**
    * The ID of the reader's invite at `index` of their list as it is by default (two that work, the second used once,
    * a revoked one, an expired one, one used up, one whose creator was not eligible), then of the twenty older ones of
@@ -4789,6 +4792,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     notificationPath,
     loginProviderId: (kind) => loginProviderIds(started, idAt)[kind],
     appId: (list, index) => appIds(started, idAt)[list][index] ?? idAt(started, 74_990),
+    appTrustId: (key) => appTrustId(started, idAt, key),
     inviteId: (index) => inviteIds(started, idAt)[index] ?? idAt(started, 76_990),
   };
 }

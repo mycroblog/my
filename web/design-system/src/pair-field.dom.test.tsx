@@ -16,7 +16,7 @@ import { PairField, PairList, type PairFieldProps } from "./pair-field";
 type Pair = { name: string; value: string };
 
 /** What a test gives every pair of its list, or the pair at an index alone. */
-type Given = Partial<Pick<PairFieldProps, "maxLength" | "isDisabled">> & {
+type Given = Partial<Pick<PairFieldProps, "maxLength" | "isDisabled" | "labelled">> & {
   /** What is wrong with one field of the pair at `pair` (from 0). */
   refused?: { pair: number; of: "name" | "value"; text: string };
   /** What is wrong with the pairs as a whole. */
@@ -45,6 +45,7 @@ function Pairs({ start, removed, given }: { start: readonly Pair[]; removed: num
           onValue={(value) => {
             change(i, { value });
           }}
+          labelled={given.labelled}
           maxLength={given.maxLength ?? 255}
           remove={{
             label: `Remove field ${String(i + 1)}`,
@@ -204,4 +205,15 @@ test("disabled pairs keep what is written, and neither a field nor Remove can be
 
   expect(field("Field 1", "Label").value).toBe("Photos");
   expect(removed).toEqual([]);
+});
+
+test("labelled fields are named by labels in sight, which put the focus on them, and have no placeholder", async () => {
+  const user = userEvent.setup();
+  pairs(written, { labelled: true });
+  const name = field("Field 1", "Label");
+
+  await user.click(pair("Field 1").getByText("Label"));
+
+  expect(document.activeElement).toBe(name);
+  expect(name.placeholder).toBe("");
 });
