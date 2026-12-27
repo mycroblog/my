@@ -44,8 +44,8 @@ export const RoomsManyMore: Story = { parameters: screen({ at: "/voice", server:
 export const RoomsVisitor: Story = { parameters: screen({ at: "/voice", signedOut: true }) };
 
 /**
- * A room before the reader joins it: the host, a co-host and a speaker on its stage; its listeners, a hand raised
- * and one the reader blocks marked; and Join under the sentence that joining shows the reader's name in the list.
+ * A room before the reader joins it: the host, a co-host and a speaker on its stage; its listeners, a hand raised;
+ * the note that someone the reader blocks or mutes is there; and Join under the sentence that joining shows the reader's name in the list.
  */
 export const BeforeJoin: Story = { parameters: screen({ at: "/voice/{room:0}" }) };
 export const RoomLoading: Story = { parameters: screen({ at: "/voice/{room:0}", state: "loading" }) };
