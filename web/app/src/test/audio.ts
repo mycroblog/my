@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The page's audio of a route test, which no simulation has: an AudioContext that runs by itself and counts the sounds
-// the app plays, with the output each went to. The app keeps the contexts it made for as long as the page lives, so
-// what they count is one for the file, and each test starts it again with `pageAudio`.
+// the app plays, with the output each went to. The app keeps the contexts it made for as long as the page lives, and a
+// test process is one page for all its files: this stand-in is the only one of the package's tests, whose contexts
+// count for the test that runs now, and each test starts the count again with `pageAudio`.
 
 import { onTestFinished } from "bun:test";
 
