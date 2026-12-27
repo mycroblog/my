@@ -113,7 +113,7 @@ func (s *Server) articleView(ctx context.Context, statusID string) (Status, erro
 	if err != nil {
 		return Status{}, err
 	}
-	out, err := s.presentStatus(ctx, view)
+	out, err := s.presentStatus(ctx, nil, view)
 	if err != nil {
 		return Status{}, err
 	}

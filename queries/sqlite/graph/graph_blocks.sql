@@ -143,6 +143,12 @@ SELECT EXISTS (
   WHERE account_id = sqlc.arg(account_id) AND domain IN (SELECT value FROM json_each(CAST(sqlc.arg(domains) AS TEXT)))
 );
 
+-- ListMutedDomainsAmong returns those of domains (a JSON array) that the account mutes, as MutesAnyDomain
+-- tells whether there is one.
+-- name: ListMutedDomainsAmong :many
+SELECT domain FROM account_domain_mutes
+WHERE account_id = sqlc.arg(account_id) AND domain IN (SELECT value FROM json_each(CAST(sqlc.arg(domains) AS TEXT)));
+
 -- ListDomainMutesPage pages the domain mutes of an account in the order of their domains; an
 -- empty before_domain starts at the first.
 -- name: ListDomainMutesPage :many

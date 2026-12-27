@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-package voice
+package clientapi
 
 import "testing"
 
-func TestLinkedRoomID(t *testing.T) {
+// TestFirstPageLinkOfRooms checks which links are the page of a voice chat room (ADR-0100 §17).
+func TestFirstPageLinkOfRooms(t *testing.T) {
 	t.Parallel()
 	const id = "01890a5d-ac96-774b-bcce-b302099a8301"
 	hosts := []string{"my.example", "web.example:8443"}
+	s := &Server{o: Options{Host: "my.example"}}
 	cases := []struct {
 		name  string
 		links []string
@@ -30,8 +32,9 @@ func TestLinkedRoomID(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got := LinkedRoomID(tc.links, hosts); got != tc.want {
-				t.Errorf("LinkedRoomID(%q) = %q, want %q", tc.links, got, tc.want)
+			got := s.firstPageLink(tc.links, hosts)
+			if got.id != tc.want || (got.kind == roomPageLink) != (tc.want != "") {
+				t.Errorf("firstPageLink(%q) = %+v, want the room %q", tc.links, got, tc.want)
 			}
 		})
 	}

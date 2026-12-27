@@ -815,6 +815,41 @@ func (q *Queries) ListDomainMutesPage(ctx context.Context, arg ListDomainMutesPa
 	return items, nil
 }
 
+const listMutedDomainsAmong = `-- name: ListMutedDomainsAmong :many
+SELECT domain FROM account_domain_mutes
+WHERE account_id = ?1 AND domain IN (SELECT value FROM json_each(CAST(?2 AS TEXT)))
+`
+
+type ListMutedDomainsAmongParams struct {
+	AccountID string
+	Domains   string
+}
+
+// ListMutedDomainsAmong returns those of domains (a JSON array) that the account mutes, as MutesAnyDomain
+// tells whether there is one.
+func (q *Queries) ListMutedDomainsAmong(ctx context.Context, arg ListMutedDomainsAmongParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listMutedDomainsAmong, arg.AccountID, arg.Domains)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var domain string
+		if err := rows.Scan(&domain); err != nil {
+			return nil, err
+		}
+		items = append(items, domain)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const mutesAnyDomain = `-- name: MutesAnyDomain :one
 SELECT EXISTS (
   SELECT 1 FROM account_domain_mutes

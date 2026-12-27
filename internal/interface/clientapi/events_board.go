@@ -81,7 +81,7 @@ func (s *Server) ListEventBoard(ctx context.Context, req ListEventBoardRequestOb
 		}
 		return nil, err
 	}
-	items, err := s.presentStatuses(ctx, page.Statuses)
+	items, err := s.presentStatuses(ctx, nil, page.Statuses)
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +133,7 @@ func (s *Server) PostToEventBoard(ctx context.Context, req PostToEventBoardReque
 	view, err := s.o.StatusReader.View(ctx, viewer, post.Status.ID)
 	var out Status
 	if err == nil {
-		out, err = s.presentStatus(ctx, view)
+		out, err = s.presentStatus(ctx, nil, view)
 	}
 	if err != nil {
 		if p, ok := s.statusProblem(ctx, err); ok {

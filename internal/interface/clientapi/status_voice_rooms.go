@@ -4,21 +4,15 @@ package clientapi
 
 import (
 	"context"
-	"net/url"
 	"slices"
-	"strings"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
-	appcontent "github.com/mycroblog/my/internal/app/content"
 	appvoice "github.com/mycroblog/my/internal/app/voice"
-	"github.com/mycroblog/my/internal/domain/identity"
 	"github.com/mycroblog/my/internal/domain/voice"
 )
 
-// The voice chat room of a status (Status.voice_room, ADR-0100 §17): the room of the first link
-// of its text to the page of a room of this server, as the viewer sees it when the status is
-// read. statusParts reads the rooms of the statuses of a response together, and newStatus adds
-// each status's room.
+// The voice chat room of a status (Status.voice_room, ADR-0100 §17): the room whose page the
+// status links to (status_links.go), as the viewer sees it when the status is read.
 
 // StatusVoiceRooms reads the voice chat rooms that statuses link to: *appvoice.Service implements
 // it.
@@ -33,14 +27,10 @@ type StatusVoiceRooms interface {
 // maxStatusVoiceSpeakers bounds StatusVoiceRoom.speakers.
 const maxStatusVoiceSpeakers = 3
 
-// statusVoiceRooms are the rooms of the statuses of a response, read by statusParts.
+// statusVoiceRooms are the rooms of the statuses of a response, read by readStatusLinks.
 type statusVoiceRooms struct {
-	// viewer is the account that the rooms were read for; the statuses presented to any other
-	// show none.
-	viewer string
-	// roomOf is the room of each status that links to one the viewer sees, by status ID.
-	roomOf map[string]string
-	rooms  map[string]appvoice.RoomView
+	// rooms are those that the viewer sees, by ID.
+	rooms map[string]appvoice.RoomView
 	// accounts are the hosts and the speakers of the open rooms that the viewer may be shown,
 	// found the accounts that exist of them, and icons the icons of the rooms that can be shown.
 	accounts map[string]appaccount.Actor
@@ -48,44 +38,11 @@ type statusVoiceRooms struct {
 	icons    map[voice.Icon]*VoiceRoomIcon
 }
 
-// voiceRoomHosts are the hosts of the links to the pages of the rooms: the server's domain, and
-// the origin of its pages when that differs.
-func (s *Server) voiceRoomHosts() []string {
-	hosts := []string{s.o.Host}
-	if u, err := url.Parse(s.origin()); err == nil && u.Host != "" && !strings.EqualFold(u.Host, s.o.Host) {
-		hosts = append(hosts, u.Host)
-	}
-	return hosts
-}
-
-// readStatusVoiceRooms reads the rooms that views link to, for the authenticated local viewer of
-// ctx whose token grants read:voice, with the accounts of their hosts and speakers: none for any
-// other viewer, a view presented to another account, or while the voice chat is off. Its reads do
-// not grow with views.
-func (s *Server) readStatusVoiceRooms(ctx context.Context, views []appcontent.StatusView) (statusVoiceRooms, error) {
-	v, ok := ViewerFrom(ctx)
-	if !ok || s.o.StatusVoiceRooms == nil || !v.Scope.Grants(identity.ScopeReadVoice) {
-		return statusVoiceRooms{}, nil
-	}
-	out := statusVoiceRooms{viewer: v.AccountID, roomOf: map[string]string{}}
-	hosts := s.voiceRoomHosts()
-	var ids []string
-	add := func(view appcontent.StatusView) {
-		if r := view.Relation; r != nil && r.AccountID != v.AccountID {
-			return
-		}
-		if id := appvoice.LinkedRoomID(appcontent.TextLinks(view.Revision), hosts); id != "" {
-			out.roomOf[view.Status.ID] = id
-			ids = append(ids, id)
-		}
-	}
-	for _, view := range views {
-		add(view)
-		if q := view.Quote; q != nil && q.Status != nil {
-			add(*q.Status)
-		}
-	}
-	if len(ids) == 0 {
+// readStatusVoiceRooms reads the rooms of ids that v sees, with the accounts of their hosts and
+// speakers: none while the voice chat is off. Its reads do not grow with ids.
+func (s *Server) readStatusVoiceRooms(ctx context.Context, v Viewer, ids []string) (statusVoiceRooms, error) {
+	var out statusVoiceRooms
+	if s.o.StatusVoiceRooms == nil {
 		return out, nil
 	}
 	rooms, err := s.o.StatusVoiceRooms.LinkedRooms(ctx, v.AccountID, ids)
@@ -152,14 +109,11 @@ func (r statusVoiceRooms) actors() []appaccount.Actor {
 	return out
 }
 
-// newStatusVoiceRoom presents the room of a status (statusParts), nil when it has none for the
-// viewer.
-func (s *Server) newStatusVoiceRoom(v appcontent.StatusView, parts accountParts) *StatusVoiceRoom {
-	r := parts.voiceRooms
-	if rel := v.Relation; rel != nil && rel.AccountID != r.viewer {
-		return nil
-	}
-	room, ok := r.rooms[r.roomOf[v.Status.ID]]
+// newStatusVoiceRoom presents the room id that a status links to, nil when the viewer does not see
+// it.
+func (s *Server) newStatusVoiceRoom(id string, parts accountParts) *StatusVoiceRoom {
+	r := parts.links.rooms
+	room, ok := r.rooms[id]
 	if !ok {
 		return nil
 	}
