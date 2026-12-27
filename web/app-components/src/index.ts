@@ -15,6 +15,7 @@ export {
   sentenceHandleOf,
   type FollowState,
 } from "./account";
+export { BlockConfirm, type BlockConfirmProps } from "./block-confirm";
 export {
   Column,
   FeedKeys,
@@ -71,6 +72,14 @@ export {
   type EventTimed,
   type EventWhen,
 } from "./event-time";
+export {
+  KnownPeopleNote,
+  UnlistedNote,
+  useKnownPeopleWords,
+  useUnlistedWords,
+  type KnownPeople,
+  type KnownPeoplePlace,
+} from "./known-people";
 export { languageName } from "./locale";
 export { muteDurations, MuteDurationItems, useMuteForTitle, type MuteDuration } from "./mute-duration";
 export {

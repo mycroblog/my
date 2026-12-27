@@ -70,6 +70,8 @@ const glyphs: Readonly<Record<NotificationType, IconName>> = {
   event_started: "eventStarted",
   event_room_unavailable: "roomUnavailable",
   event_board_posted: "board",
+  event_attendance_ended: "eventEnded",
+  event_blocked_attendee: "events",
   reply_request: "reply",
   boost_request: "boost",
   quote_request: "quote",

@@ -30,5 +30,17 @@
   "event.place_kind": {
     "defaultMessage": "{kind, select, voice {Voice chat} physical {In person} other {Online}}",
     "description": "The kind of a place of an event, beside its glyph in the event's line of a list: a voice chat room, a place to meet in person, or a URL online."
+  },
+  "event.known_attendee": {
+    "defaultMessage": "{who, select, blocks {Someone you block is among the attendees.} mutes {Someone you mute is among the attendees.} other {People you block or mute are among the attendees.}}",
+    "description": "On an event's page, over the reader's answer, before and after they answer: someone who answered going or maybe is an account they block (who: blocks), one they mute (mutes), or both kinds (other). It never says who nor how many."
+  },
+  "event.known_voter": {
+    "defaultMessage": "{who, select, blocks {Someone you block answered this poll.} mutes {Someone you mute answered this poll.} other {People you block or mute answered this poll.}}",
+    "description": "As event.known_attendee, over the date poll of an event whose date is not fixed: someone who answered the poll."
+  },
+  "event.unlisted": {
+    "defaultMessage": "{of, select, poll {Some answers cannot be shown.} other {Some attendees cannot be shown.}}",
+    "description": "Under the list of who goes to an event, or (of: poll) under its date poll, or alone where no one of them can be shown: the counts include someone who is not listed to the reader. It gives no reason and hints at none."
   }
 }
