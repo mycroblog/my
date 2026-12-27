@@ -157,7 +157,7 @@ type Live = {
 };
 
 /**
- * The participants of `room`: the speakers on its stage, under the reactions while in the call, then the listeners;
+ * The participants of `room`: the speakers on its stage, under the reactions while in the call, then the listeners, the reader first;
  * in the call, the tile of a participant the reader hosts or co-hosts for opens what they may do with them, and a
  * speaker's own opens Stop speaking.
  */
@@ -167,7 +167,10 @@ function Participants({ room, live, t }: { room: VoiceRoom; live: Live | undefin
   const emojiOf = useReactionEmoji();
   const selfId = state?.self?.account.id ?? viewer?.id;
   const stage = room.participants.filter((p) => p.role === "speaker");
-  const listeners = room.participants.filter((p) => p.role === "listener");
+  // The reader first, whose own hand they look for.
+  const listeners = room.participants
+    .filter((p) => p.role === "listener")
+    .toSorted((a, b) => Number(b.account.id === selfId) - Number(a.account.id === selfId));
   const tile = (p: VoiceRoomParticipant, size: "stage" | "listener") => {
     const own = p.account.id === selfId;
     const talking =

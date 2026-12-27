@@ -62,6 +62,11 @@ export type FakeVoice = {
   readonly hiddenRoomId: () => string;
   /** The person of `username` joins the open room `id` as a listener: the stream of the reader in it says the room again. */
   readonly participantJoins: (id: string, username: string) => void;
+  /**
+   * The reader's room fills to `count` people, more speakers and listeners named after those in it, `hands` of the
+   * listeners with a hand up; its maximum goes up to hold them: its stream says the room again.
+   */
+  readonly crowds: (count: number, hands: number) => void;
   /** The participant of `accountId` leaves the reader's room: its stream says the room again. */
   readonly participantLeaves: (accountId: string) => void;
   /**
@@ -838,6 +843,34 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       });
       room.participants_count += 1;
       if (joined?.room === id) write("state", streamed(room));
+    },
+    crowds: (count, hands) => {
+      const room = joined === null ? undefined : roomOf(joined.room);
+      if (room === undefined) return;
+      const like = room.participants.map((p) => p.account);
+      const first = Date.now() - 600_000;
+      for (let i = 0; room.participants.length < count; i += 1) {
+        const account = like[i % like.length];
+        if (account === undefined) return;
+        const p: Participant = {
+          account: {
+            ...account,
+            id: `fake-crowd-${String(i)}`,
+            display_name: `${account.display_name} ${String(i + 2)}`,
+          },
+          role: i < 6 ? "speaker" : "listener",
+          hosting: false,
+          cohosting: false,
+          hand_raised: false,
+          ...sentToEarlierClients(false),
+          session: `fake-peer-crowd-${String(i)}`,
+        };
+        if (room.participants.filter((q) => q.hand_raised).length < hands) raise(p, new Date(first + i * 1_000));
+        room.participants.push(p);
+      }
+      room.participants_count = room.participants.length;
+      room.max_participants = Math.max(room.max_participants, count);
+      write("state", streamed(room));
     },
     participantLeaves: (accountId) => {
       const room = joined === null ? undefined : roomOf(joined.room);

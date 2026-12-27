@@ -60,6 +60,17 @@ const tile = tv({
   },
 });
 
+/** The letters written from right to left. */
+const leftward =
+  /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}]/u;
+const leftwards = new RegExp(leftward, "gu");
+
+/**
+ * Whether `name` has letters of both directions. The side of its box where such a name is cut is the start of a word
+ * of the other direction: it is cut between words instead, at its own end.
+ */
+const twoWays = (name: string): boolean => leftward.test(name) && /\p{L}/u.test(name.replace(leftwards, ""));
+
 export type ParticipantTileProps = {
   /** The account's display name, under the avatar, cut to one line. */
   name: string;
@@ -133,7 +144,7 @@ export function ParticipantTile({ name, src, size, self, role, speaking, muted, 
         )}
       </Box>
       {/* The words shown are apart by spaces, so that they read as words of its name (WCAG 2.5.3). */}
-      <Box as="span" lines={1} className={s.name()} dir="auto">
+      <Box as="span" lines={twoWays(name) ? "word" : 1} className={s.name()} dir="auto">
         {name}
       </Box>
       {[self, role].map(
@@ -580,10 +591,7 @@ const control = tv({
       "font-sans text-caption font-label text-text outline-hidden data-focus-visible:shadow-focus",
       "data-pressed:translate-y-press data-disabled:cursor-not-allowed data-disabled:opacity-disabled",
     ],
-    tile: [
-      "size-voice-control rounded-overlay bg-surface-raised",
-      "group-data-hovered:bg-surface-raised-hover group-data-pressed:bg-surface-raised-pressed",
-    ],
+    tile: "size-voice-control rounded-overlay",
     label: "[word-break:auto-phrase]",
     level: "w-voice-level-width",
     spinner: [
@@ -593,10 +601,15 @@ const control = tv({
     ],
   },
   variants: {
-    // On, it is knocked out: the text's color as its fill, with no hue.
-    on: {
-      true: {
-        tile: "bg-text text-surface group-data-hovered:bg-text group-data-pressed:bg-text",
+    look: {
+      rest: {
+        tile: "bg-surface-raised group-data-hovered:bg-surface-raised-hover group-data-pressed:bg-surface-raised-pressed",
+      },
+      // On, it is knocked out: the text's color as its fill, with no hue.
+      on: { tile: "bg-text text-surface" },
+      // What the reader is to press now, the room's main action.
+      main: {
+        tile: "bg-accent text-on-accent group-data-hovered:bg-accent-hover group-data-pressed:bg-accent-pressed",
       },
     },
   },
@@ -620,6 +633,8 @@ export type RoomControlProps = {
   /** What a press does; or it is a trigger (the emoji picker's popover, a `MenuSurface`). */
   onPress?: (() => void) | undefined;
   isDisabled?: boolean | undefined;
+  /** It is what the reader is to press now (Speak, once a host let them): the main action's fill. */
+  main?: boolean | undefined;
   /** What it was pressed for is on its way: a spinner in its glyph's place, no press heard, and the focus kept. */
   busy?: boolean | undefined;
   /** How loud the microphone hears the reader, under its glyph, while it is on; it keeps its identity. */
@@ -643,13 +658,14 @@ export function RoomControl({
   on = false,
   onPress,
   isDisabled,
+  main = false,
   busy = false,
   level,
   stands,
 }: RoomControlProps) {
   const root = useRef<HTMLButtonElement>(null);
   useGuard(root, stands);
-  const s = control({ on });
+  const s = control({ look: on ? "on" : main ? "main" : "rest" });
   const glyph = (
     <Row as="span" inline rigid anchor align="center" justify="center" className={s.tile()}>
       {busy ? (

@@ -37,6 +37,7 @@ type StoryCallStep =
   | "cohost"
   | "invited"
   | "hands"
+  | "crowd"
   | "reader-granted"
   | "reader-declined"
   | "voice"
@@ -234,6 +235,9 @@ export function joinStoryCall(data: AppData, fake: FakeApi, call: StoryCall): ()
         case "hands":
           for (const p of room.participants.filter((q) => q.role === "listener" && !q.hand_raised).slice(0, 3))
             fake.voice.handRises(p.account.id);
+          break;
+        case "crowd":
+          fake.voice.crowds(50, 12);
           break;
         case "reader-granted":
           fake.voice.grantReader();

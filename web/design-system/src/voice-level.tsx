@@ -80,10 +80,13 @@ export function MicrophoneLevel({ watch, on }: { watch: WatchLevel; on: boolean 
   );
 }
 
-/** The words of what the microphone hears: two lines whatever they say, so that they move nothing under them. */
+/**
+ * The words of what the microphone hears: as tall as two lines whatever they say, so that they move nothing under them;
+ * the second line is in the space before what is under them, which one line leaves as wide as any other.
+ */
 function WordsPlace({ children }: { children: ReactNode }) {
   return (
-    <p className="min-h-[2lh] text-caption text-muted-text" dir="auto">
+    <p className="-mb-[1lh] min-h-[2lh] text-caption text-muted-text" dir="auto">
       {children}
     </p>
   );

@@ -89,6 +89,7 @@ const listenerNames = [
   "Kana",
   "Yuto",
   "Alexandria Montgomery-Whitfield",
+  "ليلى Layla",
 ];
 
 /** The listeners: a hand raised, a co-host who listens, and the rest. */
@@ -370,13 +371,19 @@ export const SpeakerControls: Story = {
   ),
 };
 
-/** A listener's controls: Raise hand; then raised, knocked out, named Lower hand; a reaction, and leaving apart. */
+/**
+ * A listener's controls: Raise hand; then raised, knocked out, named Lower hand; then let speak, Speak the main action;
+ * a reaction, the sound settings, and leaving apart.
+ */
 export const ListenerControls: Story = {
   render: () => (
     <Column>
       <Stack gap="entry-room">
         <Controls speaker={false} />
         <Controls speaker={false} on />
+        <RoomControls label="Room controls" end={<RoomControl icon="leave" label="Leave" onPress={none} />}>
+          <RoomControl icon="microphone" label="Speak" main onPress={none} />
+        </RoomControls>
       </Stack>
     </Column>
   ),

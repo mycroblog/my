@@ -55,6 +55,15 @@ function Part({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
+/** The choices of a part: a list's own room under its options is not added to the space between the parts. */
+function Choices({ children }: { children: ReactNode }) {
+  return (
+    <Box text="body" spaceBelow="choice-rest">
+      {children}
+    </Box>
+  );
+}
+
 /** A quiet line of a part. */
 function Note({ children }: { children: string }) {
   return (
@@ -224,24 +233,26 @@ function Processing({ call, disabled, say, t }: { call: VoiceCall; disabled: boo
   };
   return (
     <Part name={t("voice.processing")}>
-      <ChoiceList
-        label={t("voice.processing")}
-        multiple
-        disabled={disabled}
-        items={processingKinds.map((kind) => ({
-          key: kind,
-          label: words[kind].label,
-          nested: words[kind].about,
-        }))}
-        chosen={processingKinds.flatMap((kind, i) => (chosen[kind] ? [i] : []))}
-        onChange={(on) => {
-          choose({
-            noiseSuppression: on.includes(processingKinds.indexOf("noiseSuppression")),
-            autoGainControl: on.includes(processingKinds.indexOf("autoGainControl")),
-            echoCancellation: on.includes(processingKinds.indexOf("echoCancellation")),
-          });
-        }}
-      />
+      <Choices>
+        <ChoiceList
+          label={t("voice.processing")}
+          multiple
+          disabled={disabled}
+          items={processingKinds.map((kind) => ({
+            key: kind,
+            label: words[kind].label,
+            nested: words[kind].about,
+          }))}
+          chosen={processingKinds.flatMap((kind, i) => (chosen[kind] ? [i] : []))}
+          onChange={(on) => {
+            choose({
+              noiseSuppression: on.includes(processingKinds.indexOf("noiseSuppression")),
+              autoGainControl: on.includes(processingKinds.indexOf("autoGainControl")),
+              echoCancellation: on.includes(processingKinds.indexOf("echoCancellation")),
+            });
+          }}
+        />
+      </Choices>
       {failed && <Box as="p">{t("voice.processing_failed")}</Box>}
     </Part>
   );
@@ -252,17 +263,19 @@ function HandSound({ disabled, t }: { disabled: boolean; t: T }) {
   const [on, setOn] = useState(handSoundOn);
   return (
     <Part name={t("voice.host.hands_name")}>
-      <ChoiceList
-        label={t("voice.host.hands_name")}
-        multiple
-        disabled={disabled}
-        items={[{ key: "sound", label: t("voice.host.hand_sound") }]}
-        chosen={on ? [0] : []}
-        onChange={(chosen) => {
-          setOn(chosen.length > 0);
-          keepHandSound(chosen.length > 0);
-        }}
-      />
+      <Choices>
+        <ChoiceList
+          label={t("voice.host.hands_name")}
+          multiple
+          disabled={disabled}
+          items={[{ key: "sound", label: t("voice.host.hand_sound") }]}
+          chosen={on ? [0] : []}
+          onChange={(chosen) => {
+            setOn(chosen.length > 0);
+            keepHandSound(chosen.length > 0);
+          }}
+        />
+      </Choices>
     </Part>
   );
 }
@@ -304,7 +317,7 @@ function SoundPanel({
         {told !== null && <Spoken key={told.n}>{told.words}</Spoken>}
         {stopFailed && <Spoken>{t("voice.act_failed", { action: "listen" })}</Spoken>}
       </div>
-      <Stack gap="screen-focus-gap">
+      <Stack gap="entry-room">
         {parts.microphone && (
           <Part name={t("voice.input")}>
             <Stack gap="screen-field-gap">

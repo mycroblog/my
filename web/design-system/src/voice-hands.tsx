@@ -333,6 +333,10 @@ export function RaisedHands({
   );
 }
 
+/** Under a third of the viewport, ending in the middle of a row. */
+const halfRow =
+  "round(down, calc(30dvh - var(--voice-hand-row) / 2), var(--voice-hand-row)) + var(--voice-hand-row) / 2";
+
 /** The rows of the band, one under another: `rows` tall, or under a third of a low viewport, the rest scrolling in it. */
 function HandList({
   list,
@@ -352,7 +356,12 @@ function HandList({
       aria-label={label}
       className={`m-0 list-none p-0 ${rows === undefined ? "" : "overflow-y-auto"}`}
       style={
-        rows === undefined ? undefined : { blockSize: `min(calc(var(--voice-hand-row) * ${String(rows)}), 30dvh)` }
+        rows === undefined
+          ? undefined
+          : {
+              blockSize: `min(calc(var(--voice-hand-row) * ${String(rows)}), ${halfRow})`,
+              maxBlockSize: "30dvh",
+            }
       }
     >
       {children}

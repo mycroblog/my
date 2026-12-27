@@ -154,6 +154,8 @@ function FirstControl({
         label={t(starting ? "voice.starting" : "voice.speak")}
         isDisabled={isDisabled}
         busy={starting}
+        // It looks like a live microphone: once a host let them, it is the reader's next step.
+        main={state.handAnswer === "granted" && room.speakers !== "everyone" && !starting}
         stands="speak"
         onPress={() => {
           onAct("speak");

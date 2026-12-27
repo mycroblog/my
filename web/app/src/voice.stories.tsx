@@ -86,7 +86,7 @@ export const HandRaised: Story = {
 };
 /** In a room where everyone may speak: Speak in place of the hand. */
 export const MaySpeak: Story = { parameters: screen({ at: "/voice/{room:1}", joined: { room: 1 } }) };
-/** A host let the reader speak: Speak in the place of their hand, and the line that says so. */
+/** A host let the reader speak: Speak, the main action, in the place of their hand, and the line that says so. */
 export const LetSpeak: Story = {
   parameters: screen({ at: "/voice/{room:0}", joined: { room: 0, steps: ["hand", "reader-granted"] } }),
 };
@@ -238,9 +238,21 @@ export const HostingHands: Story = {
 export const HostingHandsUnfolded: Story = {
   parameters: screen({ at: "/voice/{room:2}", joined: { room: 2, steps: ["hands", "unfold-hands"] } }),
 };
+/** A room of fifty, twelve with a hand up: the band folded. */
+export const HostingCrowd: Story = {
+  parameters: screen({ at: "/voice/{room:2}", joined: { room: 2, steps: ["crowd"] } }),
+};
+/** The same, the band unfolded: five rows and a half, the rest scrolling in it. */
+export const HostingCrowdUnfolded: Story = {
+  parameters: screen({ at: "/voice/{room:2}", joined: { room: 2, steps: ["crowd", "unfold-hands"] } }),
+};
 /** The host on another screen: the call's bar says how many hands are up. */
 export const HandsElsewhere: Story = {
   parameters: screen({ at: "/notifications", joined: { room: 2, steps: ["hands"] } }),
+};
+/** The same, the browser holding the room's sound back: Hear the room in the bar too, which stays in the viewport. */
+export const HandsElsewhereHeld: Story = {
+  parameters: screen({ at: "/notifications", joined: { room: 2, steps: ["hands", "held"] } }),
 };
 /** The host on another screen, no hand up: the call's bar says that they host the room. */
 export const HostingElsewhere: Story = {
