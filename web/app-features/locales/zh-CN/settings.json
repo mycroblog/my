@@ -3175,6 +3175,298 @@
     "defaultMessage": "其 scope 为 {scope}。访问令牌的有效期为 {minutes, plural, other {# 分钟}}。之后刷新令牌会换取新的一对令牌，且只能使用一次。",
     "description": "Under settings.apps.token.issued, over the access token and the refresh token shown once. scope is the names of the scopes the token has, separated by spaces (read write:statuses); minutes is how long the access token works."
   },
+  "settings.apps.trusts": {
+    "defaultMessage": "OIDC 信任策略",
+    "description": "A section heading on the page of an app the reader registered (Settings, Apps), over the list of the app's trust policies; also the name of that list for assistive technology. A trust policy is the setting of an app that accepts the OIDC ID tokens another platform signs for its jobs, and gives an access token of the app for one. OIDC and trust policy are technical terms (AWS IAM has the same): keep the English where the language has no established word."
+  },
+  "settings.apps.trusts.about": {
+    "defaultMessage": "添加信任策略后，CI 或云端的任务可以凭所在平台签发的 OIDC ID 令牌获取此应用的令牌，无需保管密钥。",
+    "description": "The line under the heading settings.apps.trusts, with and without trust policies in the list: what a trust policy is for. A job is a run of an automation; its platform is the service that runs it (GitHub Actions, Kubernetes)."
+  },
+  "settings.apps.trusts.none": {
+    "defaultMessage": "还没有信任策略。",
+    "description": "The empty state of the list of an app's trust policies, over the button settings.apps.trusts.add; settings.apps.trusts.about above it says what a trust policy is for."
+  },
+  "settings.apps.trusts.loading": {
+    "defaultMessage": "正在加载信任策略…",
+    "description": "In the place of the list of an app's trust policies while it loads."
+  },
+  "settings.apps.trusts.failed": {
+    "defaultMessage": "无法加载信任策略。",
+    "description": "In the place of the list of an app's trust policies when it could not be read; the button Try again follows it."
+  },
+  "settings.apps.trusts.full": {
+    "defaultMessage": "此应用已有 {max, number} 个信任策略，已达上限。请删除一个后再添加。",
+    "description": "A sentence under the list of an app's trust policies, in the place of the button settings.apps.trusts.add, when the app has the most allowed. max is that number (10)."
+  },
+  "settings.apps.trusts.add": {
+    "defaultMessage": "添加信任策略",
+    "description": "The button in the section settings.apps.trusts that opens the form of a new trust policy, the title of that form, and the button that sends it."
+  },
+  "settings.apps.trusts.place": {
+    "defaultMessage": "{limit, select, branch {{repository} · 分支 {name}} other {{repository} · 环境 {name}}}",
+    "description": "The name of a trust policy for GitHub Actions: the title of its row in the list, and of its own screen. repository is the owner and the name of the repository (mycroblog/infra); limit is branch, or other (an environment of GitHub), and name the name of it (main, production)."
+  },
+  "settings.apps.trusts.state": {
+    "defaultMessage": "{state, select, issued {已签发令牌} refused {已拒绝} unused {尚未使用} other {其他 sub}}",
+    "description": "The state in the row of a trust policy, by its latest attempt, and in a row of settings.apps.trusts.attempts: issued (the job got an access token), refused, unused (only for a trust policy: no job has tried yet), or other (only for an attempt: a job whose sub the trust policy does not accept, often of somebody else). sub is the name of a claim, to keep as it is."
+  },
+  "settings.apps.trusts.more": {
+    "defaultMessage": "{count, plural, other {另有 # 个 sub}}",
+    "description": "In the row of a trust policy in the list, after the name of its platform: how many values of sub it accepts beside the one its title names. sub is the name of the claim that says which job an ID token is for."
+  },
+  "settings.apps.trusts.condition": {
+    "defaultMessage": "{claim} 为 {values}",
+    "description": "One condition of a trust policy, on its own screen under settings.apps.trusts.conditions. claim is the name of a claim of the ID token (repository_visibility); values is the accepted values, joined as a list with or in the reader's language (public or internal)."
+  },
+  "settings.apps.trusts.scopes": {
+    "defaultMessage": "权限范围：{scope}",
+    "description": "In the row of a trust policy in the list: the scopes of the tokens it gives. scope is their names, separated by spaces (read write:statuses)."
+  },
+  "settings.apps.trusts.last_issued": {
+    "defaultMessage": "最近一次签发令牌：{date}",
+    "description": "In the row of a trust policy in the list: when the trust policy last gave an access token. date is the day and the time, written out in the reader's language."
+  },
+  "settings.apps.trusts.refused.at": {
+    "defaultMessage": "{date} 被拒绝",
+    "description": "The title of the caution at the top of the screen of a trust policy that is refused now; settings.apps.trusts.refused.why and settings.apps.trusts.refused.fix follow under it. date is the day and the time of the latest attempt, written out in the reader's language. No full stop: it is a heading."
+  },
+  "settings.apps.trusts.refused.why": {
+    "defaultMessage": "{reason, select, type {收到的令牌不是 ID 令牌。} audience {ID 令牌的 aud 不只是此服务器。} lifetime {ID 令牌已过期、尚未生效、缺少 exp 或 iat，或有效期超过 24 小时。} no_subject {ID 令牌没有 sub。} subject {此信任策略不接受该 ID 令牌的 sub。} claim {ID 令牌的 {claim} 不满足条件。} other {任务申请了此信任策略未授予的权限范围。}}",
+    "description": "Why the server refused to give a token to a job, in the caution at the top of the screen of a trust policy and in the list of its attempts; settings.apps.trusts.refused.fix can follow it. reason is the first check that failed: type, audience, lifetime, no_subject (the ID token has no sub), subject, claim (claim is then the name of the claim, repository_visibility), or other (the scopes). aud, exp, iat and sub are names of claims, to keep as they are."
+  },
+  "settings.apps.trusts.refused.fix": {
+    "defaultMessage": "{reason, select, type {请发送平台的 ID 令牌，而不是访问令牌或其他令牌。} audience {请申请 audience 仅为 {server} 的 ID 令牌，末尾不带斜杠。} lifetime {请在每次交换前获取新的 ID 令牌。它需要带有 exp 和 iat，有效期最长 24 小时。} no_subject {请使用带有 sub 的 ID 令牌。} subject {如果这是你的任务，请添加接受其 sub“{subject}”的信任策略。如果你不认识它，它可能是别人的任务，可以忽略：它没有获得令牌。} claim {请在满足条件的地方运行任务，或添加使用其他条件的信任策略。} other {请只申请此信任策略授予的权限范围：{scope}}}",
+    "description": "What to change after a job was refused a token; it follows settings.apps.trusts.refused.why, whose reason it has. server is the address of this server (https://my.example), subject the sub of the ID token (repo:mycroblog/infra:ref:refs/heads/main), and scope the names of the scopes of the trust policy, separated by spaces. exp, iat, sub and audience are technical names, to keep as they are."
+  },
+  "settings.apps.trusts.refused.copy": {
+    "defaultMessage": "{reason, select, audience {复制 audience} subject {复制 sub} other {复制权限范围}}",
+    "description": "The button under settings.apps.trusts.refused.fix in the caution at the top of the screen of a trust policy, which copies the value that sentence names. reason is audience (the address of this server), subject (the sub of the ID token), or other (the scopes of the trust policy). audience and sub are technical names, to keep as they are."
+  },
+  "settings.apps.trusts.one": {
+    "defaultMessage": "信任策略",
+    "description": "The title of the screen of one trust policy until it is read; then it is settings.apps.trusts.place, or a value of sub."
+  },
+  "settings.apps.trusts.one.missing": {
+    "defaultMessage": "此应用的信任策略中没有这一项。它可能已被删除。",
+    "description": "In place of the screen of one trust policy, at an address that names none of the app's trust policies."
+  },
+  "settings.apps.trusts.facts": {
+    "defaultMessage": "关于此信任策略",
+    "description": "The heading of the first section of the screen of a trust policy: its issuer, the values it accepts, its scopes and when it was added; also the name of that list for assistive technology."
+  },
+  "settings.apps.trusts.facts.about": {
+    "defaultMessage": "信任策略无法更改。如需使用其他值，请删除后重新添加。",
+    "description": "The line under the heading settings.apps.trusts.facts."
+  },
+  "settings.apps.trusts.issuer": {
+    "defaultMessage": "签发者",
+    "description": "The label of the issuer of a trust policy, the address that signs the ID tokens (the claim iss), on the screen of the trust policy and over its field in the form of a new one."
+  },
+  "settings.apps.trusts.facts.sub": {
+    "defaultMessage": "sub",
+    "description": "The term before the values of the claim sub that a trust policy accepts, on its screen. The name of a claim, to keep as it is."
+  },
+  "settings.apps.trusts.subjects": {
+    "defaultMessage": "接受的 sub 值",
+    "description": "The label of the field for the values of the claim sub that a new trust policy accepts, in its form. sub says which job an ID token is for, and is a name to keep as it is."
+  },
+  "settings.apps.trusts.conditions": {
+    "defaultMessage": "其他条件",
+    "description": "The conditions of a trust policy on claims other than iss and sub: the term before them on the screen of the trust policy, and the heading of their section in the form of a new one; also the name of that list for assistive technology."
+  },
+  "settings.apps.trusts.added": {
+    "defaultMessage": "添加时间",
+    "description": "The label of when a trust policy was added, on the screen of the trust policy; the day and the time follow it."
+  },
+  "settings.apps.trusts.facts.last_issued": {
+    "defaultMessage": "最近一次签发令牌",
+    "description": "The term before the day and the time the trust policy last gave an access token, on its screen, or before settings.apps.trusts.facts.never_issued."
+  },
+  "settings.apps.trusts.facts.never_issued": {
+    "defaultMessage": "尚未签发过",
+    "description": "After settings.apps.trusts.facts.last_issued, when the trust policy has given no access token."
+  },
+  "settings.apps.trusts.attempts": {
+    "defaultMessage": "最近的尝试",
+    "description": "A section heading on the screen of a trust policy, over the list of the latest times a job asked for a token with it; also the name of that list for assistive technology."
+  },
+  "settings.apps.trusts.attempts.about": {
+    "defaultMessage": "使用此签发者所签令牌的尝试，显示最近 {days, plural, other {# 天}}内的最新记录，最多 {max, number} 条。其中可能包含他人的任务。",
+    "description": "The line under the heading settings.apps.trusts.attempts: what the list holds. max is the most attempts it holds (20), days how long one stays (14)."
+  },
+  "settings.apps.trusts.attempts.none": {
+    "defaultMessage": "最近 {days, plural, other {# 天}}内没有尝试。",
+    "description": "The empty state of the list settings.apps.trusts.attempts. days is how long an attempt stays in it (14)."
+  },
+  "settings.apps.trusts.attempts.no_sub": {
+    "defaultMessage": "没有 sub",
+    "description": "In a row of settings.apps.trusts.attempts, in the place of the sub of the ID token, when it has none."
+  },
+  "settings.apps.trusts.attempts.stranger": {
+    "defaultMessage": "它没有获得令牌。如果你不认识这个任务，可以忽略。",
+    "description": "In a row of settings.apps.trusts.attempts whose state is Another sub, in the place of settings.apps.trusts.refused.why: a job whose sub the trust policy does not accept asked for a token, while the reader's own jobs get theirs."
+  },
+  "settings.apps.trusts.delete.heading": {
+    "defaultMessage": "删除信任策略",
+    "description": "The heading of the last section of the screen of a trust policy, over settings.apps.trusts.delete.row; also the name of that list for assistive technology."
+  },
+  "settings.apps.trusts.delete.row": {
+    "defaultMessage": "永久删除此信任策略",
+    "description": "The row that deletes a trust policy, on its screen; the button settings.apps.delete (Delete) is at its end, and settings.apps.trusts.delete.about under it."
+  },
+  "settings.apps.trusts.delete.about": {
+    "defaultMessage": "它签发的所有令牌会立即失效，任务也无法再用它获取新令牌。此操作无法撤销。",
+    "description": "What deleting a trust policy does: under settings.apps.trusts.delete.row, and in the dialog settings.apps.trusts.delete.title."
+  },
+  "settings.apps.trusts.delete.title": {
+    "defaultMessage": "删除此信任策略？",
+    "description": "The title of the dialog that asks before a trust policy is deleted; its buttons are Delete and Cancel."
+  },
+  "settings.apps.trusts.form.where": {
+    "defaultMessage": "任务运行位置",
+    "description": "The heading of the first section of the form of a new trust policy, over the choice of the platform and the fields that fill in the values of GitHub Actions."
+  },
+  "settings.apps.trusts.form.platform": {
+    "defaultMessage": "平台",
+    "description": "The label of the choice of the platform whose ID tokens a new trust policy accepts."
+  },
+  "settings.apps.trusts.form.platform.choice": {
+    "defaultMessage": "{platform, select, github {GitHub Actions} other {其他平台}}",
+    "description": "The choices of settings.apps.trusts.form.platform. GitHub Actions is a name, to keep as it is; it is also the name of the platform in the row of a trust policy."
+  },
+  "settings.apps.trusts.form.platform.about": {
+    "defaultMessage": "{platform, select, github {在此输入的内容会自动填入下面的值。} other {ID 令牌的签发者和 sub 请查阅该平台的文档。}}",
+    "description": "The line under settings.apps.trusts.form.platform. platform is github (fields for the owner, the repository and the branch follow it), or other (none do)."
+  },
+  "settings.apps.trusts.form.owner": {
+    "defaultMessage": "所有者",
+    "description": "The label of a field of the form of a new trust policy for GitHub Actions: the owner of the repository. GitHub's term: keep the English where developers do."
+  },
+  "settings.apps.trusts.form.owner.hint": {
+    "defaultMessage": "仓库所属的用户或组织。",
+    "description": "The hint of the field settings.apps.trusts.form.owner."
+  },
+  "settings.apps.trusts.form.repository": {
+    "defaultMessage": "仓库",
+    "description": "The label of a field of the form of a new trust policy for GitHub Actions: the name of the repository."
+  },
+  "settings.apps.trusts.form.limit": {
+    "defaultMessage": "限定于",
+    "description": "The label of the choice between settings.apps.trusts.form.limit.choice in the form of a new trust policy for GitHub Actions: whether the trust policy accepts the jobs of one branch or of one environment."
+  },
+  "settings.apps.trusts.form.limit.choice": {
+    "defaultMessage": "{limit, select, branch {分支} other {环境}}",
+    "description": "The two choices of settings.apps.trusts.form.limit, and the label of the field for the name of the one chosen. limit is branch, or other (an environment of GitHub, such as production). GitHub's terms: keep the English where developers do."
+  },
+  "settings.apps.trusts.form.limit.hint": {
+    "defaultMessage": "{limit, select, branch {如果任务设置了 environment，请改选“环境”。} other {任务在工作流中设置的 environment。}}",
+    "description": "The hint of the field for the name of a branch (limit is branch) or of an environment (other) in the form of a new trust policy for GitHub Actions. Environment is the other choice of settings.apps.trusts.form.limit.choice."
+  },
+  "settings.apps.trusts.form.github_ids": {
+    "defaultMessage": "GitHub 上的 ID",
+    "description": "The heading of a section of the form of a new trust policy for GitHub Actions, over the fields for the ID of the owner and that of the repository."
+  },
+  "settings.apps.trusts.form.github_ids.about": {
+    "defaultMessage": "可选，但如果仓库是在 {date} 之后创建、改名或转移的，则必须填写：缺少这两个 ID 时，它的任务会被拒绝。填写后，日后使用相同名称的其他仓库也会被拒绝。",
+    "description": "The line under the heading settings.apps.trusts.form.github_ids. date is the day, written out in the reader's language (July 15, 2026)."
+  },
+  "settings.apps.trusts.form.owner_id": {
+    "defaultMessage": "所有者 ID",
+    "description": "The label of a field of the form of a new trust policy for GitHub Actions: the number GitHub gives the owner of the repository."
+  },
+  "settings.apps.trusts.form.owner_id.hint": {
+    "defaultMessage": "https://api.github.com/repos/{repository} 中的 owner.id",
+    "description": "The hint of the field settings.apps.trusts.form.owner_id: where to find the number. Keep it short. repository is the owner and the name of the repository (mycroblog/infra). owner.id is the name of a value in what the address shows, to keep as it is."
+  },
+  "settings.apps.trusts.form.repository_id": {
+    "defaultMessage": "仓库 ID",
+    "description": "The label of a field of the form of a new trust policy for GitHub Actions: the number GitHub gives the repository."
+  },
+  "settings.apps.trusts.form.repository_id.hint": {
+    "defaultMessage": "同一地址中的 id。对于私有仓库，gh api repos/{repository} 会同时显示两者。",
+    "description": "The hint of the field settings.apps.trusts.form.repository_id: where to find the number, after settings.apps.trusts.form.owner_id.hint. repository is the owner and the name of the repository (mycroblog/infra). id is the name of a value, and gh api repos/… a command, to keep as they are; both are the two IDs."
+  },
+  "settings.apps.trusts.form.accept": {
+    "defaultMessage": "接受的 ID 令牌",
+    "description": "The heading of a section of the form of a new trust policy, over the issuer and the values of sub."
+  },
+  "settings.apps.trusts.form.accept.about": {
+    "defaultMessage": "只有签发者、某一个 sub 值以及其他所有条件都完全匹配时，ID 令牌才会被接受。",
+    "description": "The line under the heading settings.apps.trusts.form.accept."
+  },
+  "settings.apps.trusts.form.issuer.hint": {
+    "defaultMessage": "ID 令牌的 iss 中的 https 地址，须完全一致。",
+    "description": "The hint of the field settings.apps.trusts.issuer in the form of a new trust policy. iss is the name of a claim, to keep as it is."
+  },
+  "settings.apps.trusts.form.subjects.hint": {
+    "defaultMessage": "每行一个，最多 {max, number} 个。ID 令牌只需匹配其中一个。",
+    "description": "The hint of the field settings.apps.trusts.subjects in the form of a new trust policy. max is the most values it takes (10)."
+  },
+  "settings.apps.trusts.form.refill": {
+    "defaultMessage": "重新填入",
+    "description": "The button at the field settings.apps.trusts.subjects, after the reader changed by hand the values that the fields for GitHub Actions filled in: it writes those values again."
+  },
+  "settings.apps.trusts.form.conditions.about": {
+    "defaultMessage": "可选。每个条件是 ID 令牌必须带有的另一个 claim。同一个 claim 添加多次时，匹配其中任一值即可。",
+    "description": "The line under the heading settings.apps.trusts.conditions in the form of a new trust policy, beside the button settings.apps.trusts.form.condition.add."
+  },
+  "settings.apps.trusts.form.condition.add": {
+    "defaultMessage": "添加条件",
+    "description": "The button of the form of a new trust policy that adds a pair of fields, a claim and its value."
+  },
+  "settings.apps.trusts.form.condition": {
+    "defaultMessage": "条件 {n, number}",
+    "description": "The name of a pair of fields of the form of a new trust policy, a claim and its value, for assistive technology. n is its place in the list, from 1."
+  },
+  "settings.apps.trusts.form.condition.claim": {
+    "defaultMessage": "Claim",
+    "description": "The label of the first field of a condition of a new trust policy: the name of a claim, a member of the ID token (a technical term of OpenID Connect: keep the English where developers do)."
+  },
+  "settings.apps.trusts.form.condition.value": {
+    "defaultMessage": "值",
+    "description": "The label of the second field of a condition of a new trust policy: the value the claim must have."
+  },
+  "settings.apps.trusts.form.condition.remove": {
+    "defaultMessage": "移除条件 {n, number}",
+    "description": "The name of the button that removes a condition from the form of a new trust policy. n is its place in the list, from 1."
+  },
+  "settings.apps.trusts.form.give": {
+    "defaultMessage": "可执行的操作",
+    "description": "The heading of the last section of the form of a new trust policy, over the field of the scopes of the tokens it gives."
+  },
+  "settings.apps.trusts.form.scope.hint": {
+    "defaultMessage": "以空格分隔，须在应用的权限范围内。只保留自动化所需的权限。",
+    "description": "The hint of the field Scopes (settings.apps.form.scope) in the form of a new trust policy, which starts with the scopes of the app."
+  },
+  "settings.apps.trusts.form.caution": {
+    "defaultMessage": "能运行这些任务的人，就能以你的身份操作",
+    "description": "The sentence of the caution at the end of the form of a new trust policy, before the button that adds it; settings.apps.trusts.form.caution.about follows under it. No full stop: it is a heading."
+  },
+  "settings.apps.trusts.form.caution.about": {
+    "defaultMessage": "{who, select, branch {任何能在 {repository} 的 {name} 分支上运行任务的人（例如向其推送代码）} environment {任何能在 {repository} 的 {name} 环境中运行任务的人} github {任何能运行此信任策略所接受任务的人} other {任何能从{issuer, select, none {此签发者} other { {issuer} }}获得带有这些 sub 值之一的 ID 令牌的人}}，在你删除此信任策略之前，都能在{scopes, select, none {这里指定的权限范围} other { {scopes} }}内以你的身份操作。",
+    "description": "Under settings.apps.trusts.form.caution: who can act as the reader through the new trust policy, and with which scopes. who is branch or environment (GitHub Actions; name is the name of the branch or the environment, repository the owner and the name of the repository, mycroblog/infra), github (GitHub Actions, with fields still empty or values of sub changed by hand), or other (another platform; issuer is the address of the issuer without https://, or none while its field is empty). scopes is the names of the scopes, joined as a list with and in the reader's language, or none while their field is empty."
+  },
+  "settings.apps.trusts.form.missing": {
+    "defaultMessage": "{field, select, owner {请输入所有者。} repository {请输入仓库。} branch {请输入分支。} environment {请输入环境。} issuer {请输入签发者。} subjects {请至少输入一个 sub 值。} claim {请输入 claim，或移除此条件。} other {请输入值，或移除此条件。}}",
+    "description": "The error under a field of the form of a new trust policy when the reader sent it with that field empty. field is owner, repository, branch, environment, issuer, subjects, claim, or other (the value of a condition)."
+  },
+  "settings.apps.trusts.form.invalid": {
+    "defaultMessage": "{field, select, owner {输入所有者时请不要带斜杠。} repository {输入仓库时请不要带所有者和斜杠。} owner_id {所有者 ID 只能输入数字。} repository_id {仓库 ID 只能输入数字。} issuer {请输入以 https:// 开头且不含 ? 和 # 的签发者地址。} subjects {sub 值最多输入 {max, number} 个。} other {此 claim 不能作为条件。请输入其他 claim。}}",
+    "description": "The error under a field of the form of a new trust policy whose value cannot be sent. field is owner, repository, owner_id, repository_id, issuer, subjects (max is the most values, 10), or other (the claim of a condition is iss, sub, aud, exp, nbf, iat or jti, which a condition cannot name)."
+  },
+  "settings.apps.trusts.form.ids": {
+    "defaultMessage": "请同时输入所有者 ID 和仓库 ID，或两者都留空。",
+    "description": "The error under the empty one of the fields settings.apps.trusts.form.owner_id and settings.apps.trusts.form.repository_id, when the reader filled in only the other."
+  },
+  "settings.apps.trusts.form.not_added": {
+    "defaultMessage": "未能添加信任策略。请更正标出的项目后重试。",
+    "description": "The sentence before the button of the form of a new trust policy, after the reader sent it with something wrong in its fields; each says what is wrong under it."
+  },
+  "settings.apps.trusts.confirm": {
+    "defaultMessage": "添加信任策略前，请确认是你本人。",
+    "description": "The sentence of the dialog Confirm it's you (settings.confirm.title) that opens when the reader adds a trust policy; the way to confirm (a password, a passkey or a login provider) follows it."
+  },
   "settings.apps.scope.admin": {
     "defaultMessage": "管理此服务器，范围限于你的账号权限",
     "description": "A permission on the page of an authorized app (the scope admin). The same words as the consent page's (server:auth.authorize.scope.admin)."

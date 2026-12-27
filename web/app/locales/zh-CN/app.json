@@ -671,6 +671,10 @@
     "defaultMessage": "主持人：{host}",
     "description": "In the bar of the call the reader is in, under the room's name: who hosts it ({host}, a display name)."
   },
+  "app.call_hosting": {
+    "defaultMessage": "你是主持人",
+    "description": "In the bar of the call the reader is in, under the room's name, in place of who hosts it, when the reader does."
+  },
   "app.call_hear": {
     "defaultMessage": "收听房间",
     "description": "The button of the bar of the call the reader is in, while the browser holds the room's sound back until a press: pressing it plays the sound."
@@ -678,6 +682,14 @@
   "app.call_muted_by_host": {
     "defaultMessage": "主持人已将你静音",
     "description": "In the bar of the call the reader is in, under the room's name, in place of who hosts it, after a host or co-host turned the reader's microphone off, until they turn it on again."
+  },
+  "app.call_hands": {
+    "defaultMessage": "{count, plural, other {# 人举手}}",
+    "description": "In the bar of the call the reader is in, under the room's name, in place of who hosts it, for its host and co-hosts while people wait with a raised hand: count is how many."
+  },
+  "app.call_may_speak": {
+    "defaultMessage": "现在你可以发言了",
+    "description": "In the bar of the call the reader is in, under the room's name, in place of who hosts it, for a listener a host or co-host let speak, until they speak."
   },
   "app.stream_connecting": {
     "defaultMessage": "正在连接…",
