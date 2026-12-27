@@ -78,13 +78,13 @@ func tagFollowsFrom(rows []timelinegen.FeedTagFollow, err error, what string) ([
 
 // ListHomeTags implements timeline.TagFollowRepository.
 func (r *Repository) ListHomeTags(ctx context.Context, hq apptimeline.HomeQuery) ([]apptimeline.Entry, error) {
-	all, langs, err := languages(hq.Languages)
+	langs, err := languages(hq.Languages)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListHomeTagEntries(ctx, timelinegen.ListHomeTagEntriesParams{
 		Viewer: hq.ViewerAccountID, Before: hq.Before, WindowFloor: hq.Floor, Now: sqlite.ToMillis(hq.Now),
-		AllLanguages: all, Languages: langs, PageLimit: int64(hq.Limit),
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: int64(hq.Limit),
 	})
 	if err != nil {
 		return nil, sqlite.Wrap(err, "list home tag entries")

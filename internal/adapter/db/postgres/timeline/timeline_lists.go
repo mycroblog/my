@@ -188,14 +188,14 @@ func (r *Repository) AllListMembers(ctx context.Context) ([]apptimeline.ListMemb
 
 // ListListEntries implements timeline.Repository.
 func (r *Repository) ListListEntries(ctx context.Context, lq apptimeline.ListTimelineQuery) ([]apptimeline.Entry, error) {
-	all, langs := languages(lq.Languages)
+	langs := languages(lq.Languages)
 	limit, err := postgres.ToInt32(lq.Limit, "page limit")
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListListEntries(ctx, timelinegen.ListListEntriesParams{
 		ListID: lq.ListID, Viewer: lq.ViewerAccountID, Before: postgres.ToNullString(lq.Before), WindowFloor: postgres.ToNullString(lq.Floor), Now: lq.Now,
-		AllLanguages: all, Languages: langs, PageLimit: limit,
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 	})
 	return entriesFrom(rows, err, "list list entries")
 }

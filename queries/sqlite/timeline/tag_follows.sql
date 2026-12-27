@@ -71,7 +71,11 @@ WHERE t.tag_id IN (SELECT ft.tag_id FROM feed_tag_follows ft WHERE ft.account_id
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = sqlc.arg(viewer)
       AND (dm.domain = e.author_domain OR substr(e.author_domain, -(length(dm.domain) + 1)) = '.' || dm.domain))
-  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und' OR e.language IN (SELECT value FROM json_each(CAST(sqlc.arg(languages) AS TEXT))))
+  AND (CAST(sqlc.arg(all_languages) AS INTEGER) = 1 OR e.language = 'und'
+    OR EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(language_heads) AS TEXT)) h WHERE e.language || '-' GLOB h.value || '-*')
+    OR (substr(e.language, 1, instr(e.language || '-', '-') - 1) IN (SELECT value FROM json_each(CAST(sqlc.arg(language_bases) AS TEXT)))
+      AND substr(e.language, instr(e.language || '-', '-') + 1) || '-' NOT GLOB '[A-Z][a-z][a-z][a-z]-*'
+      AND NOT EXISTS (SELECT 1 FROM json_each(CAST(sqlc.arg(other_language_regions) AS TEXT)) r WHERE e.language || '-' GLOB r.value || '-*')))
 GROUP BY t.entry_id
 ORDER BY t.entry_id DESC
 LIMIT sqlc.arg(page_limit);

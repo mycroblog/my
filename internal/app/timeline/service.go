@@ -13,6 +13,7 @@ import (
 	"github.com/mycroblog/my/internal/app/stream"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/timeline"
+	"github.com/mycroblog/my/internal/i18n"
 )
 
 // Page sizes of a Query.
@@ -62,7 +63,7 @@ type Query struct {
 	Before string
 	// Limit is the page size: DefaultLimit when zero or negative, at most MaxLimit.
 	Limit int
-	// Languages keeps only the entries in these languages and those whose language is
+	// Languages keeps only the entries in these languages (i18n.LanguageFilter) and those whose language is
 	// undetermined; empty keeps every language (FR-208). Callers pass the viewer's timeline
 	// languages, which the identity module keeps.
 	Languages []string
@@ -242,12 +243,9 @@ func (s *Service) Profile(ctx context.Context, viewer appcontent.Viewer, authorA
 
 // window reads one more entry than the page holds, to learn whether a next page exists.
 func (s *Service) window(viewer appcontent.Viewer, q Query) Window {
-	w := Window{Before: q.Before, Limit: q.limit() + 1, Now: s.d.Clock.Now()}
+	w := Window{Before: q.Before, Limit: q.limit() + 1, Languages: i18n.NewLanguageFilter(q.Languages), Now: s.d.Clock.Now()}
 	if loggedIn(viewer) {
 		w.ViewerAccountID = viewer.AccountID
-	}
-	if len(q.Languages) > 0 {
-		w.Languages = q.Languages
 	}
 	return w
 }

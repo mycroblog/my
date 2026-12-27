@@ -77,14 +77,14 @@ func tagFollowsFrom(rows []timelinegen.FeedTagFollow, err error, what string) ([
 
 // ListHomeTags implements timeline.TagFollowRepository.
 func (r *Repository) ListHomeTags(ctx context.Context, hq apptimeline.HomeQuery) ([]apptimeline.Entry, error) {
-	all, langs := languages(hq.Languages)
+	langs := languages(hq.Languages)
 	limit, err := postgres.ToInt32(hq.Limit, "page limit")
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.reader().ListHomeTagEntries(ctx, timelinegen.ListHomeTagEntriesParams{
 		Viewer: hq.ViewerAccountID, Before: postgres.ToNullString(hq.Before), WindowFloor: postgres.ToNullString(hq.Floor), Now: hq.Now,
-		AllLanguages: all, Languages: langs, PageLimit: limit,
+		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 	})
 	if err != nil {
 		return nil, postgres.Wrap(err, "list home tag entries")

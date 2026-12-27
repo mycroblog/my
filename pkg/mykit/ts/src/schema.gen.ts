@@ -18589,7 +18589,14 @@ export interface components {
              *     a square image beside it. `large` for a new user; the same on every device.
              */
             link_card_size: components["schemas"]["LinkCardSize"];
-            /** @description The languages that timelines show, sorted; empty shows every language. */
+            /**
+             * @description The languages that timelines show, sorted; empty shows every language.
+             *
+             *     Languages compare by language and script, in every timeline and in the events of its stream. A tag
+             *     without a script has the usual one of its language and region, so `zh`, `zh-CN` and `zh-Hans` are one
+             *     choice, `zh-TW`, `zh-HK` and `zh-Hant` another, and `pt` is `pt-BR` and `pt-PT` too. Posts without a
+             *     language always show.
+             */
             timeline_languages: string[];
         };
         /** @description A domain block CSV to preview. */
@@ -20521,7 +20528,10 @@ export interface components {
             /** @description Whether the web client inserts new timeline posts without asking. */
             timeline_auto_insert?: boolean;
             link_card_size?: components["schemas"]["LinkCardSize"];
-            /** @description The languages that timelines show, at most 64; empty shows every language. */
+            /**
+             * @description The languages that timelines show, at most 64; empty shows every language. `Preferences` says how
+             *     they compare.
+             */
             timeline_languages?: string[];
         };
         /** @description The changes to a role; what is omitted stays. */

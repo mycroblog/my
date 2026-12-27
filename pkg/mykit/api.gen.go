@@ -16567,6 +16567,11 @@ type Preferences struct {
 	TimelineAutoInsert bool `json:"timeline_auto_insert"`
 
 	// TimelineLanguages The languages that timelines show, sorted; empty shows every language.
+	//
+	// Languages compare by language and script, in every timeline and in the events of its stream. A tag
+	// without a script has the usual one of its language and region, so `zh`, `zh-CN` and `zh-Hans` are one
+	// choice, `zh-TW`, `zh-HK` and `zh-Hant` another, and `pt` is `pt-BR` and `pt-PT` too. Posts without a
+	// language always show.
 	TimelineLanguages []string `json:"timeline_languages"`
 }
 
@@ -18929,7 +18934,8 @@ type UpdatePreferencesRequest struct {
 	// TimelineAutoInsert Whether the web client inserts new timeline posts without asking.
 	TimelineAutoInsert *bool `json:"timeline_auto_insert,omitempty"`
 
-	// TimelineLanguages The languages that timelines show, at most 64; empty shows every language.
+	// TimelineLanguages The languages that timelines show, at most 64; empty shows every language. `Preferences` says how
+	// they compare.
 	TimelineLanguages *[]string `json:"timeline_languages,omitempty"`
 }
 

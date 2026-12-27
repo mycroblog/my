@@ -97,12 +97,12 @@ func listedIn(p apptimeline.Page) map[string]apptimeline.Entry {
 // streamsAgree checks that the judgements of the streams agree with the REST timelines of viewer
 // for each of ids: HomeEntry with Home (and with its followed hashtags), EntryLists of a home
 // entry with the timelines of the viewer's lists (list_update), and LocalEntry, PublicEntry,
-// LocalEntryFor, and PublicEntryFor with Local and Public.
-func (e *timelineEnv) streamsAgree(t *testing.T, when, viewer string, listIDs []string, ids []string) {
+// LocalEntryFor, and PublicEntryFor with Local and Public; all in the timeline languages langs.
+func (e *timelineEnv) streamsAgree(t *testing.T, when, viewer string, listIDs []string, ids []string, langs ...string) {
 	t.Helper()
 	ctx := t.Context()
 	v := viewerOf(viewer)
-	q := apptimeline.Query{Limit: apptimeline.MaxLimit}
+	q := apptimeline.Query{Limit: apptimeline.MaxLimit, Languages: langs}
 	page := func(p apptimeline.Page, err error) map[string]apptimeline.Entry {
 		t.Helper()
 		if err != nil {
@@ -117,9 +117,9 @@ func (e *timelineEnv) streamsAgree(t *testing.T, when, viewer string, listIDs []
 	for _, id := range listIDs {
 		lists[id] = page(e.svc.ListTimeline(ctx, v, id, q))
 	}
-	viewers := []apptimeline.StreamViewer{{Viewer: v}}
+	viewers := []apptimeline.StreamViewer{{Viewer: v, Languages: langs}}
 	for _, id := range ids {
-		en, ok, err := e.svc.HomeEntry(ctx, v, id, apptimeline.Query{})
+		en, ok, err := e.svc.HomeEntry(ctx, v, id, apptimeline.Query{Languages: langs})
 		listed, onHome := home[id]
 		switch {
 		case err != nil:
@@ -155,10 +155,10 @@ func (e *timelineEnv) streamsAgree(t *testing.T, when, viewer string, listIDs []
 			entryFor func() (map[string]apptimeline.Entry, error)
 		}{
 			{"Local", local,
-				func() (apptimeline.Entry, bool, error) { return e.svc.LocalEntry(ctx, v, id, apptimeline.Query{}) },
+				func() (apptimeline.Entry, bool, error) { return e.svc.LocalEntry(ctx, v, id, q) },
 				func() (map[string]apptimeline.Entry, error) { return e.svc.LocalEntryFor(ctx, viewers, id) }},
 			{"Public", public,
-				func() (apptimeline.Entry, bool, error) { return e.svc.PublicEntry(ctx, v, id, apptimeline.Query{}) },
+				func() (apptimeline.Entry, bool, error) { return e.svc.PublicEntry(ctx, v, id, q) },
 				func() (map[string]apptimeline.Entry, error) { return e.svc.PublicEntryFor(ctx, viewers, id) }},
 		} {
 			_, want := tl.listed[id]

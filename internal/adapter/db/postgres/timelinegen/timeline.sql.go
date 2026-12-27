@@ -1449,19 +1449,25 @@ WHERE e.author_account_id IN (
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = $1 AND e.kind = 'boost' AND e.author_account_id <> $1
       AND (dm.domain = e.original_author_domain OR right(e.original_author_domain, length(dm.domain) + 1) = '.' || dm.domain))
-  AND ($5::boolean OR e.language = 'und' OR e.language = ANY($6::text[]))
+  AND ($5::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY($6::text[])
+    OR (split_part(e.language, '-', 1) = ANY($7::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL($8::text[])))
 ORDER BY e.id DESC
-LIMIT $7
+LIMIT $9
 `
 
 type ListHomeEntriesParams struct {
-	Viewer       string
-	Before       *string
-	WindowFloor  *string
-	Now          time.Time
-	AllLanguages bool
-	Languages    []string
-	PageLimit    int32
+	Viewer               string
+	Before               *string
+	WindowFloor          *string
+	Now                  time.Time
+	AllLanguages         bool
+	LanguageHeads        []string
+	LanguageBases        []string
+	OtherLanguageRegions []string
+	PageLimit            int32
 }
 
 func (q *Queries) ListHomeEntries(ctx context.Context, arg ListHomeEntriesParams) ([]FeedEntry, error) {
@@ -1471,7 +1477,9 @@ func (q *Queries) ListHomeEntries(ctx context.Context, arg ListHomeEntriesParams
 		arg.WindowFloor,
 		arg.Now,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {
@@ -1549,20 +1557,26 @@ WHERE e.author_account_id IN (
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = $2 AND e.kind = 'boost'
       AND (dm.domain = e.original_author_domain OR right(e.original_author_domain, length(dm.domain) + 1) = '.' || dm.domain))
-  AND ($6::boolean OR e.language = 'und' OR e.language = ANY($7::text[]))
+  AND ($6::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY($7::text[])
+    OR (split_part(e.language, '-', 1) = ANY($8::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL($9::text[])))
 ORDER BY e.id DESC
-LIMIT $8
+LIMIT $10
 `
 
 type ListListEntriesParams struct {
-	ListID       string
-	Viewer       string
-	Before       *string
-	WindowFloor  *string
-	Now          time.Time
-	AllLanguages bool
-	Languages    []string
-	PageLimit    int32
+	ListID               string
+	Viewer               string
+	Before               *string
+	WindowFloor          *string
+	Now                  time.Time
+	AllLanguages         bool
+	LanguageHeads        []string
+	LanguageBases        []string
+	OtherLanguageRegions []string
+	PageLimit            int32
 }
 
 // ListListEntries is the timeline of a list: ListHomeEntries with the authors (posters and
@@ -1576,7 +1590,9 @@ func (q *Queries) ListListEntries(ctx context.Context, arg ListListEntriesParams
 		arg.WindowFloor,
 		arg.Now,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {
@@ -1739,20 +1755,26 @@ WHERE e.is_local AND e.kind = 'post' AND e.visibility IN ('public', 'local')
     SELECT 1 FROM feed_exclusions x
     WHERE x.viewer_account_id = $5::uuid AND x.target_account_id = e.author_account_id
       AND (x.expires_at IS NULL OR x.expires_at > $4::timestamptz))
-  AND ($6::boolean OR e.language = 'und' OR e.language = ANY($7::text[]))
+  AND ($6::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY($7::text[])
+    OR (split_part(e.language, '-', 1) = ANY($8::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL($9::text[])))
 ORDER BY e.id DESC
-LIMIT $8
+LIMIT $10
 `
 
 type ListLocalEntriesParams struct {
-	IncludeLocal bool
-	Before       *string
-	WindowFloor  *string
-	Now          time.Time
-	Viewer       *string
-	AllLanguages bool
-	Languages    []string
-	PageLimit    int32
+	IncludeLocal         bool
+	Before               *string
+	WindowFloor          *string
+	Now                  time.Time
+	Viewer               *string
+	AllLanguages         bool
+	LanguageHeads        []string
+	LanguageBases        []string
+	OtherLanguageRegions []string
+	PageLimit            int32
 }
 
 // ListLocalEntries is the local timeline (FR-202): the public and local posts of local accounts
@@ -1769,7 +1791,9 @@ func (q *Queries) ListLocalEntries(ctx context.Context, arg ListLocalEntriesPara
 		arg.Now,
 		arg.Viewer,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {
@@ -1840,32 +1864,38 @@ WHERE e.author_account_id = $1
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = $8::uuid
       AND (dm.domain = e.original_author_domain OR right(e.original_author_domain, length(dm.domain) + 1) = '.' || dm.domain)))
-  AND ($10::boolean OR e.language = 'und' OR e.language = ANY($11::text[]))
-  AND (NOT $12::boolean OR NOT e.is_reply)
-  AND (NOT $13::boolean OR e.kind = 'post')
-  AND (NOT $14::boolean OR e.has_media)
-  AND (NOT $15::boolean OR e.has_link)
+  AND ($10::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY($11::text[])
+    OR (split_part(e.language, '-', 1) = ANY($12::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL($13::text[])))
+  AND (NOT $14::boolean OR NOT e.is_reply)
+  AND (NOT $15::boolean OR e.kind = 'post')
+  AND (NOT $16::boolean OR e.has_media)
+  AND (NOT $17::boolean OR e.has_link)
 ORDER BY e.id DESC
-LIMIT $16
+LIMIT $18
 `
 
 type ListProfileEntriesParams struct {
-	Author          string
-	Before          *string
-	IncludePublic   bool
-	IncludeLocal    bool
-	IncludeUnlisted bool
-	IncludePrivate  bool
-	IncludeDirect   bool
-	Viewer          *string
-	Now             time.Time
-	AllLanguages    bool
-	Languages       []string
-	ExcludeReplies  bool
-	ExcludeBoosts   bool
-	OnlyMedia       bool
-	OnlyLinks       bool
-	PageLimit       int32
+	Author               string
+	Before               *string
+	IncludePublic        bool
+	IncludeLocal         bool
+	IncludeUnlisted      bool
+	IncludePrivate       bool
+	IncludeDirect        bool
+	Viewer               *string
+	Now                  time.Time
+	AllLanguages         bool
+	LanguageHeads        []string
+	LanguageBases        []string
+	OtherLanguageRegions []string
+	ExcludeReplies       bool
+	ExcludeBoosts        bool
+	OnlyMedia            bool
+	OnlyLinks            bool
+	PageLimit            int32
 }
 
 // ListProfileEntries is the profile timeline (FR-204) of an author: the author's posts and
@@ -1887,7 +1917,9 @@ func (q *Queries) ListProfileEntries(ctx context.Context, arg ListProfileEntries
 		arg.Viewer,
 		arg.Now,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.ExcludeReplies,
 		arg.ExcludeBoosts,
 		arg.OnlyMedia,
@@ -1944,30 +1976,36 @@ WHERE t.author_account_id = $1 AND t.tag_id = $2
     OR ($8::boolean
     AND t.visibility = 'direct' AND (t.author_account_id = $9::uuid OR EXISTS (
       SELECT 1 FROM feed_direct_recipients d WHERE d.recipient_account_id = $9::uuid AND d.entry_id = t.entry_id))))
-  AND ($10::boolean OR e.language = 'und' OR e.language = ANY($11::text[]))
-  AND (NOT $12::boolean OR NOT e.is_reply)
-  AND (NOT $13::boolean OR e.has_media)
-  AND (NOT $14::boolean OR e.has_link)
+  AND ($10::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY($11::text[])
+    OR (split_part(e.language, '-', 1) = ANY($12::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL($13::text[])))
+  AND (NOT $14::boolean OR NOT e.is_reply)
+  AND (NOT $15::boolean OR e.has_media)
+  AND (NOT $16::boolean OR e.has_link)
 ORDER BY t.entry_id DESC
-LIMIT $15
+LIMIT $17
 `
 
 type ListProfileTagEntriesParams struct {
-	Author          string
-	TagID           string
-	Before          *string
-	IncludePublic   bool
-	IncludeLocal    bool
-	IncludeUnlisted bool
-	IncludePrivate  bool
-	IncludeDirect   bool
-	Viewer          *string
-	AllLanguages    bool
-	Languages       []string
-	ExcludeReplies  bool
-	OnlyMedia       bool
-	OnlyLinks       bool
-	PageLimit       int32
+	Author               string
+	TagID                string
+	Before               *string
+	IncludePublic        bool
+	IncludeLocal         bool
+	IncludeUnlisted      bool
+	IncludePrivate       bool
+	IncludeDirect        bool
+	Viewer               *string
+	AllLanguages         bool
+	LanguageHeads        []string
+	LanguageBases        []string
+	OtherLanguageRegions []string
+	ExcludeReplies       bool
+	OnlyMedia            bool
+	OnlyLinks            bool
+	PageLimit            int32
 }
 
 // ListProfileTagEntries is ListProfileEntries narrowed to the author's posts with the hashtag
@@ -1985,7 +2023,9 @@ func (q *Queries) ListProfileTagEntries(ctx context.Context, arg ListProfileTagE
 		arg.IncludeDirect,
 		arg.Viewer,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.ExcludeReplies,
 		arg.OnlyMedia,
 		arg.OnlyLinks,
@@ -2053,19 +2093,25 @@ WHERE e.kind = 'post' AND e.visibility = 'public'
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = $4::uuid
       AND (dm.domain = e.author_domain OR right(e.author_domain, length(dm.domain) + 1) = '.' || dm.domain))
-  AND ($5::boolean OR e.language = 'und' OR e.language = ANY($6::text[]))
+  AND ($5::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY($6::text[])
+    OR (split_part(e.language, '-', 1) = ANY($7::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL($8::text[])))
 ORDER BY e.id DESC
-LIMIT $7
+LIMIT $9
 `
 
 type ListPublicEntriesParams struct {
-	Before       *string
-	WindowFloor  *string
-	Now          time.Time
-	Viewer       *string
-	AllLanguages bool
-	Languages    []string
-	PageLimit    int32
+	Before               *string
+	WindowFloor          *string
+	Now                  time.Time
+	Viewer               *string
+	AllLanguages         bool
+	LanguageHeads        []string
+	LanguageBases        []string
+	OtherLanguageRegions []string
+	PageLimit            int32
 }
 
 // ListPublicEntries is the federated timeline (FR-202): the public posts of local and remote
@@ -2081,7 +2127,9 @@ func (q *Queries) ListPublicEntries(ctx context.Context, arg ListPublicEntriesPa
 		arg.Now,
 		arg.Viewer,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {
@@ -2148,22 +2196,28 @@ WHERE t.tag_id = $1 AND t.visibility IN ('public', 'local')
     SELECT 1 FROM feed_domain_mutes dm
     WHERE dm.viewer_account_id = $7::uuid
       AND (dm.domain = e.author_domain OR right(e.author_domain, length(dm.domain) + 1) = '.' || dm.domain))
-  AND ($8::boolean OR e.language = 'und' OR e.language = ANY($9::text[]))
+  AND ($8::boolean OR e.language = 'und'
+    OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY($9::text[])
+    OR (split_part(e.language, '-', 1) = ANY($10::text[])
+      AND split_part(e.language, '-', 2) !~ '^[A-Z][a-z]{3}$'
+      AND split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) <> ALL($11::text[])))
 ORDER BY t.entry_id DESC
-LIMIT $10
+LIMIT $12
 `
 
 type ListTagEntriesParams struct {
-	TagID          string
-	IncludeLocal   bool
-	LocalOnly      bool
-	ExcludeReplies bool
-	Before         *string
-	Now            time.Time
-	Viewer         *string
-	AllLanguages   bool
-	Languages      []string
-	PageLimit      int32
+	TagID                string
+	IncludeLocal         bool
+	LocalOnly            bool
+	ExcludeReplies       bool
+	Before               *string
+	Now                  time.Time
+	Viewer               *string
+	AllLanguages         bool
+	LanguageHeads        []string
+	LanguageBases        []string
+	OtherLanguageRegions []string
+	PageLimit            int32
 }
 
 // ListTagEntries is the timeline of a hashtag (FR-203): the public and local posts with the tag
@@ -2180,7 +2234,9 @@ func (q *Queries) ListTagEntries(ctx context.Context, arg ListTagEntriesParams) 
 		arg.Now,
 		arg.Viewer,
 		arg.AllLanguages,
-		arg.Languages,
+		arg.LanguageHeads,
+		arg.LanguageBases,
+		arg.OtherLanguageRegions,
 		arg.PageLimit,
 	)
 	if err != nil {

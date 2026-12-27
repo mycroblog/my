@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"reflect"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/timeline"
+	"github.com/mycroblog/my/internal/i18n"
 	"github.com/mycroblog/my/pkg/testkit"
 )
 
@@ -49,6 +51,7 @@ func TimelineContract(t *testing.T, newHarness TimelineFactory) {
 		{"RevisionsMoveEntriesInAndOutOfMediaAndLinks", timelineRepoMediaAndLinksRevisions},
 		{"ReplayedEntriesKeepMediaAndLinks", timelineRepoMediaAndLinksReplayed},
 		{"FiltersLanguagesAndPages", timelineRepoLanguagesAndPages},
+		{"ComparesLanguageAndScript", timelineRepoLanguageTags},
 		{"AnswersFactsAndMutedDomains", timelineRepoFacts},
 		{"KeepsListsAndMembers", timelineRepoLists},
 		{"EndsManyFollows", timelineRepoEndMany},
@@ -626,7 +629,7 @@ func timelineRepoLanguagesAndPages(t *testing.T, r *timelineRepo) {
 	}
 	r.follow(t, viewer, alice, true)
 	w := r.window(viewer)
-	w.Languages = []string{"ja", "fr"}
+	w.Languages = i18n.NewLanguageFilter([]string{"ja", "fr"})
 	for _, tc := range []struct {
 		name string
 		list func(apptimeline.Window) ([]apptimeline.Entry, error)
@@ -647,7 +650,7 @@ func timelineRepoLanguagesAndPages(t *testing.T, r *timelineRepo) {
 		got, err := tc.list(w)
 		checkTimeline(t, tc.name+"(languages)", got, err, append([]apptimeline.Entry{ja, und}, more...)...)
 		all := r.window(viewer)
-		all.Languages = nil
+		all.Languages = i18n.LanguageFilter{}
 		got, err = tc.list(all)
 		checkTimeline(t, tc.name+"(every language)", got, err, append([]apptimeline.Entry{en, ja, und}, more...)...)
 
@@ -669,6 +672,68 @@ func timelineRepoLanguagesAndPages(t *testing.T, r *timelineRepo) {
 			}
 		}
 		checkTimeline(t, tc.name+"(pages)", paged, nil, append([]apptimeline.Entry{en, ja, und}, more...)...)
+	}
+}
+
+// timelineRepoLanguageTags checks that every listing keeps the entries that i18n.LanguageFilter keeps.
+func timelineRepoLanguageTags(t *testing.T, r *timelineRepo) {
+	ctx := t.Context()
+	viewer, alice, bob := r.local(), r.local(), r.local()
+	l := apptimeline.List{ID: r.ids.NewID(), OwnerAccountID: viewer.id, Name: "List", CreatedAt: r.clock.Now()}
+	tag := r.ids.NewID()
+	r.follow(t, viewer, alice, true)
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		if err := r.repo.InsertList(ctx, tx, l); err != nil {
+			return err
+		}
+		if _, err := r.repo.InsertListMember(ctx, tx, apptimeline.ListMember{
+			ListID: l.ID, MemberAccountID: alice.id, OwnerAccountID: viewer.id, AddedAt: r.clock.Now(),
+		}); err != nil {
+			return err
+		}
+		_, err := r.repo.InsertTagFollow(ctx, tx, apptimeline.TagFollow{AccountID: viewer.id, TagID: tag, FollowedAt: r.clock.Now()})
+		return err
+	})
+	byAlice, byBob := map[string]apptimeline.Entry{}, map[string]apptimeline.Entry{}
+	for _, lang := range []string{
+		"und", "en", "zh", "zh-CN", "zh-SG", "zh-TW", "zh-HK", "zh-Hans", "zh-Hans-TW", "zh-Hant", "zh-Hant-HK", "zh-Latn", "zha",
+		"pt", "pt-BR", "pt-PT", "de-1996", "de-CH-1901", "es-419", "sr", "sr-ME", "sr-Latn",
+	} {
+		byAlice[lang] = r.post(t, alice, appcontent.VisibilityPublic, entryOpts{language: lang, tags: []string{tag}})
+		byBob[lang] = r.post(t, bob, appcontent.VisibilityPublic, entryOpts{language: lang, tags: []string{tag}})
+	}
+	for _, chosen := range [][]string{
+		{"zh"}, {"zh-CN"}, {"zh-Hans"}, {"zh-TW"}, {"zh-Hant"}, {"zh-Hans", "zh-Hant"}, {"zh-Latn", "pt"}, {"pt-BR"}, {"de", "es"}, {"sr"}, {"sr-Latn", "en"}, {"und"},
+	} {
+		f := i18n.NewLanguageFilter(chosen)
+		kept := func(of ...map[string]apptimeline.Entry) []apptimeline.Entry {
+			var out []apptimeline.Entry
+			for _, m := range of {
+				for lang, e := range m {
+					if f.Keeps(lang) {
+						out = append(out, e)
+					}
+				}
+			}
+			return out
+		}
+		w := r.window(viewer)
+		w.Languages = f
+		check := func(name string, want []apptimeline.Entry) func([]apptimeline.Entry, error) {
+			return func(got []apptimeline.Entry, err error) {
+				t.Helper()
+				checkTimeline(t, fmt.Sprintf("%s(%v)", name, chosen), got, err, want...)
+			}
+		}
+		check("ListHome", kept(byAlice))(r.repo.ListHome(ctx, apptimeline.HomeQuery{Window: w}))
+		check("ListHomeTags", kept(byBob))(r.repo.ListHomeTags(ctx, apptimeline.HomeQuery{Window: w}))
+		check("ListLocal", kept(byAlice, byBob))(r.repo.ListLocal(ctx, apptimeline.LocalQuery{Window: w, IncludeLocal: true}))
+		check("ListPublic", kept(byAlice, byBob))(r.repo.ListPublic(ctx, apptimeline.PublicQuery{Window: w}))
+		check("ListTag", kept(byAlice, byBob))(r.repo.ListTag(ctx, apptimeline.TagQuery{Window: w, TagID: tag, IncludeLocal: true}))
+		check("ListListEntries", kept(byAlice))(r.repo.ListListEntries(ctx, apptimeline.ListTimelineQuery{Window: w, ListID: l.ID}))
+		check("ListProfile", kept(byAlice))(r.repo.ListProfile(ctx, apptimeline.ProfileQuery{
+			Window: w, AuthorAccountID: alice.id, Visibilities: []appcontent.Visibility{appcontent.VisibilityPublic},
+		}))
 	}
 }
 
