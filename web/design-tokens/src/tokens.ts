@@ -735,7 +735,11 @@ export const shell = {
  * nothing beside it, and the space between its controls; and the box of a room's emoji at the start of a line
  * of a list, and the emoji's size in it. Durations in ms and easings: a reaction's rise, which slows as it fades, and,
  * with reduced motion, its fade where it is, at an even pace; and the halo's swell while one speaks, which eases at
- * both ends as it swells and settles.
+ * both ends as it swells and settles; one step of the microphone's level, as long as the time between two readings of
+ * it, at an even pace, so that the steps join, and how long a full level takes to fall to empty (`levelFall`), as long
+ * as a pause still counts as talking; how long what became of a raised hand holds its row before the next takes it
+ * (`settled`); and how long a control that comes in another's place takes no pointer (`guard`), since a press that
+ * soon was aimed at what stood there before. The last two are no motion: they hold with reduced motion too.
  */
 export const voice = {
   stage: 4.75,
@@ -756,8 +760,8 @@ export const voice = {
   controlGap: 0.5,
   roomBox: 2.5,
   roomEmoji: 1.5,
-  duration: { reaction: 3200, speaking: 900 },
-  ease: { reaction: "ease-out", reactionStill: "linear", speaking: "ease-in-out" },
+  duration: { reaction: 3200, speaking: 900, level: 100, levelFall: 400, settled: 3000, guard: 500 },
+  ease: { reaction: "ease-out", reactionStill: "linear", speaking: "ease-in-out", level: "linear" },
 } as const;
 
 /**

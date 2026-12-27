@@ -7,7 +7,7 @@ The motion role settles how a screen answers an action and how its states change
 - `screens`: a change of screen, its kind (push, pop, modal, none), its time and its easing.
 - `states`: the states every control has, and how a change of state shows.
 - `figures`: a figure that moves on its own to explain something (the landing page's fediverse), its time and easing.
-- `voice`: a voice chat room's reaction and the halo of who speaks, their times and easings.
+- `voice`: a voice chat room's reaction, the halo of who speaks, the band of raised hands and the microphone's level.
 
 - Every time and easing is a token of web/design-tokens (`transition`, `swipeClose`, `motion`, `press`, `focusRing`,
   `voice`, `figureMotion`, `skeleton`), and the decisions say why it has its value. A new value goes in the tokens and

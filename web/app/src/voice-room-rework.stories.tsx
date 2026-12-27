@@ -13,6 +13,9 @@
 // - Sound settings, one control, opens the devices together, the microphone with a level that shows it hears the
 //   reader, its adjustments, the sound of a raised hand for a host and the co-hosts, and Stop speaking in words. The
 //   microphone's part shows only to who speaks, may speak or asked to.
+// - Nothing here moves on its way: a part comes, changes and goes at once (the motion role's decisions, `voice`), and
+//   what a finger is about to press takes none for a moment once another control stands there (`useGuard`). `Live` and
+//   `LiveListener` run it: hands rise and go down by themselves, and the microphone's level follows a voice.
 // - The call's bar of another screen says how many wait, or that a listener may now speak, in place of the host.
 
 import {
@@ -60,10 +63,22 @@ import {
   Stamp,
   TextButton,
   useLocale,
+  useMotionReduced,
 } from "@my/design-system";
 import { images } from "@my/design-system/samples";
+import { voice } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import wordmarkDark from "../../brand/Wordmark-DarkBg.svg";
 import wordmarkLight from "../../brand/Wordmark-Primary-Color.svg";
 import { useNarrowViewport } from "./shell/viewport";
@@ -90,6 +105,8 @@ type Scene = {
   long: boolean;
   /** The notices over the room: more people than its maximum, and someone the reader blocks in it. */
   notices: boolean;
+  /** Hands rise and go down by themselves, and the microphone hears a voice. */
+  live: boolean;
 };
 
 // Placeholders of the copy role's words, the catalog's where it has them.
@@ -355,13 +372,32 @@ function peopleOf({ as, long, small }: Scene): Person[] {
 type Hand = {
   p: Person;
   is: "waiting" | "granting" | "declining" | "granted" | "declined" | "lowered";
+  /** Which time they raised it: one raised again is another row, at the end. */
+  raise: number;
 };
+
+const keyOf = (h: Hand) => `${h.p.id}-${String(h.raise)}`;
 
 const isUp = (h: Hand) => h.is === "waiting" || h.is === "granting" || h.is === "declining";
 
-/** How long an answer takes here, and how long what settled holds its place before the next takes it, in ms. */
+/** How long an answer takes here, in ms. */
 const answerTakes = 700;
-const settledHolds = 3000;
+
+/**
+ * What the others do in a live room, by the ms since it opened and their place among the guests: two raise a hand
+ * within 100 ms, the first lowers it, one raises and lowers it within 100 ms, and two more raise theirs. After each of
+ * the reader's first two answers another raises theirs, 100 ms after the answer went through.
+ */
+const course: readonly (readonly [ms: number, guest: number, up: boolean])[] = [
+  [800, 9, true],
+  [900, 0, true],
+  [3500, 9, false],
+  [9000, 17, true],
+  [9100, 17, false],
+  [10000, 7, true],
+  [10600, 2, true],
+];
+const afterAnswers = [12, 5];
 
 type Room = {
   w: Words;
@@ -386,13 +422,16 @@ type Room = {
 };
 
 function handsOf(scene: Scene, people: readonly Person[]): Hand[] {
-  const up = raisedBy.slice(0, scene.hands).flatMap((i) => people.filter((p) => p.id === `guest-${String(i)}`));
+  const up = (scene.live ? [] : raisedBy.slice(0, scene.hands)).flatMap((i) =>
+    people.filter((p) => p.id === `guest-${String(i)}`),
+  );
   return up.map((p, i) => {
-    if (scene.answer === "going" && i === 0) return { p, is: "granting" };
-    if (scene.answer === "lowered" && i === (scene.open === "hands" ? 1 : 0)) return { p, is: "lowered" };
-    if (scene.answer === "settled" && i === 0) return { p, is: "granted" };
-    if (scene.answer === "settled" && i === 2) return { p, is: "declined" };
-    return { p, is: "waiting" };
+    const raise = 0;
+    if (scene.answer === "going" && i === 0) return { p, raise, is: "granting" };
+    if (scene.answer === "lowered" && i === (scene.open === "hands" ? 1 : 0)) return { p, raise, is: "lowered" };
+    if (scene.answer === "settled" && i === 0) return { p, raise, is: "granted" };
+    if (scene.answer === "settled" && i === 2) return { p, raise, is: "declined" };
+    return { p, raise, is: "waiting" };
   });
 }
 
@@ -409,8 +448,35 @@ function useRoom(scene: Scene): Room {
   const [own, setOwn] = useState(scene.own);
   const [muted, setMuted] = useState(scene.call === "muted" || scene.call === "refused");
   const put = (p: Person, is: Hand["is"]) => {
-    setHands((all) => all.map((h) => (h.p.id === p.id ? { ...h, is } : h)));
+    setHands((all) => all.map((h) => (h.p.id === p.id && isUp(h) ? { ...h, is } : h)));
   };
+  const rise = useCallback(
+    (guest: number) => {
+      const p = people.find((one) => one.id === `guest-${String(guest)}`);
+      if (p !== undefined) setHands((all) => [...all, { p, raise: performance.now(), is: "waiting" }]);
+    },
+    [people],
+  );
+  const { live } = scene;
+  useEffect(() => {
+    if (!live || scene.as === "listener") return undefined;
+    const timers = course.map(([ms, guest, up]) =>
+      setTimeout(() => {
+        if (up) rise(guest);
+        else
+          setHands((all) =>
+            all.map((h) => (h.p.id === `guest-${String(guest)}` && isUp(h) ? { ...h, is: "lowered" } : h)),
+          );
+      }, ms),
+    );
+    return () => {
+      timers.forEach(clearTimeout);
+    };
+  }, [live, scene.as, rise]);
+  const answers = useRef(0);
+  const clear = useCallback(() => {
+    setHands((all) => (all.every(isUp) ? all : all.filter(isUp)));
+  }, []);
   return {
     w,
     scene,
@@ -428,15 +494,22 @@ function useRoom(scene: Scene): Room {
       setTimeout(() => {
         put(p, granted ? "granted" : "declined");
       }, answerTakes);
+      const next = live ? afterAnswers[answers.current++] : undefined;
+      if (next !== undefined)
+        setTimeout(() => {
+          rise(next);
+        }, answerTakes + 100);
     },
-    clear: () => {
-      setHands((all) => (all.every(isUp) ? all : all.filter(isUp)));
-    },
+    clear,
     toggleMute: () => {
       setMuted((m) => !m);
     },
     toggleHand: () => {
       setOwn((o) => (o === "raised" ? "down" : "raised"));
+      if (live && own !== "raised")
+        setTimeout(() => {
+          setOwn((o) => (o === "raised" ? "granted" : o));
+        }, 2500);
     },
     speak: () => {
       setRole("speaker");
@@ -462,11 +535,58 @@ const track: CSSProperties = {
   overflow: "hidden",
 };
 
-/** How loud the microphone hears the reader (`MicrophoneLevel`): a bar, empty while it is off or hears nothing. */
-function Level({ on, width }: { on: boolean; width: string }) {
+/** The share of the bar that a voice fills where it does not follow it: in a scene that is not live, or moving less. */
+const steady = 0.62;
+
+/** The level a voice starts at, which the bar shows as empty, and the one that fills it (RMS, 0-1). */
+const quiet = 0.02;
+const loud = 0.3;
+
+/** A voice in sentences of 3.4 s with 1.8 s between them, for a scene: its level (RMS) at `ms`. */
+const voiceAt = (ms: number) =>
+  ms % 5200 < 3400 ? quiet + 0.24 * Math.abs(Math.sin(ms / 190)) * (0.6 + 0.4 * Math.sin(ms / 700)) : quiet / 5;
+
+/**
+ * How loud the microphone hears the reader (`MicrophoneLevel`): a bar that rises with the voice at once and falls
+ * from full to empty in `levelFall`, in steps that join, written to the element and never through a render; what is
+ * under a voice's level leaves it empty, so that a room's noise does not tremble in it. Off, it is empty at once.
+ * Moving less, it stands at one length while the reader talks, pauses shorter than `levelFall` included.
+ */
+function Level({ on, live, width }: { on: boolean; live: boolean; width: string }) {
+  const bar = useRef<HTMLSpanElement>(null);
+  const reduced = useMotionReduced();
+  useEffect(() => {
+    if (!on || !live) return undefined;
+    const { level: step, levelFall } = voice.duration;
+    const el = bar.current;
+    let shown = 0;
+    let heard = -Infinity;
+    const timer = setInterval(() => {
+      const now = performance.now();
+      const rms = voiceAt(now);
+      if (rms >= quiet) heard = now;
+      const share = Math.min(1, Math.max(0, Math.log(rms / quiet) / Math.log(loud / quiet)));
+      shown = reduced ? (now - heard < levelFall ? steady : 0) : Math.max(share, shown - step / levelFall);
+      el?.style.setProperty("--level", String(shown));
+    }, step);
+    return () => {
+      clearInterval(timer);
+      el?.style.setProperty("--level", "0");
+    };
+  }, [on, live, reduced]);
   return (
     <span aria-hidden="true" style={{ ...track, inlineSize: width }}>
-      <span style={{ display: "block", blockSize: "100%", inlineSize: on ? "62%" : "0", background: "currentColor" }} />
+      <span
+        ref={bar}
+        style={{
+          display: "block",
+          blockSize: "100%",
+          background: "currentColor",
+          transform: `translateX(calc((${live ? "var(--level, 0)" : String(on ? steady : 0)} - 1) * 100% * var(--my-direction)))`,
+          transition:
+            on && live && !reduced ? "transform var(--voice-level-duration) var(--voice-level-ease)" : undefined,
+        }}
+      />
     </span>
   );
 }
@@ -547,7 +667,7 @@ function SoundPanel({ r, onDone }: { r: Room; onDone: () => void }) {
             )}
             {r.speaks && (
               <Row align="center" gap="entry-caption">
-                <Level on={heard} width="6rem" />
+                <Level on={heard} live={scene.live} width="6rem" />
                 <Box as="span" text="caption" tone="muted">
                   {heard ? w.hears : w.offNow}
                 </Box>
@@ -621,6 +741,38 @@ function Sound({ r }: { r: Room }) {
 
 // --- Who waits: `RaisedHands` ------------------------------------------------------------------------------------
 
+/**
+ * Lets `ref` take no pointer for `guard` from when it comes, and each time `what` stands there changes: a press that
+ * soon was aimed at what was there before. It ends on what holds it and does nothing. The keyboard is not held.
+ */
+function useGuard(ref: RefObject<HTMLElement | null>, what: string) {
+  useLayoutEffect(() => {
+    const held = ref.current?.animate({ pointerEvents: ["none", "none"] }, { duration: voice.duration.guard });
+    return () => {
+      held?.cancel();
+    };
+  }, [ref, what]);
+}
+
+/** Moves the focus to what `next` gives when what had it in here is gone, and leaves it anywhere else. */
+function useFocusKept(next: () => HTMLElement | null | undefined) {
+  const within = useRef(false);
+  useLayoutEffect(() => {
+    if (!within.current || document.activeElement !== document.body) return;
+    within.current = false;
+    next()?.focus({ preventScroll: true });
+  });
+  return {
+    onFocus: () => {
+      within.current = true;
+    },
+    // What React takes away tells no blur, and a window that loses the focus keeps its active element.
+    onBlur: (e: FocusEvent) => {
+      if (document.activeElement !== e.target) within.current = false;
+    },
+  };
+}
+
 /** A row is this tall in every state, two lines of a name or a button, so that no answer moves the row beside it. */
 const rowHeight = 2.75;
 
@@ -636,17 +788,19 @@ function HandRow({ r, h }: { r: Room; h: Hand }) {
   const { p } = h;
   const row = useRef<HTMLLIElement>(null);
   const up = isUp(h);
-  const answered = useRef(false);
-  useEffect(() => {
-    // The button that had the focus is gone: the row takes it, never the next person's button.
-    if (!up && answered.current) row.current?.focus({ preventScroll: true });
-  }, [up]);
+  useGuard(row, "row");
+  // The button that had the focus is gone, by an answer or by their own hand: the row takes it.
+  const kept = useFocusKept(() => row.current);
   const press = (granted: boolean) => () => {
-    answered.current = true;
     r.answer(p, granted);
   };
   return (
-    <li ref={row} tabIndex={-1} style={{ display: "grid", alignItems: "center", blockSize: `${String(rowHeight)}rem` }}>
+    <li
+      ref={row}
+      tabIndex={-1}
+      {...kept}
+      style={{ display: "grid", alignItems: "center", blockSize: `${String(rowHeight)}rem` }}
+    >
       <Row align="center" gap="entry-caption">
         <Avatar name={p.name} src={p.src} size="row" decorative />
         <Box grow lines={2} dir="auto" text="body" weight="label" leading="entry" tone={up ? "text" : "muted"}>
@@ -700,62 +854,73 @@ function Band({ r }: { r: Room }) {
   const up = hands.filter(isUp);
   const shown = open ? hands : hands.slice(0, 1);
   const leaves = hands.length > 0 && (open ? up.length === 0 : shown.every((h) => !isUp(h)));
+  // Whom the time is for: nothing else that renders the room starts it again.
+  const holding = leaves ? shown.map(keyOf).join(" ") : "";
   useEffect(() => {
-    if (!leaves) return undefined;
-    const timer = setTimeout(clear, settledHolds);
+    if (holding === "") return undefined;
+    const timer = setTimeout(clear, voice.duration.settled);
     return () => {
       clearTimeout(timer);
     };
-  });
+  }, [holding, clear]);
+  // Where the row or the button that had the focus is gone, the first row takes it, never a button of its; with the
+  // band gone too, the first of the room's controls.
+  const list = useRef<HTMLUListElement>(null);
+  const kept = useFocusKept(
+    () => list.current?.querySelector<HTMLElement>("li") ?? document.querySelector<HTMLElement>("[data-room-control]"),
+  );
   if (!r.runs || hands.length === 0) return null;
   const others = up.filter((h) => !shown.includes(h)).length;
   return (
-    <Stack gap="hair" surface="raised" radius="control" pad="embed" {...raisedSurface}>
-      <Row align="center" gap="entry-caption">
-        <Icon name="hand" place="action" />
-        <Box as="span" grow text="body" weight="label">
-          {up.length === 0 ? w.hands : w.waits(up.length)}
-        </Box>
-        {(open || others > 0) && (
-          <Row rigid bleedBlock="control-timeline-line" bleedEnd="control-timeline-inline">
-            <Button
-              size="timeline"
-              kind="quiet"
-              touch
-              aria-expanded={open}
-              onPress={() => {
-                clear();
-                setTall(up.length);
-                setOpen(!open);
-              }}
-            >
-              <Row as="span" inline align="center" gap="hair">
-                {open ? w.fold : w.others(others)}
-                {!open && <Icon name="expand" place="caption" />}
-              </Row>
-            </Button>
-          </Row>
-        )}
-      </Row>
-      <ul
-        aria-label={w.waiting}
-        style={{
-          margin: 0,
-          padding: 0,
-          listStyle: "none",
-          ...(open
-            ? {
-                blockSize: `min(${String(Math.min(tall, rowsShown) * rowHeight)}rem, 30dvh)`,
-                overflowY: "auto",
-              }
-            : {}),
-        }}
-      >
-        {shown.map((h) => (
-          <HandRow key={h.p.id} r={r} h={h} />
-        ))}
-      </ul>
-    </Stack>
+    <div {...kept}>
+      <Stack gap="hair" surface="raised" radius="control" pad="embed" {...raisedSurface}>
+        <Row align="center" gap="entry-caption">
+          <Icon name="hand" place="action" />
+          <Box as="span" grow text="body" weight="label">
+            {up.length === 0 ? w.hands : w.waits(up.length)}
+          </Box>
+          {(open || others > 0) && (
+            <Row rigid bleedBlock="control-timeline-line" bleedEnd="control-timeline-inline">
+              <Button
+                size="timeline"
+                kind="quiet"
+                touch
+                aria-expanded={open}
+                onPress={() => {
+                  clear();
+                  setTall(up.length);
+                  setOpen(!open);
+                }}
+              >
+                <Row as="span" inline align="center" gap="hair">
+                  {open ? w.fold : w.others(others)}
+                  {!open && <Icon name="expand" place="caption" />}
+                </Row>
+              </Button>
+            </Row>
+          )}
+        </Row>
+        <ul
+          ref={list}
+          aria-label={w.waiting}
+          style={{
+            margin: 0,
+            padding: 0,
+            listStyle: "none",
+            ...(open
+              ? {
+                  blockSize: `min(${String(Math.min(tall, rowsShown) * rowHeight)}rem, 30dvh)`,
+                  overflowY: "auto",
+                }
+              : {}),
+          }}
+        >
+          {shown.map((h) => (
+            <HandRow key={keyOf(h)} r={r} h={h} />
+          ))}
+        </ul>
+      </Stack>
+    </div>
   );
 }
 
@@ -817,49 +982,57 @@ function Status({ r }: { r: Room }) {
   );
 }
 
-/** The reader's first control: the microphone with its level, Speak once they may, or their hand. */
+/**
+ * The reader's first control: the microphone with its level, Speak once they may, or their hand. One button through
+ * all of them, so that the focus stays on it as it turns from one into another.
+ */
 function First({ r }: { r: Room }) {
   const { w } = r;
-  if (r.speaks)
-    return (
-      <span style={{ position: "relative", display: "inline-grid" }}>
-        <RoomControl icon="microphone" label={r.muted ? w.unmute : w.mute} on={r.muted} onPress={r.toggleMute} />
-        {!r.muted && (
-          <span
-            style={{
-              position: "absolute",
-              insetBlockStart: "2.4rem",
-              insetInline: 0,
-              display: "grid",
-              justifyContent: "center",
-              pointerEvents: "none",
-            }}
-          >
-            <Level on width="1.5rem" />
-          </span>
-        )}
-      </span>
-    );
-  if (r.own === "granted") return <RoomControl icon="microphone" label={w.speak} onPress={r.speak} />;
+  const control = r.speaks
+    ? ({ icon: "microphone", label: r.muted ? w.unmute : w.mute, on: r.muted, onPress: r.toggleMute } as const)
+    : r.own === "granted"
+      ? ({ icon: "microphone", label: w.speak, onPress: r.speak } as const)
+      : ({
+          icon: "hand",
+          label: r.own === "raised" ? w.lower : w.raise,
+          on: r.own === "raised",
+          onPress: r.toggleHand,
+        } as const);
   return (
-    <RoomControl
-      icon="hand"
-      label={r.own === "raised" ? w.lower : w.raise}
-      on={r.own === "raised"}
-      onPress={r.toggleHand}
-    />
+    <span style={{ position: "relative", display: "inline-grid" }}>
+      <RoomControl {...control} />
+      {r.speaks && !r.muted && (
+        <span
+          style={{
+            position: "absolute",
+            insetBlockStart: "2.4rem",
+            insetInline: 0,
+            display: "grid",
+            justifyContent: "center",
+            pointerEvents: "none",
+          }}
+        >
+          <Level on live={r.scene.live} width="1.5rem" />
+        </span>
+      )}
+    </span>
   );
 }
 
 function Foot({ r }: { r: Room }) {
   const { w } = r;
+  // Let speak or declined, their hand's control becomes another under the finger that would have lowered it.
+  const first = useRef<HTMLSpanElement>(null);
+  useGuard(first, r.speaks ? "microphone" : r.own === "granted" || r.own === "declined" ? r.own : "hand");
   return (
     <FrameFoot>
       <Stack gap="screen-field-gap">
         <Status r={r} />
         <Band r={r} />
         <RoomControls label={w.controls} end={<RoomControl icon="leave" label={w.leave} onPress={() => undefined} />}>
-          <First r={r} />
+          <span ref={first} style={{ display: "inline-grid" }}>
+            <First r={r} />
+          </span>
           <RoomControl icon="react" label={w.react} onPress={() => undefined} />
           <Sound r={r} />
         </RoomControls>
@@ -946,57 +1119,106 @@ const heldFoot = (phone: boolean): CSSProperties => ({
   minBlockSize: `calc(100dvh - var(--shell-gap)${phone ? " - var(--shell-dock, var(--shell-bar))" : ""})`,
 });
 
+/**
+ * Keeps the participants where they are when the foot gets lower at the page's end, where the page would come down by
+ * what it lost: the room stays, empty, after what `ref` holds until the reader has scrolled up past it, or the foot
+ * takes it again.
+ */
+function useRoomKept(ref: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const body = ref.current;
+    const foot = body?.parentElement?.querySelector("[data-frame-foot]");
+    if (body === null || foot === null || foot === undefined) return undefined;
+    let tall = foot.getBoundingClientRect().height;
+    let at = window.scrollY;
+    let room = 0;
+    const keep = (px: number) => {
+      room = Math.max(0, px);
+      body.style.paddingBlockEnd = `${String(room)}px`;
+    };
+    // Heard from both: a page that came down tells its scroll before the foot's size, or after it.
+    const under = () => document.documentElement.scrollHeight - window.innerHeight - at;
+    const settle = () => {
+      const grown = foot.getBoundingClientRect().height - tall;
+      tall += grown;
+      const now = window.scrollY;
+      if (grown < 0 && at > now) {
+        keep(room + at - now);
+        // What the room at least as tall as the viewport took of it, which made the page no longer.
+        if (under() < 0) keep(room - under());
+        window.scrollTo({ top: at, behavior: "instant" });
+        return;
+      }
+      at = now;
+      if (grown > 0) keep(room - grown);
+      else if (room > 0) keep(room - Math.max(0, under()));
+    };
+    // Between the layout and the paint: the page never shows where it would have come down to.
+    const sized = new ResizeObserver(settle);
+    sized.observe(foot);
+    window.addEventListener("scroll", settle, { passive: true });
+    return () => {
+      sized.disconnect();
+      window.removeEventListener("scroll", settle);
+    };
+  }, [ref]);
+}
+
 function InRoom({ r }: { r: Room }) {
   const { w, scene } = r;
+  const body = useRef<HTMLDivElement>(null);
+  useRoomKept(body);
   const stage = r.people.filter((p) => p.role === "speaker");
   const listeners = r.people.filter((p) => p.role === "listener");
   return (
     <div style={heldFoot(r.phone)}>
-      <ScreenStack>
-        <ScreenHead back={<BackButton onPress={() => undefined}>{w.back}</BackButton>}>
-          <Row align="start" gap="entry-caption">
-            <Box grow>
-              <RoomTitle icon="☕" name={w.room} count={headcount(r)} />
-            </Box>
-            <Box rigid>
-              {r.runs ? (
-                <Button size="timeline" touch>
-                  {w.manage}
-                </Button>
-              ) : (
-                <IconButton icon="more" label={w.more} />
-              )}
-            </Box>
-          </Row>
-        </ScreenHead>
-        <Box as="p" text="body" dir="auto">
-          {w.about}
-        </Box>
-        {scene.notices && (
-          <Box as="p" text="body" tone="muted">
-            {w.known}
+      <div ref={body}>
+        <ScreenStack>
+          <ScreenHead back={<BackButton onPress={() => undefined}>{w.back}</BackButton>}>
+            <Row align="start" gap="entry-caption">
+              <Box grow>
+                <RoomTitle icon="☕" name={w.room} count={headcount(r)} />
+              </Box>
+              <Box rigid>
+                {r.runs ? (
+                  <Button size="timeline" touch>
+                    {w.manage}
+                  </Button>
+                ) : (
+                  <IconButton icon="more" label={w.more} />
+                )}
+              </Box>
+            </Row>
+          </ScreenHead>
+          <Box as="p" text="body" dir="auto">
+            {w.about}
           </Box>
-        )}
-        {scene.notices && (
-          <FormAlert regular announce={false}>
-            {w.over}
-          </FormAlert>
-        )}
-        <Named name={w.speakers}>
-          <ParticipantGrid label={w.speakers} size="stage">
-            {stage.map((p) => (
-              <Tile key={p.id} r={r} p={p} />
-            ))}
-          </ParticipantGrid>
-        </Named>
-        <Named name={w.listeners}>
-          <ParticipantGrid label={w.listeners} size="listener">
-            {listeners.map((p) => (
-              <Tile key={p.id} r={r} p={p} />
-            ))}
-          </ParticipantGrid>
-        </Named>
-      </ScreenStack>
+          {scene.notices && (
+            <Box as="p" text="body" tone="muted">
+              {w.known}
+            </Box>
+          )}
+          {scene.notices && (
+            <FormAlert regular announce={false}>
+              {w.over}
+            </FormAlert>
+          )}
+          <Named name={w.speakers}>
+            <ParticipantGrid label={w.speakers} size="stage">
+              {stage.map((p) => (
+                <Tile key={p.id} r={r} p={p} />
+              ))}
+            </ParticipantGrid>
+          </Named>
+          <Named name={w.listeners}>
+            <ParticipantGrid label={w.listeners} size="listener">
+              {listeners.map((p) => (
+                <Tile key={p.id} r={r} p={p} />
+              ))}
+            </ParticipantGrid>
+          </Named>
+        </ScreenStack>
+      </div>
       <Foot r={r} />
     </div>
   );
@@ -1119,6 +1341,7 @@ const meta = {
     small: false,
     long: false,
     notices: false,
+    live: false,
   },
   argTypes: {
     as: choice(["host", "cohost", "speaker", "listener"]),
@@ -1193,3 +1416,10 @@ export const ElsewhereWaiting: Story = { args: { at: "elsewhere" } };
 export const ElsewhereHosting: Story = { args: { at: "elsewhere", hands: 0 } };
 /** A listener on another screen who may now speak. */
 export const ElsewhereMaySpeak: Story = { args: { at: "elsewhere", as: "listener", hands: 0, own: "granted" } };
+/**
+ * The room going on, for a host: two raise a hand within 100 ms, the first lowers it, another raises and lowers it at
+ * once, two more follow, and one more after each of the first two answers. The microphone hears a voice.
+ */
+export const Live: Story = { args: { live: true, hands: 0 } };
+/** The room going on, for a listener: a hand they raise is granted after 2.5 s, and Speak turns the microphone on. */
+export const LiveListener: Story = { args: { live: true, as: "listener", hands: 0 } };
