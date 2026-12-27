@@ -834,8 +834,14 @@ const TOP = {
   "composer-field-block": "top-composer-field-block",
   "media-badge": "top-media-badge",
   "shell-gap": "top-shell-gap",
+  // Past the edge of what it is held against: a badge on a small face.
+  "voice-badge-rise": "-top-voice-badge-rise",
 } as const;
-const BOTTOM = { "0": "bottom-0", "media-badge": "bottom-media-badge" } as const;
+const BOTTOM = {
+  "0": "bottom-0",
+  "media-badge": "bottom-media-badge",
+  "voice-level-inset": "bottom-voice-level-inset",
+} as const;
 const START = {
   "0": "start-0",
   "control-timeline-inline": "start-control-timeline-inline",
@@ -847,6 +853,7 @@ const END = {
   "entry-line": "end-entry-line",
   "media-badge": "end-media-badge",
   "viewer-inset": "end-viewer-inset",
+  "voice-badge-reach": "-end-voice-badge-reach",
 } as const;
 const INSET_INLINE = {
   "0": "inset-x-0",

@@ -728,17 +728,28 @@ const HeadedContext = createContext(false);
 /** Whether the form is in a sheet whose head names it (`FormPopup`'s on a phone), so that it needs no caption. */
 export const useHeaded = () => use(HeadedContext);
 
+/** What a popover of several settings holds: a form's width, no taller than leaves the page in sight, scrolling inside. */
+function SettingsRoom({ children }: { children: ReactNode }) {
+  return (
+    <div className="box-border max-h-[min(40rem,80dvh)] w-[22rem] max-w-full overflow-y-auto p-menu-form-inline">
+      {children}
+    </div>
+  );
+}
+
 /**
  * A small form (the schedule's) opened by its trigger, a React Aria pressable, apart from the menus, which choose and
  * close, where this one is filled in and sent; on the one menu's surface: on a phone a sheet from the bottom edge,
  * headed by its name and close, from `tablet` a popover under the trigger at its start, or over it where there is no
- * room below, as wide as what it holds. Escape, a press outside or close closes it, and focus returns to the trigger.
+ * room below, as wide as what it holds, or, for `settings` under headings of their own, as wide as a form, scrolling
+ * inside. Escape, a press outside or close closes it, and focus returns to the trigger.
  */
 export function FormPopup({
   open,
   onOpenChange,
   trigger,
   label,
+  settings = false,
   children,
 }: {
   open: boolean;
@@ -746,6 +757,8 @@ export function FormPopup({
   trigger: ReactElement;
   /** The form's name: its sheet's title, and what assistive technology reads it by. */
   label: string;
+  /** It holds several settings, one under another, which no one of them gives a width (a room's sound settings). */
+  settings?: boolean | undefined;
   children: ReactNode;
 }) {
   const reader = useReader(undefined);
@@ -773,6 +786,8 @@ export function FormPopup({
                 <Box shrink="block" scroll="y" className="px-menu-form-inline">
                   {children}
                 </Box>
+              ) : settings ? (
+                <SettingsRoom>{children}</SettingsRoom>
               ) : (
                 <div>{children}</div>
               )}

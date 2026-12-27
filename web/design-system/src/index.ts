@@ -359,6 +359,8 @@ export {
   type RoomLineProps,
   type RoomPerson,
 } from "./voice";
+export { RaisedHands, StatusLines, type RaisedHand, type RaisedHandsProps, type StatusLine } from "./voice-hands";
+export { MicrophoneCheck, MicrophoneLevel, type WatchLevel } from "./voice-level";
 export {
   AnswerChoice,
   CandidateRow,

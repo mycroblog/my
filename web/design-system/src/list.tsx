@@ -18,14 +18,36 @@ import { usePreviewItemStates } from "./preview";
 
 /**
  * A screen's parts one under another (a head, the tabs, a row, the feed), apart by the room a feed entry's ring needs;
- * `busy` while what it holds loads, for assistive technology.
+ * `busy` while what it holds loads, for assistive technology. With `foot` (a `FrameFoot`), the screen is at least as
+ * tall as what the viewport leaves it, and the foot stands at its end: in a short screen too the foot rests at the
+ * viewport's bottom, above the dock on a phone, and stays there as the parts over it come and go.
  */
-export function ScreenStack({ busy = false, children }: { busy?: boolean | undefined; children: ReactNode }) {
-  return (
+export function ScreenStack({
+  busy = false,
+  foot,
+  children,
+}: {
+  busy?: boolean | undefined;
+  foot?: ReactNode;
+  children: ReactNode;
+}) {
+  const parts = (
     <Stack gap="entry-room" aria-busy={busy || undefined}>
       {children}
     </Stack>
   );
+  if (foot === undefined) return parts;
+  return (
+    <ScreenHold>
+      {parts}
+      {foot}
+    </ScreenHold>
+  );
+}
+
+/** A screen's parts over its foot, as tall together as what the frame leaves of the viewport (`--shell-view`). */
+function ScreenHold({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-[var(--shell-view,0px)] flex-col justify-between gap-entry-room">{children}</div>;
 }
 
 const tabs = tv({

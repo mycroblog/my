@@ -53,6 +53,7 @@ import {
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
+  IconChevronUp,
   IconCircle,
   IconCircleCheck,
   IconCircleDot,
@@ -256,6 +257,8 @@ export const icons = {
   time: { off: IconClock },
   // A control that opens a list of choices (a poll's duration).
   expand: { off: IconChevronDown },
+  // A control that folds again what `expand` unfolded (the band of raised hands).
+  fold: { off: IconChevronUp },
   react: { off: IconMoodPlus },
   // The sections of the emoji picker, by its row of categories (ADR-0091 §3): the reader's frequent ones (the clock,
   // as `time`), the server's own, and the nine groups of Unicode emoji. The glyphs stand for the emoji, which change

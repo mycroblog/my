@@ -24,6 +24,7 @@ import {
   createContext,
   use,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactElement,
@@ -58,12 +59,16 @@ const frame = tv({
     // dock: its scroll padding at the end is `--shell-dock`, the height the dock covers (useDockHeight). At every
     // width it keeps it clear of what is held at the viewport's bottom over the screen (`--shell-foot`, the height of
     // a `FrameFoot`), above the dock on a phone.
+    // `--shell-view` is what the viewport leaves a screen that ends in a foot (list.tsx's `ScreenStack` with `foot`):
+    // its height, less the room over the column and, on a phone, the dock.
     // From `tablet`, the page keeps the room of its scrollbar whether it scrolls or not, so that the frame, centered in
     // the viewport, stays where it is from a screen that scrolls to one that does not (a scrollbar over the page takes
     // no room). On a phone, the dock and the column reach both edges.
     root: [
       "box-border min-h-dvh bg-surface font-sans text-text [body:has(&)]:m-0 [html:has(&)]:bg-surface",
       "tablet:[html:has(&)]:[scrollbar-gutter:stable]",
+      "[--shell-view:calc(100dvh-var(--shell-gap))]",
+      "max-tablet:[--shell-view:calc(100dvh-var(--shell-gap)-var(--shell-dock,calc(var(--shell-bar)+var(--shell-call))))]",
       "[--shell-call:0rem] has-[[data-frame-call]]:[--shell-call:var(--shell-call-bar)]",
       "[html:has(&)]:scroll-pb-[var(--shell-foot,0px)]",
       "max-tablet:[html:has(&)]:scroll-pb-[calc(var(--shell-dock,calc(var(--shell-bar)+var(--shell-call)))+var(--shell-foot,0px))]",
@@ -515,14 +520,61 @@ function useFootHeight(el: RefObject<HTMLElement | null>): void {
 }
 
 /**
+ * Keeps what is over the foot (`el`) where it is when the foot gets lower at the page's end, where the browser would
+ * bring the page down by what it lost: the room it leaves stays, empty, over it until the reader has scrolled up past
+ * it, or the foot takes it again.
+ */
+function useRoomKept(el: RefObject<HTMLElement | null>, keeps: boolean): void {
+  useLayoutEffect(() => {
+    const foot = el.current;
+    if (!keeps || foot === null || typeof ResizeObserver === "undefined") return undefined;
+    let tall = foot.getBoundingClientRect().height;
+    let at = window.scrollY;
+    let room = 0;
+    const keep = (px: number) => {
+      room = Math.max(0, px);
+      foot.style.marginBlockStart = room === 0 ? "" : `${String(room)}px`;
+    };
+    // Heard from both: a page that came down tells its scroll before the foot's size, or after it.
+    const under = () => document.documentElement.scrollHeight - window.innerHeight - at;
+    const settle = () => {
+      const grown = foot.getBoundingClientRect().height - tall;
+      tall += grown;
+      const now = window.scrollY;
+      if (grown < 0 && at > now) {
+        keep(room + at - now);
+        // What a screen at least as tall as the viewport took of it, which made the page no longer.
+        if (under() < 0) keep(room - under());
+        window.scrollTo({ top: at, behavior: "instant" });
+        return;
+      }
+      at = now;
+      if (grown > 0) keep(room - grown);
+      else if (room > 0) keep(room - Math.max(0, under()));
+    };
+    // Between the layout and the paint: the page never shows where it would have come down to.
+    const sized = new ResizeObserver(settle);
+    sized.observe(foot);
+    window.addEventListener("scroll", settle, { passive: true });
+    return () => {
+      sized.disconnect();
+      window.removeEventListener("scroll", settle);
+      foot.style.marginBlockStart = "";
+    };
+  }, [el, keeps]);
+}
+
+/**
  * What ends a long screen and stays in reach (the submit bar of a form saved as a whole): at the screen's end, and
  * held at the bottom of the viewport, above the dock on a phone, while the end is further down; on the page's surface
  * at the column's width, the viewport's on a phone, over what scrolls under it. What takes the focus under it scrolls
- * clear of it (`--shell-foot`).
+ * clear of it (`--shell-foot`). With `keepsRoom`, for a foot whose parts come and go while the reader is at the page's
+ * end (a voice chat room's), the screen over it does not move as it gets lower.
  */
-export function FrameFoot({ children }: { children: ReactNode }) {
+export function FrameFoot({ keepsRoom = false, children }: { keepsRoom?: boolean | undefined; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useFootHeight(ref);
+  useRoomKept(ref, keepsRoom);
   return (
     <div
       ref={ref}
@@ -1699,7 +1751,7 @@ export function CallBar({
         ) : (
           <CallPart part="marked" as={<span className={look.mark()} />}>
             <Icon name={mark.icon} place="caption" />
-            <CallPart part="detail" as={<span />}>
+            <CallPart part="detail" as={<span dir="auto" />}>
               {detail}
             </CallPart>
           </CallPart>
@@ -1728,7 +1780,8 @@ export function CallBar({
             <Box as="span" display="block" className="font-label" dir="auto">
               {room}
             </Box>
-            {count === undefined ? detail : `${count.label} · ${detail}`}
+            {count !== undefined && `${count.label} · `}
+            <bdi>{detail}</bdi>
           </CallPart>
         </TooltipTrigger>
       ) : (

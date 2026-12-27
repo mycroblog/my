@@ -3,7 +3,8 @@
 // The parts of a voice chat room (ADR-0100 §5, §8, §10): who is in it, as tiles on its stage (the host, the co-hosts
 // and the speakers) and as compact tiles in the long list of its listeners; the emoji reactions that rise over the
 // stage and are gone; a room as a line of a list (the rooms' screen, a hashtag's page, a profile); a room as the card
-// of a post that links to it (§17), open with a way in, or ended; and the room's bar of controls (the microphone, a raised hand, a reaction, leaving). The call's bar, which crosses the screens, is
+// of a post that links to it (§17), open with a way in, or ended; and the room's bar of controls (the microphone with its level, a raised hand, a reaction, leaving). What stands over the
+// controls is voice-hands.tsx's, and the microphone's level voice-level.tsx's. The call's bar, which crosses the screens, is
 // the frame's (shell.tsx).
 //
 // Everything is drawn in the text's color on the page's surface, with no hue: who speaks has a ring of the text's
@@ -12,8 +13,9 @@
 // Nothing marks a participant the reader blocks (ADR-0100 §18). A control that is on (muted, a hand raised) is
 // knocked out as a toggle on is. The words are the screen's: every label comes in a prop.
 
+import { motion } from "@my/design-tokens";
 import type { ReactNode } from "react";
-import { Children, cloneElement, Fragment, type ReactElement } from "react";
+import { Children, cloneElement, Fragment, useRef, type ReactElement } from "react";
 import { Button as AriaButton, Heading, Link, Toolbar } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Avatar } from "./avatar";
@@ -22,6 +24,8 @@ import { usePreviewStill } from "./preview";
 import { Faces } from "./faces";
 import { Icon, icons, type IconName } from "./icons";
 import { Box, Pin, Row, Spoken, Stack } from "./layout";
+import { useGuard } from "./voice-hands";
+import { MicrophoneLevel, type WatchLevel } from "./voice-level";
 
 /** Where a participant's tile sits: on the stage (who may speak), or in the list of listeners, compact. */
 export type ParticipantSize = "stage" | "listener";
@@ -90,7 +94,7 @@ function Badge({ size, icon, on = false }: { size: ParticipantSize; icon: IconNa
 
 /**
  * A participant of a room, pressed as one where a press does something: their avatar, ringed while they speak, a hand
- * raised on its top corner at the end and the microphone off on its bottom one; their name under it, cut to one line,
+ * raised on its top corner at the end, past the edge of a listener's small face so that it covers little of it, and the microphone off on its bottom one; their name under it, cut to one line,
  * then whether it is the reader's own, and their role, muted, each on a line of its own that is cut
  * rather than broken inside a word. Its name for assistive technology says all of them, the name first, once: a
  * button's, or without `onPress` an image's, whose parts are not read again.
@@ -114,7 +118,11 @@ export function ParticipantTile({ name, src, size, self, role, speaking, muted, 
       <Box as="span" anchor rigid display="inline-block" spaceBelow="voice-ring" className={s.face()}>
         <Avatar name={name} src={src} size={size === "stage" ? "preview" : "post"} decorative />
         {hand !== undefined && (
-          <Pin as="span" top="0" end="0">
+          <Pin
+            as="span"
+            top={size === "stage" ? "0" : "voice-badge-rise"}
+            end={size === "stage" ? "0" : "voice-badge-reach"}
+          >
             <Badge size={size} icon="hand" />
           </Pin>
         )}
@@ -577,6 +585,12 @@ const control = tv({
       "group-data-hovered:bg-surface-raised-hover group-data-pressed:bg-surface-raised-pressed",
     ],
     label: "[word-break:auto-phrase]",
+    level: "w-voice-level-width",
+    spinner: [
+      "box-border size-icon-navigation rounded-full border-spinner border-solid border-spinner-track border-t-current",
+      "animate-spin",
+      motion.spin.reduced === "still" ? "motion-reduce:animate-none" : "",
+    ],
   },
   variants: {
     // On, it is knocked out: the text's color as its fill, with no hue.
@@ -606,6 +620,15 @@ export type RoomControlProps = {
   /** What a press does; or it is a trigger (the emoji picker's popover, a `MenuSurface`). */
   onPress?: (() => void) | undefined;
   isDisabled?: boolean | undefined;
+  /** What it was pressed for is on its way: a spinner in its glyph's place, no press heard, and the focus kept. */
+  busy?: boolean | undefined;
+  /** How loud the microphone hears the reader, under its glyph, while it is on; it keeps its identity. */
+  level?: WatchLevel | undefined;
+  /**
+   * What stands here, for a control another takes the place of (Raise hand, Speak, the microphone): as it comes and
+   * each time this changes, it takes no pointer for a moment, since the press was aimed at what stood here before.
+   */
+  stands?: string | undefined;
 };
 
 /**
@@ -614,20 +637,45 @@ export type RoomControlProps = {
  * crossed out), so that glyph and fill say the state, and its name says what a press does then: one name, no
  * pressed state beside it, so that what is shown and what is heard agree.
  */
-export function RoomControl({ icon, label, on = false, onPress, isDisabled }: RoomControlProps) {
+export function RoomControl({
+  icon,
+  label,
+  on = false,
+  onPress,
+  isDisabled,
+  busy = false,
+  level,
+  stands,
+}: RoomControlProps) {
+  const root = useRef<HTMLButtonElement>(null);
+  useGuard(root, stands);
   const s = control({ on });
   const glyph = (
-    <Row as="span" inline rigid align="center" justify="center" className={s.tile()}>
-      <Icon name={icon} place="navigation" on={on && ownOn(icon)} />
+    <Row as="span" inline rigid anchor align="center" justify="center" className={s.tile()}>
+      {busy ? (
+        <span className={s.spinner()} aria-hidden="true" />
+      ) : (
+        <Icon name={icon} place="navigation" on={on && ownOn(icon)} />
+      )}
+      {level !== undefined && (
+        <Pin as="span" bottom="voice-level-inset" insetInline="0">
+          <Row as="span" justify="center">
+            <Box as="span" display="block" className={s.level()}>
+              <MicrophoneLevel watch={level} on />
+            </Box>
+          </Row>
+        </Pin>
+      )}
     </Row>
   );
   const props = {
     className: s.root(),
     ...(onPress === undefined ? {} : { onPress }),
     ...(isDisabled === undefined ? {} : { isDisabled }),
+    ...(busy ? { isPending: true, "aria-busy": true } : {}),
   };
   return (
-    <Stack as={<AriaButton {...props} data-room-control="" />} justify="center" gap="hair">
+    <Stack as={<AriaButton ref={root} {...props} data-room-control="" />} justify="center" gap="hair">
       {glyph}
       <span className={s.label()}>{label}</span>
     </Stack>
