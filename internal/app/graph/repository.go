@@ -254,6 +254,8 @@ type Repository interface {
 	ListNotesBy(ctx context.Context, accountID string) ([]graph.Note, error)
 	// MutesAnyDomain reports whether accountID mutes one of domains.
 	MutesAnyDomain(ctx context.Context, accountID string, domains []string) (bool, error)
+	// MutedDomainsAmong returns those of domains that accountID mutes.
+	MutedDomainsAmong(ctx context.Context, accountID string, domains []string) ([]string, error)
 	// RelationsAmong returns the relations of accountID with the accounts among ids, with the
 	// mutes that have not expired at now.
 	RelationsAmong(ctx context.Context, accountID string, ids []string, now time.Time) (RelationsAmong, error)

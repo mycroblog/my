@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-package voice
+package clientapi
 
 import "testing"
 
-func TestLinkedRoomID(t *testing.T) {
+// TestFirstPageLinkOfRooms checks which links are the page of a voice chat room (ADR-0100 §17).
+func TestFirstPageLinkOfRooms(t *testing.T) {
 	t.Parallel()
 	const id = "01890a5d-ac96-774b-bcce-b302099a8301"
 	hosts := []string{"my.example", "web.example:8443"}
+	s := &Server{o: Options{Host: "my.example"}}
 	cases := []struct {
 		name  string
 		links []string
@@ -30,9 +32,31 @@ func TestLinkedRoomID(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got := LinkedRoomID(tc.links, hosts); got != tc.want {
-				t.Errorf("LinkedRoomID(%q) = %q, want %q", tc.links, got, tc.want)
+			got := s.firstPageLink(tc.links, hosts)
+			if got.id != tc.want || (got.kind == roomPageLink) != (tc.want != "") {
+				t.Errorf("firstPageLink(%q) = %+v, want the room %q", tc.links, got, tc.want)
 			}
 		})
+	}
+}
+
+// TestFirstPageLinkOnTheOrigin checks that the links on the server's Origin name its pages as those on
+// its Host do, when the two are different hosts, and that those on another host or port do not
+// (ADR-0062 §21).
+func TestFirstPageLinkOnTheOrigin(t *testing.T) {
+	t.Parallel()
+	const id = "01890a5d-ac96-774b-bcce-b302099a8301"
+	s := &Server{o: Options{Host: "my.example", Origin: "https://web.example:8443"}}
+	for path, kind := range map[string]pageLinkKind{
+		"/voice/" + id: roomPageLink, "/events/" + id: eventPageLink, "/@alice/status/" + id: statusPageLink, "/@alice": accountPageLink,
+	} {
+		for origin, want := range map[string]pageLinkKind{
+			"https://my.example": kind, "https://web.example:8443": kind,
+			"https://web.example": noPageLink, "https://my.example:8443": noPageLink, "https://other.example": noPageLink,
+		} {
+			if got := s.firstPageLink([]string{origin + path}, s.pageHosts()); got.kind != want {
+				t.Errorf("firstPageLink(%s) = %+v, want the kind %d", origin+path, got, want)
+			}
+		}
 	}
 }

@@ -5,6 +5,7 @@ package graph
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/graph"
@@ -53,6 +54,30 @@ func (s *Service) MuteDomain(ctx context.Context, accountID, domain string) (gra
 // its parent domains (FR-304). The local domain "" is never muted.
 func (s *Service) MutesDomain(ctx context.Context, accountID, domain string) (bool, error) {
 	return s.d.Repository.MutesAnyDomain(ctx, accountID, graph.MutedDomains(domain))
+}
+
+// MutesDomainsAmong is MutesDomain of each of domains, by domain, with one read: those that
+// accountID mutes are true.
+func (s *Service) MutesDomainsAmong(ctx context.Context, accountID string, domains []string) (map[string]bool, error) {
+	out := make(map[string]bool, len(domains))
+	var covering []string
+	for _, d := range domains {
+		for _, m := range graph.MutedDomains(d) {
+			if !slices.Contains(covering, m) {
+				covering = append(covering, m)
+			}
+		}
+	}
+	muted, err := s.d.Repository.MutedDomainsAmong(ctx, accountID, covering)
+	if err != nil {
+		return nil, err
+	}
+	for _, d := range domains {
+		if slices.ContainsFunc(graph.MutedDomains(d), func(m string) bool { return slices.Contains(muted, m) }) {
+			out[d] = true
+		}
+	}
+	return out, nil
 }
 
 // HasDomainMute reports whether accountID has a mute of domain itself, whatever it mutes of its

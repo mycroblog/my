@@ -78,7 +78,7 @@ func (s *Server) reportStatuses(ctx context.Context, reportID string) ([]AdminRe
 	for _, r := range reviewed {
 		views = append(views, r.StatusView)
 	}
-	sts, err := s.presentStatuses(ctx, views)
+	sts, err := s.presentStatuses(ctx, nil, views)
 	if err != nil {
 		return nil, err
 	}

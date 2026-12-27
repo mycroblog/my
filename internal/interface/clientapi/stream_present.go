@@ -9,7 +9,6 @@ import (
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
-	appvoice "github.com/mycroblog/my/internal/app/voice"
 	"github.com/mycroblog/my/internal/domain/timeline"
 )
 
@@ -28,8 +27,8 @@ type viewsBatch interface {
 
 // presentFor reads items for each of viewers, one per account, in the filter context c, by
 // account, with a number of queries that does not grow with them. It is not ok when each viewer
-// has to read them alone: the reader has no viewsBatch, or a status links to a voice chat room,
-// which is shown as the token of each viewer allows (readStatusVoiceRooms).
+// has to read them alone: the reader has no viewsBatch, or a status links to a page of this
+// server that has a card, which is shown as each viewer and its token allow (readStatusLinks).
 func (s *Server) presentFor(ctx context.Context, viewers []appcontent.Viewer, c timeline.FilterContext, items []statusItem) (map[string]presentedItems, bool, error) {
 	batch, ok := s.o.TimelineReader.(viewsBatch)
 	if !ok {
@@ -43,14 +42,14 @@ func (s *Server) presentFor(ctx context.Context, viewers []appcontent.Viewer, c 
 	for _, v := range viewers {
 		all = append(all, byViewer[v.AccountID]...)
 	}
-	if s.linkVoiceRooms(all) {
+	if s.linkPages(all) {
 		return nil, false, nil
 	}
 	boosts, err := s.readBoosts(ctx, items)
 	if err != nil {
 		return nil, false, err
 	}
-	parts, err := s.statusParts(ctx, all, boosts.found...)
+	parts, err := s.statusParts(ctx, nil, all, boosts.found...)
 	if err != nil {
 		return nil, false, err
 	}
@@ -69,24 +68,6 @@ func (s *Server) presentFor(ctx context.Context, viewers []appcontent.Viewer, c 
 		out[v.AccountID] = presentedItems{views: byViewer[v.AccountID], filter: filters[v.AccountID], boosts: boosts, parts: parts}
 	}
 	return out, true, nil
-}
-
-// linkVoiceRooms reports whether one of views, or a status that one quotes, links to a voice chat
-// room.
-func (s *Server) linkVoiceRooms(views []appcontent.StatusView) bool {
-	if s.o.StatusVoiceRooms == nil {
-		return false
-	}
-	hosts := s.voiceRoomHosts()
-	links := func(v appcontent.StatusView) bool {
-		return appvoice.LinkedRoomID(appcontent.TextLinks(v.Revision), hosts) != ""
-	}
-	for _, v := range views {
-		if links(v) || v.Quote != nil && v.Quote.Status != nil && links(*v.Quote.Status) {
-			return true
-		}
-	}
-	return false
 }
 
 // sharedStatuses reads the status of a signal once for the open streams of the process that show

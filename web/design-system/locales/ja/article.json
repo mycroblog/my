@@ -1,6 +1,6 @@
 {
   "article.kind": {
     "defaultMessage": "記事",
-    "description": "The caption above the title of an article in a timeline, with an article glyph, telling an article (a long post with a title, read on its own page) from a post."
+    "description": "What an article (a long post with a title, read on its own page) is, telling it from a post: the caption above its title in a timeline, after an article glyph, and the muted word before its title on its card in a post that links to it, where an event, a post and a profile have theirs (page_card.event, page_card.post, page_card.profile)."
   }
 }

@@ -158,7 +158,7 @@ func (s *Server) presentInteractionRequests(ctx context.Context, v Viewer, page 
 	if err != nil {
 		return nil, err
 	}
-	statuses, err := s.presentStatuses(ctx, views)
+	statuses, err := s.presentStatuses(ctx, nil, views)
 	if err != nil {
 		return nil, err
 	}

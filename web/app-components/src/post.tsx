@@ -6,7 +6,8 @@
 // post, which opens its edit history, over the handle), the text, or a content warning over it (an article: its card,
 // or on its page the article in full, its author's line, title and summary, cover and text, ADR-0160), the poll (open to the
 // reader's vote, else its results), the media (covered while sensitive; a picture opens the media viewer, which the
-// post holds open), or else the card of the voice chat room it links to or of its first link, the quoted post as a reduced preview, the emoji reactions, the
+// post holds open), or else one card, of the voice chat room, the event, the post or the profile of this server it links to
+// (page-cards.tsx) or of its first link, the quoted post as a reduced preview, the emoji reactions, the
 // translate line, and the actions (reply, boost with its menu of boost and quote, favourite, react, and more at the
 // end, whose menu holds Show thread, which opens the post's own page, but on that page, and edit, delete and redraft
 // on one's own post), whose keys
@@ -57,6 +58,7 @@ import {
   Stamp,
   TextButton,
   useAction,
+  useArticleKind,
   useLocale,
   type ArticleCoverImage,
   type EmojiPickerProps,
@@ -68,13 +70,15 @@ import { AccountName as Name, handleOf, nameOf, sentenceHandleOf } from "./accou
 import { format } from "./format";
 import { languageName, stringsIn } from "./locale";
 import type { MessageId } from "./messages.gen";
+import { PostAccountCard, PostEventCard, PostStatusCard } from "./page-cards";
 import { accountPath, statusPath } from "./paths";
 import { PollBox, PollChoices, PollFoot, PollResults } from "./poll";
-import { EmojiText, excerptHtml, PostContent } from "./post-content";
+import { EmojiText, excerptHtml, PostContent, type CardPage } from "./post-content";
 import { FilterFold } from "./post-filter";
 import type {
   PostArticle,
   PostCard,
+  PostEvent,
   PostMedia,
   PostReaction,
   PostStatus,
@@ -352,14 +356,22 @@ class Contained extends Component<{ children: ReactNode; onFail?: (() => void) |
 const bare = (status: PostStatus) =>
   status.media_attachments.length === 0 && status.poll === undefined && status.quote?.quoted_status === undefined;
 
-/** The voice chat room a post draws as its card (ADR-0100 §17), in place of its link card. */
-const drawnRoom = (status: PostStatus) => {
-  const room = status.voice_room;
-  return room !== undefined && bare(status) && roomCardDrawn(room) ? room : undefined;
-};
+/**
+ * The page of this server a post draws the card of, in place of its link card: the room, the event, the post or the
+ * profile its text links to (ADR-0062 §21, ADR-0100 §17), of which the server gives one at most.
+ */
+function drawnPage(status: PostStatus): CardPage | undefined {
+  if (!bare(status)) return undefined;
+  const { voice_room: room, event, linked_status: linked, linked_account: account } = status;
+  if (room !== undefined && roomCardDrawn(room)) return { kind: "room", id: room.id };
+  if (event !== undefined) return { kind: "event", id: event.id };
+  if (linked !== undefined) return { kind: "status", id: linked.id };
+  if (account !== undefined) return { kind: "account", id: account.id, acct: account.acct, domain: account.domain };
+  return undefined;
+}
 
-/** The link card a post draws: its card, when it has room for one and draws no room. */
-const drawnCard = (status: PostStatus) => (bare(status) && drawnRoom(status) === undefined ? status.card : undefined);
+/** The link card a post draws: its card, when it has room for one and draws no page of this server. */
+const drawnCard = (status: PostStatus) => (bare(status) && drawnPage(status) === undefined ? status.card : undefined);
 
 /**
  * A link card as a post shows it (ADR-0062 §8), its author on an inline avatar: the one drawing of the API's card, for a
@@ -418,14 +430,41 @@ export function PostLinkCard({
   );
 }
 
+/** The card of an event a post links to, over or not by the moment the post is drawn. */
+function EventCard({ event, kind }: { event: PostEvent; kind: string }) {
+  const [now] = useState(() => Date.now());
+  return <PostEventCard event={event} now={now} kind={kind} />;
+}
+
 /**
- * The link card, when the post has no media, poll or quote and draws no room (ADR-0062 §1). A card that fails to draw (a
- * page's data the card cannot take) leaves the post without it, never breaks the post (§8).
+ * The one card of a post without media, a poll or a quote: that of the page of this server it links to, else its link
+ * card (ADR-0062 §1, §21). A card that fails to draw (a page's data the card cannot take) leaves the post without it,
+ * never breaks the post (§8).
  */
 function Card({ status, size, defaultShown }: { status: PostStatus; size: "large" | "small"; defaultShown: boolean }) {
+  const { t } = stringsIn(useLocale().locale);
+  const articleKind = useArticleKind();
+  const sensitive = status.sensitive ?? false;
+  const { voice_room: room, event, linked_status: linked, linked_account: account } = status;
+  const kind = drawnPage(status)?.kind;
+  if (kind === "room" && room !== undefined) return <VoiceRoomCard room={room} />;
+  if (kind === "event" && event !== undefined) return <EventCard event={event} kind={t("page_card.event")} />;
+  if (kind === "status" && linked !== undefined)
+    return (
+      <PostStatusCard
+        status={linked}
+        kind={linked.title === undefined ? t("page_card.post") : articleKind}
+        withheld={t("page_card.sensitive_media")}
+        size={size}
+        sensitive={sensitive}
+        defaultShown={defaultShown}
+      />
+    );
+  if (kind === "account" && account !== undefined)
+    return <PostAccountCard account={account} kind={t("page_card.profile")} />;
   const card = drawnCard(status);
   if (card === undefined) return null;
-  return <PostLinkCard card={card} size={size} sensitive={status.sensitive ?? false} defaultShown={defaultShown} />;
+  return <PostLinkCard card={card} size={size} sensitive={sensitive} defaultShown={defaultShown} />;
 }
 
 /** An article's cover as the design system draws it; none without a cover or its size. */
@@ -1128,11 +1167,11 @@ export function Post({
   const media = mediaItems(shown.media_attachments, translation);
   const pictures = media.filter(isPicture);
   // The card stands for the link that ends the text, which is left out; a card that fails to draw gives it back.
+  const drawn = drawnPage(shown);
   const card = drawnCard(shown);
+  const cardKey = drawn === undefined ? card?.url : `${drawn.kind}:${drawn.id}`;
   const [failedCard, setFailedCard] = useState<string>();
-  const cardLink = card !== undefined && card.url !== failedCard ? card.link_url : undefined;
-  // A room's card stands for the link to the room that ends the text, which the server gives no `link_url` for.
-  const room = drawnRoom(shown);
+  const cardFailed = cardKey !== undefined && cardKey === failedCard;
   // Where its time leads, its text and Show thread of its more menu lead too; a moderator's review of it leads nowhere.
   const page = stamp && !review ? statusPath(shown) : undefined;
   const content = (
@@ -1144,8 +1183,8 @@ export function Post({
           mentions={shown.mentions}
           tags={shown.tags}
           lang={textLang}
-          cardLink={cardLink}
-          cardRoom={room?.id}
+          cardLink={cardFailed ? undefined : card?.link_url}
+          cardPage={cardFailed ? undefined : drawn}
           opens={page}
         />
         {!cw && translateLine}
@@ -1160,14 +1199,13 @@ export function Post({
         }}
       />
       <Contained
-        key={shown.card?.url}
+        key={cardKey}
         onFail={() => {
-          setFailedCard(shown.card?.url);
+          setFailedCard(cardKey);
         }}
       >
         <Card status={shown} size={cardSize} defaultShown={defaultShown} />
       </Contained>
-      {room !== undefined && <VoiceRoomCard room={room} />}
       {quoted !== undefined && <QuoteFold status={quoted} defaultShown={defaultShown} />}
     </>
   );

@@ -56,6 +56,7 @@ export {
   type ScheduleFormProps,
 } from "./drafts";
 export { plainText } from "./diff";
+export { PostAccountCard, PostEventCard, PostStatusCard } from "./page-cards";
 export { EditHistory, type EditHistoryProps, type PostEdit } from "./edit-history";
 export { EventListLine, useGoingCount, type EventShown } from "./event-line";
 export {
@@ -143,7 +144,14 @@ export {
   type PostSubmenu,
   type TranslationFailure,
 } from "./post";
-export { excerptHtml, PostContent, ServerDomain, type ContentEmoji, type PostContentProps } from "./post-content";
+export {
+  excerptHtml,
+  PostContent,
+  ServerDomain,
+  type CardPage,
+  type ContentEmoji,
+  type PostContentProps,
+} from "./post-content";
 export { isRemote, QuoteContext, ReplyContext } from "./post-context";
 export { PostDetails } from "./post-details";
 export { FilterSentence } from "./post-filter";
@@ -164,7 +172,10 @@ export {
 } from "./report";
 export type {
   PostAccount,
+  PostEvent,
   PostFiltered,
+  PostLinkedAccount,
+  PostLinkedStatus,
   PostMedia,
   PostMention,
   PostTag,

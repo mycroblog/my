@@ -432,7 +432,7 @@ func (st *streamState) statusUpdate(ctx context.Context, viewer appcontent.Viewe
 		if p.filter, err = st.s.statusFilter(ctx, viewer, c); err != nil {
 			return err
 		}
-		if p.parts, err = st.s.statusParts(ctx, p.views); err != nil {
+		if p.parts, err = st.s.statusParts(ctx, p.filter, p.views); err != nil {
 			return err
 		}
 	}
