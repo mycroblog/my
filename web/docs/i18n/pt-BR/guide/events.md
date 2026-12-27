@@ -10,12 +10,16 @@ Escolha “Eventos” na navegação. “Próximos eventos” lista os eventos q
 
 Cada evento mostra a data no seu fuso horário. Quando o evento está em outro fuso horário, o horário dele e o lugar que dá nome a esse fuso horário aparecem em seguida, como “sáb., 21:00 – 23:00 (Tóquio)”. Um evento cujos organizadores ainda escolhem entre datas candidatas mostra “Data a definir”.
 
-<!-- source: answering-an-event 7601baf062e3 -->
+<!-- source: answering-an-event a582b3876b4b -->
 ## Responder a um evento
 
 Abra um evento e escolha “Vou”, “Talvez” ou “Não vou” em “Sua resposta”. A resposta é salva na hora, e você pode mudá-la até o evento começar. Responder “Vou” ou “Talvez” coloca seu nome na lista de “Participantes”, que todos que podem ver o evento leem. Quando o evento tem capacidade e ela está esgotada, você ainda pode responder “Talvez”.
 
 “Adicionar ao calendário (.ics)” salva o evento como um arquivo para importar no seu aplicativo de calendário. Ele inclui apenas os lugares que você pode ver.
+
+Até o evento começar, um bloqueio entre você e o organizador ou um coorganizador, não importa quem bloqueou quem, tira você dele: sua resposta e seus votos nas datas são retirados, sua vaga fica livre e você deixa de ver o evento. Você recebe uma notificação, sem o motivo, a menos que o bloqueio tenha sido feito por você. Desbloquear não traz sua resposta de volta; você pode responder de novo se ainda vir o evento. Um bloqueio entre o organizador e um coorganizador também encerra a função de coorganizador e, entre dois coorganizadores, a de quem foi bloqueado.
+
+Quando alguém que você bloqueia ou silencia está entre os participantes, ou respondeu à enquete de datas, a página do evento avisa acima da sua resposta, mas não diz quem nem quantos, e você ainda pode responder. Quando alguns participantes não podem ser listados para você, a página também avisa, sem o motivo.
 
 <!-- source: choosing-a-date-together 9702b035d4d0 -->
 ## Escolher a data em conjunto

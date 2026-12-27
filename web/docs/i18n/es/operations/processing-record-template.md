@@ -73,16 +73,16 @@ Estos nombres se usan en las actividades que siguen. Enumera cada uno de los que
 - La entrega federada envía datos personales a servidores en el extranjero, en países que no se conocen de antemano y no pueden limitarse. {{TU VALORACIÓN: si esto es una transferencia con arreglo al capítulo V del RGPD y con qué base. Esta plantilla lo deja abierto.}}
 - Transferencias a los servicios anteriores: {{PARA CADA UNO, EL TERCER PAÍS Y LA DECISIÓN DE ADECUACIÓN O LA GARANTÍA}}.
 
-<!-- source: 1-accounts-and-signing-in 865bacb0785b -->
+<!-- source: 1-accounts-and-signing-in 025a83dd8829 -->
 ### 1. Cuentas e inicio de sesión
 
 | | |
 | --- | --- |
 | Fines | Crear cuentas, iniciar sesión, recuperar el acceso, decidir los registros |
 | Interesados | Personas con una cuenta, personas que solicitan una |
-| Datos personales | Direcciones de correo electrónico, hash de la contraseña, secreto de autenticación en dos pasos y códigos de recuperación con hash, claves de acceso, el identificador en un proveedor de inicio de sesión, preferencias (idioma, zona horaria, valores predeterminados de publicación), motivo del registro, invitación y decisión, roles, tokens de sesión y de aplicación con hash |
+| Datos personales | Direcciones de correo electrónico, hash de la contraseña, secreto de autenticación en dos pasos y códigos de recuperación con hash, claves de acceso, el identificador en un proveedor de inicio de sesión, preferencias (idioma, zona horaria, valores predeterminados de publicación), motivo del registro, invitación y decisión, roles, tokens de sesión y de aplicación con hash, las políticas de confianza de sus aplicaciones y los identificadores de los jobs que las usaron |
 | Destinatarios | Alojamiento, proveedor de correo, proveedores de inicio de sesión, personal con `manage_accounts` |
-| Supresión | Supresión de la cuenta: 7 días después de eliminarla. Una cuenta desactivada se elimina tras 30 días. Sesiones, tokens y códigos: 30 días después de caducar. Las invitaciones y las concesiones de roles, el URI de la cuenta y el nombre de usuario permanecen. Una cuenta que nadie elimina permanece |
+| Supresión | Supresión de la cuenta: 7 días después de eliminarla. Una cuenta desactivada se elimina tras 30 días. Sesiones, tokens y códigos: 30 días después de caducar. Intentos con una política de confianza: 14 días. Las invitaciones y las concesiones de roles, el URI de la cuenta y el nombre de usuario permanecen. Una cuenta que nadie elimina permanece |
 | Base jurídica | {{p. ej. contrato}} |
 
 <!-- source: 2-protecting-sign-in-and-registration 66d632cbf187 -->

@@ -671,6 +671,10 @@
     "defaultMessage": "Organizada por {host}",
     "description": "In the bar of the call the reader is in, under the room's name: who hosts it ({host}, a display name)."
   },
+  "app.call_hosting": {
+    "defaultMessage": "Eres el anfitrión",
+    "description": "In the bar of the call the reader is in, under the room's name, in place of who hosts it, when the reader does."
+  },
   "app.call_hear": {
     "defaultMessage": "Escuchar la sala",
     "description": "The button of the bar of the call the reader is in, while the browser holds the room's sound back until a press: pressing it plays the sound."
@@ -678,6 +682,14 @@
   "app.call_muted_by_host": {
     "defaultMessage": "Un anfitrión te silenció",
     "description": "In the bar of the call the reader is in, under the room's name, in place of who hosts it, after a host or co-host turned the reader's microphone off, until they turn it on again."
+  },
+  "app.call_hands": {
+    "defaultMessage": "{count, plural, one {# mano levantada} other {# manos levantadas}}",
+    "description": "In the bar of the call the reader is in, under the room's name, in place of who hosts it, for its host and co-hosts while people wait with a raised hand: count is how many."
+  },
+  "app.call_may_speak": {
+    "defaultMessage": "Ya puedes hablar",
+    "description": "In the bar of the call the reader is in, under the room's name, in place of who hosts it, for a listener a host or co-host let speak, until they speak."
   },
   "app.stream_connecting": {
     "defaultMessage": "Conectando…",

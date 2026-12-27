@@ -73,16 +73,16 @@ Estes nomes são usados nas atividades abaixo. Liste cada um que você usa.
 - A entrega federada envia dados pessoais a servidores no exterior, em países que não são conhecidos de antemão e não podem ser limitados. {{YOUR ASSESSMENT: whether this is a transfer under GDPR Chapter V, and on what basis. This template leaves it open.}}
 - Transferências para os serviços acima: {{FOR EACH, THE THIRD COUNTRY, AND THE ADEQUACY DECISION OR THE SAFEGUARD}}.
 
-<!-- source: 1-accounts-and-signing-in 865bacb0785b -->
+<!-- source: 1-accounts-and-signing-in 025a83dd8829 -->
 ### 1. Contas e login
 
 | | |
 | --- | --- |
 | Finalidades | Criar contas, fazer login, recuperar o acesso, decidir os cadastros |
 | Titulares dos dados | Pessoas com uma conta, pessoas que solicitam uma |
-| Dados pessoais | Endereços de e-mail, hash da senha, segredo de dois fatores e códigos de recuperação com hash, chaves de acesso, o identificador em um provedor de login, preferências (idioma, fuso horário, padrões de publicação), motivo do cadastro, convite e decisão, funções, tokens de sessão e de apps com hash |
+| Dados pessoais | Endereços de e-mail, hash da senha, segredo de dois fatores e códigos de recuperação com hash, chaves de acesso, o identificador em um provedor de login, preferências (idioma, fuso horário, padrões de publicação), motivo do cadastro, convite e decisão, funções, tokens de sessão e de apps com hash, as políticas de confiança dos apps delas e os identificadores dos jobs que as usaram |
 | Destinatários | Hospedagem, provedor de e-mail, provedores de login, equipe com `manage_accounts` |
-| Exclusão | Exclusão da conta: 7 dias após a exclusão. Uma conta desativada é excluída após 30 dias. Sessões, tokens e códigos: 30 dias após expirarem. Convites e atribuições de função, a URI da conta e o nome de usuário permanecem. Uma conta que ninguém exclui permanece |
+| Exclusão | Exclusão da conta: 7 dias após a exclusão. Uma conta desativada é excluída após 30 dias. Sessões, tokens e códigos: 30 dias após expirarem. Tentativas com uma política de confiança: 14 dias. Convites e atribuições de função, a URI da conta e o nome de usuário permanecem. Uma conta que ninguém exclui permanece |
 | Base legal | {{e.g. contract}} |
 
 <!-- source: 2-protecting-sign-in-and-registration 66d632cbf187 -->

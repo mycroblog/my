@@ -131,6 +131,18 @@
     "defaultMessage": "Você silenciou esta conta. As publicações dela ficam fora das suas linhas do tempo.",
     "description": "The line of a profile of an account the reader mutes."
   },
+  "profile.hide_boosts": {
+    "defaultMessage": "Ocultar impulsos",
+    "description": "The item of a profile's more menu, for an account the reader follows, that hides the account's boosts from the reader's home timeline and lists. While they are hidden, profile.show_boosts takes its place."
+  },
+  "profile.show_boosts": {
+    "defaultMessage": "Mostrar impulsos",
+    "description": "The item of a profile's more menu in the place of profile.hide_boosts while the account's boosts are hidden, and the action at the end of the line that says so (profile.boosts_hidden). It shows the boosts in the reader's home timeline and lists again."
+  },
+  "profile.boosts_hidden": {
+    "defaultMessage": "Você ocultou os impulsos desta conta na sua página inicial e nas suas listas. As publicações da própria conta continuam aparecendo.",
+    "description": "The line above the bio of a profile of an account the reader follows, while the reader hides its boosts; profile.show_boosts follows it. Boosts are the posts of others that the account boosted."
+  },
   "profile.locked_posts": {
     "defaultMessage": "Só os seguidores dela veem as outras publicações.",
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."

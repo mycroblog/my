@@ -22,7 +22,7 @@ Le texte a une seule valeur pour toutes les langues. Si vous avez des lecteurs d
 
 Revoyez la politique quand vous changez un paramètre ci-dessous ou un service, et après chaque mise à jour dont les notes de version mentionnent des données personnelles.
 
-<!-- source: the-periods-and-their-settings b6624f2bcac1 -->
+<!-- source: the-periods-and-their-settings d37a266f5e41 -->
 ## Les durées et leurs réglages
 
 `my instance list` affiche chaque paramètre d’instance et indique s’il a sa valeur par défaut. Un changement de durée prend effet à la prochaine exécution de sa tâche horaire. Les valeurs hors de la plage sont refusées.
@@ -60,6 +60,7 @@ Ces durées sont fixées par le logiciel, et aucun réglage ne les modifie :
 | Suppression d’un compte désactivé | 30 jours après la désactivation |
 | Blocages d’inscription | 30 jours après la levée ou l’expiration ; sans l’une ni l’autre, aussi longtemps qu’ils sont en vigueur |
 | Sessions, jetons et codes d’autorisation | 30 jours après leur expiration |
+| Tentatives de jobs pour obtenir un jeton avec la stratégie d’approbation d’une application (le `sub` et le `jti` de leurs jetons d’ID) | 14 jours, et les 20 dernières de chaque stratégie d’approbation |
 | Archives d’exports de données, et imports de données | 7 jours |
 | Enregistrements d’activités reçues d’autres serveurs | 30 jours, et le document lui-même jusqu’à 7 jours |
 | Enregistrements d’activités envoyées à d’autres serveurs | 30 jours ; l’envoi d’une publication jusqu’à 30 jours après la suppression de la publication ou de son auteur |

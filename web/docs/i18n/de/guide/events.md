@@ -10,12 +10,16 @@ Wähle in der Navigation „Veranstaltungen“. „Kommende Veranstaltungen“ l
 
 Jede Veranstaltung zeigt ihr Datum in deiner Zeitzone. Liegt die Veranstaltung in einer anderen Zeitzone, folgen ihre eigene Uhrzeit und der Ort, nach dem diese Zeitzone benannt ist, etwa „Sa., 21:00 – 23:00 Uhr (Tokio)“. Bei einer Veranstaltung, deren Organisatoren noch zwischen Terminvorschlägen wählen, steht „Termin offen“.
 
-<!-- source: answering-an-event 7601baf062e3 -->
+<!-- source: answering-an-event a582b3876b4b -->
 ## Einer Veranstaltung antworten
 
 Öffne eine Veranstaltung und wähle unter „Deine Antwort“ „Ich komme“, „Vielleicht“ oder „Ich komme nicht“. Die Antwort wird sofort gespeichert, und du kannst sie ändern, bis die Veranstaltung beginnt. Wenn du „Ich komme“ oder „Vielleicht“ antwortest, steht dein Name in der Liste der „Teilnehmer“, die alle lesen, die die Veranstaltung sehen können. Hat die Veranstaltung eine Obergrenze und ist sie voll, kannst du trotzdem noch „Vielleicht“ antworten.
 
 „Zum Kalender hinzufügen (.ics)“ speichert die Veranstaltung als Datei, die du in deine Kalender-App importieren kannst. Sie enthält nur die Orte, die du sehen kannst.
+
+Bis eine Veranstaltung beginnt, nimmt dich eine Blockierung zwischen dir und ihrem Organisator oder einem Mitorganisator aus ihr heraus, egal wer wen blockiert hat: Deine Antwort und deine Stimmen zu ihren Terminen werden zurückgezogen, dein Platz wird frei, und du siehst die Veranstaltung nicht mehr. Du wirst benachrichtigt, ohne Begründung, außer du hast selbst blockiert. Wenn die Blockierung aufgehoben wird, kommt deine Antwort nicht zurück; du kannst erneut antworten, wenn du die Veranstaltung noch siehst. Eine Blockierung zwischen dem Organisator und einem Mitorganisator beendet auch dessen Rolle, und zwischen zwei Mitorganisatoren die der blockierten Person.
+
+Wenn eine Person, die du blockierst oder stummgeschaltet hast, unter den Teilnehmern ist oder bei der Terminumfrage geantwortet hat, steht das auf der Seite der Veranstaltung über deiner Antwort, aber nicht, wer oder wie viele es sind, und du kannst trotzdem antworten. Wenn dir einige Teilnehmer nicht angezeigt werden können, sagt die Seite auch das, ohne Begründung.
 
 <!-- source: choosing-a-date-together 9702b035d4d0 -->
 ## Gemeinsam ein Datum wählen

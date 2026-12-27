@@ -22,7 +22,7 @@ Der Text hat für jede Sprache denselben Wert. Wenn du Leser in mehreren Sprache
 
 Prüfe die Erklärung, wenn du eine Einstellung unten oder einen Dienst änderst, und nach jedem Upgrade, dessen Release Notes personenbezogene Daten erwähnen.
 
-<!-- source: the-periods-and-their-settings b6624f2bcac1 -->
+<!-- source: the-periods-and-their-settings d37a266f5e41 -->
 ## Die Zeiträume und ihre Einstellungen
 
 `my instance list` zeigt jede Instanzeinstellung und ob sie der Standard ist. Eine Änderung eines Zeitraums wirkt beim nächsten Lauf seines stündlichen Jobs. Werte außerhalb des Bereichs werden abgelehnt.
@@ -60,6 +60,7 @@ Diese Zeiträume sind durch die Software festgelegt, und keine Einstellung ände
 | Das Löschen eines deaktivierten Kontos | 30 Tage nach der Deaktivierung |
 | Registrierungssperren | 30 Tage nach der Aufhebung oder dem Ablauf; ohne beides, solange sie in Kraft sind |
 | Sitzungen, Tokens und Autorisierungscodes | 30 Tage, nachdem sie ablaufen |
+| Versuche von Jobs, mit der Vertrauensrichtlinie einer App ein Token zu erhalten (`sub` und `jti` ihrer ID-Tokens) | 14 Tage, und die letzten 20 jeder Vertrauensrichtlinie |
 | Archive von Datenexporten und Datenimporte | 7 Tage |
 | Datensätze von Aktivitäten, die von anderen Servern empfangen wurden | 30 Tage, und das Dokument selbst bis zu 7 Tage |
 | Datensätze von Aktivitäten, die an andere Server ausgeliefert wurden | 30 Tage; die Zustellung eines Beitrags bis 30 Tage, nachdem der Beitrag oder sein Autor gelöscht wird |

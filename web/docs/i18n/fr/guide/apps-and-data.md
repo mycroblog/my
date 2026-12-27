@@ -29,13 +29,14 @@ Une application d’un autre éditeur, comme un client pour votre téléphone ou
 
 La page affiche alors l’« ID client » de l’application et, pour une application confidentielle, son « Secret client », qui n’est affiché que cette fois : copiez-le et gardez-le en lieu sûr. Vous pouvez enregistrer jusqu’à 25 applications. Certains serveurs désactivent l’enregistrement d’applications ; les applications déjà enregistrées continuent de fonctionner.
 
-<!-- source: managing-an-app-you-registered aa90e98351fa -->
+<!-- source: managing-an-app-you-registered 9ac37b61c8e7 -->
 ## Gérer une application que vous avez enregistrée
 
 Ouvrez l’application sous « Vos applications » :
 
 - **Identifiants** : son « ID client » et, pour une application confidentielle, « Créer un nouveau secret » : l’ancien secret cesse de fonctionner aussitôt, et l’application a besoin du nouveau pour renouveler ses jetons. Les jetons qu’elle détient continuent de fonctionner.
-- **Émettre un jeton** : un jeton d’accès et un jeton d’actualisation de l’application pour votre propre compte, sans passer par la page qui autorise une application, pour un bot ou un script. Vous choisissez les portées du jeton parmi celles de l’application ; la page indique combien de temps le jeton d’accès fonctionne, et le jeton d’actualisation donne une nouvelle paire une seule fois. Une portée d’autorisation comme `admin:manage_invites` ne peut figurer que dans un jeton émis ici, et seulement pour une autorisation que votre compte possède.
+- **Émettre un jeton** : un jeton d’accès et un jeton d’actualisation de l’application pour votre propre compte, sans passer par la page qui autorise une application, pour un bot ou un script. Vous choisissez les portées du jeton parmi celles de l’application ; la page indique combien de temps le jeton d’accès fonctionne, et le jeton d’actualisation donne une nouvelle paire une seule fois. Une portée d’autorisation comme `admin:manage_invites` ne peut figurer que dans un jeton émis ici ou accordé par une stratégie d’approbation, et seulement pour une autorisation que votre compte possède.
+- **Stratégies d’approbation OIDC** : quels jobs de GitHub Actions, de GitLab CI ou d’une autre plateforme obtiennent un jeton de l’application pour votre propre compte, sans avoir à conserver de secret. « Ajouter une stratégie d’approbation » indique quels jobs, et les portées qu’ils reçoivent. Quiconque peut exécuter un tel job peut agir en votre nom avec ces portées jusqu’à ce que vous supprimiez la stratégie, ce qui met aussitôt fin à ses jetons. Sa page affiche les dernières tentatives, et pourquoi l’une d’elles a été refusée. [Comment un job obtient son jeton](../developers/authentication.md#automations-without-a-stored-secret).
 - **Paramètres de l’application** : « Enregistrer les modifications » s’applique à partir de la prochaine fois que quelqu’un autorise l’application ; les jetons déjà émis gardent leurs portées.
 - **Supprimer l’application** : tous les jetons de l’application cessent de fonctionner aussitôt, y compris pour les autres personnes qui l’ont autorisée.
 

@@ -147,6 +147,10 @@
     "defaultMessage": "停止發言",
     "description": "The item of the menu a speaker of a voice chat room opens on their own tile among the participants: it makes them a listener again."
   },
+  "voice.listen_again": {
+    "defaultMessage": "停止發言，回到聆聽者",
+    "description": "The button at the end of a voice chat room's sound settings, for a speaker: makes them a listener again. A whole phrase, so that it is not taken for Mute, which only turns the microphone off."
+  },
   "voice.raise_hand": {
     "defaultMessage": "舉手",
     "description": "The control of a listener of a voice chat room who may not speak without asking: pressing it asks the hosts to let them speak."
@@ -154,6 +158,18 @@
   "voice.lower_hand": {
     "defaultMessage": "放下手",
     "description": "The control of a listener of a voice chat room whose hand is raised: pressing it takes the request back."
+  },
+  "voice.hand_up": {
+    "defaultMessage": "你已舉手。主持人可以在他們的畫面上看到。",
+    "description": "Over a voice chat room's controls, for a listener whose hand is raised, until it is answered or lowered. The hosts are the host and the co-hosts."
+  },
+  "voice.hand_granted": {
+    "defaultMessage": "你現在可以發言了。按下「發言」即可開啟麥克風。",
+    "description": "Over a voice chat room's controls, for a listener a host or co-host let speak, until they press Speak (voice.speak): the permission alone does not make them a speaker."
+  },
+  "voice.hand_declined": {
+    "defaultMessage": "這次的舉手未獲接受。稍後可以再舉手一次。",
+    "description": "Over a voice chat room's controls, for a listener whose raised hand a host or co-host declined. Gentle: it blames no one and names no one."
   },
   "voice.react": {
     "defaultMessage": "回應",
@@ -171,6 +187,10 @@
     "defaultMessage": "結束聊天室",
     "description": "The button beside the notice that the host must choose before leaving: it ends the voice chat room for everyone."
   },
+  "voice.sound": {
+    "defaultMessage": "聲音設定",
+    "description": "The control of a voice chat room that opens the settings of its sound, and the title of what it opens: the microphone, the sound output, the microphone's adjustments, the sound of a raised hand. Short: it stands under an icon."
+  },
   "voice.input": {
     "defaultMessage": "麥克風",
     "description": "The name of the choice, in a voice chat room, of the microphone the call takes the reader's voice from."
@@ -182,6 +202,14 @@
   "voice.input_unnamed": {
     "defaultMessage": "麥克風 {number}",
     "description": "A choice of the microphone in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
+  },
+  "voice.input_level": {
+    "defaultMessage": "{state, select, heard {麥克風正在收到你的聲音。} silent {目前沒有收到任何聲音。如果說話時仍是如此，請換一個麥克風。} other {麥克風已關閉。}}",
+    "description": "Beside the level under the choice of the microphone in a voice chat room's sound settings: state is heard (sound comes in), silent (the microphone is on and no sound comes in, also while the reader says nothing), or other (muted: the microphone is off)."
+  },
+  "voice.input_lost": {
+    "defaultMessage": "你選擇的麥克風已中斷連線。通話現在改用系統預設麥克風。",
+    "description": "In a voice chat room, after the microphone the reader chose was unplugged or lost during the call and the device's default microphone took its place (voice.input_default)."
   },
   "voice.processing": {
     "defaultMessage": "麥克風調整",
@@ -222,6 +250,14 @@
   "voice.output_unnamed": {
     "defaultMessage": "輸出 {number}",
     "description": "A choice of the sound output in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
+  },
+  "voice.output_unavailable": {
+    "defaultMessage": "此瀏覽器無法選擇聲音的播放裝置。請在裝置設定中變更。",
+    "description": "In a voice chat room's sound settings, under voice.output in place of its choice, where the browser lets no page choose the speakers or headphones."
+  },
+  "voice.end": {
+    "defaultMessage": "{kind, select, removed {{reason, select, removed {主持人已將你移出 {room}。你無法再次加入。} unavailable {你已無法留在 {room}。} suspended {你的帳號已遭停權，因此被移出 {room}。} disconnected {由於連線中斷，你已被移出 {room}。} other {你已不在 {room} 中。}}} replaced {你在另一部裝置上加入了 {room}，因此已在這部裝置上離開。} ended {{reason, select, host {主持人結束了 {room}。} moderator {版主結束了 {room}。} time_limit {{room} 已達時間上限，現已結束。} disabled {由於此伺服器關閉了語音聊天，{room} 已結束。} host_disconnected {由於主持人的連線中斷，{room} 已結束。} other {{room} 已結束。}}} lost {與 {room} 的連線已中斷。} other {{room} 的聲音無法播放，因此你已離開聊天室。}}",
+    "description": "Why the reader is no longer in the voice chat room {room} (its name), on its page and in a toast on the other screens: {kind} removed (with {reason}: removed by a host; unavailable, which gives no reason and must hint at none; suspended; disconnected), replaced (joined on another device), ended (with {reason}: why the room ended), lost (the server dropped the session), or other (the sound failed)."
   },
   "voice.end_close": {
     "defaultMessage": "關閉",
@@ -430,6 +466,42 @@
   "voice.host.menu": {
     "defaultMessage": "{name} 的操作",
     "description": "The name of the menu opened on a participant of a voice chat room, by a host or co-host on another's tile and by a speaker on their own (voice.listen): name is the participant's."
+  },
+  "voice.host.hands": {
+    "defaultMessage": "{count, plural, other {# 人舉手}}",
+    "description": "At the top of the band over a voice chat room's controls, for its host and co-hosts, while people wait with a raised hand: count is how many."
+  },
+  "voice.host.hands_name": {
+    "defaultMessage": "舉手的人",
+    "description": "The name of the list of those who raised a hand in a voice chat room, for assistive technology, and the heading over the sound of a raised hand (voice.host.hand_sound) in the sound settings. For the host and co-hosts."
+  },
+  "voice.host.hands_more": {
+    "defaultMessage": "{count, plural, other {還有 # 人}}",
+    "description": "The button at the end of the band of raised hands, which shows the first alone: it unfolds the others. count is how many others wait."
+  },
+  "voice.host.hands_fold": {
+    "defaultMessage": "收合",
+    "description": "The button in the place of voice.host.hands_more while every raised hand shows: it leaves the first alone."
+  },
+  "voice.host.hand_answer": {
+    "defaultMessage": "{op, select, grant {允許發言} other {拒絕}}",
+    "description": "The two buttons beside a person in the band of raised hands, for a host or co-host: op is grant (they may speak, and start when they press Speak) or other (dismiss: the hand is declined). Short: the person's name stands on the same line."
+  },
+  "voice.host.hand_answer_name": {
+    "defaultMessage": "{op, select, grant {允許發言：{name}} other {拒絕：{name}}}",
+    "description": "The names of the two buttons voice.host.hand_answer for assistive technology: they start with the words on the button. name is the display name of the person who raised a hand."
+  },
+  "voice.host.hand_became": {
+    "defaultMessage": "{became, select, granted {可以發言了} declined {已拒絕} other {已放下手}}",
+    "description": "In the band of raised hands, beside a person's name, in place of the two buttons voice.host.hand_answer, for the moment their row stays: became is granted (the host or co-host reading it let them speak), declined (the reader declined), or other (the hand went down without the reader: the person lowered it, or another host answered it, which the page cannot tell apart). Short: it shares a line with the name on a narrow phone."
+  },
+  "voice.host.hand_granted": {
+    "defaultMessage": "{name} 現在可以發言了，按下「發言」後就會成為發言者。",
+    "description": "To a host or co-host of a voice chat room after they let {name} (a display name) speak: a line over the room's controls, which stays until that person speaks or the reader closes it, and said by assistive technology as it comes. The permission alone does not make the person a speaker. Speak is voice.speak, on that person's screen."
+  },
+  "voice.host.hand_sound": {
+    "defaultMessage": "有人舉手時播放提示音",
+    "description": "Switch in a voice chat room's sound settings, for its host and co-hosts: a short sound that only they hear. Kept on this device."
   },
   "voice.host.cohosts_full": {
     "defaultMessage": "聊天室最多有 {count, plural, other {# 位共同主持人}}。",

@@ -22,7 +22,7 @@ El texto tiene un único valor para todos los idiomas. Si tienes lectores en var
 
 Revisa la política cuando cambies un ajuste de los siguientes o un servicio, y después de cada actualización cuyas notas de la versión mencionen datos personales.
 
-<!-- source: the-periods-and-their-settings b6624f2bcac1 -->
+<!-- source: the-periods-and-their-settings d37a266f5e41 -->
 ## Los periodos y su configuración
 
 `my instance list` muestra toda la configuración de la instancia y si cada ajuste tiene su valor por defecto. Un cambio en un periodo surte efecto en la siguiente ejecución de su trabajo horario. Los valores fuera del intervalo se rechazan.
@@ -60,6 +60,7 @@ Estos periodos los fija el software, y ningún ajuste los cambia:
 | Eliminación de una cuenta desactivada | 30 días después de la desactivación |
 | Bloqueos de registro | 30 días después del levantamiento o de la caducidad; sin ninguno de los dos, mientras estén en vigor |
 | Sesiones, tokens y códigos de autorización | 30 días después de que caduquen |
+| Intentos de jobs de obtener un token con una política de confianza de una aplicación (el `sub` y el `jti` de sus tokens de ID) | 14 días, y los 20 últimos de cada política de confianza |
 | Archivos de las exportaciones de datos, e importaciones de datos | 7 días |
 | Registros de las actividades recibidas de otros servidores | 30 días, y el documento en sí hasta 7 días |
 | Registros de las actividades entregadas a otros servidores | 30 días; la entrega de una publicación hasta 30 días después de que se elimine la publicación o su autor |

@@ -335,6 +335,14 @@
     "defaultMessage": "{name} escribió en el tablón de {title}",
     "description": "The sentence of a notification in the reader's list of notifications: someone wrote a new post on the board of an event the reader reads and answered going or maybe; the post's first words follow under it. {name} is the display name, or the @handle, of the writer. {title} is the title of the event, as its organizers wrote it, or the words of notifications.untitled_event when it has none. Its words are those of the Web Push notification of the same kind."
   },
+  "notifications.kind.event_blocked_attendee": {
+    "defaultMessage": "Alguien a quien bloqueas está ahora entre los asistentes de {title}",
+    "description": "The sentence of a notification in the reader's list of notifications: someone the reader blocks answered going or maybe to an event the reader answered so too. It never says who, nor how many. {title} is the title of the event, as its organizers wrote it, or the words of notifications.untitled_event when it has none. Its words are those of the Web Push notification of the same kind."
+  },
+  "notifications.kind.event_attendance_ended": {
+    "defaultMessage": "Ya no puedes asistir a {title}",
+    "description": "The sentence of a notification in the reader's list of notifications: the reader, who answered an event or its date poll or co-organized it, can no longer attend it. It never says why, nor who caused it, and hints at neither. {title} is the title of the event, as its organizers wrote it, or the words of notifications.untitled_event when it has none. Its words are those of the Web Push notification of the same kind."
+  },
   "notifications.requests": {
     "defaultMessage": "{count, plural, one {# notificación retenida} other {# notificaciones retenidas}} · {people, plural, one {de # persona} other {de # personas}}",
     "description": "The row at the top of the notifications that opens the requests: notifications the reader's notification policy held back, one request per account. people is how many accounts, count how many notifications."

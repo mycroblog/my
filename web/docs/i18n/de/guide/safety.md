@@ -3,21 +3,17 @@
 
 Du entscheidest, was du liest und wer dich erreichen kann. Blockieren, Stummschalten und Stichwortfilter gehören allein dir.
 
-<!-- source: blocking-an-account 0cc37b281aed -->
+<!-- source: blocking-an-account 567e6e5a9414 -->
 ## Ein Konto blockieren
 
-Öffne „Mehr“ auf dem Profil des Kontos oder bei einem seiner Beiträge und wähle „Blockieren …“. Der Client fragt „… blockieren?“ und sagt,
-was folgt: Ihr folgt einander nicht mehr, und keiner von euch kann dem anderen folgen, bis du die Blockierung aufhebst. Die
-Follows, die die Blockierung beendet hat, kommen nicht zurück, wenn du die Blockierung aufhebst.
-
-Eine Blockierung blendet außerdem die Beiträge von euch beiden füreinander aus.
+Öffne „Mehr“ auf dem Profil des Kontos oder bei einem seiner Beiträge und wähle „Blockieren …“. Der Client fragt „… blockieren?“ und sagt, was folgt: Ihr folgt einander nicht mehr, und keiner von euch kann dem anderen folgen oder seine Beiträge sehen, bis du die Blockierung aufhebst. Bei einem Konto deines Servers wirst du außerdem aus den noch nicht begonnenen Veranstaltungen entfernt, die es organisiert, und es aus deinen (siehe [Veranstaltungen](events.md#answering-an-event)). Die Follows und die Antworten, die die Blockierung beendet hat, kommen nicht zurück, wenn du die Blockierung aufhebst. Eine Blockierung hält euch beide nicht von derselben Veranstaltung einer anderen Person fern oder von demselben [Sprachchat-Raum](voice-chat.md#finding-and-joining-a-room): Die Seite sagt dir, dass eine Person dort ist, die du blockierst.
 
 „Blockierte Konten“ unter „Blockierungen, Stummschaltungen und Hashtags“ in den Einstellungen listet die Konten auf, die du blockierst, und lässt dich die Blockierung mit „Blockierung aufheben“ aufheben.
 
-<!-- source: muting-an-account 31bc3732072c -->
+<!-- source: muting-an-account 42d88b4f9c13 -->
 ## Ein Konto stummschalten
 
-„Stummschalten“ im selben Menü blendet die Beiträge des Kontos und seine Benachrichtigungen für dich aus. Es ändert nichts daran, wer wem folgt. „Stummgeschaltete Konten“ unter „Blockierungen, Stummschaltungen und Hashtags“ in den Einstellungen listet sie auf, zeigt, wann eine Stummschaltung endet („Bis …“) und ob „Benachrichtigungen ebenfalls ausgeblendet“ sind, und lässt dich die „Stummschaltung aufheben“.
+„Stummschalten“ im selben Menü blendet die Beiträge des Kontos und seine Benachrichtigungen für dich aus. Es ändert nichts daran, wer wem folgt. Die Veranstaltungen, die es organisiert, und die Sprachchat-Räume, die es hostet, verschwinden aus deinen Listen, außer denen, an denen du teilnimmst oder zu denen du eingeladen bist. „Stummgeschaltete Konten“ unter „Blockierungen, Stummschaltungen und Hashtags“ in den Einstellungen listet sie auf, zeigt, wann eine Stummschaltung endet („Bis …“) und ob „Benachrichtigungen ebenfalls ausgeblendet“ sind, und lässt dich die „Stummschaltung aufheben“.
 
 Um die Benachrichtigungen von Leuten, die du nicht kennst, zurückzuhalten, bis du sie annimmst, nutze die Benachrichtigungsregel (siehe [Benachrichtigungen von Leuten zurückhalten, die du nicht kennst](notifications.md#holding-notifications-from-people-you-dont-know)).
 

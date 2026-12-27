@@ -29,13 +29,15 @@ Una aplicación de otro desarrollador, como un cliente para tu teléfono o un se
 
 La página muestra entonces el «ID de cliente» de la aplicación y, para una aplicación confidencial, su «Secreto de cliente», que se muestra solo esta vez: cópialo y guárdalo en un lugar seguro. Puedes registrar hasta 25 aplicaciones. Algunos servidores desactivan el registro de aplicaciones; las aplicaciones ya registradas siguen funcionando.
 
-<!-- source: managing-an-app-you-registered aa90e98351fa -->
+<!-- source: managing-an-app-you-registered 9ac37b61c8e7 -->
 ## Administrar una aplicación que registraste
 
 Abre la aplicación en «Tus aplicaciones»:
 
 - **Credenciales**: su «ID de cliente» y, para una aplicación confidencial, «Generar un secreto nuevo»: el secreto anterior deja de funcionar al instante, y la aplicación necesita el nuevo para renovar sus tokens. Los tokens que ya tiene siguen funcionando.
-- **Emitir token**: un token de acceso y un token de actualización de la aplicación para tu propia cuenta, sin la página que permite una aplicación, para un bot o un script. Eliges los ámbitos del token dentro de los de la aplicación; la página indica cuánto tiempo funciona el token de acceso, y el token de actualización da un par nuevo una vez. Un ámbito de permiso como `admin:manage_invites` puede estar solo en un token emitido aquí, y solo para un permiso que tu cuenta tenga.
+- **Emitir token**: un token de acceso y un token de actualización de la aplicación para tu propia cuenta, sin la página que permite una aplicación, para un bot o un script. Eliges los ámbitos del token dentro de los de la aplicación; la página indica cuánto tiempo funciona el token de acceso, y el token de actualización da un par nuevo una vez. Un ámbito de permiso como `admin:manage_invites` solo puede estar en un token emitido aquí o dado por una política de confianza, y solo para un permiso que tu cuenta tenga.
+- **Políticas de confianza OIDC**: qué jobs de GitHub Actions, GitLab CI u otra plataforma obtienen un token de la aplicación para tu propia cuenta, de modo que no guardan ningún secreto. «Añadir una política de confianza» indica qué jobs y qué ámbitos reciben. Quien pueda ejecutar uno de esos jobs puede actuar como tú con esos ámbitos hasta que elimines la política de confianza, lo que acaba con sus tokens de inmediato. Su página muestra los intentos recientes y por qué se rechazó alguno.
+  [Cómo obtiene un job su token](../developers/authentication.md#automations-without-a-stored-secret).
 - **Configuración de la aplicación**: «Guardar cambios» se aplica desde la próxima vez que alguien permita la aplicación; los tokens ya emitidos conservan sus ámbitos.
 - **Eliminar aplicación**: todos los tokens de la aplicación dejan de funcionar al instante, también para las otras personas que la permitieron.
 

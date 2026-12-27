@@ -185,8 +185,10 @@ Web 客户端中的确认信息和该命令的输出会说明有多少活跃的�
 需要密码或通行密钥的操作（设置密码、添加通行密钥、删除或迁移账号、关联其他账号）会要求两者都没有的用户在已关联的提供方处重新登录（[注册](registration.md)）。服务器会要求 OpenID Connect 提供方重新认证用户（`max_age=0` 和 `prompt=login`），并拒绝较早的认证；对 Mastodon 服务器则使用 `force_login=true` 请求。GitHub 和 Discord 无法要求重新登录，因此仍在那里保持登录状态的用户无需输入任何内容即可通过确认。服务器仍会检查该账号是否为已关联的账号，但这对“本人正在操作”的证明较弱。如果这一点很重要，请优先使用 OpenID
 Connect 提供方，或让用户保留密码或通行密钥。
 
-<!-- source: providers-on-an-internal-network 7f19e187a375 -->
+<!-- source: providers-on-an-internal-network 270e9c2187a4 -->
 ## 内部网络上的提供方
 
 服务器通过其出站 HTTP 防护访问提供方，该防护会拒绝回环地址和私有地址。要使用你自己网络中的提供方（例如服务器旁边的 Keycloak），请在
 [`login_provider_allowed_destinations`](../reference/configuration.md#login_provider_allowed_destinations) 中列出其主机或地址范围。
+
+这份列表同时决定用户可以为自己应用的自动化信任哪些内部签发者（[开发者文档](../developers/authentication.md#automations-without-a-stored-secret)）。这样一来，每个可以注册应用的用户都能让服务器读取所列目标上的 OpenID Connect discovery 文档和密钥，因此请逐一列出主机，而不是宽泛的地址范围。

@@ -30,5 +30,17 @@
   "event.place_kind": {
     "defaultMessage": "{kind, select, voice {语音聊天} physical {线下} other {线上}}",
     "description": "The kind of a place of an event, beside its glyph in the event's line of a list: a voice chat room, a place to meet in person, or a URL online."
+  },
+  "event.known_attendee": {
+    "defaultMessage": "{who, select, blocks {参加者中有你屏蔽的人。} mutes {参加者中有你静音的人。} other {参加者中有你屏蔽或静音的人。}}",
+    "description": "On an event's page, over the reader's answer, before and after they answer: someone who answered going or maybe is an account they block (who: blocks), one they mute (mutes), or both kinds (other). It never says who nor how many."
+  },
+  "event.known_voter": {
+    "defaultMessage": "{who, select, blocks {你屏蔽的人回答了此投票。} mutes {你静音的人回答了此投票。} other {你屏蔽或静音的人回答了此投票。}}",
+    "description": "As event.known_attendee, over the date poll of an event whose date is not fixed: someone who answered the poll."
+  },
+  "event.unlisted": {
+    "defaultMessage": "{of, select, poll {部分回答无法显示。} other {部分参加者无法显示。}}",
+    "description": "Under the list of who goes to an event, or (of: poll) under its date poll, or alone where no one of them can be shown: the counts include someone who is not listed to the reader. It gives no reason and hints at none."
   }
 }

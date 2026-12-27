@@ -94,7 +94,9 @@ modérateur a limités ou suspendus, et les comptes qui ont déménagé, n’ont
 
 « Listes » place des personnes que vous suivez dans une liste, afin que vous lisiez leurs publications séparément de votre chronologie d’accueil. Vous seul voyez vos listes, et personne n’est informé que vous l’avez placé dans l’une d’elles. Vous ne pouvez ajouter que des personnes que vous suivez.
 
-<!-- source: hiding-what-you-do-not-want-to-read 29d63089083e -->
+<!-- source: hiding-what-you-do-not-want-to-read 213076af0a18 -->
 ## Masquer ce que vous ne voulez pas lire
+
+Pour lire les publications d’un compte sans ce qu’il booste, ouvrez « Plus » sur le profil d’un compte que vous suivez et choisissez « Masquer les boosts ». Ses boosts quittent votre fil d’accueil et vos listes ; vous continuez à le suivre, et la cloche vous notifie toujours de ses nouvelles publications. Le profil indique que les boosts sont masqués, et « Afficher les boosts », à cet endroit ou sous « Plus », les fait revenir.
 
 Mettez en sourdine des comptes ou des serveurs entiers, ou bloquez des comptes : voir [Bloquer et mettre en sourdine](safety.md).

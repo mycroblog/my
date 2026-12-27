@@ -251,9 +251,11 @@ eine frische Anmeldung zu verlangen, daher wird ein Nutzer, der dort noch angeme
 dass das Konto das verknüpfte ist, aber das ist ein schwächerer Beweis dafür, dass die Person an der Tastatur sitzt. Bevorzuge einen OpenID-Connect-Anbieter
 oder lass Nutzer ein Passwort oder einen Passkey behalten, wenn es darauf ankommt.
 
-<!-- source: providers-on-an-internal-network 7f19e187a375 -->
+<!-- source: providers-on-an-internal-network 270e9c2187a4 -->
 ## Anbieter in einem internen Netzwerk
 
 Der Server erreicht Anbieter über seinen Wächter für ausgehendes HTTP, der Loopback- und private Adressen ablehnt. Um einen
 Anbieter in deinem eigenen Netzwerk zu verwenden, etwa einen Keycloak neben dem Server, führe seinen Host oder Adressbereich in
 [`login_provider_allowed_destinations`](../reference/configuration.md#login_provider_allowed_destinations) auf.
+
+Dieselbe Liste legt fest, welchen internen Ausstellern Benutzer für die Automatisierungen ihrer eigenen Apps vertrauen dürfen ([Entwicklerdokumentation](../developers/authentication.md#automations-without-a-stored-secret)). Jeder, der eine App registrieren darf, kann dann den Server ein OpenID-Connect-Discovery-Dokument und Schlüssel von einem aufgeführten Ziel lesen lassen; führe deshalb einzelne Hosts auf statt weiter Adressbereiche.

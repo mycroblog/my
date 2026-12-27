@@ -147,6 +147,10 @@
     "defaultMessage": "Dejar de hablar",
     "description": "The item of the menu a speaker of a voice chat room opens on their own tile among the participants: it makes them a listener again."
   },
+  "voice.listen_again": {
+    "defaultMessage": "Dejar de hablar y volver a escuchar",
+    "description": "The button at the end of a voice chat room's sound settings, for a speaker: makes them a listener again. A whole phrase, so that it is not taken for Mute, which only turns the microphone off."
+  },
   "voice.raise_hand": {
     "defaultMessage": "Levantar la mano",
     "description": "The control of a listener of a voice chat room who may not speak without asking: pressing it asks the hosts to let them speak."
@@ -154,6 +158,18 @@
   "voice.lower_hand": {
     "defaultMessage": "Bajar la mano",
     "description": "The control of a listener of a voice chat room whose hand is raised: pressing it takes the request back."
+  },
+  "voice.hand_up": {
+    "defaultMessage": "Tienes la mano levantada. Los anfitriones la ven en sus pantallas.",
+    "description": "Over a voice chat room's controls, for a listener whose hand is raised, until it is answered or lowered. The hosts are the host and the co-hosts."
+  },
+  "voice.hand_granted": {
+    "defaultMessage": "Ya puedes hablar. Pulsa Hablar para encender tu micrófono.",
+    "description": "Over a voice chat room's controls, for a listener a host or co-host let speak, until they press Speak (voice.speak): the permission alone does not make them a speaker."
+  },
+  "voice.hand_declined": {
+    "defaultMessage": "Esta vez no se atendió tu mano levantada. Puedes levantarla de nuevo más tarde.",
+    "description": "Over a voice chat room's controls, for a listener whose raised hand a host or co-host declined. Gentle: it blames no one and names no one."
   },
   "voice.react": {
     "defaultMessage": "Reaccionar",
@@ -171,6 +187,10 @@
     "defaultMessage": "Terminar la sala",
     "description": "The button beside the notice that the host must choose before leaving: it ends the voice chat room for everyone."
   },
+  "voice.sound": {
+    "defaultMessage": "Sonido",
+    "description": "The control of a voice chat room that opens the settings of its sound, and the title of what it opens: the microphone, the sound output, the microphone's adjustments, the sound of a raised hand. Short: it stands under an icon."
+  },
   "voice.input": {
     "defaultMessage": "Micrófono",
     "description": "The name of the choice, in a voice chat room, of the microphone the call takes the reader's voice from."
@@ -182,6 +202,14 @@
   "voice.input_unnamed": {
     "defaultMessage": "Micrófono {number}",
     "description": "A choice of the microphone in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
+  },
+  "voice.input_level": {
+    "defaultMessage": "{state, select, heard {Tu micrófono capta tu voz.} silent {Ahora no se capta nada. Si sigue así mientras hablas, elige otro micrófono.} other {Tu micrófono está apagado.}}",
+    "description": "Beside the level under the choice of the microphone in a voice chat room's sound settings: state is heard (sound comes in), silent (the microphone is on and no sound comes in, also while the reader says nothing), or other (muted: the microphone is off)."
+  },
+  "voice.input_lost": {
+    "defaultMessage": "Se desconectó el micrófono que elegiste. La llamada usa ahora el predeterminado del sistema.",
+    "description": "In a voice chat room, after the microphone the reader chose was unplugged or lost during the call and the device's default microphone took its place (voice.input_default)."
   },
   "voice.processing": {
     "defaultMessage": "Optimización del micrófono",
@@ -222,6 +250,14 @@
   "voice.output_unnamed": {
     "defaultMessage": "Salida {number}",
     "description": "A choice of the sound output in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
+  },
+  "voice.output_unavailable": {
+    "defaultMessage": "Este navegador no permite elegir dónde suena el audio. Cámbialo en la configuración de tu dispositivo.",
+    "description": "In a voice chat room's sound settings, under voice.output in place of its choice, where the browser lets no page choose the speakers or headphones."
+  },
+  "voice.end": {
+    "defaultMessage": "{kind, select, removed {{reason, select, removed {Un anfitrión te expulsó de {room}. No puedes volver a unirte.} unavailable {Ya no puedes estar en {room}.} suspended {Se te sacó de {room} porque tu cuenta fue suspendida.} disconnected {Se te sacó de {room} porque se perdió la conexión.} other {Ya no estás en {room}.}}} replaced {Te uniste a {room} en otro dispositivo, así que saliste en este.} ended {{reason, select, host {El anfitrión terminó {room}.} moderator {Un moderador terminó {room}.} time_limit {{room} alcanzó su límite de tiempo y terminó.} disabled {{room} terminó porque el chat de voz se desactivó en este servidor.} host_disconnected {{room} terminó porque su anfitrión perdió la conexión.} other {{room} ha terminado.}}} lost {Se perdió la conexión con {room}.} other {El sonido de {room} dejó de funcionar, así que ya no estás en la sala.}}",
+    "description": "Why the reader is no longer in the voice chat room {room} (its name), on its page and in a toast on the other screens: {kind} removed (with {reason}: removed by a host; unavailable, which gives no reason and must hint at none; suspended; disconnected), replaced (joined on another device), ended (with {reason}: why the room ended), lost (the server dropped the session), or other (the sound failed)."
   },
   "voice.end_close": {
     "defaultMessage": "Cerrar",
@@ -430,6 +466,42 @@
   "voice.host.menu": {
     "defaultMessage": "Acciones para {name}",
     "description": "The name of the menu opened on a participant of a voice chat room, by a host or co-host on another's tile and by a speaker on their own (voice.listen): name is the participant's."
+  },
+  "voice.host.hands": {
+    "defaultMessage": "{count, plural, one {# mano levantada} other {# manos levantadas}}",
+    "description": "At the top of the band over a voice chat room's controls, for its host and co-hosts, while people wait with a raised hand: count is how many."
+  },
+  "voice.host.hands_name": {
+    "defaultMessage": "Manos levantadas",
+    "description": "The name of the list of those who raised a hand in a voice chat room, for assistive technology, and the heading over the sound of a raised hand (voice.host.hand_sound) in the sound settings. For the host and co-hosts."
+  },
+  "voice.host.hands_more": {
+    "defaultMessage": "{count, plural, other {# más}}",
+    "description": "The button at the end of the band of raised hands, which shows the first alone: it unfolds the others. count is how many others wait."
+  },
+  "voice.host.hands_fold": {
+    "defaultMessage": "Mostrar menos",
+    "description": "The button in the place of voice.host.hands_more while every raised hand shows: it leaves the first alone."
+  },
+  "voice.host.hand_answer": {
+    "defaultMessage": "{op, select, grant {Permitir} other {Rechazar}}",
+    "description": "The two buttons beside a person in the band of raised hands, for a host or co-host: op is grant (they may speak, and start when they press Speak) or other (dismiss: the hand is declined). Short: the person's name stands on the same line."
+  },
+  "voice.host.hand_answer_name": {
+    "defaultMessage": "{op, select, grant {Permitir: {name}} other {Rechazar: {name}}}",
+    "description": "The names of the two buttons voice.host.hand_answer for assistive technology: they start with the words on the button. name is the display name of the person who raised a hand."
+  },
+  "voice.host.hand_became": {
+    "defaultMessage": "{became, select, granted {Ya puede hablar} declined {Rechazada} other {Mano bajada}}",
+    "description": "In the band of raised hands, beside a person's name, in place of the two buttons voice.host.hand_answer, for the moment their row stays: became is granted (the host or co-host reading it let them speak), declined (the reader declined), or other (the hand went down without the reader: the person lowered it, or another host answered it, which the page cannot tell apart). Short: it shares a line with the name on a narrow phone."
+  },
+  "voice.host.hand_granted": {
+    "defaultMessage": "{name} ya puede hablar, y pasa a ser orador al pulsar Hablar.",
+    "description": "To a host or co-host of a voice chat room after they let {name} (a display name) speak: a line over the room's controls, which stays until that person speaks or the reader closes it, and said by assistive technology as it comes. The permission alone does not make the person a speaker. Speak is voice.speak, on that person's screen."
+  },
+  "voice.host.hand_sound": {
+    "defaultMessage": "Reproducir un sonido cuando alguien levante la mano",
+    "description": "Switch in a voice chat room's sound settings, for its host and co-hosts: a short sound that only they hear. Kept on this device."
   },
   "voice.host.cohosts_full": {
     "defaultMessage": "Una sala tiene hasta {count, plural, one {# coanfitrión} other {# coanfitriones}}.",

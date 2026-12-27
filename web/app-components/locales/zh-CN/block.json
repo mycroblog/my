@@ -1,0 +1,26 @@
+{
+  "block.title": {
+    "defaultMessage": "屏蔽 {handle}？",
+    "description": "The question of the confirmation before blocking an account, from its profile, its post's menu or after a report. handle is its @handle."
+  },
+  "block.follows": {
+    "defaultMessage": "你们之间的关注关系会解除，双方都无法关注对方或查看对方的帖子。",
+    "description": "The first line of the confirmation before blocking an account: what happens to follows and posts."
+  },
+  "block.events": {
+    "defaultMessage": "你会退出对方尚未开始的活动，对方也会退出你的活动。",
+    "description": "The second line of the confirmation before blocking an account of this server: in events that have not started, the reader's answers to events the account organizes or co-organizes are withdrawn, and so are the account's answers to the reader's events. Only accounts of this server answer events."
+  },
+  "block.undo": {
+    "defaultMessage": "{events, select, yes {之后可以取消屏蔽，但关注关系和活动答复不会恢复。} other {之后可以取消屏蔽，但关注关系不会恢复。}}",
+    "description": "The last line of the confirmation before blocking an account: unblocking restores nothing. events is yes where the line about events stands above it."
+  },
+  "block.cancel": {
+    "defaultMessage": "取消",
+    "description": "The button of the confirmation before blocking an account that leaves it undone."
+  },
+  "block.confirm": {
+    "defaultMessage": "屏蔽",
+    "description": "The button of the confirmation that blocks the account."
+  }
+}

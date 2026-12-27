@@ -15,7 +15,7 @@ Cada evento muestra su fecha en tu zona horaria. Cuando el evento está en otra 
 que da nombre a esa zona horaria, como «sáb, 9:00 – 11:00 PM (Tokio)». Un evento cuyos organizadores aún están eligiendo
 entre varias fechas candidatas dice «Fecha por decidir».
 
-<!-- source: answering-an-event 7601baf062e3 -->
+<!-- source: answering-an-event a582b3876b4b -->
 ## Responder a un evento
 
 Abre un evento y elige «Asistiré», «Quizá» o «No asistiré» en «Tu respuesta». La respuesta se guarda al instante y
@@ -24,6 +24,10 @@ lee todo el que puede ver el evento. Cuando el evento tiene un aforo y está com
 
 «Añadir al calendario (.ics)» guarda el evento como un archivo para importarlo en tu aplicación de calendario. Solo incluye los lugares que puedes
 ver.
+
+Hasta que empiece un evento, un bloqueo entre tú y su organizador o un coorganizador, sin importar quién bloqueó a quién, te saca de él: se retiran tu respuesta y tus votos sobre sus fechas, tu plaza queda libre y dejas de ver el evento. Recibes una notificación, sin motivo, salvo que el bloqueo lo hayas hecho tú. Desbloquear no recupera tu respuesta; puedes volver a responder si todavía ves el evento. Un bloqueo entre el organizador y un coorganizador también pone fin al rol de coorganizador, y entre dos coorganizadores, al de quien fue bloqueado.
+
+Cuando alguien a quien bloqueas o silencias está entre los asistentes, o respondió a la encuesta de fechas, la página del evento lo indica sobre tu respuesta, pero no quién ni cuántas personas, y puedes responder igualmente. Cuando no se te puede mostrar a algunos asistentes, la página también lo indica, sin motivo.
 
 <!-- source: choosing-a-date-together 9702b035d4d0 -->
 ## Elegir una fecha entre todos

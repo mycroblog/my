@@ -3,19 +3,17 @@
 
 Vous décidez de ce que vous lisez et de qui peut vous joindre. Les blocages, les mises en sourdine et les filtres de mots-clés vous appartiennent seul.
 
-<!-- source: blocking-an-account 0cc37b281aed -->
+<!-- source: blocking-an-account 567e6e5a9414 -->
 ## Bloquer un compte
 
-Ouvrez « Plus » sur le profil du compte ou sur l’une de ses publications et choisissez « Bloquer… ». Le client demande « Bloquer … ? » et indique ce qui s’ensuit : vous ne vous suivez plus l’un l’autre, et ni l’un ni l’autre ne peut suivre l’autre tant que vous n’avez pas débloqué le compte. Les abonnements que le blocage a supprimés ne reviennent pas lorsque vous débloquez.
-
-Un blocage masque aussi vos publications réciproques.
+Ouvrez « Plus » sur le profil du compte ou sur l’une de ses publications et choisissez « Bloquer… ». Le client demande « Bloquer … ? » et indique ce qui s’ensuit : vous cessez de vous suivre l’un l’autre, et aucun de vous deux ne peut suivre l’autre ni voir ses publications tant que vous n’avez pas débloqué le compte. Pour un compte de votre serveur, vous quittez aussi les événements qu’il organise et qui n’ont pas commencé, et lui quitte les vôtres (voir [Événements](events.md#answering-an-event)). Les abonnements et les réponses que le blocage a supprimés ne reviennent pas lorsque vous débloquez. Un blocage ne vous empêche pas, l’un et l’autre, d’être au même événement d’une autre personne, ou dans le même [salon de chat vocal](voice-chat.md#finding-and-joining-a-room) : la page vous signale qu’une personne que vous bloquez s’y trouve.
 
 « Comptes bloqués », sous « Blocages, sourdines et hashtags » dans les paramètres, liste les comptes que vous bloquez et vous permet de les « Débloquer ».
 
-<!-- source: muting-an-account 31bc3732072c -->
+<!-- source: muting-an-account 42d88b4f9c13 -->
 ## Mettre un compte en sourdine
 
-« Mettre en sourdine » dans le même menu vous masque les publications du compte, ainsi que ses notifications. Cela ne change pas qui suit qui. « Comptes en sourdine », sous « Blocages, sourdines et hashtags » dans les paramètres, les liste, indique quand une sourdine prend fin (« Jusqu’au … ») et si « Notifications aussi masquées », et permet de « Retirer la sourdine ».
+« Mettre en sourdine » dans le même menu vous masque les publications du compte, ainsi que ses notifications. Cela ne change pas qui suit qui. Les événements qu’il organise et les salons de chat vocal qu’il anime quittent vos listes, sauf ceux auxquels vous participez ou êtes invité. « Comptes en sourdine », sous « Blocages, sourdines et hashtags » dans les paramètres, les liste, indique quand une sourdine prend fin (« Jusqu’au … ») et si « Notifications aussi masquées », et permet de « Retirer la sourdine ».
 
 Pour retenir les notifications de personnes que vous ne connaissez pas jusqu’à ce que vous les acceptiez, utilisez la politique de notifications (voir [Retenir les notifications de personnes que vous ne connaissez pas](notifications.md#holding-notifications-from-people-you-dont-know)).
 

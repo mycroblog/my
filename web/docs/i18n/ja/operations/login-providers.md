@@ -250,9 +250,11 @@ OpenID Connect のプロバイダーには、ユーザーをもう一度認証�
 あることは確認しますが、本人がその場にいることの証明としては弱くなります。これが重要なときは、OpenID Connect の
 プロバイダーを使うか、ユーザーにパスワードかパスキーを持ち続けてもらってください。
 
-<!-- source: providers-on-an-internal-network 7f19e187a375 -->
+<!-- source: providers-on-an-internal-network 270e9c2187a4 -->
 ## 内部ネットワークのプロバイダー
 
 サーバーは送信 HTTP のガードを通してプロバイダーに接続し、このガードはループバックとプライベートのアドレスを拒否します。
 サーバーの隣にある Keycloak など、自分のネットワークにあるプロバイダーを使うには、そのホストまたはアドレスの範囲を
 [`login_provider_allowed_destinations`](../reference/configuration.md#login_provider_allowed_destinations) に加えてください。
+
+ユーザーが自分のアプリの自動化のために信頼できる内部の issuer も、同じ一覧で決まります（[開発者向けドキュメント](../developers/authentication.md#automations-without-a-stored-secret)）。その場合、アプリを登録できるすべてのユーザーが、一覧にある宛先の OpenID Connect の discovery ドキュメントと鍵をサーバーに読み取らせることができます。そのため、広いアドレス範囲ではなく、ホストを列挙してください。

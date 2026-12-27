@@ -1,0 +1,18 @@
+{
+  "page_card.event": {
+    "defaultMessage": "活動",
+    "description": "On the card of a page of this server in a post that links to it, the muted word before the title, in the place of an outside page's site name: the page is an event. One of four alike, with page_card.post, page_card.profile and the design system's article.kind (Article): a noun alone. An event that was cancelled or ended says so after it (event.state)."
+  },
+  "page_card.post": {
+    "defaultMessage": "貼文",
+    "description": "On the card of a page of this server in a post that links to it, the muted word before the start of the text, in the place of an outside page's site name: the page is a post (a noun, not the action of posting). An article says article.kind of the design system instead."
+  },
+  "page_card.profile": {
+    "defaultMessage": "個人檔案",
+    "description": "On the card of a page of this server in a post that links to it, the muted word before the name, in the place of an outside page's site name: the page is an account's profile."
+  },
+  "page_card.sensitive_media": {
+    "defaultMessage": "敏感媒體",
+    "description": "On the card of a post or an article in a post that links to it, a muted line under its text, after the glyph of what is hidden: its media are marked sensitive, so the card shows no picture. How many and of what kind is not known. The card has no button to show them; its page does. The same words as the line above covered media (media.sensitive_image)."
+  }
+}
