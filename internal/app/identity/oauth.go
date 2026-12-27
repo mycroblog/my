@@ -169,6 +169,9 @@ type OAuthRepository interface {
 	// TokenFamilyFirstParty reports whether the client of the family is this server's own; false
 	// for an unknown family.
 	TokenFamilyFirstParty(ctx context.Context, familyID string) (bool, error)
+	// TokenFamilyScope returns the scope of the token issued last in the family;
+	// ErrNotFound for an unknown family.
+	TokenFamilyScope(ctx context.Context, familyID string) (identity.Scope, error)
 	// RevokeSessionOfTokenFamily revokes the browser session that authorized the code a family
 	// started from, unless the session has a revocation already or the code had no session.
 	RevokeSessionOfTokenFamily(ctx context.Context, tx uow.Tx, familyID string, reason identity.RevocationReason, at time.Time) error
@@ -983,6 +986,12 @@ func (s *Service) TokenFamilyActive(ctx context.Context, familyID string) (bool,
 // server's own client (ADR-0090 §4).
 func (s *Service) TokenFamilyFirstParty(ctx context.Context, familyID string) (bool, error) {
 	return s.d.Repository.TokenFamilyFirstParty(ctx, familyID)
+}
+
+// TokenFamilyScope returns the scope that the grant that a token family stands for has now: that
+// of its last token, since a rotation may narrow it.
+func (s *Service) TokenFamilyScope(ctx context.Context, familyID string) (identity.Scope, error) {
+	return s.d.Repository.TokenFamilyScope(ctx, familyID)
 }
 
 // AuthenticateAccessToken returns the token of a bearer access token, for the client API's

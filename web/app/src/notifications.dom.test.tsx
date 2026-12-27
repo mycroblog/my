@@ -133,6 +133,61 @@ test("the address of the Mentions tab reads the mentions alone, and the navigati
   expect(marker.seen).toHaveLength(0);
 });
 
+// What a block tells of an event (ADR-0161 §18): neither says why, who, or how many.
+
+const ofBlocks = {
+  en: {
+    ended: (title: string) => `You can no longer attend ${title}`,
+    blocked: (title: string) => `Someone you block is now among the attendees of ${title}`,
+    untitled: "an event",
+  },
+  ja: {
+    ended: (title: string) => `「${title}」に参加できなくなりました`,
+    blocked: (title: string) => `あなたがブロックしている人が「${title}」の参加者に加わりました`,
+  },
+} as const;
+
+/** `text` without the marks that isolate a title's direction. */
+const plain = (text: string) =>
+  text.replaceAll(String.fromCodePoint(0x2068), "").replaceAll(String.fromCodePoint(0x2069), "");
+
+for (const locale of ["en", "ja"] as const)
+  test(`the two notifications of a block name the event and nobody; the end of an attendance leads nowhere, the other to the event, in ${locale}`, async () => {
+    const on = fakeApp({ everyKind: "blocks", preferences: { locale, locale_follows_browser: false } });
+    const event = on.fake.events.id("meetup");
+    const title = on.fake.events.shown("meetup")?.title ?? "";
+    await renderApp("/notifications", { on, locale });
+    const row = async (what: string) =>
+      within(await within(screen.getByRole("main")).findByRole("article", { name: (name) => plain(name) === what }));
+
+    const ended = await row(ofBlocks[locale].ended(title));
+    expect(ended.queryAllByRole("link")).toHaveLength(0);
+    const blocked = await row(ofBlocks[locale].blocked(title));
+    expect(blocked.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([`/events/${event}`]);
+    // No account is named or shown.
+    expect(screen.getByRole("main").textContent).not.toContain("@");
+  });
+
+test("the end of an attendance of an event deleted since says it of an event", async () => {
+  const on = fakeApp({ everyKind: "blocks" });
+  on.fake.script("GET /notifications", {
+    change: (page) => ({
+      ...page,
+      items: page.items.map((item) => {
+        if (item.type !== "event_attendance_ended") return item;
+        const untitled = { ...item };
+        delete untitled.event_title;
+        delete untitled.event_id;
+        return untitled;
+      }),
+    }),
+  });
+  await renderApp("/notifications", { on });
+  expect(
+    await within(screen.getByRole("main")).findByRole("article", { name: ofBlocks.en.ended(ofBlocks.en.untitled) }),
+  ).toBeDefined();
+});
+
 // The notification a push or an email opens.
 
 test("the address of a notification a push opens reads it, and the reader goes on to what it tells of", async () => {

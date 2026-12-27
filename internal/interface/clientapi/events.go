@@ -46,9 +46,11 @@ type Events interface {
 	Get(ctx context.Context, accountID, id string) (appgathering.View, error)
 	VisibleAmong(ctx context.Context, accountID string, ids []string) ([]appgathering.View, error)
 	List(ctx context.Context, accountID string, q appgathering.ListQuery) ([]appgathering.View, *appgathering.ListKey, error)
+	TitlesAt(ctx context.Context, asked []appgathering.TitleAt) ([]string, error)
 	Update(ctx context.Context, accountID, id string, p appgathering.Patch) (appgathering.View, error)
 	Cancel(ctx context.Context, accountID, id, note string) (appgathering.View, error)
 	Answer(ctx context.Context, accountID, id string, answer gathering.Answer) (appgathering.View, error)
+	Participants(ctx context.Context, v appgathering.View, after string, limit int) ([]string, error)
 	Attendees(ctx context.Context, accountID, id, afterRSVPID string, limit int) ([]appgathering.Attendee, bool, error)
 	Approve(ctx context.Context, byAccountID, id, accountID string) (appgathering.Attendee, error)
 	RevokeApproval(ctx context.Context, byAccountID, id, accountID string) (appgathering.Attendee, error)
@@ -265,9 +267,14 @@ func (s *Server) newEvents(ctx context.Context, views []appgathering.View) ([]Ev
 	return out, nil
 }
 
+// newEvent presents v as the answer about one event: with what the viewer is told of the other
+// attendees, which a list of events leaves out.
 func (s *Server) newEvent(ctx context.Context, v appgathering.View) (Event, error) {
 	out, err := s.newEvents(ctx, []appgathering.View{v})
 	if err != nil {
+		return Event{}, err
+	}
+	if err := s.describeEventAttendees(ctx, v, &out[0].Viewer); err != nil {
 		return Event{}, err
 	}
 	return out[0], nil

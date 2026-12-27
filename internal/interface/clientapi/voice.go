@@ -47,7 +47,7 @@ type VoiceRooms interface {
 	Leave(ctx context.Context, accountID, roomID string, in appvoice.LeaveInput) error
 	Heartbeat(ctx context.Context, accountID, roomID, session string) error
 	HandOver(ctx context.Context, byAccountID, roomID, accountID string) (appvoice.RoomView, error)
-	BlockedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
+	Marks(ctx context.Context, accountID string, ids []string) (appvoice.Marks, error)
 	CanSpeak(ctx context.Context, accountID string, v appvoice.RoomView) (bool, error)
 	// MaxParticipants is the operator's maximum of the people of a room, 0 for no limit.
 	MaxParticipants() int
@@ -122,19 +122,32 @@ func (s *Server) newVoiceRooms(ctx context.Context, views []appvoice.RoomView) (
 }
 
 // voiceMarks are the marks of the viewer on a room that a stream state read already: the
-// participants in a block relation with the viewer, and whether the viewer may speak freely.
+// participants whom the viewer blocks or mutes, and whether the viewer may speak freely.
 type voiceMarks struct {
-	blocked  map[string]bool
+	appvoice.Marks
 	canSpeak bool
+}
+
+// voiceMarksOf returns the marks that a token of scope sees: the blocks and the mutes each need
+// the scopes of their list, as in a relationship (newRelationship).
+func voiceMarksOf(scope identity.Scope, m appvoice.Marks) appvoice.Marks {
+	if !seesBlocks(scope) {
+		m.Blocks = nil
+	}
+	if !seesMutes(scope) {
+		m.Mutes = nil
+	}
+	return m
 }
 
 // newVoiceRoomsMarked presents rooms with the marks of the viewer, given or, when marks is nil,
 // read now.
 func (s *Server) newVoiceRoomsMarked(ctx context.Context, views []appvoice.RoomView, marks *voiceMarks) ([]VoiceRoom, error) {
-	var blocked map[string]bool
+	var own appvoice.Marks
 	if marks != nil {
-		blocked = marks.blocked
+		own = marks.Marks
 	}
+	viewer, loggedIn := ViewerFrom(ctx)
 	// The hosts and participants of the rooms, in order, each once, read together.
 	var ids []string
 	add := func(id string) {
@@ -162,22 +175,26 @@ func (s *Server) newVoiceRoomsMarked(ctx context.Context, views []appvoice.RoomV
 	if err != nil {
 		return nil, err
 	}
-	// The participants in a block relation with the viewer carry a mark (ADR-0100 §10), and each
-	// room whether the viewer may become a speaker in it without asking (§4); CanSpeak reads
-	// nothing for a room the viewer is not in.
+	// Each room tells the viewer whether they block or mute somebody in it (ADR-0100 §18), and
+	// whether they may become a speaker in it without asking (§4); CanSpeak reads nothing for a
+	// room the viewer is not in.
 	canSpeak := make([]bool, len(views))
-	if v, ok := ViewerFrom(ctx); ok && s.o.Voice != nil && marks == nil {
-		var participants []string
-		for _, view := range views {
-			for _, p := range view.Participants {
-				participants = append(participants, p.AccountID)
+	if loggedIn && s.o.Voice != nil && marks == nil {
+		if seesBlocks(viewer.Scope) || seesMutes(viewer.Scope) {
+			var participants []string
+			for _, view := range views {
+				for _, p := range view.Participants {
+					if p.AccountID != viewer.AccountID {
+						participants = append(participants, p.AccountID)
+					}
+				}
+			}
+			if own, err = s.o.Voice.Marks(ctx, viewer.AccountID, participants); err != nil {
+				return nil, err
 			}
 		}
-		if blocked, err = s.o.Voice.BlockedAmong(ctx, v.AccountID, participants); err != nil {
-			return nil, err
-		}
 		for i, view := range views {
-			if canSpeak[i], err = s.o.Voice.CanSpeak(ctx, v.AccountID, view); err != nil {
+			if canSpeak[i], err = s.o.Voice.CanSpeak(ctx, viewer.AccountID, view); err != nil {
 				return nil, err
 			}
 		}
@@ -186,6 +203,7 @@ func (s *Server) newVoiceRoomsMarked(ctx context.Context, views []appvoice.RoomV
 			canSpeak[i] = marks.canSpeak
 		}
 	}
+	own = voiceMarksOf(viewer.Scope, own)
 	byID := make(map[string]Account, len(accounts))
 	for i, a := range actors {
 		byID[a.Account.ID] = accounts[i]
@@ -209,6 +227,15 @@ func (s *Server) newVoiceRoomsMarked(ctx context.Context, views []appvoice.RoomV
 			Participants: make([]VoiceRoomParticipant, 0, len(v.Participants)), Icon: icons[st.Icon],
 			CanSpeak: canSpeak[i],
 		}
+		among := func(ids map[string]bool) *bool {
+			return new(slices.ContainsFunc(v.Participants, func(p appvoice.Participant) bool { return ids[p.AccountID] }))
+		}
+		if loggedIn && seesBlocks(viewer.Scope) {
+			r.BlocksParticipant = among(own.Blocks)
+		}
+		if loggedIn && seesMutes(viewer.Scope) {
+			r.MutesParticipant = among(own.Mutes)
+		}
 		for _, t := range st.Hashtags {
 			r.Hashtags = append(r.Hashtags, t.Name)
 		}
@@ -220,7 +247,7 @@ func (s *Server) newVoiceRoomsMarked(ctx context.Context, views []appvoice.RoomV
 			host := p.AccountID == v.Head.HostAccountID
 			r.Participants = append(r.Participants, VoiceRoomParticipant{
 				Account: a, Role: VoiceRole(p.Role), Hosting: host, Cohosting: p.Cohost() && !host, HandRaised: p.HandRaised,
-				Blocked: blocked[p.AccountID],
+				Blocked: own.Blocks[p.AccountID],
 			})
 		}
 		out = append(out, r)

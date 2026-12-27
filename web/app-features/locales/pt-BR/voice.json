@@ -63,10 +63,6 @@
     "defaultMessage": "Mão levantada",
     "description": "Said of a participant of a voice chat room who raised a hand to speak; a hand on their avatar."
   },
-  "voice.blocked": {
-    "defaultMessage": "Bloqueado",
-    "description": "Under the name of a participant of a voice chat room whom the reader blocks or who blocks the reader; they are shown, marked, and their reactions are hidden."
-  },
   "voice.join_note": {
     "defaultMessage": "Ao entrar, seu nome aparece na lista de participantes para todos que podem ver esta sala.",
     "description": "Over the Join button of a voice chat room the reader is not in: what joining shows of them."
@@ -226,10 +222,6 @@
   "voice.output_unnamed": {
     "defaultMessage": "Saída {number}",
     "description": "A choice of the sound output in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
-  },
-  "voice.end": {
-    "defaultMessage": "{kind, select, removed {{reason, select, removed {Um anfitrião removeu você de {room}. Você não pode entrar de novo.} blocked {Você foi retirado de {room} por causa de um bloqueio.} suspended {Você foi retirado de {room} porque sua conta foi suspensa.} disconnected {Você foi retirado de {room} porque a conexão foi perdida.} other {Você não está mais em {room}.}}} replaced {Você entrou em {room} em outro dispositivo, então saiu dela neste.} ended {{reason, select, host {O anfitrião encerrou {room}.} moderator {Um moderador encerrou {room}.} time_limit {{room} atingiu o limite de tempo e foi encerrada.} disabled {{room} foi encerrada porque o chat de voz foi desativado neste servidor.} host_disconnected {{room} foi encerrada porque o anfitrião perdeu a conexão.} other {{room} foi encerrada.}}} lost {A conexão com {room} foi perdida.} other {O som de {room} parou de funcionar, então você não está mais nela.}}",
-    "description": "Why the reader is no longer in the voice chat room {room} (its name), on its page and in a toast on the other screens: {kind} removed (with {reason}: removed by a host, blocked, suspended, disconnected), replaced (joined on another device), ended (with {reason}: why the room ended), lost (the server dropped the session), or other (the sound failed)."
   },
   "voice.end_close": {
     "defaultMessage": "Fechar",

@@ -133,7 +133,8 @@ func (s *Service) Invitations(ctx context.Context, byAccountID, id, afterID stri
 }
 
 // AssignCoorganizer names accountID a co-organizer of the event id, by its organizer (ADR-0161
-// §4). A co-organizer stays one. It fails with ErrNotFound, ErrNotOrganizer, ErrOrganizerOnly,
+// §4). A co-organizer stays one. Those who answered the event and are in a block relation with
+// accountID leave it (JobApplyBlocks, §18). It fails with ErrNotFound, ErrNotOrganizer, ErrOrganizerOnly,
 // ErrClosed, ErrInvalidCoorganizer, and ErrTooManyCoorganizers.
 func (s *Service) AssignCoorganizer(ctx context.Context, byAccountID, id, accountID string) (View, error) {
 	return s.changeCoorganizer(ctx, byAccountID, id, accountID, gathering.CoorganizerAssigned)

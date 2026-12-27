@@ -18,8 +18,12 @@ import (
 // The connections of fakeVoiceRooms: the room stream is verified end to end by the platform
 // tests (TestVoiceStreamsAcrossProcesses).
 
-func (f *fakeVoiceRooms) BlockedAmong(context.Context, string, []string) (map[string]bool, error) {
-	return map[string]bool{}, nil
+func (f *fakeVoiceRooms) Marks(_ context.Context, _ string, ids []string) (appvoice.Marks, error) {
+	m := appvoice.Marks{Blocks: map[string]bool{}, Mutes: map[string]bool{}}
+	for _, id := range ids {
+		m.Blocks[id], m.Mutes[id] = f.marked[id], f.marked[id]
+	}
+	return m, nil
 }
 
 func (f *fakeVoiceRooms) CanSpeak(_ context.Context, accountID string, _ appvoice.RoomView) (bool, error) {

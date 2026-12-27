@@ -137,8 +137,17 @@ func RegisterDueProjectors(r *uow.Projectors, repo Repository) {
 		return refreshDue(ctx, tx, repo, c.GatheringID, c.ConfirmedAt, true)
 	})
 	r.Register(EventAnswered, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
-		a := e.(Answered).RSVP
-		return refreshDue(ctx, tx, repo, a.GatheringID, a.AnsweredAt, false)
+		ev := e.(Answered)
+		if ev.Carried {
+			return nil
+		}
+		return refreshDue(ctx, tx, repo, ev.RSVP.GatheringID, ev.RSVP.AnsweredAt, false)
+	})
+	r.Register(EventJoined, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
+		if j := e.(Joined); j.Carried {
+			return refreshDue(ctx, tx, repo, j.GatheringID, j.RSVPs[0].AnsweredAt, false)
+		}
+		return nil
 	})
 	r.Register(EventRevised, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		// A voice place added or removed adds or removes the check of its room.

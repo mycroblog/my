@@ -262,12 +262,13 @@ SELECT r.gathering_id, r.account_id, r.id, r.answer,
       SELECT a2.id FROM gathering_rsvp_approvals a2 WHERE a2.gathering_id = r.gathering_id AND a2.account_id = r.account_id ORDER BY a2.id DESC LIMIT 1
     ) AND a.change = 'approved'
       AND NOT EXISTS (
-        SELECT 1 FROM gathering_rsvps d WHERE d.gathering_id = r.gathering_id AND d.account_id = r.account_id AND d.answer = 'declined' AND d.id > a.id
+        SELECT 1 FROM gathering_rsvps d WHERE d.gathering_id = r.gathering_id AND d.account_id = r.account_id AND d.answer IN ('declined', 'withdrawn') AND d.id > a.id
       )
   ))
 FROM gathering_rsvps r
 WHERE r.gathering_id = $1 AND r.account_id = $2
   AND r.id = (SELECT r2.id FROM gathering_rsvps r2 WHERE r2.gathering_id = r.gathering_id AND r2.account_id = r.account_id ORDER BY r2.id DESC LIMIT 1)
+  AND r.answer <> 'withdrawn'
 `
 
 type InsertGatheringAttendeeParams struct {
@@ -277,7 +278,8 @@ type InsertGatheringAttendeeParams struct {
 
 // InsertGatheringAttendee derives the attendee row of an account of an event from its newest
 // answer: approved when the answer is not declined and the newest approval change of the account
-// is an approval that no answer of declined followed.
+// is an approval that no answer of declined and no withdrawal followed. An account whose newest answer
+// was withdrawn has no row.
 func (q *Queries) InsertGatheringAttendee(ctx context.Context, arg InsertGatheringAttendeeParams) error {
 	_, err := q.db.Exec(ctx, insertGatheringAttendee, arg.GatheringID, arg.AccountID)
 	return err
@@ -1171,11 +1173,12 @@ SELECT r.gathering_id, r.account_id, r.id, r.answer,
       SELECT a2.id FROM gathering_rsvp_approvals a2 WHERE a2.gathering_id = r.gathering_id AND a2.account_id = r.account_id ORDER BY a2.id DESC LIMIT 1
     ) AND a.change = 'approved'
       AND NOT EXISTS (
-        SELECT 1 FROM gathering_rsvps d WHERE d.gathering_id = r.gathering_id AND d.account_id = r.account_id AND d.answer = 'declined' AND d.id > a.id
+        SELECT 1 FROM gathering_rsvps d WHERE d.gathering_id = r.gathering_id AND d.account_id = r.account_id AND d.answer IN ('declined', 'withdrawn') AND d.id > a.id
       )
   ))
 FROM gathering_rsvps r
 WHERE r.id = (SELECT r2.id FROM gathering_rsvps r2 WHERE r2.gathering_id = r.gathering_id AND r2.account_id = r.account_id ORDER BY r2.id DESC LIMIT 1)
+  AND r.answer <> 'withdrawn'
 `
 
 func (q *Queries) RebuildGatheringAttendees(ctx context.Context) error {

@@ -40,6 +40,8 @@ const (
 	// EventBanned follows an account removed from a room and banned from it, before the end of
 	// its participation.
 	EventBanned = "voice.banned"
+	// EventMarksChanged follows a change of the blocks or mutes of a participant (MarksChanged).
+	EventMarksChanged = "voice.marks_changed"
 )
 
 // RoomOpened carries a room that opened.
@@ -114,6 +116,13 @@ type SpeakGrantChanged struct{ Grant SpeakGrant }
 
 // EventType implements uow.Event.
 func (SpeakGrantChanged) EventType() string { return EventSpeakGrantChanged }
+
+// MarksChanged tells that a participant of a room lifted a block, or made, changed or undid a mute,
+// so that what its room stream shows changes (ADR-0100 §18). Nothing records it.
+type MarksChanged struct{ RoomID, AccountID string }
+
+// EventType implements uow.Event.
+func (MarksChanged) EventType() string { return EventMarksChanged }
 
 // Invited carries an invitation to a room.
 type Invited struct{ Invitation Invitation }

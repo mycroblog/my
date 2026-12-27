@@ -73,6 +73,16 @@ func (f fakeAccounts) FindByIDs(_ context.Context, ids []string) (map[string]app
 	return out, nil
 }
 
+func (f fakeAccounts) ActiveAmong(_ context.Context, ids []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	for _, id := range ids {
+		if a, ok := f[id]; ok {
+			out[id] = a.Lifecycle.Active()
+		}
+	}
+	return out, nil
+}
+
 func (f fakeAccounts) FindByHandle(_ context.Context, username, domain string) (appaccount.Actor, error) {
 	for _, a := range f {
 		if a.Local != nil && domain == account.LocalDomain && a.Local.Username == username {

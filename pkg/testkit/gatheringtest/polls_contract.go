@@ -4,6 +4,7 @@ package gatheringtest
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 	"testing"
@@ -11,6 +12,7 @@ import (
 
 	appgathering "github.com/mycroblog/my/internal/app/gathering"
 	"github.com/mycroblog/my/internal/domain/gathering"
+	"github.com/mycroblog/my/pkg/testkit"
 )
 
 // PollContract verifies the date polls of the gathering repository of a database adapter through
@@ -20,8 +22,12 @@ import (
 // confirmed, which keeps the event visible to them; the organizers add and withdraw candidates
 // but the last; confirming a candidate fixes the date, closes the poll, enqueues
 // event_schedule_confirmed for the voters and the invitees, and the reminders follow the date; a
-// date set on an unscheduled event confirms it the same way; the answers carried under
-// attendee_approval automatic are approved; and the heads rebuild unscheduled.
+// date set on an unscheduled event confirms it the same way; confirming reads all the attendees as
+// often for many voters as for a few; the answers carried under
+// attendee_approval automatic are approved; the heads rebuild unscheduled; a voter who mutes the
+// organizer still lists the event; the voters list a page at a time, without those of the withdrawn
+// candidates alone; and an organizer whom the date makes attend with someone they block is told so
+// (§18).
 func PollContract(t *testing.T, newHarness Factory) {
 	t.Helper()
 	cases := []struct {
@@ -33,8 +39,12 @@ func PollContract(t *testing.T, newHarness Factory) {
 		{"ChangesTheCandidates", changesCandidates},
 		{"ConfirmsACandidate", confirms},
 		{"ConfirmsADateWithoutACandidate", confirmsByUpdate},
+		{"CarriesTheAnswersWithoutCountingThemEachTime", carriesAtOnce},
 		{"ApprovesCarriedAnswersAutomatically", carriesApprovedAnswers},
 		{"RebuildsAnUnscheduledHead", rebuildsPoll},
+		{"ListsTheEventsOfAMutedOrganizerToTheVoters", listMutedVoted},
+		{"ListsTheVoters", voters},
+		{"TellsAnAttendingOrganizerOfABlockedAttendee", organizerBlocksAttendee},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -323,6 +333,32 @@ func confirms(t *testing.T, e *dueEnv) {
 	e.clock.Set(e.candidates(1)[0].StartsAt.Add(time.Minute))
 	_, err = e.svc.Confirm(ctx, alice, late.ID, lateID)
 	wantSettingsError(t, "a candidate that started", err, gathering.FieldStartsAt)
+}
+
+// carriesAtOnce checks that what reads every attendee, the head and the reminders of the due time, is
+// derived as often when a date with many voters is confirmed as when one with a few is: the
+// confirmation holds the only writer of SQLite.
+func carriesAtOnce(t *testing.T, e *dueEnv) {
+	confirm := func(voters int) (heads, reminders int64) {
+		t.Helper()
+		v := e.createPoll(t, alice, settings("Meetup", gathering.VisibilityPublic), 1)
+		c := e.candidateList(t, alice, v.ID)[0]
+		for i := range voters {
+			e.vote(t, testkit.NamedID(fmt.Sprintf("gathering-voter-%d", i)), v.ID, c.ID, gathering.VoteYes)
+		}
+		e.counts.heads.Store(0)
+		e.counts.reminders.Store(0)
+		got, err := e.svc.Confirm(t.Context(), alice, v.ID, c.ID)
+		if err != nil || got.Head.GoingCount != voters {
+			t.Fatalf("Confirm with %d voters = going %d, %v", voters, got.Head.GoingCount, err)
+		}
+		wantDue(t, "carried answers", e.due(t, v.ID), c.Schedule.StartsAt.Add(-time.Hour))
+		return e.counts.heads.Load(), e.counts.reminders.Load()
+	}
+	fewHeads, fewReminders := confirm(2)
+	if heads, reminders := confirm(20); heads != fewHeads || reminders != fewReminders {
+		t.Errorf("20 voters derive the head %d times and the reminders %d times, want the %d and %d of 2 voters", heads, reminders, fewHeads, fewReminders)
+	}
 }
 
 func confirmsByUpdate(t *testing.T, e *dueEnv) {

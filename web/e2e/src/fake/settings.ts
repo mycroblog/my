@@ -91,6 +91,8 @@ export const memberNotificationRows: readonly FakeNotificationRow[] = [
       "event_started",
       "event_room_unavailable",
       "event_board_posted",
+      "event_blocked_attendee",
+      "event_attendance_ended",
     ],
   }),
   { group: "status", section: "ordinary", in_app: true },

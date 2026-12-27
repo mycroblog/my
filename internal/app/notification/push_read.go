@@ -48,24 +48,22 @@ type PushReadPayload struct {
 // PushReads reads what a message about reads tells. *Service implements it.
 type PushReads interface {
 	ReadMarker(ctx context.Context, accountID string) (notification.ReadMarker, error)
-	UnreadCount(ctx context.Context, accountID string, withoutModerator bool) (int64, error)
-	NewestReads(ctx context.Context, accountID string, limit int, withoutModerator bool) ([]string, error)
+	UnreadCount(ctx context.Context, accountID string, omit Omit) (int64, error)
+	NewestReads(ctx context.Context, accountID string, limit int, omit Omit) ([]string, error)
 }
 
 // NewestReads returns the newest of the notifications that accountID read on their own past its
-// marker, newest first, from its limit newest; withoutModerator leaves out the moderator
-// notifications.
-func (s *Service) NewestReads(ctx context.Context, accountID string, limit int, withoutModerator bool) ([]string, error) {
+// marker, newest first, from its limit newest, without those that omit leaves out.
+func (s *Service) NewestReads(ctx context.Context, accountID string, limit int, omit Omit) ([]string, error) {
 	reads, err := s.d.Repository.NewestReads(ctx, accountID, limit)
 	if err != nil {
 		return nil, err
 	}
 	var ids []string
 	for _, r := range reads {
-		if _, moderator := notification.ModeratorPermission(r.Type); moderator && withoutModerator {
-			continue
+		if !omit.Omits(r.Type) {
+			ids = append(ids, r.ID)
 		}
-		ids = append(ids, r.ID)
 	}
 	return ids, nil
 }
@@ -103,8 +101,8 @@ func (p *Pusher) enqueueRead(ctx context.Context, tx uow.Tx, by Reader, now time
 	return p.Outbox.EnqueueTx(ctx, tx, jobs...)
 }
 
-// pushReads sends sub the state of its account's reads now.
-func (s *PushService) pushReads(ctx context.Context, sub notification.PushSubscription) queue.Result {
+// pushReads sends sub the state of its account's reads now, without what its client does not get.
+func (s *PushService) pushReads(ctx context.Context, sub notification.PushSubscription, omit Omit) queue.Result {
 	if s.d.Reads == nil {
 		return queue.Done()
 	}
@@ -114,7 +112,7 @@ func (s *PushService) pushReads(ctx context.Context, sub notification.PushSubscr
 	case deactivated:
 		return queue.Done()
 	}
-	payload, err := s.readMessage(ctx, sub)
+	payload, err := s.readMessage(ctx, sub, omit)
 	if err != nil {
 		return queue.Retry(0, err)
 	}
@@ -122,29 +120,18 @@ func (s *PushService) pushReads(ctx context.Context, sub notification.PushSubscr
 	return s.send(ctx, sub, "the reads", PushMessage{Payload: payload, TTL: PushTTL, Topic: PushTypeRead, Urgency: PushUrgencyLow})
 }
 
-func (s *PushService) readMessage(ctx context.Context, sub notification.PushSubscription) ([]byte, error) {
+func (s *PushService) readMessage(ctx context.Context, sub notification.PushSubscription, omit Omit) ([]byte, error) {
 	m, err := s.d.Reads.ReadMarker(ctx, sub.AccountID)
 	if err != nil {
 		return nil, err
 	}
-	n, withoutModerator, err := s.unread(ctx, sub)
+	n, err := s.d.Reads.UnreadCount(ctx, sub.AccountID, omit)
 	if err != nil {
 		return nil, err
 	}
-	ids, err := s.d.Reads.NewestReads(ctx, sub.AccountID, maxPushReadIDs, withoutModerator)
+	ids, err := s.d.Reads.NewestReads(ctx, sub.AccountID, maxPushReadIDs, omit)
 	if err != nil {
 		return nil, err
 	}
 	return json.Marshal(PushReadPayload{Type: PushTypeRead, LastReadID: m.LastReadID, UnreadCount: n, IDs: ids})
-}
-
-// unread returns the unread count as the client of sub reads it, and whether that client is not
-// told of the moderator notifications.
-func (s *PushService) unread(ctx context.Context, sub notification.PushSubscription) (n int64, withoutModerator bool, err error) {
-	firstParty, err := s.d.Audience.FirstParty(ctx, sub.TokenFamilyID)
-	if err != nil {
-		return 0, false, err
-	}
-	n, err = s.d.Reads.UnreadCount(ctx, sub.AccountID, !firstParty)
-	return n, !firstParty, err
 }

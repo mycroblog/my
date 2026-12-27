@@ -32,6 +32,7 @@
 
 import {
   accountStatusPath,
+  BlockConfirm,
   DeleteConfirm,
   EditHistory,
   sentenceHandleOf,
@@ -63,7 +64,7 @@ import {
   type Status,
   type StatusMark,
 } from "@my/app-data";
-import { ConfirmDialog, ModalPresence, UndoNotice, useLocale } from "@my/design-system";
+import { ModalPresence, UndoNotice, useLocale } from "@my/design-system";
 import { copyText, shareLink } from "@my/platform";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import type { Handed } from "./compose/model";
@@ -609,11 +610,10 @@ export function PostActions({
       <ServerDomain value={domain}>{children}</ServerDomain>
       <ModalPresence>
         {blocking && (
-          <ConfirmDialog
+          <BlockConfirm
             key={`block:${blocking.status.id}`}
-            title={t("profile.block_confirm_title", { handle: sentenceHandleOf(blocking.status.account) })}
-            cancel={t("profile.cancel")}
-            confirm={t("profile.block_confirm")}
+            handle={sentenceHandleOf(blocking.status.account)}
+            local={!blocking.status.account.acct.includes("@")}
             onCancel={() => {
               setBlocking(undefined);
             }}
@@ -622,9 +622,7 @@ export function PostActions({
               setBlocking(undefined);
               doAuthor("block", blocking.status);
             }}
-          >
-            {t("profile.block_confirm_text")}
-          </ConfirmDialog>
+          />
         )}
         {reporting && (
           <ReportDialog

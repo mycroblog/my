@@ -158,6 +158,15 @@ func (r *Repository) TokenFamilyFirstParty(ctx context.Context, familyID string)
 	return first, sqlite.Wrap(err, "token family first party")
 }
 
+// TokenFamilyScope implements identity.Repository.
+func (r *Repository) TokenFamilyScope(ctx context.Context, familyID string) (identity.Scope, error) {
+	scope, err := r.db.reader().GetTokenFamilyScope(ctx, familyID)
+	if err != nil {
+		return "", sqlite.NotFound(err, appidentity.ErrNotFound, "token family")
+	}
+	return identity.Scope(scope), nil
+}
+
 // ListUnusedDynamicOAuthClients implements identity.Repository.
 func (r *Repository) ListUnusedDynamicOAuthClients(ctx context.Context, unredeemedBefore, recordsKeptSince, idleBefore, now time.Time, limit int) ([]string, error) {
 	ids, err := r.db.reader().ListUnusedDynamicOAuthClients(ctx, identitygen.ListUnusedDynamicOAuthClientsParams{

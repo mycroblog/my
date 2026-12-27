@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The parts of a voice chat room (ADR-0100 §5, §8, §10), each in every state, and the room they make together: the
-// stage's tiles (the host speaking, a co-host with the microphone off, a speaker without an image, one the reader
-// blocks, a name too long for its tile); the listeners' compact tiles (a hand raised, a co-host who listens, one the
-// reader blocks); reactions rising over the stage, Unicode and custom emoji, which stand still with reduced motion; a
+// stage's tiles (the host speaking, a co-host with the microphone off, a speaker without an image, a name
+// too long for its tile); the listeners' compact tiles (a hand raised, a co-host who
+// listens); reactions rising over the stage, Unicode and custom emoji, which stand still with reduced motion; a
 // room as a line of a list (with its icon emoji, a custom one, none, a name that wraps, no speaker yet); the room's bar
 // of controls for a speaker and for a listener, on and off; a host's tile opening its menu, the room's own menu open,
 // and the confirmation of ending it; the room as the card of a post that links to it, open and ended; and the whole
@@ -51,7 +51,7 @@ const custom = (shortcode: string) => {
   return <CustomEmoji shortcode={shortcode} url={url} staticUrl={url} />;
 };
 
-/** The stage: the host speaking, two co-hosts, speakers, one blocked, one without an image, a long name. */
+/** The stage: the host speaking, two co-hosts, speakers, one without an image, a long name. */
 function Stage() {
   return (
     <ParticipantGrid label="Speakers" size="stage">
@@ -59,14 +59,7 @@ function Stage() {
       <ParticipantTile name="Ren" src={images.snow} size="stage" role="Co-host" muted="Microphone off" onPress={none} />
       <ParticipantTile name="Sora" src={images.logo} size="stage" onPress={none} />
       <ParticipantTile name="Aoi Tanaka" size="stage" speaking="Speaking" onPress={none} />
-      <ParticipantTile
-        name="Haruto"
-        src={images.dusk}
-        size="stage"
-        muted="Microphone off"
-        blocked="Blocked"
-        onPress={none}
-      />
+      <ParticipantTile name="Haruto" src={images.dusk} size="stage" muted="Microphone off" onPress={none} />
       <ParticipantTile
         name="Someone with a display name far too long for a tile"
         size="stage"
@@ -95,7 +88,7 @@ const listenerNames = [
   "Alexandria Montgomery-Whitfield",
 ];
 
-/** The listeners: a hand raised, a co-host who listens, one the reader blocks, and the rest. */
+/** The listeners: a hand raised, a co-host who listens, and the rest. */
 function Listeners() {
   return (
     <ParticipantGrid label="Listeners" size="listener">
@@ -107,7 +100,6 @@ function Listeners() {
           size="listener"
           role={i === 2 ? "Co-host" : undefined}
           hand={i === 0 || i === 5 ? "Hand raised" : undefined}
-          blocked={i === 7 || i === 13 ? "Blocked" : undefined}
           onPress={none}
         />
       ))}
@@ -219,7 +211,7 @@ export const RoomAsListener: Story = { render: () => <Room speaker={false} /> };
 
 /**
  * The stage's tiles: the host speaking (ringed, its halo swelling; still with reduced motion), a co-host with the
- * microphone off, a speaker without an image who speaks, one the reader blocks, and a name cut to its tile.
+ * microphone off, a speaker without an image who speaks, and a name cut to its tile.
  */
 export const StageTiles: Story = {
   render: () => (
@@ -229,7 +221,7 @@ export const StageTiles: Story = {
   ),
 };
 
-/** The listeners' compact tiles: two hands raised, a co-host who listens, one the reader blocks. */
+/** The listeners' compact tiles: two hands raised, a co-host who listens. */
 export const ListenerTiles: Story = {
   render: () => (
     <Column>
@@ -363,7 +355,7 @@ export const TilesWithoutActions: Story = {
     <Column>
       <ParticipantGrid label="Speakers" size="stage">
         <ParticipantTile name="Mika" src={images.dusk} size="stage" role="Host" speaking="Speaking" />
-        <ParticipantTile name="Ren" src={images.snow} size="stage" muted="Microphone off" blocked="Blocked" />
+        <ParticipantTile name="Ren" src={images.snow} size="stage" muted="Microphone off" />
         <ParticipantTile name="Aoi Tanaka" size="stage" hand="Hand raised" />
       </ParticipantGrid>
     </Column>

@@ -175,7 +175,8 @@ type ListedRoom struct {
 }
 
 // List returns a page of the open rooms that accountID sees (ADR-0100 §8), after evaluating
-// the expiry of each, and whether more follow.
+// the expiry of each, and whether more follow. It leaves out the rooms of a host that accountID
+// mutes, but for the one it is in and those it is invited to (§18).
 func (s *Service) List(ctx context.Context, accountID string, q ListQuery) ([]ListedRoom, bool, error) {
 	if err := s.enabled(); err != nil {
 		return nil, false, err
@@ -192,8 +193,8 @@ func (s *Service) List(ctx context.Context, accountID string, q ListQuery) ([]Li
 	if err != nil {
 		return nil, false, err
 	}
-	// Who sees which room, and how the viewer relates to their hosts and speakers, read together.
-	sees, err := s.visibleAmongRooms(ctx, accountID, views)
+	// Which rooms the viewer lists, and how it relates to their hosts and speakers, read together.
+	listed, err := s.listedAmongRooms(ctx, accountID, views)
 	if err != nil {
 		return nil, false, err
 	}
@@ -203,7 +204,7 @@ func (s *Service) List(ctx context.Context, accountID string, q ListQuery) ([]Li
 	}
 	var out []ListedRoom
 	for _, v := range views {
-		if !sees[v.ID] {
+		if !listed[v.ID] {
 			continue
 		}
 		key := keys[v.ID]

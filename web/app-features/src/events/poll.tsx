@@ -10,7 +10,15 @@
 // poll) or withdraws it (the last one stays), each asked first by the page, whose dialog outlives the poll; and under
 // the table, a date to add, checked as the server checks a date. What came of each is said in the page's live region.
 
-import { AccountLine, eventWhen, localInput, localInstant, useEventWhen } from "@my/app-components";
+import {
+  AccountLine,
+  eventWhen,
+  localInput,
+  localInstant,
+  UnlistedNote,
+  useEventWhen,
+  useUnlistedWords,
+} from "@my/app-components";
 import {
   eventLimits,
   eventRefusal,
@@ -343,9 +351,13 @@ function AddDate({
 /** Who answered a date, each way: read while it is open. */
 function Ballots({ event, candidate, t }: { event: ServerEvent; candidate: EventCandidate; t: T }) {
   const list = useEventBallots(event.id, candidate.id);
+  const unlistedWords = useUnlistedWords("poll");
   const added = useAddedFocus(list.items.length);
   if (list.status === "pending")
     return <Placeholder place="section" state="loading" shape="row" label={t("events.ballots_loading")} />;
+  // Those who answered beside the reader, whose own answer the list may not hold yet.
+  const others =
+    candidate.yes_count + candidate.maybe_count + candidate.no_count - (candidate.vote === undefined ? 0 : 1);
   if (list.items.length === 0)
     return list.status === "error" ? (
       <Placeholder
@@ -356,7 +368,12 @@ function Ballots({ event, candidate, t }: { event: ServerEvent; candidate: Event
         retrying={list.refreshing === true}
       />
     ) : (
-      <Placeholder place="section" state="empty" icon="members" text={t("events.ballots_none")} />
+      <Placeholder
+        place="section"
+        state="empty"
+        icon="members"
+        text={others > 0 ? unlistedWords : t("events.ballots_none")}
+      />
     );
   const of = (vote: EventVote): readonly EventBallot[] => list.items.filter((b) => b.vote === vote);
   // Each way is counted by the date's own counts, the server's, not by the pages read.
@@ -566,6 +583,7 @@ export function Poll({
             />
           ))}
         </CandidateTable>
+        {event.viewer.unlisted_attendees === true && <UnlistedNote place="poll" />}
       </Stack>
       {manages && <AddDate event={event} candidates={list.items} add={writes.addCandidate} say={say} t={t} />}
       <Stack gap="entry-line">

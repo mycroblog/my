@@ -132,18 +132,19 @@ CREATE TABLE gathering_invitation_revocations (
   revoked_at INTEGER NOT NULL
 ) STRICT;
 
--- Event: an answer of an account to an event; the newest row of the account is its answer.
+-- Event: an answer of an account to an event; the newest row of the account is its answer. withdrawn
+-- is no answer of the account: the server ended its attendance (ADR-0161 section 18), and it has none.
 CREATE TABLE gathering_rsvps (
   id TEXT NOT NULL PRIMARY KEY,
   gathering_id TEXT NOT NULL,
   account_id TEXT NOT NULL,
-  answer TEXT NOT NULL CHECK (answer IN ('going', 'maybe', 'declined')),
+  answer TEXT NOT NULL CHECK (answer IN ('going', 'maybe', 'declined', 'withdrawn')),
   answered_at INTEGER NOT NULL
 ) STRICT;
 CREATE INDEX gathering_rsvps_gathering_account ON gathering_rsvps (gathering_id, account_id, id DESC);
 
 -- Event: an organizer approved an attendee, or revoked the approval; the newest row of the account
--- counts until the account declines.
+-- counts until the account declines or its answer is withdrawn.
 CREATE TABLE gathering_rsvp_approvals (
   id TEXT NOT NULL PRIMARY KEY,
   gathering_id TEXT NOT NULL,
@@ -211,8 +212,8 @@ CREATE TABLE gathering_heads (
 -- The upcoming events, nearest first.
 CREATE INDEX gathering_heads_state_starts_at ON gathering_heads (state, starts_at, gathering_id);
 
--- Projection: the current answer of each account that answered an event (its newest RSVP), and
--- whether an organizer approved it.
+-- Projection: the current answer of each account that answered an event (its newest RSVP, none when
+-- it is withdrawn), and whether an organizer approved it.
 CREATE TABLE gathering_attendees (
   gathering_id TEXT NOT NULL,
   account_id TEXT NOT NULL,

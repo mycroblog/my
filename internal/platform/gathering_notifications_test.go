@@ -25,27 +25,40 @@ type eventEnv struct {
 	app   *platform.App
 	clock *testkit.Clock
 	start time.Time
-	ids   map[string]string
+	ids   map[string]string // account ID by username
+	users map[string]string // user ID by username
 	event appgathering.View
 }
 
 func newEventEnv(t *testing.T, users ...string) *eventEnv {
 	t.Helper()
+	return newEventEnvOn(t, "sqlite", users...)
+}
+
+// newEventEnvOn is newEventEnv on a new database of dialect.
+func newEventEnvOn(t *testing.T, dialect string, users ...string) *eventEnv {
+	t.Helper()
 	start := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
 	clock := testkit.NewClock(start)
-	cfg := loadConfig(t, map[string]string{"MY_DATABASE_URL": newDatabase(t, true), "MY_QUEUE": "db"})
+	var url string
+	if dialect == "postgres" {
+		url = newPostgresDatabase(t)
+	} else {
+		url = newDatabase(t, true)
+	}
+	cfg := loadConfig(t, map[string]string{"MY_DATABASE": dialect, "MY_DATABASE_URL": url, "MY_QUEUE": "db"})
 	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), Clock: clock})
 	if err != nil {
 		t.Fatalf("NewApp: %v", err)
 	}
 	t.Cleanup(func() { _ = app.Close() })
-	e := &eventEnv{app: app, clock: clock, start: start, ids: map[string]string{}}
+	e := &eventEnv{app: app, clock: clock, start: start, ids: map[string]string{}, users: map[string]string{}}
 	for _, name := range append([]string{"alice"}, users...) {
 		reg, err := app.Identity.RegisterLocalUser(t.Context(), identity.RegisterInput{Username: name, Password: "correct horse battery staple", DisplayName: name})
 		if err != nil {
 			t.Fatal(err)
 		}
-		e.ids[name] = reg.AccountID
+		e.ids[name], e.users[name] = reg.AccountID, reg.User.ID
 	}
 	e.event, err = app.Events.Create(t.Context(), e.ids["alice"], appgathering.CreateInput{
 		Settings: gathering.Settings{Title: "Board game night", TimeZone: "Asia/Tokyo"},
@@ -238,7 +251,7 @@ func TestEventNotificationsExclusions(t *testing.T) {
 	mute("bob")
 	mute("erin")
 	wantNotices(t, "bob after the mute", e.notices(t, "bob"), reminder, canceled)
-	if n, err := e.app.Notifications.UnreadCount(ctx, e.ids["bob"], false); err != nil || n != 2 {
+	if n, err := e.app.Notifications.UnreadCount(ctx, e.ids["bob"], notification.Omit{}); err != nil || n != 2 {
 		t.Errorf("UnreadCount(bob) = %d, %v; want 2", n, err)
 	}
 	wantNotices(t, "erin after the mute", e.notices(t, "erin"))

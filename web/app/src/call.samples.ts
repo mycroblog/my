@@ -5,7 +5,7 @@
 // story shows stays as it was put (a reaction does not fade, no heartbeat goes). The story joins a room of the fake as
 // the app's join does, then puts the call in its state: the reader a speaker or with a hand raised, muted by a host,
 // with reactions, with people talking, the sound held back, the microphone refused, the connection lost, or the call
-// ended by the server (removed, replaced, the room ended). A host's story opens a room of their own as the form does,
+// ended by the server (removed, no longer able to be in the room, replaced, the room ended). A host's story opens a room of their own as the form does,
 // or joins the room the fake has them host, and puts it in its state by the host's own operations: a raised hand let
 // speak, a co-host named, an invitation sent, the room handed over; and the room's maximum lowered below the people in
 // it, by the reader who hosts it or by its host.
@@ -28,6 +28,7 @@ type StoryCallStep =
   | "mic-refused"
   | "reconnecting"
   | "removed"
+  | "unavailable"
   | "replaced"
   | "ended"
   | "granted"
@@ -184,6 +185,9 @@ export function joinStoryCall(data: AppData, fake: FakeApi, call: StoryCall): ()
           break;
         case "removed":
           fake.voice.send({ event: "removed", data: { reason: "removed" } });
+          break;
+        case "unavailable":
+          fake.voice.send({ event: "removed", data: { reason: "unavailable" } });
           break;
         case "replaced":
           fake.voice.send({ event: "replaced", data: { reason: "replaced" } });

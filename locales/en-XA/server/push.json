@@ -79,6 +79,14 @@
     "defaultMessage": "[Ŧħḗḗ ȧȧḓḿīƞīşŧřȧȧŧǿǿřş ǿǿƒ {instance} řḗḗṽīḗḗẇḗḗḓ ẏǿǿŭŭř ƈŭŭşŧǿǿḿ ḗḗḿǿǿĵī řḗḗɋŭŭḗḗşŧ]",
     "description": "Generated from en by tools/i18n; do not edit."
   },
+  "push.event_attendance_ended": {
+    "defaultMessage": "[Ẏǿǿŭŭ ƈȧȧƞ ƞǿǿ ŀǿǿƞɠḗḗř ȧȧŧŧḗḗƞḓ {title}]",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
+  "push.event_blocked_attendee": {
+    "defaultMessage": "[Şǿǿḿḗḗǿǿƞḗḗ ẏǿǿŭŭ ƀŀǿǿƈķ īş ƞǿǿẇ ȧȧḿǿǿƞɠ ŧħḗḗ ȧȧŧŧḗḗƞḓḗḗḗḗş ǿǿƒ {title}]",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
   "push.event_board_posted": {
     "defaultMessage": "[{name} ẇřǿǿŧḗḗ ǿǿƞ ŧħḗḗ ƀǿǿȧȧřḓ ǿǿƒ {title}]",
     "description": "Generated from en by tools/i18n; do not edit."

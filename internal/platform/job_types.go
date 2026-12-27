@@ -49,6 +49,7 @@ var jobTypes = []string{
 	"federation.verify_quote",
 	"finance.fetch_exchange_rates",
 	"finance.import_billing",
+	"gathering.apply_blocks",
 	"gathering.cancel_organized",
 	"gathering.end_rooms",
 	"gathering.notify",

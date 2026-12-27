@@ -354,6 +354,21 @@ func (q *Queries) GetOAuthClientState(ctx context.Context, id string) (GetOAuthC
 	return i, err
 }
 
+const getTokenFamilyScope = `-- name: GetTokenFamilyScope :one
+SELECT scope FROM oauth_access_tokens
+WHERE family_id = ?1
+ORDER BY issued_at DESC, id DESC
+LIMIT 1
+`
+
+// GetTokenFamilyScope returns the scope of the token issued last in a token family.
+func (q *Queries) GetTokenFamilyScope(ctx context.Context, familyID string) (string, error) {
+	row := q.db.QueryRowContext(ctx, getTokenFamilyScope, familyID)
+	var scope string
+	err := row.Scan(&scope)
+	return scope, err
+}
+
 const getTokenRotation = `-- name: GetTokenRotation :one
 SELECT r.reason AS rotated_reason, r.revoked_at AS rotated_at,
   t.id, t.family_id, t.oauth_client_id, t.user_id, t.access_token_hash, t.refresh_token_hash, t.scope,

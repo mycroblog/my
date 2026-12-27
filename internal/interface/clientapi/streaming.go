@@ -663,7 +663,7 @@ func (r *recentIDs) add(id string) {
 func (st *streamState) notifications(ctx context.Context) error {
 	for {
 		ns, err := st.s.o.Notifications.List(ctx, st.viewer.AccountID, appnotification.Query{
-			After: st.lastNotification, Limit: appnotification.MaxPageLimit, WithoutModerator: !st.viewer.FirstParty,
+			After: st.lastNotification, Limit: appnotification.MaxPageLimit, Omit: st.viewer.omit(),
 		})
 		if err != nil {
 			return fmt.Errorf("list the notifications of %s: %w", st.viewer.AccountID, err)
@@ -709,7 +709,7 @@ func (st *streamState) notificationsRead(ctx context.Context, ids string) error 
 		if id == "" {
 			break
 		}
-		_, err := st.s.o.Notifications.Get(ctx, v.AccountID, id, !v.FirstParty)
+		_, err := st.s.o.Notifications.Get(ctx, v.AccountID, id, v.omit())
 		if errors.Is(err, appnotification.ErrNotFound) {
 			continue
 		}

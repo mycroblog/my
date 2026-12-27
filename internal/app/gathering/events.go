@@ -23,8 +23,10 @@ const (
 	EventInvited = "gathering.invited"
 	// EventInvitationRevoked follows the revocation of an invitation.
 	EventInvitationRevoked = "gathering.invitation_revoked"
-	// EventAnswered follows an answer.
+	// EventAnswered follows an answer, or its withdrawal.
 	EventAnswered = "gathering.answered"
+	// EventJoined follows the answers of accounts that newly answer going or maybe.
+	EventJoined = "gathering.joined"
 	// EventApprovalChanged follows an attendee approved or the approval revoked.
 	EventApprovalChanged = "gathering.approval_changed"
 	// EventCoorganizerChanged follows a co-organizer assigned or removed.
@@ -78,11 +80,39 @@ type InvitationRevoked struct {
 // EventType implements uow.Event.
 func (InvitationRevoked) EventType() string { return EventInvitationRevoked }
 
-// Answered carries an answer.
-type Answered struct{ RSVP RSVP }
+// Answered carries an answer, or its withdrawal (gathering.AnswerWithdrawn).
+type Answered struct {
+	RSVP RSVP
+	// Carried is an answer that a confirmed date carries over with those of the other voters. What
+	// is derived from all the attendees follows once from their Joined and not from each of them,
+	// since it reads every attendee.
+	Carried bool
+}
 
 // EventType implements uow.Event.
 func (Answered) EventType() string { return EventAnswered }
+
+// Joined carries the answers of the accounts that joined an event with one command: each answers
+// going or maybe now, and did not before. It follows the Answered of each of them. A change
+// between going and maybe joins nothing.
+type Joined struct {
+	GatheringID string
+	RSVPs       []RSVP
+	// Carried is Answered.Carried of all of them.
+	Carried bool
+}
+
+// EventType implements uow.Event.
+func (Joined) EventType() string { return EventJoined }
+
+// emitJoined emits the Joined of rsvps, carried over by a confirmed date or not, or nothing without
+// one.
+func emitJoined(ctx context.Context, tx uow.Tx, gatheringID string, rsvps []RSVP, carried bool) error {
+	if len(rsvps) == 0 {
+		return nil
+	}
+	return tx.Emit(ctx, Joined{GatheringID: gatheringID, RSVPs: rsvps, Carried: carried})
+}
 
 // ApprovalChanged carries an approval or its revocation.
 type ApprovalChanged struct{ Approval Approval }
@@ -119,12 +149,19 @@ func RegisterProjectors(r *uow.Projectors, repo ProjectionRepository) {
 		return repo.RefreshHead(ctx, tx, e.(Canceled).Cancellation.GatheringID)
 	})
 	r.Register(EventAnswered, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
-		a := e.(Answered).RSVP
+		ev := e.(Answered)
+		a := ev.RSVP
 		// The head counts the attendees, so they are derived first.
-		if err := repo.RefreshAttendee(ctx, tx, a.GatheringID, a.AccountID); err != nil {
+		if err := repo.RefreshAttendee(ctx, tx, a.GatheringID, a.AccountID); err != nil || ev.Carried {
 			return err
 		}
 		return repo.RefreshHead(ctx, tx, a.GatheringID)
+	})
+	r.Register(EventJoined, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
+		if j := e.(Joined); j.Carried {
+			return repo.RefreshHead(ctx, tx, j.GatheringID)
+		}
+		return nil
 	})
 	r.Register(EventApprovalChanged, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		a := e.(ApprovalChanged).Approval

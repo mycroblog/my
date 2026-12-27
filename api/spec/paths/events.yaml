@@ -5,7 +5,9 @@ get:
   description: |
     The events that the user sees and that have not ended, the nearest start first; with
     `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-    the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+    the user sees and that have ended, the latest start first. Neither lists a canceled event.
+    Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+    that the user answered, co-organizes, or is invited to. A
     page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
     list that it came from, so send it with the same `ended`.
   tags: [events]

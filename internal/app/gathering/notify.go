@@ -53,6 +53,11 @@ type notifyPayload struct {
 	Skip []string `json:"skip,omitempty"`
 	// To is the invitee of an invited, and the organizer of a room_unavailable.
 	To string `json:"to,omitempty"`
+	// Attendee is who joined, of a blocked_attendee, whose Ref is the answer that joined, and
+	// Recipients those who are to hear of it. Neither leaves the server: the notification says
+	// nothing of who joined.
+	Attendee   string   `json:"attendee,omitempty"`
+	Recipients []string `json:"recipients,omitempty"`
 	// Source is the account the notification is from, and Actor the account that made the change,
 	// which is not notified of it.
 	Source string `json:"source"`
@@ -78,6 +83,9 @@ func (p notifyPayload) key() string {
 		return JobNotify + ":" + string(p.Kind) + ":" + p.Gathering
 	case appnotification.EventRoomUnavailable:
 		return JobNotify + ":" + string(p.Kind) + ":" + p.Ref + ":" + string(p.Reason) + ":" + string(p.Checkpoint)
+	case appnotification.EventBlockedAttendee:
+		// An answer with more recipients than one job covers has a job per batch of them.
+		return JobNotify + ":" + string(p.Kind) + ":" + p.Ref + ":" + p.Recipients[0]
 	}
 	return JobNotify + ":" + string(p.Kind) + ":" + p.Ref
 }
@@ -114,7 +122,8 @@ func (s *Service) enqueueNotify(ctx context.Context, tx uow.Tx, ps ...notifyPayl
 
 // RegisterNotificationProjectors registers the projectors that enqueue the notifications of the
 // commands of the events in their transactions: an invitation, the confirmation of a date poll, a
-// new date, a revision that changes the places, and a cancellation. A revision of only the title, the description, or the other
+// new date, a revision that changes the places, a cancellation, and the join of someone whom an
+// attendee blocks. A revision of only the title, the description, or the other
 // settings notifies nobody.
 func (s *Service) RegisterNotificationProjectors(r *uow.Projectors) {
 	r.Register(EventInvited, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
@@ -147,6 +156,7 @@ func (s *Service) RegisterNotificationProjectors(r *uow.Projectors) {
 		})
 	})
 	s.registerPollNotificationProjectors(r)
+	s.registerBlockedAttendeeProjector(r)
 }
 
 // enqueueChanged enqueues the event_changed of the change ref of the event id by actor.
@@ -191,8 +201,11 @@ func (s *Service) Notify(ctx context.Context, j queue.Job) queue.Result {
 }
 
 func (s *Service) notify(ctx context.Context, p notifyPayload) error {
-	if p.Kind == appnotification.EventInvited || p.Kind == appnotification.EventRoomUnavailable {
+	switch p.Kind {
+	case appnotification.EventInvited, appnotification.EventRoomUnavailable:
 		return s.notifyBatch(ctx, p, []string{p.To})
+	case appnotification.EventBlockedAttendee:
+		return s.notifyBatch(ctx, p, p.Recipients)
 	}
 	fan := queue.FanOut{
 		Size: RecipientsPerJob,
@@ -235,6 +248,8 @@ func current(p notifyPayload, rec Record, inv *InvitationRecord, now time.Time) 
 	case appnotification.EventRoomUnavailable:
 		// A room that the organizer removed, or of an old date, is of no concern.
 		return !canceled && rec.Confirmation.ID == p.Ref && rec.HasVoice()
+	case appnotification.EventBlockedAttendee:
+		return !canceled && beforeStart(rec, now)
 	}
 	return !canceled
 }
@@ -250,9 +265,13 @@ func (s *Service) notifyBatch(ctx context.Context, p notifyPayload, ids []string
 		return err
 	}
 	ids = slices.DeleteFunc(slices.Clone(ids), func(id string) bool {
-		if p.Kind == appnotification.EventRoomUnavailable {
+		switch p.Kind {
+		case appnotification.EventRoomUnavailable:
 			// The one notification to the organizer, of its own event (ADR-0161 §11).
 			return id != rec.OrganizerAccountID
+		case appnotification.EventBlockedAttendee:
+			// The organizer who attends hears of whom they block, as every attendee does.
+			return false
 		}
 		// Nobody is notified of what they did, and the organizer of its own event, nor twice of a
 		// post that mentions them.
@@ -264,6 +283,11 @@ func (s *Service) notifyBatch(ctx context.Context, p notifyPayload, ids []string
 			return err
 		}
 		ids = slices.DeleteFunc(ids, func(id string) bool { return !slices.Contains(remindersOf(chosen, id), p.Minutes) })
+	}
+	if p.Kind == appnotification.EventBlockedAttendee {
+		if ids, err = s.besideBlocked(ctx, p.Gathering, p.Attendee, ids); err != nil {
+			return err
+		}
 	}
 	if len(ids) == 0 {
 		return nil
@@ -307,8 +331,13 @@ func noticeOf(p notifyPayload, rec Record) appnotification.EventNotice {
 	for _, c := range rec.Coorganizers {
 		co = append(co, c.AccountID)
 	}
+	ref := p.Ref
+	if p.Kind == appnotification.EventBlockedAttendee {
+		// Once per person, however often they answer.
+		ref = p.Attendee
+	}
 	return appnotification.EventNotice{
-		Kind: p.Kind, GatheringID: rec.ID, SourceAccountID: p.Source, Ref: p.Ref, At: p.At,
+		Kind: p.Kind, GatheringID: rec.ID, SourceAccountID: p.Source, Ref: ref, At: p.At,
 		Reason: string(p.Reason), Checkpoint: string(p.Checkpoint),
 		Mail: appnotification.EventMail{
 			Title: rec.Revision.Settings.Title, StartsAt: rec.Confirmation.Schedule.StartsAt, TimeZone: rec.Revision.Settings.TimeZone,

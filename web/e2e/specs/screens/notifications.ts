@@ -22,6 +22,12 @@ export class Notifications {
     return this.feed.getByRole("article", { name: what, exact: true });
   }
 
+  /** The notification that says `sentence` and then the title of an event, between the marks that isolate it or not. */
+  ofEvent(sentence: string, title: string): Locator {
+    const [open, close] = [String.fromCodePoint(0x2068), String.fromCodePoint(0x2069)];
+    return this.feed.getByRole("article", { name: new RegExp(`^${sentence} ${open}?${title}${close}?$`) });
+  }
+
   /** The notification of the post by `author` (a display name) that mentions the reader and holds `text`. */
   mention(author: string, text: string): Locator {
     return this.feed

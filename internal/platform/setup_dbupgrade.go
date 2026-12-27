@@ -48,6 +48,13 @@ func (a *App) dataUpgrades(income appfinance.IncomeRepository) DataUpgrades {
 				Description: "Rebuilds the timeline entries so that each records whether its post has media and a link, by which the Media and Links tabs of a profile list them.",
 				Projections: []string{"feeds"},
 			},
+			{
+				Key:         "gathering.blocked_attendances",
+				Description: "Withdraws the answers to the events that have not started from the people in a block with the organizer or a co-organizer, and removes the co-organizers whom a block separates from the others. Nobody is notified.",
+				Run: func(ctx context.Context, _ uow.UnitOfWork) error {
+					return a.Events.UpgradeBlockedAttendances(ctx)
+				},
+			},
 		},
 	}
 }

@@ -11,6 +11,7 @@
 // another.
 
 import {
+  BlockConfirm,
   reportDraft,
   ReportPanel,
   sentenceHandleOf,
@@ -31,7 +32,7 @@ import {
   useRelationship,
   type CreateReport,
 } from "@my/app-data";
-import { ConfirmDialog, ModalPresence, useLocale } from "@my/design-system";
+import { ModalPresence, useLocale } from "@my/design-system";
 import { useState } from "react";
 import { stringsIn } from "./locale";
 
@@ -198,11 +199,10 @@ export function ReportDialog({
       />
       <ModalPresence>
         {asking && (
-          <ConfirmDialog
+          <BlockConfirm
             key="block"
-            title={t("profile.block_confirm_title", { handle: sentenceHandleOf(subject.account) })}
-            cancel={t("profile.cancel")}
-            confirm={t("profile.block_confirm")}
+            handle={sentenceHandleOf(subject.account)}
+            local={!subject.account.acct.includes("@")}
             onCancel={() => {
               setAsking(false);
             }}
@@ -210,9 +210,7 @@ export function ReportDialog({
               setAsking(false);
               doAfter("block");
             }}
-          >
-            {t("profile.block_confirm_text")}
-          </ConfirmDialog>
+          />
         )}
       </ModalPresence>
     </>

@@ -799,6 +799,53 @@ func (s *Service) BlockedAmong(ctx context.Context, accountID string, ids []stri
 	return out, nil
 }
 
+// BlocksAmong returns, among the accounts ids, those that accountID blocks and those that block it,
+// apart: only the first may be told to accountID. It reads the relations for all of ids at once.
+func (s *Service) BlocksAmong(ctx context.Context, accountID string, ids []string) (blocks, blockedBy map[string]bool, err error) {
+	blocks, blockedBy = map[string]bool{}, map[string]bool{}
+	if len(ids) == 0 {
+		return blocks, blockedBy, nil
+	}
+	r, err := s.d.Repository.RelationsAmong(ctx, accountID, ids, s.d.Clock.Now())
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, id := range r.Blocked {
+		blocks[id] = true
+	}
+	for _, id := range r.BlockedBy {
+		blockedBy[id] = true
+	}
+	return blocks, blockedBy, nil
+}
+
+// BlocksBetween returns the blocks in force of an account of blockers on an account of blocked, with
+// one query, in tx or outside any transaction when tx is nil. It tells each direction apart, which
+// BlockedAmong does not.
+func (s *Service) BlocksBetween(ctx context.Context, tx uow.Tx, blockers, blocked []string) ([]graph.BlockEdge, error) {
+	if len(blockers) == 0 || len(blocked) == 0 {
+		return nil, nil
+	}
+	return s.d.Repository.BlocksBetween(ctx, tx, blockers, blocked)
+}
+
+// MutedAmong returns which of the accounts ids accountID mutes now, a mute that has expired left
+// out. It reads the relations for all of ids at once.
+func (s *Service) MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
+	out := make(map[string]bool, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	r, err := s.d.Repository.RelationsAmong(ctx, accountID, ids, s.d.Clock.Now())
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range r.Muted {
+		out[id] = true
+	}
+	return out, nil
+}
+
 // CandidateRelations returns the relations of viewerID with the accounts ids, by account ID;
 // every account in ids has an entry. It reads each relation for all of ids at once.
 func (s *Service) CandidateRelations(ctx context.Context, viewerID string, ids []string) (map[string]CandidateRelation, error) {

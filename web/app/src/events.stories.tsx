@@ -89,6 +89,26 @@ export const OrganizersAttending: Story = {
  * answers, and who answered each date, folded.
  */
 export const Poll: Story = { parameters: screen({ at: "/events/{event:photo-walk}" }) };
+/** The scenario where the reader blocks layla and mutes hana, who answer events, and marco, who does too, blocks them. */
+const amongPeople = {
+  seed: {
+    ...scenario,
+    restrictions: [
+      ...scenario.restrictions,
+      { kind: "block" as const, by: "yuki", target: "layla" },
+      { kind: "mute" as const, by: "yuki", target: "hana" },
+      { kind: "block" as const, by: "marco", target: "yuki" },
+    ],
+  },
+};
+/** Someone the reader blocks and someone they mute among the attendees, and one who cannot be shown (§18). */
+export const KnownPeople: Story = {
+  parameters: screen({ at: "/events/{event:bread-class}", server: amongPeople }),
+};
+/** The same of those who answered a date poll. */
+export const KnownPeoplePoll: Story = {
+  parameters: screen({ at: "/events/{event:photo-walk}", server: amongPeople }),
+};
 /** A voice place before the start: its room opens then. */
 export const VoiceBefore: Story = { parameters: screen({ at: "/events/{event:radio-hour}" }) };
 /** A voice place whose room is open: Join the room, and the answers closed since the start. */

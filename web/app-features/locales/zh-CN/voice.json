@@ -63,10 +63,6 @@
     "defaultMessage": "已举手",
     "description": "Said of a participant of a voice chat room who raised a hand to speak; a hand on their avatar."
   },
-  "voice.blocked": {
-    "defaultMessage": "已屏蔽",
-    "description": "Under the name of a participant of a voice chat room whom the reader blocks or who blocks the reader; they are shown, marked, and their reactions are hidden."
-  },
   "voice.join_note": {
     "defaultMessage": "加入后，你的名称会显示在参与者列表中，能看到此房间的所有人都能看到。",
     "description": "Over the Join button of a voice chat room the reader is not in: what joining shows of them."
@@ -226,10 +222,6 @@
   "voice.output_unnamed": {
     "defaultMessage": "输出 {number}",
     "description": "A choice of the sound output in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
-  },
-  "voice.end": {
-    "defaultMessage": "{kind, select, removed {{reason, select, removed {主持人已将你移出 {room}。你无法再次加入。} blocked {由于屏蔽，你已被移出 {room}。} suspended {由于你的账号已被暂停，你已被移出 {room}。} disconnected {由于连接中断，你已被移出 {room}。} other {你已不在 {room} 中。}}} replaced {你在另一台设备上加入了 {room}，因此已在此设备上离开。} ended {{reason, select, host {主持人已结束 {room}。} moderator {管理员已结束 {room}。} time_limit {{room} 已达到时间上限并结束。} disabled {由于此服务器已关闭语音聊天，{room} 已结束。} host_disconnected {由于主持人连接中断，{room} 已结束。} other {{room} 已结束。}}} lost {与 {room} 的连接已中断。} other {{room} 的声音已停止工作，因此你已不在其中。}}",
-    "description": "Why the reader is no longer in the voice chat room {room} (its name), on its page and in a toast on the other screens: {kind} removed (with {reason}: removed by a host, blocked, suspended, disconnected), replaced (joined on another device), ended (with {reason}: why the room ended), lost (the server dropped the session), or other (the sound failed)."
   },
   "voice.end_close": {
     "defaultMessage": "关闭",

@@ -24,6 +24,7 @@
 import {
   AccountName,
   accountPath,
+  BlockConfirm,
   EventListLine,
   FieldList,
   handleOf,
@@ -325,6 +326,9 @@ function More({
       setAsking(undefined);
     });
   };
+  const cancel = () => {
+    if (asking?.busy !== true) setAsking(undefined);
+  };
   // Add to list, a submenu in the menu's place: each of the reader's lists a toggle, on while it holds the account,
   // then New list, which opens the index with a new list's name and offers the account for it once made. Mute's,
   // another: how long to mute.
@@ -482,21 +486,27 @@ function More({
         )}
       </MenuButton>
       <ModalPresence>
-        {asking && (
+        {asking?.kind === "block" && (
+          <BlockConfirm
+            key="block"
+            handle={handle}
+            local={!remote}
+            busy={asking.busy}
+            onCancel={cancel}
+            onConfirm={confirm}
+          />
+        )}
+        {asking !== undefined && asking.kind !== "block" && (
           <ConfirmDialog
             key={asking.kind}
-            title={t(asking.kind === "block" ? "profile.block_confirm_title" : "profile.remove_follower_title", {
-              handle,
-            })}
+            title={t("profile.remove_follower_title", { handle })}
             cancel={t("profile.cancel")}
-            confirm={t(asking.kind === "block" ? "profile.block_confirm" : "profile.remove_follower_confirm")}
+            confirm={t("profile.remove_follower_confirm")}
             busy={asking.busy}
-            onCancel={() => {
-              if (!asking.busy) setAsking(undefined);
-            }}
+            onCancel={cancel}
             onConfirm={confirm}
           >
-            {t(asking.kind === "block" ? "profile.block_confirm_text" : "profile.remove_follower_text")}
+            {t("profile.remove_follower_text")}
           </ConfirmDialog>
         )}
         {reporting && (

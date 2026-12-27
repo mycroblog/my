@@ -100,6 +100,9 @@ type PollRepository interface {
 	// voted in the date poll of an event or are invited to it by an invitation not revoked, each
 	// once, in the order of their IDs.
 	PollAudience(ctx context.Context, tx uow.Tx, gatheringID, after string, limit int) ([]string, error)
+	// Voters returns at most limit accounts with IDs after after ("" for the first) that answered a
+	// candidate of an event that was not withdrawn, each once, in the order of their IDs.
+	Voters(ctx context.Context, tx uow.Tx, gatheringID, after string, limit int) ([]string, error)
 }
 
 // Domain events of the date polls.
@@ -338,8 +341,15 @@ func (s *Service) Vote(ctx context.Context, accountID, id, candidateID string, v
 	}
 	var out CandidateTally
 	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
-		if _, err := s.lockedPoll(ctx, tx, id); err != nil {
+		rec, err := s.lockedPoll(ctx, tx, id)
+		if err != nil {
 			return err
+		}
+		// Under the lock: a block that committed since the check above (JobApplyBlocks).
+		if barred, err := s.barred(ctx, tx, rec, accountID); err != nil {
+			return err
+		} else if barred {
+			return ErrNotFound
 		}
 		c, err := s.candidate(ctx, tx, accountID, id, candidateID)
 		if err != nil {
@@ -440,10 +450,11 @@ const carryVotesBatch = 500
 // maybe, and no is not carried. The voters said they could come on that date, so they are not
 // asked again; going answers past the capacity stay, as when the capacity is lowered (§8). On an
 // event whose attendees are approved automatically, each answer carried is approved as an answer
-// is (approveAttendees, §6).
+// is (approveAttendees, §6), and the voters join the event together (Joined).
 func (s *Service) carryVotes(ctx context.Context, tx uow.Tx, rec Record, candidateID string, now time.Time) error {
 	id := rec.ID
 	after := ""
+	var joined []RSVP
 	for {
 		bs, err := s.d.Repository.Ballots(ctx, tx, candidateID, "", after, carryVotesBatch)
 		if err != nil {
@@ -463,15 +474,17 @@ func (s *Service) carryVotes(ctx context.Context, tx uow.Tx, rec Record, candida
 			if err := s.d.Repository.InsertRSVP(ctx, tx, r); err != nil {
 				return err
 			}
-			if err := tx.Emit(ctx, Answered{RSVP: r}); err != nil {
+			if err := tx.Emit(ctx, Answered{RSVP: r, Carried: true}); err != nil {
 				return err
 			}
 			if err := s.approveAttendees(ctx, tx, rec, b.AccountID, rec.OrganizerAccountID, now); err != nil {
 				return err
 			}
+			joined = append(joined, r)
 		}
 		if len(bs) < carryVotesBatch {
-			return nil
+			// Together, once all of them attend: any two of them may block each other.
+			return emitJoined(ctx, tx, id, joined, true)
 		}
 		after = bs[len(bs)-1].AccountID
 	}

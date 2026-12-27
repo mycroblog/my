@@ -75,13 +75,27 @@ type Members interface {
 	Organizer(ctx context.Context, accountID string) (Organizer, error)
 	// EveryoneCreates reports the instance setting event_creators = everyone.
 	EveryoneCreates(ctx context.Context) (bool, error)
+	// LocalAmong returns which of ids are local accounts, in tx.
+	LocalAmong(ctx context.Context, tx uow.Tx, ids []string) (map[string]bool, error)
 }
 
-// Relations reads the follows and blocks between accounts from the graph module; the
+// Block is the block of an account on another.
+type Block struct {
+	BlockerAccountID string
+	BlockedAccountID string
+}
+
+// Relations reads the follows, blocks, and mutes between accounts from the graph module; the
 // composition root implements it. Follows count only when accepted.
 type Relations interface {
 	// BlockedAmong returns which of ids are in a block relation, either way, with accountID.
 	BlockedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
+	// BlocksBetween returns the blocks of an account of blockers on an account of blocked, in tx, or
+	// outside any transaction when tx is nil.
+	BlocksBetween(ctx context.Context, tx uow.Tx, blockers, blocked []string) ([]Block, error)
+	// MutedAmong returns which of ids accountID mutes now. A mute hides events from the list alone
+	// (Service.List): it never decides who sees an event (ADR-0161 §18).
+	MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
 	// Following returns which of ids accountID follows.
 	Following(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
 	// FollowersAmong returns which of ids follow accountID.
@@ -156,6 +170,8 @@ type ViewerState struct {
 	Invited     bool
 	// Answer is the viewer's current answer, "" for none.
 	Answer gathering.Answer
+	// Voted is whether the viewer answered the event's date poll.
+	Voted bool
 	// Approved is whether the organizer or a co-organizer approved the viewer's answer; it is true
 	// for the organizer and the co-organizers, who always see the places (ADR-0161 §6).
 	Approved bool
@@ -263,7 +279,7 @@ func (s *Service) present(ctx context.Context, viewer gathering.Viewer, recs []R
 		organizer := viewer.AccountID == r.OrganizerAccountID
 		v := View{Record: r, Viewer: ViewerState{
 			Organizer: organizer, Coorganizer: f.Coorganizer, Invited: f.Invited,
-			Answer: own[r.ID].Answer, Approved: f.Approved || organizer || f.Coorganizer, Board: gathering.Board(e, r.BoardTerm(), viewer, f, now),
+			Answer: own[r.ID].Answer, Voted: f.Voted, Approved: f.Approved || organizer || f.Coorganizer, Board: gathering.Board(e, r.BoardTerm(), viewer, f, now),
 		}}
 		for _, p := range r.Revision.Settings.Places {
 			if gathering.CanSeePlace(e, p.Kind, viewer, f) {
@@ -372,7 +388,9 @@ const (
 )
 
 // List returns the events that accountID sees and that have not ended, by the nearest start
-// first (ADR-0161 §9), or with q.Ended those that have ended, by the latest start first, and the position to read the next page from, nil after the last one.
+// first (ADR-0161 §9), or with q.Ended those that have ended, by the latest start first, and the
+// position to read the next page from, nil after the last one. Without q.OrganizerID it leaves out
+// the events of the organizers whom the account mutes (withoutMuted).
 func (s *Service) List(ctx context.Context, accountID string, q ListQuery) ([]View, *ListKey, error) {
 	viewer, err := s.viewer(ctx, accountID)
 	if err != nil {
@@ -396,6 +414,11 @@ func (s *Service) List(ctx context.Context, accountID string, q ListQuery) ([]Vi
 		if err != nil {
 			return nil, nil, err
 		}
+		if q.OrganizerID == "" {
+			if views, err = s.withoutMuted(ctx, accountID, views); err != nil {
+				return nil, nil, err
+			}
+		}
 		out = append(out, views...)
 		if len(out) > q.Limit {
 			out = out[:q.Limit]
@@ -410,6 +433,29 @@ func (s *Service) List(ctx context.Context, accountID string, q ListQuery) ([]Vi
 	}
 	// The scans ran out before the page filled: the next page goes on after the last event read.
 	return out, after, nil
+}
+
+// withoutMuted returns views without the events whose organizer accountID mutes, but for those that
+// the account answered, whatever the answer, or whose date poll it answered, co-organizes, or is
+// invited to (ADR-0161 §18). A mute of a co-organizer hides nothing.
+func (s *Service) withoutMuted(ctx context.Context, accountID string, views []View) ([]View, error) {
+	mayHide := func(v View) bool {
+		return !v.Organizes() && !v.Viewer.Invited && v.Viewer.Answer == "" && !v.Viewer.Voted
+	}
+	var organizers []string
+	for _, v := range views {
+		if mayHide(v) && !slices.Contains(organizers, v.OrganizerAccountID) {
+			organizers = append(organizers, v.OrganizerAccountID)
+		}
+	}
+	if len(organizers) == 0 {
+		return views, nil
+	}
+	muted, err := s.d.Relations.MutedAmong(ctx, accountID, organizers)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(views, func(v View) bool { return mayHide(v) && muted[v.OrganizerAccountID] }), nil
 }
 
 // organizedBy returns the records of the events that organizerID organizes, all of them when it

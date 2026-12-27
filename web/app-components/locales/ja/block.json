@@ -1,0 +1,26 @@
+{
+  "block.title": {
+    "defaultMessage": "{handle} をブロックしますか？",
+    "description": "The question of the confirmation before blocking an account, from its profile, its post's menu or after a report. handle is its @handle."
+  },
+  "block.follows": {
+    "defaultMessage": "お互いのフォローが解除され、どちらも相手をフォローしたり、相手の投稿を見たりできなくなります。",
+    "description": "The first line of the confirmation before blocking an account: what happens to follows and posts."
+  },
+  "block.events": {
+    "defaultMessage": "あなたは相手のこれからのイベントから外れ、相手はあなたのイベントから外れます。",
+    "description": "The second line of the confirmation before blocking an account of this server: in events that have not started, the reader's answers to events the account organizes or co-organizes are withdrawn, and so are the account's answers to the reader's events. Only accounts of this server answer events."
+  },
+  "block.undo": {
+    "defaultMessage": "{events, select, yes {ブロックは後で解除できますが、フォローとイベントへの答えは元に戻りません。} other {ブロックは後で解除できますが、フォローは元に戻りません。}}",
+    "description": "The last line of the confirmation before blocking an account: unblocking restores nothing. events is yes where the line about events stands above it."
+  },
+  "block.cancel": {
+    "defaultMessage": "キャンセル",
+    "description": "The button of the confirmation before blocking an account that leaves it undone."
+  },
+  "block.confirm": {
+    "defaultMessage": "ブロック",
+    "description": "The button of the confirmation that blocks the account."
+  }
+}

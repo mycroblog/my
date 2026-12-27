@@ -4931,7 +4931,8 @@ export interface paths {
          * List the open voice chat rooms
          * @description The open voice chat rooms that the user sees: the rooms where the user follows the host or
          *     a speaker first, then by the most participants. With `tag`, only the rooms with that
-         *     hashtag.
+         *     hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+         *     those the user is invited to.
          */
         get: operations["listVoiceRooms"];
         put?: never;
@@ -5376,8 +5377,8 @@ export interface paths {
          *     alive: keep sending its heartbeats. Events:
          *
          *     - `state`: the room and its participants changed. `data` is a `VoiceRoom`; each
-         *       participant has its `session` while it is alive, `blocked` marks the participants in a
-         *       block relation with the user, and `can_speak` is the user's. At most one `state` arrives
+         *       participant has its `session` while it is alive, and `blocks_participant`,
+         *       `mutes_participant` and `can_speak` are the user's. At most one `state` arrives
          *       each second, with the newest room.
          *     - `mic`: a participant turned the microphone on or off. `data` is a `VoiceStreamMic`.
          *     - `reaction`: a participant reacted. `data` is a `VoiceStreamReaction`. The reactions of the
@@ -5577,7 +5578,9 @@ export interface paths {
          * List the upcoming or the ended events
          * @description The events that the user sees and that have not ended, the nearest start first; with
          *     `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-         *     the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+         *     the user sees and that have ended, the latest start first. Neither lists a canceled event.
+         *     Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+         *     that the user answered, co-organizes, or is invited to. A
          *     page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
          *     list that it came from, so send it with the same `ended`.
          */
@@ -5762,7 +5765,8 @@ export interface paths {
          *     search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
          *     vote in it by its ID with the operations of statuses, and its author edits and deletes it
          *     there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-         *     not see). A post whose author and the user block each other is left out.
+         *     not see). A post is left out when its author or the user blocks the
+         *     other, or the user mutes its author.
          */
         get: operations["listEventBoard"];
         put?: never;
@@ -15988,6 +15992,23 @@ export interface components {
              */
             approved: boolean;
             board: components["schemas"]["EventBoardAccess"];
+            /**
+             * @description Whether the user blocks someone who answered `going` or `maybe`, or who answered the date
+             *     poll of an `unscheduled` event; never who, nor how many. Someone who blocks the user does not
+             *     count, also when both block each other. Needs `read:blocks` or `write:blocks`, and is
+             *     omitted without them and in lists of events.
+             */
+            blocks_attendee?: boolean;
+            /**
+             * @description As `blocks_attendee`, for the people the user mutes. Needs `read:mutes` or `write:mutes`,
+             *     and is omitted without them and in lists of events.
+             */
+            mutes_attendee?: boolean;
+            /**
+             * @description Whether the attendees, or the answers to the date poll, include someone who is not listed to
+             *     the user, whatever the reason. Omitted in lists of events.
+             */
+            unlisted_attendees?: boolean;
         };
         /**
          * @description Who sees an event: `public` every local user, `followers` the users who follow the organizer,
@@ -17629,6 +17650,11 @@ export interface components {
              *     the user no longer sees it, for the other types, and without `read:events`.
              */
             event?: components["schemas"]["Event"];
+            /**
+             * @description The title of the event of an `event_attendance_ended`, whose event the user no longer sees;
+             *     omitted for the other types, once the event is deleted, and without `read:events`.
+             */
+            event_title?: string;
             /** @description What an `admin_error_group` tells of; omitted for the other types. */
             error_group?: components["schemas"]["NotificationErrorGroup"];
             /** @description The announcement that an `announcement` tells of, as the user sees it; omitted for the other types. */
@@ -17953,10 +17979,16 @@ export interface components {
          *     board of the event, once per post, but not when the post mentions the user, who gets the
          *     `mention` instead. Their `account` is the organizer, except for `event_invited` and
          *     `event_board_posted`. Each is sent only while the user sees the event, and an
-         *     `event_board_posted` only while the user reads its board.
+         *     `event_board_posted` only while the user reads its board. Two more come from the server and
+         *     have no `account`: `event_attendance_ended` tells a user who answered an event or its date poll
+         *     that they can no longer attend it, without a reason (`event_title` names it, and `event` is
+         *     omitted), and `event_blocked_attendee` tells a user who answered going or maybe that someone
+         *     they block did too, without saying who, once per person. A client whose token has neither
+         *     `read:blocks` nor `write:blocks` does not get `event_blocked_attendee`: not in the list, by its
+         *     ID, in the unread count, on the streams, or by Web Push.
          * @enum {string}
          */
-        NotificationType: "follow" | "follow_request" | "follow_accepted" | "mention" | "boost" | "favourite" | "reaction" | "quote" | "poll_closed" | "moderation_notice" | "report_resolved" | "admin_report" | "admin_sign_up" | "relationships_severed" | "appeal_decided" | "admin_appeal" | "admin_webhook_disabled" | "admin_hook_failing" | "admin_domain_list_failing" | "admin_custom_emoji_request" | "custom_emoji_request_decided" | "supporter_payment_failed" | "supporter_subscription_ended" | "supporter_plan_retired" | "account_moved" | "admin_account_moved" | "service_closure" | "admin_service_closure_due" | "supporter_service_closure" | "voice_room_started" | "voice_room_invited" | "admin_error_group" | "status" | "announcement" | "admin_hook_appeal" | "hook_appeal_decided" | "auto_delete_limit" | "scheduled_status_failed" | "event_invited" | "event_schedule_confirmed" | "event_changed" | "event_canceled" | "event_reminder" | "event_started" | "event_room_unavailable" | "event_board_posted" | "reply_request" | "boost_request" | "quote_request" | "interaction_accepted" | "interaction_rejected";
+        NotificationType: "follow" | "follow_request" | "follow_accepted" | "mention" | "boost" | "favourite" | "reaction" | "quote" | "poll_closed" | "moderation_notice" | "report_resolved" | "admin_report" | "admin_sign_up" | "relationships_severed" | "appeal_decided" | "admin_appeal" | "admin_webhook_disabled" | "admin_hook_failing" | "admin_domain_list_failing" | "admin_custom_emoji_request" | "custom_emoji_request_decided" | "supporter_payment_failed" | "supporter_subscription_ended" | "supporter_plan_retired" | "account_moved" | "admin_account_moved" | "service_closure" | "admin_service_closure_due" | "supporter_service_closure" | "voice_room_started" | "voice_room_invited" | "admin_error_group" | "status" | "announcement" | "admin_hook_appeal" | "hook_appeal_decided" | "auto_delete_limit" | "scheduled_status_failed" | "event_invited" | "event_schedule_confirmed" | "event_changed" | "event_canceled" | "event_reminder" | "event_started" | "event_room_unavailable" | "event_board_posted" | "event_attendance_ended" | "event_blocked_attendee" | "reply_request" | "boost_request" | "quote_request" | "interaction_accepted" | "interaction_rejected";
         /**
          * @description An OAuth app that the authenticated user registered. Like every third-party app,
          *     it gets no first-party-only scope and calls no account security operation.
@@ -20676,6 +20708,16 @@ export interface components {
             participants_count: number;
             participants: components["schemas"]["VoiceRoomParticipant"][];
             /**
+             * @description Whether the user blocks someone in the room; never who, nor how many. Needs `read:blocks` or
+             *     `write:blocks`, and is omitted without them.
+             */
+            blocks_participant?: boolean;
+            /**
+             * @description Whether the user mutes someone in the room; never who, nor how many. Needs `read:mutes` or
+             *     `write:mutes`, and is omitted without them.
+             */
+            mutes_participant?: boolean;
+            /**
              * @description Whether the user may become a speaker in the room now without raising a hand
              *     (`POST /voice/rooms/{id}/speaker`): true for the host and the co-hosts, and for the
              *     participants with a permission to speak (a granted raised hand, a grant, or an invitation
@@ -20788,7 +20830,12 @@ export interface components {
             cohosting: boolean;
             /** @description Whether the participant raised a hand to speak. */
             hand_raised: boolean;
-            /** @description Whether the user blocks the participant or the participant blocks the user. */
+            /**
+             * @deprecated
+             * @description Use `blocks_participant` of `VoiceRoom`: this field goes away in a later version. Whether the
+             *     user blocks the participant; it never tells that the participant blocks the user, and is
+             *     false without `read:blocks` or `write:blocks`.
+             */
             blocked: boolean;
             /**
              * @description Whether the microphone of the participant is on, in the `state` events of a room stream
@@ -21081,14 +21128,15 @@ export interface components {
          * removed, replaced, ended
          * @description The data of the `removed`, `replaced`, and `ended` events of a voice chat room stream, after
          *     which the stream ends. The `reason` of `removed` is why the session left the room (`left`,
-         *     `moved`, `disconnected`, `removed`, `blocked`, `suspended`, `room_ended`), the one of `replaced` is
+         *     `moved`, `disconnected`, `removed`, `unavailable`, `suspended`, `room_ended`), the one of `replaced` is
          *     `replaced`, and the one of `ended` is why the room ended (`host`, `empty`,
          *     `host_disconnected`, `host_ineligible`, `moderator`, `time_limit`, `disabled`, `host_absent`,
-         *     `unattended`).
+         *     `unattended`). `unavailable` is that the user can no longer be in the room, for a reason the
+         *     server does not tell. `blocked` is no longer sent.
          */
         VoiceStreamEnd: {
             /** @enum {string} */
-            reason: "left" | "moved" | "disconnected" | "removed" | "blocked" | "suspended" | "room_ended" | "replaced" | "host" | "empty" | "host_disconnected" | "host_ineligible" | "moderator" | "time_limit" | "disabled" | "host_absent" | "unattended";
+            reason: "left" | "moved" | "disconnected" | "removed" | "blocked" | "unavailable" | "suspended" | "room_ended" | "replaced" | "host" | "empty" | "host_disconnected" | "host_ineligible" | "moderator" | "time_limit" | "disabled" | "host_absent" | "unattended";
         };
         /**
          * mic

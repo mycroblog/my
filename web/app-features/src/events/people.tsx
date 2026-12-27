@@ -6,7 +6,7 @@
 // approves them (their place in person and online then shows to them) or takes the approval back; what came of it is
 // said in the page's live region, the focus back on the attendee's menu.
 
-import { AccountLine, nameOf } from "@my/app-components";
+import { AccountLine, nameOf, UnlistedNote, useUnlistedWords } from "@my/app-components";
 import {
   eventRefusal,
   organizesEvent,
@@ -173,7 +173,7 @@ function Group({
 
 /**
  * Who answered going and maybe, or what stands in their place: that they load, failed, or are none. Its organizers
- * approve each until the event is cancelled or ends.
+ * approve each until the event is cancelled or ends. Where some cannot be shown, it says so after them, or alone.
  */
 export function Attendees({
   event,
@@ -189,6 +189,9 @@ export function Attendees({
   const list = useEventAttendees(event.id);
   const writes = useEventWrites(event.id);
   const added = useAddedFocus(list.items.length);
+  const unlistedWords = useUnlistedWords("event");
+  // While the date is polled, those who cannot be shown answered the poll, which says so (poll.tsx).
+  const unlisted = event.viewer.unlisted_attendees === true && phase !== "polling";
   // The first attendee a press added takes the focus, in whichever group it stands.
   const item = (attendee: EventAttendee) => added.item(list.items.indexOf(attendee));
   if (list.status === "pending")
@@ -203,7 +206,12 @@ export function Attendees({
         retrying={list.refreshing === true}
       />
     ) : (
-      <Placeholder place="section" state="empty" icon="members" text={t("events.attendees_none")} />
+      <Placeholder
+        place="section"
+        state="empty"
+        icon="members"
+        text={unlisted ? unlistedWords : t("events.attendees_none")}
+      />
     );
   const going = list.items.filter((a) => a.answer === "going");
   const maybe = list.items.filter((a) => a.answer === "maybe");
@@ -229,6 +237,7 @@ export function Attendees({
         failed={list.failedNextPage}
         onPress={added.press(list.fetchNextPage)}
       />
+      {unlisted && <UnlistedNote place="event" />}
     </Stack>
   );
 }

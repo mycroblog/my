@@ -51,6 +51,12 @@ func (s *Service) Answer(ctx context.Context, accountID, id string, answer gathe
 		if !now.Before(rec.Head.Schedule.StartsAt) {
 			return ErrClosed
 		}
+		// Under the lock: a block that committed since the check above (JobApplyBlocks).
+		if barred, err := s.barred(ctx, tx, rec, accountID); err != nil {
+			return err
+		} else if barred {
+			return ErrNotFound
+		}
 		cur, err := s.d.Repository.FindAttendee(ctx, tx, id, accountID)
 		switch {
 		case errors.Is(err, ErrNotFound):
@@ -70,7 +76,14 @@ func (s *Service) Answer(ctx context.Context, accountID, id string, answer gathe
 		if err := tx.Emit(ctx, Answered{RSVP: r}); err != nil {
 			return err
 		}
-		return s.approveAttendees(ctx, tx, rec, accountID, rec.OrganizerAccountID, now)
+		if err := s.approveAttendees(ctx, tx, rec, accountID, rec.OrganizerAccountID, now); err != nil {
+			return err
+		}
+		// Without an answer before, cur is the zero Attendee, which does not attend.
+		if !answer.Attending() || cur.Answer.Attending() {
+			return nil
+		}
+		return emitJoined(ctx, tx, id, []RSVP{r}, false)
 	})
 	if err != nil {
 		return View{}, err

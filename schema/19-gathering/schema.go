@@ -13,6 +13,7 @@ import (
 
 	account "github.com/mycroblog/my/schema/02-account"
 	moderation "github.com/mycroblog/my/schema/03-moderation"
+	graph "github.com/mycroblog/my/schema/05-graph"
 	notification "github.com/mycroblog/my/schema/07-notification"
 	infrastructure "github.com/mycroblog/my/schema/10-infrastructure"
 	"github.com/mycroblog/my/schema/ddl"
@@ -25,4 +26,4 @@ var sqlite string
 var postgres string
 
 // Module is the schema of 19-gathering.
-var Module = ddl.New("19-gathering", sqlite, postgres, account.Module, moderation.Module, notification.Module, infrastructure.Module)
+var Module = ddl.New("19-gathering", sqlite, postgres, account.Module, moderation.Module, graph.Module, notification.Module, infrastructure.Module)

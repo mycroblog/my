@@ -4440,6 +4440,20 @@ func (l *Localizer) ServerPushCustomEmojiRequestDecided(instance string) string 
 	return l.format("server:push.custom_emoji_request_decided", map[string]any{"instance": instance})
 }
 
+// ServerPushEventAttendanceEnded formats "server:push.event_attendance_ended". Web Push notification, and the subject and only content of its email, telling a local user who answered going or maybe to an event, answered its date poll, or co-organized it that they can no longer attend it. It never says why, nor who caused it. {title} is the title of the event, as its organizers wrote it, or the words of push.event_untitled when it has none.
+//
+//	en: You can no longer attend {title}
+func (l *Localizer) ServerPushEventAttendanceEnded(title string) string {
+	return l.format("server:push.event_attendance_ended", map[string]any{"title": title})
+}
+
+// ServerPushEventBlockedAttendee formats "server:push.event_blocked_attendee". Web Push notification, and the subject of its email, telling a local user who is going or may go to an event that someone they block is going or may go too. It never says who, nor how many. {title} is the title of the event, as its organizers wrote it, or the words of push.event_untitled when it has none.
+//
+//	en: Someone you block is now among the attendees of {title}
+func (l *Localizer) ServerPushEventBlockedAttendee(title string) string {
+	return l.format("server:push.event_blocked_attendee", map[string]any{"title": title})
+}
+
 // ServerPushEventBoardPostedArgs holds the arguments of ServerPushEventBoardPosted, passed by name.
 //
 //exhaustruct:enforce

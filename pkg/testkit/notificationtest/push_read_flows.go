@@ -151,7 +151,7 @@ func notificationPushReads(t *testing.T, e *notificationEnv) {
 	mark(ids[50])
 	mark(ids[60])
 	one(ids[60])
-	if err := svc.ReadSeveral(ctx, computer, ids[55:70], false); err != nil {
+	if err := svc.ReadSeveral(ctx, computer, ids[55:70], appnotification.Omit{}); err != nil {
 		t.Fatal(err)
 	}
 	expect("reads that change nothing", messages{})
@@ -181,7 +181,7 @@ func notificationPushReads(t *testing.T, e *notificationEnv) {
 		}
 		hers = append(hers, notificationIDs(ns)...)
 	}
-	if err := svc.ReadSeveral(ctx, appnotification.Reader{AccountID: carol}, hers, false); err != nil {
+	if err := svc.ReadSeveral(ctx, appnotification.Reader{AccountID: carol}, hers, appnotification.Omit{}); err != nil {
 		t.Fatal(err)
 	}
 	expect("a hundred at once", messages{phone: state("", 0, hers[:90]...)})

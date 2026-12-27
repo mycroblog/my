@@ -43,10 +43,13 @@ type fakeVoiceRooms struct {
 	// join, the one of p2p when its Kind is empty.
 	maxParticipants int
 	grant           appvoice.Grant
+	// marked are the accounts that every viewer blocks and mutes; bobIsIn adds bob to the room.
+	marked  map[string]bool
+	bobIsIn bool
 }
 
 func (f *fakeVoiceRooms) room() appvoice.RoomView {
-	return appvoice.RoomView{
+	v := appvoice.RoomView{
 		RoomRecord: appvoice.RoomRecord{
 			Room: appvoice.Room{ID: voiceRoomID, OpenedByAccountID: aliceAccountID, OpenedAt: time.Date(2026, 10, 26, 9, 0, 0, 0, time.UTC), Transport: voice.TransportP2P},
 			Head: appvoice.Head{RoomID: voiceRoomID, HostAccountID: aliceAccountID, State: voice.StateOpen, ParticipantsCount: 1},
@@ -57,6 +60,10 @@ func (f *fakeVoiceRooms) room() appvoice.RoomView {
 		},
 		Participants: []appvoice.Participant{{AccountID: aliceAccountID, RoomID: voiceRoomID, ParticipationID: voiceRoomID, Role: voice.RoleSpeaker}},
 	}
+	if f.bobIsIn {
+		v.Participants = append(v.Participants, appvoice.Participant{AccountID: bobAccountID, RoomID: voiceRoomID, ParticipationID: bobAccountID, Role: voice.RoleListener})
+	}
+	return v
 }
 
 func (f *fakeVoiceRooms) joined() appvoice.Joined {
@@ -217,6 +224,24 @@ func TestVoiceRoomCanSpeak(t *testing.T) {
 		}
 		if len(f.canSpeakOf) < 3 {
 			t.Errorf("CanSpeak asked %d times for 3 answers, want at least 3", len(f.canSpeakOf))
+		}
+	}
+}
+
+// TestVoiceRoomMarksLeaveTheUserOut checks that the user's own presence never counts for
+// blocks_participant and mutes_participant (ADR-0100 §18).
+func TestVoiceRoomMarksLeaveTheUserOut(t *testing.T) {
+	for _, bobIsIn := range []bool{false, true} {
+		e := newVoiceEnv(t, &fakeVoiceRooms{marked: map[string]bool{aliceAccountID: true, bobAccountID: true}, bobIsIn: bobIsIn})
+		e.auth.tokens["marks"] = bearer("read:voice read:blocks read:mutes", aliceAccountID)
+		res := e.send(t, http.MethodGet, "/voice/rooms/"+voiceRoomID, "marks", "")
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("get = %d", res.StatusCode)
+		}
+		got := decode[clientapi.VoiceRoom](t, res)
+		if got.BlocksParticipant == nil || *got.BlocksParticipant != bobIsIn || got.MutesParticipant == nil || *got.MutesParticipant != bobIsIn {
+			t.Errorf("with bob in the room %v: blocks_participant, mutes_participant = %v, %v; want %v for both",
+				bobIsIn, got.BlocksParticipant, got.MutesParticipant, bobIsIn)
 		}
 	}
 }

@@ -62,7 +62,7 @@ type InvitationRecord struct {
 	Revoked bool
 }
 
-// RSVP is an answer of an account to an event (gathering_rsvps).
+// RSVP is an answer of an account to an event, or its withdrawal (gathering_rsvps).
 type RSVP struct {
 	ID          string
 	GatheringID string
@@ -217,6 +217,7 @@ type Repository interface {
 	ModerationRepository
 	RecordsRepository
 	RoomRepository
+	WithdrawalRepository
 
 	// InsertGathering records an event.
 	InsertGathering(ctx context.Context, tx uow.Tx, g Gathering) error
@@ -258,7 +259,8 @@ type Repository interface {
 	// latest start first and then by the latest ID, after the position after unless it is nil; only
 	// those whose organizer, not a co-organizer, is organizerID unless it is "".
 	EndedGatherings(ctx context.Context, tx uow.Tx, now time.Time, organizerID string, after *ListKey, limit int) ([]Record, error)
-	// FindAttendee returns the current answer of an account; ErrNotFound when it has not answered.
+	// FindAttendee returns the current answer of an account; ErrNotFound when it has not answered, or
+	// its answer was withdrawn.
 	FindAttendee(ctx context.Context, tx uow.Tx, gatheringID, accountID string) (Attendee, error)
 	// Attendees returns at most limit attendees of an event who answer going or maybe, in the
 	// order of their answers, after the answer afterRSVPID unless it is "".

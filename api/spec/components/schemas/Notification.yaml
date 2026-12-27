@@ -96,6 +96,11 @@ properties:
       The event that an `event_*` notification is about, as the user sees it now; omitted when
       the user no longer sees it, for the other types, and without `read:events`.
     $ref: ./Event.yaml
+  event_title:
+    description: |
+      The title of the event of an `event_attendance_ended`, whose event the user no longer sees;
+      omitted for the other types, once the event is deleted, and without `read:events`.
+    type: string
   error_group:
     description: What an `admin_error_group` tells of; omitted for the other types.
     $ref: ./NotificationErrorGroup.yaml
