@@ -3175,6 +3175,298 @@
     "defaultMessage": "Sus ámbitos son {scope}. El token de acceso funciona durante {minutes, plural, one {# minuto} other {# minutos}}. Después el token de actualización obtiene un par nuevo y funciona una sola vez.",
     "description": "Under settings.apps.token.issued, over the access token and the refresh token shown once. scope is the names of the scopes the token has, separated by spaces (read write:statuses); minutes is how long the access token works."
   },
+  "settings.apps.trusts": {
+    "defaultMessage": "Políticas de confianza OIDC",
+    "description": "A section heading on the page of an app the reader registered (Settings, Apps), over the list of the app's trust policies; also the name of that list for assistive technology. A trust policy is the setting of an app that accepts the OIDC ID tokens another platform signs for its jobs, and gives an access token of the app for one. OIDC and trust policy are technical terms (AWS IAM has the same): keep the English where the language has no established word."
+  },
+  "settings.apps.trusts.about": {
+    "defaultMessage": "Una política de confianza permite que los jobs de CI o de la nube obtengan tokens de esta aplicación con un token de ID OIDC de su plataforma, así que no guardan ningún secreto.",
+    "description": "The line under the heading settings.apps.trusts, with and without trust policies in the list: what a trust policy is for. A job is a run of an automation; its platform is the service that runs it (GitHub Actions, Kubernetes)."
+  },
+  "settings.apps.trusts.none": {
+    "defaultMessage": "Aún no hay políticas de confianza.",
+    "description": "The empty state of the list of an app's trust policies, over the button settings.apps.trusts.add; settings.apps.trusts.about above it says what a trust policy is for."
+  },
+  "settings.apps.trusts.loading": {
+    "defaultMessage": "Cargando las políticas de confianza…",
+    "description": "In the place of the list of an app's trust policies while it loads."
+  },
+  "settings.apps.trusts.failed": {
+    "defaultMessage": "No se pudieron cargar las políticas de confianza.",
+    "description": "In the place of the list of an app's trust policies when it could not be read; the button Try again follows it."
+  },
+  "settings.apps.trusts.full": {
+    "defaultMessage": "Esta aplicación tiene {max, number} políticas de confianza, el máximo que puede tener. Elimina una para añadir otra.",
+    "description": "A sentence under the list of an app's trust policies, in the place of the button settings.apps.trusts.add, when the app has the most allowed. max is that number (10)."
+  },
+  "settings.apps.trusts.add": {
+    "defaultMessage": "Añadir una política de confianza",
+    "description": "The button in the section settings.apps.trusts that opens the form of a new trust policy, the title of that form, and the button that sends it."
+  },
+  "settings.apps.trusts.place": {
+    "defaultMessage": "{limit, select, branch {{repository} · rama {name}} other {{repository} · entorno {name}}}",
+    "description": "The name of a trust policy for GitHub Actions: the title of its row in the list, and of its own screen. repository is the owner and the name of the repository (mycroblog/infra); limit is branch, or other (an environment of GitHub), and name the name of it (main, production)."
+  },
+  "settings.apps.trusts.state": {
+    "defaultMessage": "{state, select, issued {Token emitido} refused {Rechazado} unused {Sin usar todavía} other {Otro sub}}",
+    "description": "The state in the row of a trust policy, by its latest attempt, and in a row of settings.apps.trusts.attempts: issued (the job got an access token), refused, unused (only for a trust policy: no job has tried yet), or other (only for an attempt: a job whose sub the trust policy does not accept, often of somebody else). sub is the name of a claim, to keep as it is."
+  },
+  "settings.apps.trusts.more": {
+    "defaultMessage": "{count, plural, one {# sub más} other {# sub más}}",
+    "description": "In the row of a trust policy in the list, after the name of its platform: how many values of sub it accepts beside the one its title names. sub is the name of the claim that says which job an ID token is for."
+  },
+  "settings.apps.trusts.condition": {
+    "defaultMessage": "{claim} es {values}",
+    "description": "One condition of a trust policy, on its own screen under settings.apps.trusts.conditions. claim is the name of a claim of the ID token (repository_visibility); values is the accepted values, joined as a list with or in the reader's language (public or internal)."
+  },
+  "settings.apps.trusts.scopes": {
+    "defaultMessage": "Ámbitos: {scope}",
+    "description": "In the row of a trust policy in the list: the scopes of the tokens it gives. scope is their names, separated by spaces (read write:statuses)."
+  },
+  "settings.apps.trusts.last_issued": {
+    "defaultMessage": "Último token emitido el {date}",
+    "description": "In the row of a trust policy in the list: when the trust policy last gave an access token. date is the day and the time, written out in the reader's language."
+  },
+  "settings.apps.trusts.refused.at": {
+    "defaultMessage": "Rechazado el {date}",
+    "description": "The title of the caution at the top of the screen of a trust policy that is refused now; settings.apps.trusts.refused.why and settings.apps.trusts.refused.fix follow under it. date is the day and the time of the latest attempt, written out in the reader's language. No full stop: it is a heading."
+  },
+  "settings.apps.trusts.refused.why": {
+    "defaultMessage": "{reason, select, type {El token no era un token de ID.} audience {El aud del token de ID no era solo este servidor.} lifetime {El token de ID había caducado, aún no era válido, no tenía exp o iat, o era válido durante más de 24 horas.} no_subject {El token de ID no tenía sub.} subject {Esta política de confianza no acepta el sub del token de ID.} claim {La reclamación {claim} del token de ID no cumplía la condición.} other {El job pidió ámbitos que esta política de confianza no da.}}",
+    "description": "Why the server refused to give a token to a job, in the caution at the top of the screen of a trust policy and in the list of its attempts; settings.apps.trusts.refused.fix can follow it. reason is the first check that failed: type, audience, lifetime, no_subject (the ID token has no sub), subject, claim (claim is then the name of the claim, repository_visibility), or other (the scopes). aud, exp, iat and sub are names of claims, to keep as they are."
+  },
+  "settings.apps.trusts.refused.fix": {
+    "defaultMessage": "{reason, select, type {Envía el token de ID de la plataforma, no su token de acceso ni otro token.} audience {Pide un token de ID cuya única audiencia sea {server}, sin barra al final.} lifetime {Obtén un token de ID nuevo justo antes de cada intercambio. Necesita exp y iat, y puede ser válido hasta 24 horas.} no_subject {Usa un token de ID que tenga sub.} subject {Si el job es tuyo, añade una política de confianza que acepte su sub, «{subject}». Si no lo reconoces, puede ser el job de otra persona y puedes ignorarlo: no obtuvo ningún token.} claim {Ejecuta el job donde se cumpla la condición, o añade una política de confianza con otra condición.} other {Pide solo los ámbitos que da esta política de confianza: {scope}}}",
+    "description": "What to change after a job was refused a token; it follows settings.apps.trusts.refused.why, whose reason it has. server is the address of this server (https://my.example), subject the sub of the ID token (repo:mycroblog/infra:ref:refs/heads/main), and scope the names of the scopes of the trust policy, separated by spaces. exp, iat, sub and audience are technical names, to keep as they are."
+  },
+  "settings.apps.trusts.refused.copy": {
+    "defaultMessage": "{reason, select, audience {Copiar audience} subject {Copiar sub} other {Copiar ámbitos}}",
+    "description": "The button under settings.apps.trusts.refused.fix in the caution at the top of the screen of a trust policy, which copies the value that sentence names. reason is audience (the address of this server), subject (the sub of the ID token), or other (the scopes of the trust policy). audience and sub are technical names, to keep as they are."
+  },
+  "settings.apps.trusts.one": {
+    "defaultMessage": "Política de confianza",
+    "description": "The title of the screen of one trust policy until it is read; then it is settings.apps.trusts.place, or a value of sub."
+  },
+  "settings.apps.trusts.one.missing": {
+    "defaultMessage": "Esta política de confianza no está entre las de la aplicación. Puede que se haya eliminado.",
+    "description": "In place of the screen of one trust policy, at an address that names none of the app's trust policies."
+  },
+  "settings.apps.trusts.facts": {
+    "defaultMessage": "Acerca de esta política de confianza",
+    "description": "The heading of the first section of the screen of a trust policy: its issuer, the values it accepts, its scopes and when it was added; also the name of that list for assistive technology."
+  },
+  "settings.apps.trusts.facts.about": {
+    "defaultMessage": "Una política de confianza no se puede cambiar. Para usar otros valores, elimínala y añade una nueva.",
+    "description": "The line under the heading settings.apps.trusts.facts."
+  },
+  "settings.apps.trusts.issuer": {
+    "defaultMessage": "Emisor",
+    "description": "The label of the issuer of a trust policy, the address that signs the ID tokens (the claim iss), on the screen of the trust policy and over its field in the form of a new one."
+  },
+  "settings.apps.trusts.facts.sub": {
+    "defaultMessage": "sub",
+    "description": "The term before the values of the claim sub that a trust policy accepts, on its screen. The name of a claim, to keep as it is."
+  },
+  "settings.apps.trusts.subjects": {
+    "defaultMessage": "Valores de sub aceptados",
+    "description": "The label of the field for the values of the claim sub that a new trust policy accepts, in its form. sub says which job an ID token is for, and is a name to keep as it is."
+  },
+  "settings.apps.trusts.conditions": {
+    "defaultMessage": "Otras condiciones",
+    "description": "The conditions of a trust policy on claims other than iss and sub: the term before them on the screen of the trust policy, and the heading of their section in the form of a new one; also the name of that list for assistive technology."
+  },
+  "settings.apps.trusts.added": {
+    "defaultMessage": "Añadida",
+    "description": "The label of when a trust policy was added, on the screen of the trust policy; the day and the time follow it."
+  },
+  "settings.apps.trusts.facts.last_issued": {
+    "defaultMessage": "Último token emitido",
+    "description": "The term before the day and the time the trust policy last gave an access token, on its screen, or before settings.apps.trusts.facts.never_issued."
+  },
+  "settings.apps.trusts.facts.never_issued": {
+    "defaultMessage": "Ninguno todavía",
+    "description": "After settings.apps.trusts.facts.last_issued, when the trust policy has given no access token."
+  },
+  "settings.apps.trusts.attempts": {
+    "defaultMessage": "Intentos recientes",
+    "description": "A section heading on the screen of a trust policy, over the list of the latest times a job asked for a token with it; also the name of that list for assistive technology."
+  },
+  "settings.apps.trusts.attempts.about": {
+    "defaultMessage": "Los últimos intentos con un token firmado por este emisor, hasta {max, number} de los últimos {days, plural, one {# día} other {# días}}. Puede haber jobs de otras personas entre ellos.",
+    "description": "The line under the heading settings.apps.trusts.attempts: what the list holds. max is the most attempts it holds (20), days how long one stays (14)."
+  },
+  "settings.apps.trusts.attempts.none": {
+    "defaultMessage": "No hay intentos en los últimos {days, plural, one {# día} other {# días}}.",
+    "description": "The empty state of the list settings.apps.trusts.attempts. days is how long an attempt stays in it (14)."
+  },
+  "settings.apps.trusts.attempts.no_sub": {
+    "defaultMessage": "Sin sub",
+    "description": "In a row of settings.apps.trusts.attempts, in the place of the sub of the ID token, when it has none."
+  },
+  "settings.apps.trusts.attempts.stranger": {
+    "defaultMessage": "No obtuvo ningún token. Si no reconoces el job, puedes ignorarlo.",
+    "description": "In a row of settings.apps.trusts.attempts whose state is Another sub, in the place of settings.apps.trusts.refused.why: a job whose sub the trust policy does not accept asked for a token, while the reader's own jobs get theirs."
+  },
+  "settings.apps.trusts.delete.heading": {
+    "defaultMessage": "Eliminar política de confianza",
+    "description": "The heading of the last section of the screen of a trust policy, over settings.apps.trusts.delete.row; also the name of that list for assistive technology."
+  },
+  "settings.apps.trusts.delete.row": {
+    "defaultMessage": "Elimina esta política de confianza para siempre",
+    "description": "The row that deletes a trust policy, on its screen; the button settings.apps.delete (Delete) is at its end, and settings.apps.trusts.delete.about under it."
+  },
+  "settings.apps.trusts.delete.about": {
+    "defaultMessage": "Todos los tokens que dio dejan de funcionar de inmediato, y los jobs ya no obtienen tokens nuevos con ella. No se puede deshacer.",
+    "description": "What deleting a trust policy does: under settings.apps.trusts.delete.row, and in the dialog settings.apps.trusts.delete.title."
+  },
+  "settings.apps.trusts.delete.title": {
+    "defaultMessage": "¿Eliminar esta política de confianza?",
+    "description": "The title of the dialog that asks before a trust policy is deleted; its buttons are Delete and Cancel."
+  },
+  "settings.apps.trusts.form.where": {
+    "defaultMessage": "Dónde se ejecutan los jobs",
+    "description": "The heading of the first section of the form of a new trust policy, over the choice of the platform and the fields that fill in the values of GitHub Actions."
+  },
+  "settings.apps.trusts.form.platform": {
+    "defaultMessage": "Plataforma",
+    "description": "The label of the choice of the platform whose ID tokens a new trust policy accepts."
+  },
+  "settings.apps.trusts.form.platform.choice": {
+    "defaultMessage": "{platform, select, github {GitHub Actions} other {Otra plataforma}}",
+    "description": "The choices of settings.apps.trusts.form.platform. GitHub Actions is a name, to keep as it is; it is also the name of the platform in the row of a trust policy."
+  },
+  "settings.apps.trusts.form.platform.about": {
+    "defaultMessage": "{platform, select, github {Lo que introduzcas aquí rellena los valores de abajo.} other {Su documentación indica el emisor y el sub de sus tokens de ID.}}",
+    "description": "The line under settings.apps.trusts.form.platform. platform is github (fields for the owner, the repository and the branch follow it), or other (none do)."
+  },
+  "settings.apps.trusts.form.owner": {
+    "defaultMessage": "Propietario",
+    "description": "The label of a field of the form of a new trust policy for GitHub Actions: the owner of the repository. GitHub's term: keep the English where developers do."
+  },
+  "settings.apps.trusts.form.owner.hint": {
+    "defaultMessage": "El usuario o la organización a la que pertenece el repositorio.",
+    "description": "The hint of the field settings.apps.trusts.form.owner."
+  },
+  "settings.apps.trusts.form.repository": {
+    "defaultMessage": "Repositorio",
+    "description": "The label of a field of the form of a new trust policy for GitHub Actions: the name of the repository."
+  },
+  "settings.apps.trusts.form.limit": {
+    "defaultMessage": "Limitar a",
+    "description": "The label of the choice between settings.apps.trusts.form.limit.choice in the form of a new trust policy for GitHub Actions: whether the trust policy accepts the jobs of one branch or of one environment."
+  },
+  "settings.apps.trusts.form.limit.choice": {
+    "defaultMessage": "{limit, select, branch {Rama} other {Entorno}}",
+    "description": "The two choices of settings.apps.trusts.form.limit, and the label of the field for the name of the one chosen. limit is branch, or other (an environment of GitHub, such as production). GitHub's terms: keep the English where developers do."
+  },
+  "settings.apps.trusts.form.limit.hint": {
+    "defaultMessage": "{limit, select, branch {Si el job define un entorno, elige Entorno.} other {El entorno que el job define en su workflow.}}",
+    "description": "The hint of the field for the name of a branch (limit is branch) or of an environment (other) in the form of a new trust policy for GitHub Actions. Environment is the other choice of settings.apps.trusts.form.limit.choice."
+  },
+  "settings.apps.trusts.form.github_ids": {
+    "defaultMessage": "ID en GitHub",
+    "description": "The heading of a section of the form of a new trust policy for GitHub Actions, over the fields for the ID of the owner and that of the repository."
+  },
+  "settings.apps.trusts.form.github_ids.about": {
+    "defaultMessage": "Opcional, pero necesario si el repositorio se creó, cambió de nombre o se transfirió después del {date}: sin los dos ID, sus jobs se rechazan. Además, dejan fuera a otro repositorio que use el nombre más tarde.",
+    "description": "The line under the heading settings.apps.trusts.form.github_ids. date is the day, written out in the reader's language (July 15, 2026)."
+  },
+  "settings.apps.trusts.form.owner_id": {
+    "defaultMessage": "ID del propietario",
+    "description": "The label of a field of the form of a new trust policy for GitHub Actions: the number GitHub gives the owner of the repository."
+  },
+  "settings.apps.trusts.form.owner_id.hint": {
+    "defaultMessage": "owner.id en https://api.github.com/repos/{repository}",
+    "description": "The hint of the field settings.apps.trusts.form.owner_id: where to find the number. Keep it short. repository is the owner and the name of the repository (mycroblog/infra). owner.id is the name of a value in what the address shows, to keep as it is."
+  },
+  "settings.apps.trusts.form.repository_id": {
+    "defaultMessage": "ID del repositorio",
+    "description": "The label of a field of the form of a new trust policy for GitHub Actions: the number GitHub gives the repository."
+  },
+  "settings.apps.trusts.form.repository_id.hint": {
+    "defaultMessage": "id en la misma dirección. En un repositorio privado, gh api repos/{repository} muestra los dos.",
+    "description": "The hint of the field settings.apps.trusts.form.repository_id: where to find the number, after settings.apps.trusts.form.owner_id.hint. repository is the owner and the name of the repository (mycroblog/infra). id is the name of a value, and gh api repos/… a command, to keep as they are; both are the two IDs."
+  },
+  "settings.apps.trusts.form.accept": {
+    "defaultMessage": "Tokens de ID aceptados",
+    "description": "The heading of a section of the form of a new trust policy, over the issuer and the values of sub."
+  },
+  "settings.apps.trusts.form.accept.about": {
+    "defaultMessage": "Un token de ID solo se acepta si coincide exactamente con el emisor, con un valor de sub y con todas las demás condiciones.",
+    "description": "The line under the heading settings.apps.trusts.form.accept."
+  },
+  "settings.apps.trusts.form.issuer.hint": {
+    "defaultMessage": "La dirección https que está en el iss de los tokens de ID, tal como aparece.",
+    "description": "The hint of the field settings.apps.trusts.issuer in the form of a new trust policy. iss is the name of a claim, to keep as it is."
+  },
+  "settings.apps.trusts.form.subjects.hint": {
+    "defaultMessage": "Uno por línea, hasta {max, number}. Basta con que un token de ID coincida con uno de ellos.",
+    "description": "The hint of the field settings.apps.trusts.subjects in the form of a new trust policy. max is the most values it takes (10)."
+  },
+  "settings.apps.trusts.form.refill": {
+    "defaultMessage": "Volver a rellenar",
+    "description": "The button at the field settings.apps.trusts.subjects, after the reader changed by hand the values that the fields for GitHub Actions filled in: it writes those values again."
+  },
+  "settings.apps.trusts.form.conditions.about": {
+    "defaultMessage": "Opcional. Cada una es otra reclamación que debe tener el token de ID. Si añades una reclamación más de una vez, basta con cualquiera de sus valores.",
+    "description": "The line under the heading settings.apps.trusts.conditions in the form of a new trust policy, beside the button settings.apps.trusts.form.condition.add."
+  },
+  "settings.apps.trusts.form.condition.add": {
+    "defaultMessage": "Añadir una condición",
+    "description": "The button of the form of a new trust policy that adds a pair of fields, a claim and its value."
+  },
+  "settings.apps.trusts.form.condition": {
+    "defaultMessage": "Condición {n, number}",
+    "description": "The name of a pair of fields of the form of a new trust policy, a claim and its value, for assistive technology. n is its place in the list, from 1."
+  },
+  "settings.apps.trusts.form.condition.claim": {
+    "defaultMessage": "Reclamación",
+    "description": "The label of the first field of a condition of a new trust policy: the name of a claim, a member of the ID token (a technical term of OpenID Connect: keep the English where developers do)."
+  },
+  "settings.apps.trusts.form.condition.value": {
+    "defaultMessage": "Valor",
+    "description": "The label of the second field of a condition of a new trust policy: the value the claim must have."
+  },
+  "settings.apps.trusts.form.condition.remove": {
+    "defaultMessage": "Quitar la condición {n, number}",
+    "description": "The name of the button that removes a condition from the form of a new trust policy. n is its place in the list, from 1."
+  },
+  "settings.apps.trusts.form.give": {
+    "defaultMessage": "Qué puede hacer",
+    "description": "The heading of the last section of the form of a new trust policy, over the field of the scopes of the tokens it gives."
+  },
+  "settings.apps.trusts.form.scope.hint": {
+    "defaultMessage": "Separados por espacios, dentro de los ámbitos de la aplicación. Deja solo lo que la automatización necesita.",
+    "description": "The hint of the field Scopes (settings.apps.form.scope) in the form of a new trust policy, which starts with the scopes of the app."
+  },
+  "settings.apps.trusts.form.caution": {
+    "defaultMessage": "Quien pueda ejecutar estos jobs puede actuar como tú",
+    "description": "The sentence of the caution at the end of the form of a new trust policy, before the button that adds it; settings.apps.trusts.form.caution.about follows under it. No full stop: it is a heading."
+  },
+  "settings.apps.trusts.form.caution.about": {
+    "defaultMessage": "{who, select, branch {Cualquiera que pueda ejecutar un job en la rama {name} de {repository}, por ejemplo haciendo push en ella,} environment {Cualquiera que pueda ejecutar un job en el entorno {name} de {repository}} github {Cualquiera que pueda ejecutar un job que esta política de confianza acepte} other {Cualquiera que pueda obtener un token de ID con uno de estos valores de sub de {issuer, select, none {este emisor} other {{issuer}}}}} puede actuar como tú con {scopes, select, none {estos ámbitos} other {{scopes}}} hasta que elimines esta política de confianza.",
+    "description": "Under settings.apps.trusts.form.caution: who can act as the reader through the new trust policy, and with which scopes. who is branch or environment (GitHub Actions; name is the name of the branch or the environment, repository the owner and the name of the repository, mycroblog/infra), github (GitHub Actions, with fields still empty or values of sub changed by hand), or other (another platform; issuer is the address of the issuer without https://, or none while its field is empty). scopes is the names of the scopes, joined as a list with and in the reader's language, or none while their field is empty."
+  },
+  "settings.apps.trusts.form.missing": {
+    "defaultMessage": "{field, select, owner {Introduce el propietario.} repository {Introduce el repositorio.} branch {Introduce la rama.} environment {Introduce el entorno.} issuer {Introduce el emisor.} subjects {Introduce al menos un valor de sub.} claim {Introduce la reclamación o quita la condición.} other {Introduce el valor o quita la condición.}}",
+    "description": "The error under a field of the form of a new trust policy when the reader sent it with that field empty. field is owner, repository, branch, environment, issuer, subjects, claim, or other (the value of a condition)."
+  },
+  "settings.apps.trusts.form.invalid": {
+    "defaultMessage": "{field, select, owner {Introduce el propietario sin barra.} repository {Introduce el repositorio sin el propietario y sin barra.} owner_id {Introduce el ID del propietario solo con dígitos.} repository_id {Introduce el ID del repositorio solo con dígitos.} issuer {Introduce un emisor que empiece por https:// y no tenga signos de interrogación ni #.} subjects {Introduce como máximo {max, number} valores de sub.} other {Esta reclamación no puede ser una condición. Introduce otra reclamación.}}",
+    "description": "The error under a field of the form of a new trust policy whose value cannot be sent. field is owner, repository, owner_id, repository_id, issuer, subjects (max is the most values, 10), or other (the claim of a condition is iss, sub, aud, exp, nbf, iat or jti, which a condition cannot name)."
+  },
+  "settings.apps.trusts.form.ids": {
+    "defaultMessage": "Introduce el ID del propietario y el ID del repositorio, o deja los dos vacíos.",
+    "description": "The error under the empty one of the fields settings.apps.trusts.form.owner_id and settings.apps.trusts.form.repository_id, when the reader filled in only the other."
+  },
+  "settings.apps.trusts.form.not_added": {
+    "defaultMessage": "No se añadió la política de confianza. Corrige los campos marcados e inténtalo de nuevo.",
+    "description": "The sentence before the button of the form of a new trust policy, after the reader sent it with something wrong in its fields; each says what is wrong under it."
+  },
+  "settings.apps.trusts.confirm": {
+    "defaultMessage": "Para añadir una política de confianza, confirma que eres tú.",
+    "description": "The sentence of the dialog Confirm it's you (settings.confirm.title) that opens when the reader adds a trust policy; the way to confirm (a password, a passkey or a login provider) follows it."
+  },
   "settings.apps.scope.admin": {
     "defaultMessage": "Administrar este servidor, dentro de lo que tu cuenta puede hacer",
     "description": "A permission on the page of an authorized app (the scope admin). The same words as the consent page's (server:auth.authorize.scope.admin)."
