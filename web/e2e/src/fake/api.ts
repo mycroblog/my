@@ -3942,6 +3942,13 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
           tags: statusTags(body.text),
           edited_at: new Date().toISOString(),
         });
+        // What its text links to now, in place of what the text before linked to.
+        delete edited.voice_room;
+        delete edited.event;
+        delete edited.linked_status;
+        delete edited.linked_account;
+        const alone = own.media_attachments.length === 0 && own.quote === undefined;
+        Object.assign(edited, linkedPageOf(body.text, params.id, alone));
         made.set(params.id, edited);
         madeSources.set(params.id, { text: body.text, spoiler: body.spoiler_text ?? "" });
         const at = home.findIndex((s) => s.id === params.id);

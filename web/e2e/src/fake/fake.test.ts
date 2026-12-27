@@ -1154,6 +1154,45 @@ describe("the posts of an account, narrowed to links or media", () => {
   });
 });
 
+// The rules of StatusEvent.yaml (ADR-0062 §21, #4269).
+describe("the page of this server a post links to", () => {
+  const fields = ["voice_room", "event", "linked_status", "linked_account"] as const;
+  /** The one of `fields` that `status` has, with its ID; each status has one at most. */
+  const pageOf = (status: Status) =>
+    fields.flatMap((field) => (status[field] === undefined ? [] : [`${field} ${status[field].id}`]));
+  const write = async (fake: FakeApi, text: string, more: object = {}) =>
+    ((await ask(fake, "POST", "/statuses", { text, visibility: "public", ...more })) as Answered<Status>).body;
+
+  test("is that of its first own link, a page the reader may not see included, and none beside a poll", async () => {
+    const fake = createFakeApi();
+    const event = `${fakeOrigin}/events/${fake.events.id("book-swap")}`;
+    const unseen = `${fakeOrigin}/events/${fake.events.id("followers-brunch")}`;
+    const bread = `${fakeOrigin}${fake.postPath("sam-bread")}`;
+    const first = await write(fake, `https://blog.example/ ${bread} ${event}`);
+    const hidden = await write(fake, `${unseen} ${event}`);
+    const tag = await write(fake, `${fakeOrigin}/tags/tea ${fakeOrigin}/@sam`);
+    const polled = await write(fake, event, { poll: { options: ["Yes", "No"], expires_in: 3600 } });
+
+    expect([first, hidden, tag, polled].map(pageOf)).toEqual([
+      [`linked_status ${fake.idOf("sam-bread")}`],
+      [],
+      [`linked_account ${fake.accountId("sam")}`],
+      [],
+    ]);
+  });
+
+  test("follows the text of a post the reader wrote here when they edit it", async () => {
+    const fake = createFakeApi();
+    const { id, ...posted } = await write(fake, `${fakeOrigin}/events/${fake.events.id("book-swap")}`);
+    const moved = await ask(fake, "PUT", `/statuses/${id}`, { text: `${fakeOrigin}/@sam` });
+    const bare = await ask(fake, "PUT", `/statuses/${id}`, { text: "No link." });
+
+    expect(pageOf({ id, ...posted })).toEqual([`event ${fake.events.id("book-swap")}`]);
+    expect(pageOf(moved.body as Status)).toEqual([`linked_account ${fake.accountId("sam")}`]);
+    expect(pageOf(bare.body as Status)).toEqual([]);
+  });
+});
+
 // The rules of UpdateCredentialsRequest.yaml (#4123).
 describe("the websites that may credit the reader", () => {
   type Credentials = components["schemas"]["CredentialAccount"];
