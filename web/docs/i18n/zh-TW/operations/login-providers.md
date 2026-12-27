@@ -170,7 +170,9 @@ Web 用戶端的確認畫面與指令的輸出會說明有多少使用中的本�
 
 要求密碼或通行金鑰的操作（設定密碼、新增通行金鑰、刪除或移轉帳號、連結另一個帳號），會要求兩者都沒有的使用者在已連結的服務上重新登入（[註冊](registration.md)）。伺服器會要求 OpenID Connect 服務重新驗證使用者（`max_age=0` 與 `prompt=login`），並拒絕較早的驗證；對 Mastodon 伺服器則以 `force_login=true` 提出要求。GitHub 與 Discord 沒有辦法要求重新登入，所以仍在那裡登入的使用者不需輸入任何內容就會被確認。伺服器仍會檢查該帳號是否為已連結的帳號，但這對「本人確實在電腦前」的證明較弱。若這點很重要，請優先使用 OpenID Connect 服務，或讓使用者保留密碼或通行金鑰。
 
-<!-- source: providers-on-an-internal-network 7f19e187a375 -->
+<!-- source: providers-on-an-internal-network 270e9c2187a4 -->
 ## 內部網路上的登入服務
 
 伺服器透過其對外 HTTP 防護連線到登入服務，而這個防護會拒絕迴路位址與私人位址。若要使用你自己網路上的服務（例如與伺服器並列的 Keycloak），請在 [`login_provider_allowed_destinations`](../reference/configuration.md#login_provider_allowed_destinations) 中列出它的主機或位址範圍。
+
+同一份清單也決定使用者可以為自己應用程式的自動化信任哪些內部簽發者（[開發者文件](../developers/authentication.md#automations-without-a-stored-secret)）。這樣一來，每個可以註冊應用程式的使用者都能讓伺服器讀取清單中目的地的 OpenID Connect discovery 文件和金鑰，因此請逐一列出主機，而不是寬泛的位址範圍。
