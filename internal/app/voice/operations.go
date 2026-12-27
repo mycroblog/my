@@ -432,28 +432,14 @@ func (s *Service) AssignCohost(ctx context.Context, byAccountID, roomID, account
 	if blocked {
 		return RoomView{}, ErrInvalidParticipant
 	}
-	// The blocks are read for the participants now; the transaction fails with ErrConflict
-	// for one who joined meanwhile.
-	blocks := map[string]bool{}
-	sessions := map[string]string{}
-	for _, p := range v.Participants {
-		if p.AccountID == byAccountID || p.AccountID == accountID {
-			continue
-		}
-		if blocks[p.AccountID], err = s.d.Relations.Blocked(ctx, p.AccountID, accountID); err != nil {
-			return RoomView{}, err
-		}
-		if !blocks[p.AccountID] {
-			continue
-		}
-		if sessions[p.ParticipationID], err = s.d.Heartbeats.current(ctx, p.ParticipationID); err != nil {
-			return RoomView{}, err
-		}
+	blocks, err := s.readKeeperBlocks(ctx, v.Participants, accountID)
+	if err != nil {
+		return RoomView{}, err
 	}
 	now := s.now()
 	var left []previous
 	err = s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, _ RoomRecord) error {
-		left = left[:0]
+		left = nil
 		if err := s.authorityTx(ctx, tx, roomID, byAccountID, false); err != nil {
 			return err
 		}
@@ -475,34 +461,13 @@ func (s *Service) AssignCohost(ctx context.Context, byAccountID, roomID, account
 		if err := tx.Emit(ctx, CohostChanged{Change: c}); err != nil {
 			return err
 		}
-		for _, p := range ps {
-			if p.AccountID == byAccountID || p.AccountID == accountID {
-				continue
-			}
-			blocked, read := blocks[p.AccountID]
-			switch {
-			case !read:
-				return ErrConflict
-			case !blocked:
-				continue
-			}
-			l := previous{Participant: p, session: sessions[p.ParticipationID]}
-			did, err := s.endParticipationTx(ctx, tx, p, voice.BlockedInRoom, l.session, now)
-			if err != nil {
-				return err
-			}
-			if did {
-				left = append(left, l)
-			}
-		}
-		return nil
+		left, err = s.leaveBlockedTx(ctx, tx, roomID, accountID, byAccountID, blocks, now)
+		return err
 	})
 	if err != nil {
 		return RoomView{}, err
 	}
-	for i := range left {
-		s.forget(ctx, &left[i])
-	}
+	s.forgetLeft(ctx, left)
 	return s.view(ctx, roomID)
 }
 

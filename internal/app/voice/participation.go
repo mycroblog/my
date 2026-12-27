@@ -109,6 +109,13 @@ func (s *Service) forget(ctx context.Context, prev *previous) {
 	}
 }
 
+// forgetLeft forgets the sessions of the participants whom a block took out, after the commit.
+func (s *Service) forgetLeft(ctx context.Context, left []previous) {
+	for i := range left {
+		s.forget(ctx, &left[i])
+	}
+}
+
 // forgetAll forgets the sessions of participants whose participations ended.
 func (s *Service) forgetAll(ctx context.Context, ps []Participant) {
 	for _, p := range ps {
@@ -347,7 +354,8 @@ type LeaveInput struct {
 
 // Leave takes accountID out of a room (left). The host of a room with other participants
 // chooses the next host among the eligible participants or ends the room
-// (ErrHostMustChoose, ErrInvalidNextHost); a room that nobody is left in ends (empty). With
+// (ErrHostMustChoose, ErrInvalidNextHost), and the participants in a block relation with the next
+// host leave as HandOver tells; a room that nobody is left in ends (empty). With
 // in.Session, a leave whose session is not the current one of the account's participation in
 // the room (another device joined since, or it is gone) succeeds and changes nothing, so that
 // a stale tab does not take out a newer session.
@@ -386,6 +394,7 @@ func (s *Service) Leave(ctx context.Context, accountID, roomID string, in LeaveI
 	}
 	host := v.Head.HostAccountID == accountID
 	var next *Participant
+	var blocks keeperBlocks
 	if host && others > 0 && !in.End {
 		if in.NextHostID == "" {
 			return ErrHostMustChoose
@@ -393,9 +402,14 @@ func (s *Service) Leave(ctx context.Context, accountID, roomID string, in LeaveI
 		if next, err = s.eligibleParticipant(ctx, v, in.NextHostID); err != nil {
 			return err
 		}
+		if blocks, err = s.readKeeperBlocks(ctx, v.Participants, next.AccountID); err != nil {
+			return err
+		}
 	}
 	now := s.now()
+	var left []previous
 	err = s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, rec RoomRecord) error {
+		left = nil
 		switch {
 		case rec.Head.State != voice.StateOpen:
 			return ErrNotFound
@@ -426,7 +440,7 @@ func (s *Service) Leave(ctx context.Context, accountID, roomID string, in LeaveI
 			if err != nil {
 				return err
 			}
-			if err := s.changeHostTx(ctx, tx, roomID, p, voice.HostLeft, now); err != nil {
+			if left, err = s.replaceHostTx(ctx, tx, roomID, p, voice.HostLeft, accountID, blocks, now); err != nil {
 				return err
 			}
 			if _, err := s.d.Repository.DeleteHostGrace(ctx, tx, roomID); err != nil {
@@ -445,6 +459,7 @@ func (s *Service) Leave(ctx context.Context, accountID, roomID string, in LeaveI
 		return err
 	}
 	s.forget(ctx, &previous{Participant: *me, session: session})
+	s.forgetLeft(ctx, left)
 	return nil
 }
 
@@ -468,7 +483,9 @@ func (s *Service) eligibleParticipant(ctx context.Context, v RoomView, accountID
 }
 
 // HandOver makes accountID, an eligible participant, the host of a room that byAccountID
-// hosts (handed_over, ADR-0100 §5). The former host stays in the room.
+// hosts (handed_over, ADR-0100 §5). The former host stays in the room, and the participants in a
+// block relation, either way, with the new host leave (blocked, §18); a participant who joined
+// after the blocks were read fails it with ErrConflict.
 func (s *Service) HandOver(ctx context.Context, byAccountID, roomID, accountID string) (RoomView, error) {
 	v, err := s.hostRoom(ctx, byAccountID, roomID, true)
 	if err != nil {
@@ -477,8 +494,14 @@ func (s *Service) HandOver(ctx context.Context, byAccountID, roomID, accountID s
 	if _, err := s.eligibleParticipant(ctx, v, accountID); err != nil {
 		return RoomView{}, err
 	}
+	blocks, err := s.readKeeperBlocks(ctx, v.Participants, accountID)
+	if err != nil {
+		return RoomView{}, err
+	}
 	now := s.now()
+	var left []previous
 	err = s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, rec RoomRecord) error {
+		left = nil
 		switch {
 		case rec.Head.State != voice.StateOpen:
 			return ErrNotFound
@@ -492,7 +515,7 @@ func (s *Service) HandOver(ctx context.Context, byAccountID, roomID, accountID s
 		if err != nil {
 			return err
 		}
-		if err := s.changeHostTx(ctx, tx, roomID, p, voice.HostHandedOver, now); err != nil {
+		if left, err = s.replaceHostTx(ctx, tx, roomID, p, voice.HostHandedOver, "", blocks, now); err != nil {
 			return err
 		}
 		_, err = s.d.Repository.DeleteHostGrace(ctx, tx, roomID)
@@ -501,6 +524,7 @@ func (s *Service) HandOver(ctx context.Context, byAccountID, roomID, accountID s
 	if err != nil {
 		return RoomView{}, err
 	}
+	s.forgetLeft(ctx, left)
 	return s.view(ctx, roomID)
 }
 

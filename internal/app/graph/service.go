@@ -799,6 +799,26 @@ func (s *Service) BlockedAmong(ctx context.Context, accountID string, ids []stri
 	return out, nil
 }
 
+// BlocksAmong returns, among the accounts ids, those that accountID blocks and those that block it,
+// apart: only the first may be told to accountID. It reads the relations for all of ids at once.
+func (s *Service) BlocksAmong(ctx context.Context, accountID string, ids []string) (blocks, blockedBy map[string]bool, err error) {
+	blocks, blockedBy = map[string]bool{}, map[string]bool{}
+	if len(ids) == 0 {
+		return blocks, blockedBy, nil
+	}
+	r, err := s.d.Repository.RelationsAmong(ctx, accountID, ids, s.d.Clock.Now())
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, id := range r.Blocked {
+		blocks[id] = true
+	}
+	for _, id := range r.BlockedBy {
+		blockedBy[id] = true
+	}
+	return blocks, blockedBy, nil
+}
+
 // MutedAmong returns which of the accounts ids accountID mutes now, a mute that has expired left
 // out. It reads the relations for all of ids at once.
 func (s *Service) MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {

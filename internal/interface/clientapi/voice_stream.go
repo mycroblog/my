@@ -213,8 +213,8 @@ type voiceStream struct {
 	streamState
 	rooms VoiceRooms
 	st    appvoice.RoomStream
-	// lastState is when the last state event was sent, and blocked the participants in a
-	// block relation with the viewer then.
+	// lastState is when a signal last made the stream read the room, and blocked the participants
+	// in a block relation, either way, with the viewer then, whose reactions are not sent.
 	lastState time.Time
 	blocked   map[string]bool
 	listed    map[string]bool
@@ -242,33 +242,36 @@ func (vs *voiceStream) state(ctx context.Context, notBefore time.Time) (done boo
 	if vs.micAt.After(notBefore) {
 		notBefore = vs.micAt
 	}
-	state, err := vs.rooms.StreamState(ctx, vs.st, notBefore)
-	if err != nil {
-		return false, err
-	}
-	return vs.send(ctx, state)
+	vs.lastState = time.Now()
+	return vs.stateIfChanged(ctx, notBefore)
 }
 
-// stateIfChanged is state for a heartbeat: a room whose state is the one of the last state event
-// is not presented and sent again, since nothing a participant sees in it changed.
+// stateIfChanged is state for a heartbeat, which does not hold back the next signal. A room whose
+// state is the one of the last state event is not presented and sent again, since nothing that the
+// viewer sees in it changed. A block that somebody else made or lifted changes only whose
+// reactions the viewer gets, and an event for it would hint at the block.
 func (vs *voiceStream) stateIfChanged(ctx context.Context, notBefore time.Time) (done bool, err error) {
 	state, err := vs.rooms.StreamState(ctx, vs.st, notBefore)
 	if err != nil {
 		return false, err
 	}
-	if state.End == "" && vs.sent != nil && reflect.DeepEqual(*vs.sent, state) {
-		return false, nil
+	// A token without the scopes of the blocks or the mutes gets no event for them either.
+	state.Marks = voiceMarksOf(vs.viewer.Scope, state.Marks)
+	if state.End == "" && vs.sent != nil {
+		vs.blocked, vs.sent.Blocked = state.Blocked, state.Blocked
+		if reflect.DeepEqual(*vs.sent, state) {
+			return false, nil
+		}
 	}
 	return vs.send(ctx, state)
 }
 
 // send sends state: the room as the viewer sees it, or the end of the stream.
 func (vs *voiceStream) send(ctx context.Context, state appvoice.StreamState) (done bool, err error) {
-	vs.lastState = time.Now()
 	if state.End != "" {
 		return true, vs.event(string(state.End), VoiceStreamEnd{Reason: VoiceStreamEndReason(state.Reason)})
 	}
-	rooms, err := vs.s.newVoiceRoomsMarked(ctx, []appvoice.RoomView{state.Room}, &voiceMarks{blocked: state.Blocked, canSpeak: state.CanSpeak})
+	rooms, err := vs.s.newVoiceRoomsMarked(ctx, []appvoice.RoomView{state.Room}, &voiceMarks{Marks: state.Marks, canSpeak: state.CanSpeak})
 	if err != nil {
 		return false, err
 	}
@@ -276,7 +279,6 @@ func (vs *voiceStream) send(ctx context.Context, state appvoice.StreamState) (do
 	vs.blocked, vs.listed = state.Blocked, map[string]bool{}
 	for i, p := range room.Participants {
 		vs.listed[p.Account.Id] = true
-		room.Participants[i].Blocked = state.Blocked[p.Account.Id]
 		on := state.Mics[p.Account.Id]
 		room.Participants[i].MicrophoneOn = &on
 		if session, ok := state.Sessions[p.Account.Id]; ok {

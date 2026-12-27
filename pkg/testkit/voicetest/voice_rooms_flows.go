@@ -107,6 +107,7 @@ type roomsMembers struct {
 	starters map[string]bool
 	follows  map[[2]string]bool
 	blocks   map[[2]string]bool
+	mutes    map[[2]string]bool
 	everyone bool
 	// public is the instance setting voice_public_summary.
 	public bool
@@ -183,6 +184,33 @@ func (m *roomsMembers) BlockedAmong(_ context.Context, a string, ids []string) (
 	out := map[string]bool{}
 	for _, id := range ids {
 		if m.blocks[[2]string{a, id}] || m.blocks[[2]string{id, a}] {
+			out[id] = true
+		}
+	}
+	return out, nil
+}
+
+func (m *roomsMembers) BlocksAmong(_ context.Context, a string, ids []string) (blocks, blockedBy map[string]bool, err error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	blocks, blockedBy = map[string]bool{}, map[string]bool{}
+	for _, id := range ids {
+		if m.blocks[[2]string{a, id}] {
+			blocks[id] = true
+		}
+		if m.blocks[[2]string{id, a}] {
+			blockedBy[id] = true
+		}
+	}
+	return blocks, blockedBy, nil
+}
+
+func (m *roomsMembers) MutedAmong(_ context.Context, a string, ids []string) (map[string]bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := map[string]bool{}
+	for _, id := range ids {
+		if m.mutes[[2]string{a, id}] {
 			out[id] = true
 		}
 	}
@@ -384,7 +412,7 @@ func newRoomsEnv(t *testing.T, newHarness VoiceFactory, cfg appvoice.Config) *ro
 		jobs: jobs, hub: stream.NewHub(stream.HubOptions{}), retention: newRoomsRetention(), audits: &roomsAudits{},
 		members: &roomsMembers{
 			inactive: map[string]bool{}, limited: map[string]bool{}, starters: map[string]bool{},
-			follows: map[[2]string]bool{}, blocks: map[[2]string]bool{},
+			follows: map[[2]string]bool{}, blocks: map[[2]string]bool{}, mutes: map[[2]string]bool{},
 		},
 	}
 	kv := &hookKV{KeyValueStore: testkit.NewKeyValueStore(clock)}

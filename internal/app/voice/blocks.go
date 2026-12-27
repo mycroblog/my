@@ -63,6 +63,50 @@ func (s *Service) registerBlocksProjector(r *uow.Projectors) {
 	})
 }
 
+// registerMarksProjectors subscribes the rooms to the other changes of the blocks and mutes of a
+// participant: a lifted block, and a mute made, changed, undone, or deleted by the cleanup once it
+// expired. Each signals the streams of the participant's room after the commit (MarksChanged). A
+// new block does it by JobCheckBlock.
+func (s *Service) registerMarksProjectors(r *uow.Projectors) {
+	r.Register(graph.EventUnblocked, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
+		return s.marksChangedTx(ctx, tx, e.(graph.Unblocked).Block.BlockerAccountID)
+	})
+	r.Register(graph.EventMuted, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
+		return s.marksChangedTx(ctx, tx, e.(graph.Muted).Mute.AccountID)
+	})
+	r.Register(graph.EventUnmuted, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
+		return s.marksChangedTx(ctx, tx, e.(graph.Unmuted).AccountID)
+	})
+	r.Register(graph.EventMutesCreated, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
+		var ids []string
+		for _, m := range e.(graph.MutesCreated).Mutes {
+			ids = append(ids, m.Mute.AccountID)
+		}
+		in, err := s.d.Repository.ParticipantsAmong(ctx, tx, ids)
+		if err != nil {
+			return err
+		}
+		for _, id := range trueKeys(in) {
+			if err := s.marksChangedTx(ctx, tx, id); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// marksChangedTx emits MarksChanged when accountID is in a room.
+func (s *Service) marksChangedTx(ctx context.Context, tx uow.Tx, accountID string) error {
+	p, err := s.d.Repository.FindParticipant(ctx, tx, accountID)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		return nil
+	case err != nil:
+		return err
+	}
+	return tx.Emit(ctx, MarksChanged{RoomID: p.RoomID, AccountID: accountID})
+}
+
 // enqueueCheckBlock enqueues JobCheckBlock in tx when blocker or blocked is a participant. The
 // other one may be joining the same room in a transaction that tx does not see yet: the job
 // reads the participants after the block committed, and a join that commits after the job

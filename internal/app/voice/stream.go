@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"maps"
 	"sync"
 	"time"
 
@@ -62,6 +63,7 @@ func (s *Service) RegisterCommitHooks(r *uow.Projectors) {
 		EventHandRaiseChanged:     func(e uow.Event) string { return e.(HandRaiseChanged).Participation.RoomID },
 		EventSpeakGrantChanged:    func(e uow.Event) string { return e.(SpeakGrantChanged).Grant.RoomID },
 		EventRoomEnded:            func(e uow.Event) string { return e.(RoomEnded).Ending.RoomID },
+		EventMarksChanged:         func(e uow.Event) string { return e.(MarksChanged).RoomID },
 	}
 	for eventType, room := range rooms {
 		r.OnCommit(eventType, func(_ context.Context, e uow.Event) { s.publishRoom(room(e)) })
@@ -153,7 +155,7 @@ const (
 	// StreamEnded reports a room that ended; the reason is its voice.EndReason.
 	StreamEnded StreamEnd = "ended"
 	// StreamRemoved reports a participation that ended; the reason is its
-	// voice.ParticipationEndReason.
+	// voice.ParticipationEndReason, or ReasonUnavailable for a block.
 	StreamRemoved StreamEnd = "removed"
 	// StreamReplaced reports a session that another one of the participation replaced, when
 	// the account joined from another device; the reason is ReasonReplaced.
@@ -162,6 +164,16 @@ const (
 
 // ReasonReplaced is the reason of StreamReplaced.
 const ReasonReplaced = "replaced"
+
+// ReasonUnavailable is the reason of StreamRemoved that stands for voice.BlockedInRoom: the one who
+// leaves by a block learns only that they can no longer be in the room (ADR-0100 §18).
+const ReasonUnavailable = "unavailable"
+
+// Marks are the people that a viewer blocks and mutes among others (ADR-0100 §18). They are the
+// viewer's own lists: they never tell who blocks the viewer.
+type Marks struct {
+	Blocks, Mutes map[string]bool
+}
 
 // StreamState is what a room stream sends (ADR-0101 §3): the room as its participant sees it,
 // or why the stream ends.
@@ -176,8 +188,10 @@ type StreamState struct {
 	// Mics holds the speakers whose microphone is on, by account ID (ADR-0101 §6).
 	Mics map[string]bool
 	// Blocked holds the participants in a block relation, either way, with the viewer
-	// (ADR-0100 §10).
+	// (ADR-0100 §10), whose reactions the viewer does not get. The viewer must not learn it.
 	Blocked map[string]bool
+	// Marks are the participants that the viewer blocks or mutes (ADR-0100 §18).
+	Marks Marks
 	// CanSpeak reports whether the viewer may become a speaker now without asking (CanSpeak),
 	// read for each stream like Blocked.
 	CanSpeak bool
@@ -214,6 +228,9 @@ func (s *Service) StreamState(ctx context.Context, st RoomStream, notBefore time
 		switch {
 		case err == nil:
 			reason = string(end.Reason)
+			if end.Reason == voice.BlockedInRoom {
+				reason = ReasonUnavailable
+			}
 		case !errors.Is(err, ErrNotFound):
 			return StreamState{}, err
 		}
@@ -227,7 +244,7 @@ func (s *Service) StreamState(ctx context.Context, st RoomStream, notBefore time
 	case cur != st.Session:
 		return StreamState{End: StreamReplaced, Reason: ReasonReplaced, Room: v}, nil
 	}
-	blocked, err := s.blockedAmong(ctx, st.AccountID, ids)
+	marks, blocked, err := s.marks(ctx, st.AccountID, ids)
 	if err != nil {
 		return StreamState{}, err
 	}
@@ -247,18 +264,39 @@ func (s *Service) StreamState(ctx context.Context, st RoomStream, notBefore time
 	if err != nil {
 		return StreamState{}, err
 	}
-	return StreamState{Room: v, Sessions: sessions, Mics: mics, Blocked: blocked, CanSpeak: canSpeak}, nil
+	return StreamState{
+		Room: v, Sessions: sessions, Mics: mics, Blocked: blocked, Marks: marks, CanSpeak: canSpeak,
+	}, nil
 }
 
-// BlockedAmong returns which of the accounts ids are in a block relation, either way, with
-// accountID: the mark of the participant list (ADR-0100 §10).
-func (s *Service) BlockedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
+// Marks returns which of the accounts ids accountID blocks and mutes, for the marks of a room as
+// the API presents it to accountID (ADR-0100 §18).
+func (s *Service) Marks(ctx context.Context, accountID string, ids []string) (Marks, error) {
 	if err := s.enabled(); err != nil {
-		return nil, err
+		return Marks{}, err
 	}
-	return s.blockedAmong(ctx, accountID, ids)
+	m, _, err := s.marks(ctx, accountID, ids)
+	return m, err
 }
 
+// marks returns Marks, and which of ids are in a block relation, either way, with accountID, which
+// must not learn the blocks of the others.
+func (s *Service) marks(ctx context.Context, accountID string, ids []string) (m Marks, blocked map[string]bool, err error) {
+	blocks, blockedBy, err := s.d.Relations.BlocksAmong(ctx, accountID, ids)
+	if err != nil {
+		return Marks{}, nil, err
+	}
+	mutes, err := s.d.Relations.MutedAmong(ctx, accountID, ids)
+	if err != nil {
+		return Marks{}, nil, err
+	}
+	blocked = maps.Clone(blockedBy)
+	maps.Copy(blocked, blocks)
+	return Marks{Blocks: blocks, Mutes: mutes}, blocked, nil
+}
+
+// blockedAmong returns which of the accounts ids, other than accountID, are in a block relation,
+// either way, with it.
 func (s *Service) blockedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
 	others := make([]string, 0, len(ids))
 	for _, id := range ids {
