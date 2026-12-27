@@ -102,6 +102,7 @@ export const idempotencyKeyOperations: readonly { readonly method: string; reado
   { method: "DELETE", path: "/authorized_apps/{id}" },
   { method: "DELETE", path: "/oauth_apps/{id}" },
   { method: "PATCH", path: "/oauth_apps/{id}" },
+  { method: "DELETE", path: "/oauth_apps/{id}/trusts/{trust_id}" },
   { method: "POST", path: "/accounts/{id}/block" },
   { method: "DELETE", path: "/accounts/{id}/block" },
   { method: "POST", path: "/accounts/{id}/follow" },
