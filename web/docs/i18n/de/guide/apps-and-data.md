@@ -29,13 +29,14 @@ Eine App eines anderen Herstellers, etwa ein Client für dein Smartphone oder ei
 
 Die Seite zeigt dann die „Client-ID“ der App und, bei einer vertraulichen App, ihr „Client-Secret“, das nur dieses eine Mal angezeigt wird: Kopiere es und bewahre es sicher auf. Du kannst bis zu 25 Apps registrieren. Manche Server schalten die App-Registrierung ab; die bereits registrierten Apps funktionieren weiter.
 
-<!-- source: managing-an-app-you-registered aa90e98351fa -->
+<!-- source: managing-an-app-you-registered 9ac37b61c8e7 -->
 ## Eine registrierte App verwalten
 
 Öffne die App unter „Deine Apps“:
 
 - **Zugangsdaten**: ihre „Client-ID“ und, bei einer vertraulichen App, „Neues Secret erstellen“: Das alte Secret funktioniert sofort nicht mehr, und die App braucht das neue, um ihre Tokens zu erneuern. Die Tokens, die sie hält, funktionieren weiter.
-- **Token ausstellen**: ein Zugriffstoken und ein Aktualisierungstoken der App für dein eigenes Konto, ohne die Seite, auf der eine App erlaubt wird, für einen Bot oder ein Skript. Du wählst die Scopes des Tokens innerhalb derer der App; die Seite sagt, wie lange das Zugriffstoken funktioniert, und das Aktualisierungstoken liefert einmal ein neues Paar. Ein Berechtigungs-Scope wie `admin:manage_invites` kann nur in einem hier ausgestellten Token enthalten sein, und nur für eine Berechtigung, die dein Konto hat.
+- **Token ausstellen**: ein Zugriffstoken und ein Aktualisierungstoken der App für dein eigenes Konto, ohne die Seite, auf der eine App erlaubt wird, für einen Bot oder ein Skript. Du wählst die Scopes des Tokens innerhalb derer der App; die Seite sagt, wie lange das Zugriffstoken funktioniert, und das Aktualisierungstoken liefert einmal ein neues Paar. Ein Berechtigungs-Scope wie `admin:manage_invites` kann nur in einem Token enthalten sein, das hier ausgestellt oder von einer Vertrauensrichtlinie vergeben wird, und nur für eine Berechtigung, die dein Konto hat.
+- **OIDC-Vertrauensrichtlinien**: welche Jobs auf GitHub Actions, GitLab CI oder einer anderen Plattform ein Token der App für dein eigenes Konto erhalten, sodass sie kein Secret aufbewahren müssen. „Vertrauensrichtlinie hinzufügen“ legt fest, welche Jobs es sind und welche Scopes sie bekommen. Wer einen solchen Job ausführen kann, kann mit diesen Scopes als du handeln, bis du die Vertrauensrichtlinie löschst, was ihre Tokens sofort beendet. Ihre Seite zeigt die letzten Versuche und warum einer abgelehnt wurde. [Wie ein Job sein Token erhält](../developers/authentication.md#automations-without-a-stored-secret).
 - **App-Einstellungen**: „Änderungen speichern“ gilt ab dem nächsten Mal, wenn jemand die App erlaubt; bereits ausgestellte Tokens behalten ihre Scopes.
 - **App löschen**: Jedes Token der App funktioniert sofort nicht mehr, auch für die anderen Personen, die sie erlaubt haben.
 

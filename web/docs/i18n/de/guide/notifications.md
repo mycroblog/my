@@ -4,7 +4,7 @@
 Wähle in der Navigation „Benachrichtigungen“. Die Navigation zeigt, wie viele Benachrichtigungen ungelesen sind
 („Benachrichtigungen, 3 ungelesen“).
 
-<!-- source: what-you-are-notified-of 40569124016f -->
+<!-- source: what-you-are-notified-of 542aeaebf03b -->
 ## Worüber du benachrichtigt wirst
 
 Wenn dir jemand folgt, dich erwähnt oder auf deine Beiträge reagiert, erscheint es hier. Diese Arten kannst du sehen:
@@ -16,7 +16,7 @@ Wenn dir jemand folgt, dich erwähnt oder auf deine Beiträge reagiert, erschein
 - Eine Umfrage, an der du teilgenommen hast, ist beendet.
 - Ein Konto, dem du folgst, ist zu einem anderen Konto umgezogen, und was mit deinem Folgen geschehen ist.
 - Sprachchat: Jemand hat einen Sprachchat-Raum gestartet oder dich in einen eingeladen.
-- Veranstaltungen: Jemand hat dich zu einer Veranstaltung eingeladen; die Organisatoren haben den Termin einer Veranstaltung festgelegt, deren Terminvorschläge du beantwortet hast oder zu der du eingeladen warst; eine Veranstaltung, an der du teilnimmst, vielleicht teilnimmst oder zu der du eingeladen warst, hat Datum, Ort oder Sprachchat-Raum geändert oder wurde abgesagt; eine Veranstaltung, an der du teilnimmst oder vielleicht teilnimmst, beginnt bald (eine Erinnerung) oder beginnt jetzt, oder jemand hat auf ihrer Pinnwand geschrieben (ein Beitrag, der dich erwähnt, benachrichtigt dich nur über die Erwähnung); und der Sprachchat-Raum einer Veranstaltung, die du organisierst, kann nicht geöffnet werden, konnte zum Beginn nicht geöffnet werden oder es kam niemand (die Veranstaltung selbst findet weiter statt). Wann Erinnerungen kommen, steht unter [Veranstaltungen](events.md#organizing-an-event); ändert sich das Datum, folgen die Erinnerungen dem neuen Datum. E-Mails zu Veranstaltungen nennen nie, wo die Veranstaltung stattfindet, und Erinnerungs-E-Mails werden sofort gesendet, statt zu warten, ob die Benachrichtigung ungelesen bleibt.
+- Veranstaltungen: Jemand hat dich zu einer Veranstaltung eingeladen; die Organisatoren haben den Termin einer Veranstaltung festgelegt, deren Terminvorschläge du beantwortet hast oder zu der du eingeladen warst; eine Veranstaltung, an der du teilnimmst, vielleicht teilnimmst oder zu der du eingeladen warst, hat Datum, Ort oder Sprachchat-Raum geändert oder wurde abgesagt; eine Veranstaltung, an der du teilnimmst oder vielleicht teilnimmst, beginnt bald (eine Erinnerung) oder beginnt jetzt, oder jemand hat auf ihrer Pinnwand geschrieben (ein Beitrag, der dich erwähnt, benachrichtigt dich nur über die Erwähnung); eine Person, die du blockierst, hat bei einer Veranstaltung, an der du teilnimmst oder vielleicht teilnimmst, ebenfalls mit „Ich komme“ oder „Vielleicht“ geantwortet, einmal pro Person und ohne zu sagen, wer; du kannst an einer Veranstaltung, auf die du geantwortet oder die du mitorganisiert hattest, nicht mehr teilnehmen; und der Sprachchat-Raum einer Veranstaltung, die du organisierst, kann nicht geöffnet werden, konnte zum Beginn nicht geöffnet werden oder es kam niemand (die Veranstaltung selbst findet weiter statt). Wann Erinnerungen kommen, steht unter [Veranstaltungen](events.md#organizing-an-event); ändert sich das Datum, folgen die Erinnerungen dem neuen Datum. E-Mails zu Veranstaltungen nennen nie, wo die Veranstaltung stattfindet, und Erinnerungs-E-Mails werden sofort gesendet, statt zu warten, ob die Benachrichtigung ungelesen bleibt.
 - Mitteilungen der Moderatoren des Servers, das Ergebnis eines Einspruchs und die Erledigung einer Meldung, die du gemacht hast.
 - Ankündigungen und Nachrichten der Administratoren über den Server, zum Beispiel wenn er schließen wird.
 - Das Maximum des Servers für die Aufbewahrung von Beiträgen gilt künftig für deine Beiträge, und ab wann (siehe [Alte Beiträge automatisch löschen](posting.md#deleting-old-posts-automatically)).
@@ -31,7 +31,7 @@ Eine Benachrichtigung öffnet das, worum es geht.
 „Alle“ listet alles auf, die neueste zuerst; „Erwähnungen“ listet Erwähnungen, Zitate und neue Beiträge auf, die du angefordert hast. Beim Öffnen eines Tabs wird gelesen, was er auflistet, und neue Benachrichtigungen werden beim Eintreffen gelesen, solange die Seite sichtbar ist; die bisher ungelesenen behalten ihre Markierung, bis du die Seite verlässt. Was du gelesen hast, bleibt auf jedem Gerät gelesen.
 „Benachrichtigung verwerfen“ im Menü einer Benachrichtigung entfernt sie. „Unterhaltung stummschalten“ im Menü eines Beitrags beendet die Benachrichtigungen zu seinem Thread.
 
-<!-- source: choosing-how-they-reach-you f0e57c59bc1a -->
+<!-- source: choosing-how-they-reach-you 9fed7be3ac20 -->
 ## Wählen, wie sie dich erreichen
 
 Unter „Benachrichtigungen“ in den Einstellungen wählst du für jede Art, ob sie „In der App“, per
@@ -42,7 +42,7 @@ erreicht dich also auf keinem anderen Weg.
 - **Ton**: „Benachrichtigungston“ spielt einen Ton auf diesem Gerät ab, solange die App geöffnet ist; „Ton abspielen“ probiert ihn aus.
 - **E-Mail**: nur auf Servern, die E-Mails senden. Der Link am Ende einer Benachrichtigungs-E-Mail beendet die E-Mails dieser Art („Diese E-Mails beenden“); die Benachrichtigungen erscheinen weiterhin in der App. Wenn E-Mails an deine Adresse zurückkommen oder als Spam markiert werden, sagen das die Einstellungen („E-Mails an deine Adresse sind angehalten“).
 
-Konten, die du stummschaltest, benachrichtigen dich nicht (siehe [Blockieren und Stummschalten](safety.md)). Ein Stichwortfilter, der auf
+Konten, die du stummschaltest, benachrichtigen dich nicht (siehe [Blockieren und Stummschalten](safety.md)), außer zu einer Veranstaltung, auf die du geantwortet hast: Die Festlegung ihres Termins, Änderungen, die Absage, die Erinnerung und der Beginn erreichen dich trotzdem. Ein Stichwortfilter, der auf
 Benachrichtigungen angewendet wird, lässt eine Benachrichtigung über einen Beitrag, den er ausblendet, aus der Liste, der Zahl der ungelesenen, den Push-Benachrichtigungen und
 den E-Mails heraus; eine Benachrichtigung über einen Beitrag, den er nur einklappt, nennt in ihrer Push-Benachrichtigung und E-Mail den Filter, statt mehr zu sagen.
 

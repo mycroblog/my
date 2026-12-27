@@ -73,16 +73,16 @@ Diese Namen werden unter den Tätigkeiten unten verwendet. Liste jeden auf, den 
 - Die föderierte Zustellung sendet personenbezogene Daten an Server im Ausland, in Länder, die nicht im Voraus bekannt sind und sich nicht begrenzen lassen. {{DEINE BEURTEILUNG: ob dies eine Übermittlung nach Kapitel V DSGVO ist, und auf welcher Grundlage. Diese Vorlage lässt das offen.}}
 - Übermittlungen an die Dienste oben: {{FÜR JEDEN DAS DRITTLAND UND DEN ANGEMESSENHEITSBESCHLUSS ODER DIE GARANTIE}}.
 
-<!-- source: 1-accounts-and-signing-in 865bacb0785b -->
+<!-- source: 1-accounts-and-signing-in 025a83dd8829 -->
 ### 1. Konten und Anmeldung
 
 | | |
 | --- | --- |
 | Zwecke | Konten anlegen, anmelden, Zugang wiederherstellen, über Registrierungen entscheiden |
 | Betroffene | Leute mit einem Konto, Leute, die eines beantragen |
-| Personenbezogene Daten | E-Mail-Adressen, Passwort-Hash, Zwei-Faktor-Secret und gehashte Wiederherstellungscodes, Passkeys, die Kennung bei einem Login-Anbieter, Einstellungen (Sprache, Zeitzone, Standardwerte beim Posten), Registrierungsgrund, Einladung und Entscheidung, Rollen, gehashte Sitzungs- und App-Token |
+| Personenbezogene Daten | E-Mail-Adressen, Passwort-Hash, Zwei-Faktor-Secret und gehashte Wiederherstellungscodes, Passkeys, die Kennung bei einem Login-Anbieter, Einstellungen (Sprache, Zeitzone, Standardwerte beim Posten), Registrierungsgrund, Einladung und Entscheidung, Rollen, gehashte Sitzungs- und App-Token, die Vertrauensrichtlinien ihrer Apps und die Kennungen der Jobs, die sie verwendet haben |
 | Empfänger | Hosting, E-Mail-Anbieter, Login-Anbieter, Team mit `manage_accounts` |
-| Löschung | Löschung des Kontos: 7 Tage nach dem Löschen. Ein deaktiviertes Konto wird nach 30 Tagen gelöscht. Sitzungen, Token und Codes: 30 Tage nach Ablauf. Einladungen und Rollenzuweisungen, die Konto-URI und der Nutzername bleiben. Ein Konto, das niemand löscht, bleibt |
+| Löschung | Löschung des Kontos: 7 Tage nach dem Löschen. Ein deaktiviertes Konto wird nach 30 Tagen gelöscht. Sitzungen, Token und Codes: 30 Tage nach Ablauf. Versuche mit einer Vertrauensrichtlinie: 14 Tage. Einladungen und Rollenzuweisungen, die Konto-URI und der Nutzername bleiben. Ein Konto, das niemand löscht, bleibt |
 | Rechtsgrundlage | {{z. B. Vertrag}} |
 
 <!-- source: 2-protecting-sign-in-and-registration 66d632cbf187 -->

@@ -83,7 +83,9 @@ Ob deine eigenen Beiträge in Feeds stehen, bestimmt „Einen Atom-Feed deiner �
 Mit „Listen“ legst du Personen, denen du folgst, in eine Liste, damit du ihre Beiträge getrennt von deiner Home-Timeline liest. Nur du siehst deine
 Listen, und niemand erfährt, dass du ihn in eine gesetzt hast. Du kannst nur Personen hinzufügen, denen du folgst.
 
-<!-- source: hiding-what-you-do-not-want-to-read 29d63089083e -->
+<!-- source: hiding-what-you-do-not-want-to-read 213076af0a18 -->
 ## Ausblenden, was du nicht lesen möchtest
+
+Um die eigenen Beiträge eines Kontos ohne das zu lesen, was es boostet, öffne „Mehr“ auf dem Profil eines Kontos, dem du folgst, und wähle „Boosts ausblenden“. Seine Boosts verschwinden aus deiner Start-Timeline und deinen Listen; du folgst ihm weiterhin, und die Glocke benachrichtigt dich weiter über seine neuen Beiträge. Das Profil sagt, dass die Boosts ausgeblendet sind, und „Boosts anzeigen“, dort oder unter „Mehr“, holt sie zurück.
 
 Du kannst Konten stummschalten, ganze Server stummschalten oder Konten blockieren: Siehe [Blockieren und Stummschalten](safety.md).

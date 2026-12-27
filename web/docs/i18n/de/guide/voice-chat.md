@@ -3,20 +3,21 @@
 
 Im Sprachchat unterhalten sich die Leute eines Servers in Räumen. Die Betreiber des Servers entscheiden, ob der Sprachchat eingeschaltet ist: Ist er ausgeschaltet, fehlt „Sprachchat“ in der Navigation, und die Seite zeigt „Dieser Server bietet keinen Sprachchat an.“. Nur Leute mit einem Konto auf dem Server können seinen Räumen beitreten, und für den Beitritt brauchst du einen Browser, der Anrufe unterstützt, und eine sichere (HTTPS-)Verbindung.
 
-<!-- source: finding-and-joining-a-room 42289184b60e -->
+<!-- source: finding-and-joining-a-room fe19440b823c -->
 ## Einen Raum finden und betreten
 
 Wähle in der Navigation „Sprachchat“. „Offene Räume“ listet die Räume auf, die du sehen kannst, jeweils mit ihrem Host und der Zahl der Leute darin. Ein Raum erscheint dort nur, solange er offen ist. Ein Raum kann auch aus einem Beitrag oder von einer Hashtag-Seite verlinkt sein.
 
 Öffne einen Raum und wähle „Beitreten“. Wenn du sprechen darfst, bietet die Anrufsteuerung dann „Sprechen“ an und schaltet damit auch dein Mikrofon ein. Dein Browser fragt beim ersten Mal nach der Erlaubnis, das Mikrofon zu verwenden; hast du sie verweigert, erlaube es in den Website-Einstellungen des Browsers. Wenn du beitrittst, wird dein Name für alle aufgeführt, die den Raum sehen können. Du kannst immer nur in einem Raum sein: Wenn du einem anderen Raum beitrittst, verlässt du den ersten („Hierher wechseln“).
+Wenn eine Person, die du blockierst oder stummgeschaltet hast, im Raum ist, sagt die Seite das, bevor du beitrittst und während du darin bist, aber nicht, wer oder wie viele es sind. Du kannst trotzdem beitreten, und ihre Stimme wird für dich nicht stummgeschaltet.
 
-In einem Raum sind die Leute „Sprecher“ oder „Zuhörer“, und die Rollen sind Host, Co-Host, Sprecher und Zuhörer. Während du sprichst, schaltet „Stummschalten“ dein Mikrofon aus und „Stummschaltung aufheben“ wieder ein. Mit „Hand heben“ bittest du ums Wort, wenn der Raum nicht alle sprechen lässt, und mit „Verlassen“ gehst du.
+In einem Raum sind die Leute „Sprecher“ oder „Zuhörer“, und die Rollen sind Host, Co-Host, Sprecher und Zuhörer. Während du sprichst, schaltet „Stummschalten“ dein Mikrofon aus und „Stummschaltung aufheben“ wieder ein. Mit „Hand heben“ bittest du ums Wort, wenn der Raum nicht alle sprechen lässt, und mit „Verlassen“ gehst du. Eine Zeile über den Bedienelementen sagt, dass deine Hand gehoben ist, dass du jetzt sprechen kannst oder dass deine gehobene Hand abgelehnt wurde. „Nicht mehr sprechen“, wenn du dich selbst unter den Sprechern auswählst, macht dich wieder zum Zuhörer.
 
-Unter den Teilnehmern wählst du das Mikrofon. „Mikrofonanpassungen“ sind das, was der Browser mit deiner Stimme macht, bevor andere sie hören: „Hintergrundgeräusche reduzieren“, „Lautstärke automatisch anpassen“ und „Echo reduzieren“. Wenn deine Stimme dumpf klingt, schalte „Hintergrundgeräusche reduzieren“ aus. Benutze Kopfhörer, wenn „Echo reduzieren“ ausgeschaltet ist, sonst hören andere vielleicht ihre eigene Stimme. Deine Auswahl wird auf diesem Gerät gespeichert. Auch ein Bluetooth-Headset kann dumpf klingen, während sein Mikrofon benutzt wird; probiere dann ein anderes Mikrofon.
+In den „Toneinstellungen“ bei den Bedienelementen wählst du das Mikrofon und die Tonausgabe, sofern dein Browser die Seite diese wählen lässt. Während du sprichst, zeigt ein Balken neben „Stummschalten“, wie laut dich das Mikrofon hört. Wer nicht sprechen darf und die Hand nicht gehoben hat, sieht dort nur die Tonausgabe. „Mikrofonanpassungen“ sind das, was der Browser mit deiner Stimme macht, bevor andere sie hören: „Hintergrundgeräusche reduzieren“, „Lautstärke automatisch anpassen“ und „Echo reduzieren“. Wenn deine Stimme dumpf klingt, schalte „Hintergrundgeräusche reduzieren“ aus. Benutze Kopfhörer, wenn „Echo reduzieren“ ausgeschaltet ist, sonst hören andere vielleicht ihre eigene Stimme. Deine Auswahl wird auf diesem Gerät gespeichert. Auch ein Bluetooth-Headset kann dumpf klingen, während sein Mikrofon benutzt wird; probiere dann ein anderes Mikrofon.
 
 Auf einem Smartphone oder Tablet endet ein Anruf im Browser oder in der installierten Web-App, wenn du zu einer anderen App wechselst oder den Bildschirm sperrst. Lass die Seite während des Anrufs geöffnet. Beim ersten Anruf auf dem Gerät wirst du darauf hingewiesen.
 
-Wenn deine Verbindung abbricht, zeigt der Anruf „Verbindung wird wiederhergestellt …“. Ein Anruf endet auch, wenn du demselben Raum von einem anderen Gerät aus beitrittst, wenn ein Host dich entfernt oder wenn du und der Host oder ein Co-Host einander blockiert.
+Wenn deine Verbindung abbricht, zeigt der Anruf „Verbindung wird wiederhergestellt …“. Ein Anruf endet auch, wenn du demselben Raum von einem anderen Gerät aus beitrittst, wenn ein Host dich entfernt oder wenn eine Blockierung zwischen dir und dem Host oder einem Co-Host entsteht: Der Raum sagt dann nur, dass du nicht mehr darin sein kannst.
 
 <!-- source: starting-a-room 05c5660e3c16 -->
 ## Einen Raum eröffnen
@@ -36,13 +37,17 @@ Das Formular fragt nach:
 „Raumeinstellungen“, wo du ihn später bearbeitest, und zu „Einladungen“, wo du eine Person deines Servers als Zuhörer oder als
 Sprecher einlädst; sie erhält eine Benachrichtigung und kann den Raum von da an sehen, bis du die Einladung widerrufst.
 
-<!-- source: hosting 44d2ab1f5e67 -->
+<!-- source: hosting f3fb68eee30b -->
 ## Hosten
 
 Ein Host und die Co-Hosts verwalten den Raum. Wenn du eine Teilnehmerin oder einen Teilnehmer auswählst, öffnet sich, was du mit ihnen tun kannst: „Sprechen erlauben“
 (das auch eine gehobene Hand beantwortet) oder „Gehobene Hand ablehnen“, „Zum Zuhörer machen“, „Mikrofon ausschalten“ und
 „Aus dem Raum entfernen …“; der Host hat außerdem „Zum Co-Host machen“, „Als Co-Host entfernen“ und „Zum Host machen …“. Eine Person, die du entfernst,
-kann den Raum nicht mehr sehen oder betreten. Co-Hosts laden ebenfalls Leute ein; nur der Host ändert die Einstellungen oder beendet den Raum.
+kann den Raum nicht mehr sehen oder betreten.
+
+Gehobene Hände werden auch über den Bedienelementen angezeigt, die zuerst gehobene zuerst, jede mit „Erlauben“ und „Ablehnen“; „2 weitere“ zeigt die übrigen. Wem du das Sprechen erlaubst, wird zum Sprecher, sobald die Person „Sprechen“ drückt. Ein kurzer Ton meldet dem Host und den Co-Hosts eine gehobene Hand, auch auf einer anderen Seite der App; auf diesem Gerät schaltest du ihn mit „Ton abspielen, wenn jemand die Hand hebt“ in den „Toneinstellungen“ aus. Während du auf einer anderen Seite bist, zeigt die Leiste des Anrufs, wie viele Hände gehoben sind.
+
+Co-Hosts laden ebenfalls Leute ein; nur der Host ändert die Einstellungen oder beendet den Raum.
 
 Verlässt der Host den Raum, während andere darin sind, wählen diese, wer ihn als Nächstes hostet, oder „Raum für alle beenden“. „Raum beenden …“
 unter „Raum verwalten“ oder am Ende der „Raumeinstellungen“ beendet ihn für alle auf einmal. Ein Raum endet auch, wenn
