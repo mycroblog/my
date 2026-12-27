@@ -18,7 +18,7 @@
 // - For its host and co-hosts (host.tsx): a participant's tile opens what they may do with them, the room's menu in
 //   its head leads to its settings and invitations and ends it, and the host's Leave asks who hosts next or to end it
 //   while others are in the room.
-// - A participant the reader blocks, or who blocks the reader, is shown and marked, never hidden.
+// - A participant the reader blocks is shown as everyone is, with no mark (ADR-0100 §18).
 // - For a reader who is not its host: More in its head (or the last group of a co-host's menu), which reports the room
 //   and its host to the moderators (report.tsx), before joining and in it.
 // - After the call: why the reader is no longer in it, when it was not their own doing (room-end.ts), over the room as
@@ -184,7 +184,6 @@ function Participants({ room, live, t }: { room: VoiceRoom; live: Live | undefin
       speaking: talking ? t("voice.speaking") : undefined,
       muted: micOff ? t("voice.mic_off") : undefined,
       hand: p.hand_raised ? t("voice.hand") : undefined,
-      blocked: p.blocked ? t("voice.blocked") : undefined,
     };
     return live?.call === undefined || live.onHostFailed === undefined || live.onHostAsk === undefined ? (
       <ParticipantTile key={p.account.id} {...shown} />

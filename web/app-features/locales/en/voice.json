@@ -63,10 +63,6 @@
     "defaultMessage": "Hand raised",
     "description": "Said of a participant of a voice chat room who raised a hand to speak; a hand on their avatar."
   },
-  "voice.blocked": {
-    "defaultMessage": "Blocked",
-    "description": "Under the name of a participant of a voice chat room whom the reader blocks or who blocks the reader; they are shown, marked, and their reactions are hidden."
-  },
   "voice.join_note": {
     "defaultMessage": "When you join, your name shows in the list of participants for everyone who can see this room.",
     "description": "Over the Join button of a voice chat room the reader is not in: what joining shows of them."

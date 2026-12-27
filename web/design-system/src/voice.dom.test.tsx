@@ -21,7 +21,7 @@ function focused(): string {
   return `${at.getAttribute("role") ?? at.tagName.toLowerCase()}: ${at.getAttribute("aria-label") ?? at.textContent}`;
 }
 
-test("a participant's tile is a button named by the name first, then their role, the block's mark and their states", async () => {
+test("a participant's tile is a button named by the name first, then their role and their states", async () => {
   const user = userEvent.setup();
   let presses = 0;
   render(
@@ -29,7 +29,6 @@ test("a participant's tile is a button named by the name first, then their role,
       name="Mika"
       size="stage"
       role="Host"
-      blocked="Blocked"
       speaking="Speaking"
       muted="Microphone off"
       hand="Hand raised"
@@ -37,7 +36,7 @@ test("a participant's tile is a button named by the name first, then their role,
     />,
   );
 
-  const tile = screen.getByRole("button", { name: "Mika, Host, Blocked, Speaking, Microphone off, Hand raised" });
+  const tile = screen.getByRole("button", { name: "Mika, Host, Speaking, Microphone off, Hand raised" });
   await user.click(tile);
   await user.keyboard("{Enter}");
   expect(presses).toBe(2);
@@ -67,20 +66,12 @@ test("a participant without a role or a state is named by their name alone, whic
   expect(tile.querySelectorAll("svg")).toHaveLength(0);
 });
 
-test("a participant the reader blocks shows, marked by the block's glyph and its words", () => {
-  render(<ParticipantTile name="Haruto" size="stage" blocked="Blocked" />);
-
-  const tile = screen.getByRole("img", { name: "Haruto, Blocked" });
-  expect(tile.textContent).toBe("Haruto Blocked");
-  expect(tile.querySelectorAll("svg")).toHaveLength(1);
-});
-
 test("a participant's states name the tile only while they hold, in the same order whichever are set", () => {
   const { rerender } = render(<ParticipantTile name="Ren" size="listener" role="Co-host" hand="Hand raised" />);
   expect(screen.getByRole("img", { name: "Ren, Co-host, Hand raised" })).toBeDefined();
 
-  rerender(<ParticipantTile name="Ren" size="listener" blocked="Blocked" muted="Microphone off" />);
-  expect(screen.getByRole("img", { name: "Ren, Blocked, Microphone off" })).toBeDefined();
+  rerender(<ParticipantTile name="Ren" size="listener" muted="Microphone off" />);
+  expect(screen.getByRole("img", { name: "Ren, Microphone off" })).toBeDefined();
 
   rerender(<ParticipantTile name="Ren" size="listener" />);
   expect(screen.getByRole("img", { name: "Ren" })).toBeDefined();

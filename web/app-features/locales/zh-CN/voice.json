@@ -63,10 +63,6 @@
     "defaultMessage": "已举手",
     "description": "Said of a participant of a voice chat room who raised a hand to speak; a hand on their avatar."
   },
-  "voice.blocked": {
-    "defaultMessage": "已屏蔽",
-    "description": "Under the name of a participant of a voice chat room whom the reader blocks or who blocks the reader; they are shown, marked, and their reactions are hidden."
-  },
   "voice.join_note": {
     "defaultMessage": "加入后，你的名称会显示在参与者列表中，能看到此房间的所有人都能看到。",
     "description": "Over the Join button of a voice chat room the reader is not in: what joining shows of them."
