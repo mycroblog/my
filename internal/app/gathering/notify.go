@@ -268,7 +268,7 @@ func (s *Service) notifyBatch(ctx context.Context, p notifyPayload, ids []string
 	if len(ids) == 0 {
 		return nil
 	}
-	sees, err := s.seesAmong(ctx, rec, ids, p.Kind == appnotification.EventBoardPosted)
+	sees, answered, err := s.seesAmong(ctx, rec, ids, p.Kind == appnotification.EventBoardPosted)
 	if err != nil {
 		return err
 	}
@@ -295,7 +295,9 @@ func (s *Service) notifyBatch(ctx context.Context, p notifyPayload, ids []string
 		if !current(p, rec, inv, now) {
 			return nil
 		}
-		return s.d.Notifier.NotifyEventTx(ctx, tx, noticeOf(p, rec), ids)
+		n := noticeOf(p, rec)
+		n.Answered = answered
+		return s.d.Notifier.NotifyEventTx(ctx, tx, n, ids)
 	})
 }
 
@@ -317,17 +319,18 @@ func noticeOf(p notifyPayload, rec Record) appnotification.EventNotice {
 
 // seesAmong reports, by account, whether each of ids sees the event rec now (gathering.CanSee),
 // or with board whether each reads its board (gathering.CanReadBoard), reading the facts of all
-// of them together.
-func (s *Service) seesAmong(ctx context.Context, rec Record, ids []string, board bool) (map[string]bool, error) {
+// of them together. answered are those of ids who answer going or maybe, or answered the date poll
+// (ADR-0161 §18).
+func (s *Service) seesAmong(ctx context.Context, rec Record, ids []string, board bool) (sees map[string]bool, answered []string, err error) {
 	own, err := s.d.Repository.AudienceFacts(ctx, nil, rec.ID, ids)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	blocked := map[string]bool{}
 	for _, org := range rec.organizerIDs() {
 		among, err := s.d.Relations.BlockedAmong(ctx, org, ids)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for id, b := range among {
 			// The organizers do not block themselves.
@@ -338,18 +341,18 @@ func (s *Service) seesAmong(ctx context.Context, rec Record, ids []string, board
 	}
 	follows, err := s.d.Relations.FollowersAmong(ctx, rec.OrganizerAccountID, ids)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	followed, err := s.d.Relations.Following(ctx, rec.OrganizerAccountID, ids)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	e := rec.Event()
 	out := make(map[string]bool, len(ids))
 	for _, id := range ids {
 		viewer, err := s.viewer(ctx, id)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		f := gathering.Facts{
 			Blocked: blocked[id], Coorganizer: rec.Coorganizes(id), Invited: own[id].Invited, Answered: own[id].Answer != "",
@@ -361,6 +364,9 @@ func (s *Service) seesAmong(ctx context.Context, rec Record, ids []string, board
 		} else {
 			out[id] = gathering.CanSee(e, viewer, f)
 		}
+		if f.Attending || f.Voted {
+			answered = append(answered, id)
+		}
 	}
-	return out, nil
+	return out, answered, nil
 }

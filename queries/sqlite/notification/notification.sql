@@ -5,8 +5,8 @@
 -- InsertNotification inserts nothing when the recipient already has a notification with the
 -- dedupe key.
 -- name: InsertNotification :execrows
-INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, dedupe_key, created_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, passes_mute, dedupe_key, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (recipient_account_id, dedupe_key) DO NOTHING;
 
 -- InsertNotificationsFor inserts one notification for each element of a JSON array of
@@ -14,9 +14,9 @@ ON CONFLICT (recipient_account_id, dedupe_key) DO NOTHING;
 -- returns the recipients it inserted one for. WHERE true keeps ON CONFLICT from reading as a join
 -- constraint.
 -- name: InsertNotificationsFor :many
-INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, dedupe_key, created_at)
+INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, passes_mute, dedupe_key, created_at)
 SELECT value ->> '$.id', value ->> '$.recipient', CAST(sqlc.arg(type) AS TEXT),
-  CAST(sqlc.narg(source_account_id) AS TEXT), CAST(sqlc.narg(source_domain) AS TEXT), CAST(sqlc.narg(status_id) AS TEXT), CAST(sqlc.narg(moderation_action_id) AS TEXT), CAST(sqlc.narg(report_id) AS TEXT), CAST(sqlc.narg(subject_user_id) AS TEXT), CAST(sqlc.narg(severance_id) AS TEXT), CAST(sqlc.narg(appeal_id) AS TEXT), CAST(sqlc.narg(custom_emoji_request_id) AS TEXT), CAST(sqlc.narg(supporter_subscription_id) AS TEXT), CAST(sqlc.narg(reaction_emoji) AS TEXT), CAST(sqlc.narg(reaction_custom_emoji_id) AS TEXT), CAST(sqlc.narg(account_move_id) AS TEXT), CAST(sqlc.narg(account_move_outcome) AS TEXT), CAST(sqlc.narg(service_closure_event_id) AS TEXT), CAST(sqlc.narg(service_closure_change) AS TEXT), CAST(sqlc.narg(voice_room_id) AS TEXT), CAST(sqlc.narg(error_group_change) AS TEXT), CAST(sqlc.narg(error_group_id) AS TEXT), CAST(sqlc.narg(error_group_hour) AS INTEGER), CAST(sqlc.narg(announcement_id) AS TEXT), CAST(sqlc.narg(hook_appeal_id) AS TEXT), CAST(sqlc.narg(auto_delete_limit_notice_id) AS TEXT), CAST(sqlc.narg(draft_schedule_id) AS TEXT), CAST(sqlc.narg(gathering_id) AS TEXT), CAST(sqlc.narg(interaction_request_id) AS TEXT),
+  CAST(sqlc.narg(source_account_id) AS TEXT), CAST(sqlc.narg(source_domain) AS TEXT), CAST(sqlc.narg(status_id) AS TEXT), CAST(sqlc.narg(moderation_action_id) AS TEXT), CAST(sqlc.narg(report_id) AS TEXT), CAST(sqlc.narg(subject_user_id) AS TEXT), CAST(sqlc.narg(severance_id) AS TEXT), CAST(sqlc.narg(appeal_id) AS TEXT), CAST(sqlc.narg(custom_emoji_request_id) AS TEXT), CAST(sqlc.narg(supporter_subscription_id) AS TEXT), CAST(sqlc.narg(reaction_emoji) AS TEXT), CAST(sqlc.narg(reaction_custom_emoji_id) AS TEXT), CAST(sqlc.narg(account_move_id) AS TEXT), CAST(sqlc.narg(account_move_outcome) AS TEXT), CAST(sqlc.narg(service_closure_event_id) AS TEXT), CAST(sqlc.narg(service_closure_change) AS TEXT), CAST(sqlc.narg(voice_room_id) AS TEXT), CAST(sqlc.narg(error_group_change) AS TEXT), CAST(sqlc.narg(error_group_id) AS TEXT), CAST(sqlc.narg(error_group_hour) AS INTEGER), CAST(sqlc.narg(announcement_id) AS TEXT), CAST(sqlc.narg(hook_appeal_id) AS TEXT), CAST(sqlc.narg(auto_delete_limit_notice_id) AS TEXT), CAST(sqlc.narg(draft_schedule_id) AS TEXT), CAST(sqlc.narg(gathering_id) AS TEXT), CAST(sqlc.narg(interaction_request_id) AS TEXT), CAST(sqlc.arg(passes_mute) AS INTEGER),
   CAST(sqlc.arg(dedupe_key) AS TEXT), CAST(sqlc.arg(created_at) AS INTEGER)
 FROM json_each(CAST(sqlc.arg(recipients) AS TEXT)) WHERE true
 ON CONFLICT (recipient_account_id, dedupe_key) DO NOTHING
@@ -26,9 +26,9 @@ RETURNING recipient_account_id;
 -- domain, severance, dedupe key, and time too, an empty source, domain, or severance standing
 -- for none. It returns the IDs it inserted.
 -- name: InsertNotificationsForEach :many
-INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, dedupe_key, created_at)
+INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, passes_mute, dedupe_key, created_at)
 SELECT value ->> '$.id', value ->> '$.recipient', CAST(sqlc.arg(type) AS TEXT),
-  NULLIF(value ->> '$.source_account_id', ''), NULLIF(value ->> '$.source_domain', ''), CAST(sqlc.narg(status_id) AS TEXT), CAST(sqlc.narg(moderation_action_id) AS TEXT), CAST(sqlc.narg(report_id) AS TEXT), CAST(sqlc.narg(subject_user_id) AS TEXT), NULLIF(value ->> '$.severance_id', ''), CAST(sqlc.narg(appeal_id) AS TEXT), CAST(sqlc.narg(custom_emoji_request_id) AS TEXT), CAST(sqlc.narg(supporter_subscription_id) AS TEXT), CAST(sqlc.narg(reaction_emoji) AS TEXT), CAST(sqlc.narg(reaction_custom_emoji_id) AS TEXT), CAST(sqlc.narg(account_move_id) AS TEXT), CAST(sqlc.narg(account_move_outcome) AS TEXT), CAST(sqlc.narg(service_closure_event_id) AS TEXT), CAST(sqlc.narg(service_closure_change) AS TEXT), CAST(sqlc.narg(voice_room_id) AS TEXT), CAST(sqlc.narg(error_group_change) AS TEXT), CAST(sqlc.narg(error_group_id) AS TEXT), CAST(sqlc.narg(error_group_hour) AS INTEGER), CAST(sqlc.narg(announcement_id) AS TEXT), CAST(sqlc.narg(hook_appeal_id) AS TEXT), CAST(sqlc.narg(auto_delete_limit_notice_id) AS TEXT), CAST(sqlc.narg(draft_schedule_id) AS TEXT), CAST(sqlc.narg(gathering_id) AS TEXT), CAST(sqlc.narg(interaction_request_id) AS TEXT),
+  NULLIF(value ->> '$.source_account_id', ''), NULLIF(value ->> '$.source_domain', ''), CAST(sqlc.narg(status_id) AS TEXT), CAST(sqlc.narg(moderation_action_id) AS TEXT), CAST(sqlc.narg(report_id) AS TEXT), CAST(sqlc.narg(subject_user_id) AS TEXT), NULLIF(value ->> '$.severance_id', ''), CAST(sqlc.narg(appeal_id) AS TEXT), CAST(sqlc.narg(custom_emoji_request_id) AS TEXT), CAST(sqlc.narg(supporter_subscription_id) AS TEXT), CAST(sqlc.narg(reaction_emoji) AS TEXT), CAST(sqlc.narg(reaction_custom_emoji_id) AS TEXT), CAST(sqlc.narg(account_move_id) AS TEXT), CAST(sqlc.narg(account_move_outcome) AS TEXT), CAST(sqlc.narg(service_closure_event_id) AS TEXT), CAST(sqlc.narg(service_closure_change) AS TEXT), CAST(sqlc.narg(voice_room_id) AS TEXT), CAST(sqlc.narg(error_group_change) AS TEXT), CAST(sqlc.narg(error_group_id) AS TEXT), CAST(sqlc.narg(error_group_hour) AS INTEGER), CAST(sqlc.narg(announcement_id) AS TEXT), CAST(sqlc.narg(hook_appeal_id) AS TEXT), CAST(sqlc.narg(auto_delete_limit_notice_id) AS TEXT), CAST(sqlc.narg(draft_schedule_id) AS TEXT), CAST(sqlc.narg(gathering_id) AS TEXT), CAST(sqlc.narg(interaction_request_id) AS TEXT), CAST(sqlc.arg(passes_mute) AS INTEGER),
   value ->> '$.dedupe_key', value ->> '$.created_at'
 FROM json_each(CAST(sqlc.arg(recipients) AS TEXT)) WHERE true
 ON CONFLICT (recipient_account_id, dedupe_key) DO NOTHING
@@ -46,7 +46,7 @@ SELECT account_id, notification_group, channel, enabled, updated_at FROM notific
 WHERE account_id IN (SELECT value FROM json_each(CAST(sqlc.arg(account_ids) AS TEXT))) ORDER BY account_id, notification_group, channel;
 
 -- name: GetNotification :one
-SELECT id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, dedupe_key, created_at
+SELECT id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, passes_mute, dedupe_key, created_at
 FROM notifications WHERE id = ?;
 
 -- InsertNotificationDismissal inserts nothing when the notification is already dismissed.
@@ -77,14 +77,14 @@ WHERE true AND n.recipient_account_id = sqlc.arg(recipient_account_id) AND n.ded
 ON CONFLICT (notification_id) DO NOTHING;
 
 -- ListNotifications pages the notifications of a recipient that are not dismissed, whose
--- source no exclusion in force at now hides, whose status is not deleted, and whose announcement,
+-- source no exclusion in force at now hides (a mute hides none with passes_mute), whose status is not deleted, and whose announcement,
 -- if any, is among shown_announcements (the announcements the users see now), newest first; an empty before starts at the
 -- newest. A non-empty types keeps only the types it lists, each followed by a comma, after a
 -- leading comma (",follow,mention,"). hidden_types, in the same form or empty, leaves out the
 -- types it lists; shown_announcements is a list of IDs in the same form.
 -- name: ListNotifications :many
 SELECT n.id, n.recipient_account_id, n.type, n.source_account_id, n.source_domain, n.status_id, n.moderation_action_id, n.report_id,
-  n.subject_user_id, n.severance_id, n.appeal_id, n.custom_emoji_request_id, n.supporter_subscription_id, n.reaction_emoji, n.reaction_custom_emoji_id, n.account_move_id, n.account_move_outcome, n.service_closure_event_id, n.service_closure_change, n.voice_room_id, n.error_group_change, n.error_group_id, n.error_group_hour, n.announcement_id, n.hook_appeal_id, n.auto_delete_limit_notice_id, n.draft_schedule_id, n.gathering_id, n.interaction_request_id, n.dedupe_key, n.created_at
+  n.subject_user_id, n.severance_id, n.appeal_id, n.custom_emoji_request_id, n.supporter_subscription_id, n.reaction_emoji, n.reaction_custom_emoji_id, n.account_move_id, n.account_move_outcome, n.service_closure_event_id, n.service_closure_change, n.voice_room_id, n.error_group_change, n.error_group_id, n.error_group_hour, n.announcement_id, n.hook_appeal_id, n.auto_delete_limit_notice_id, n.draft_schedule_id, n.gathering_id, n.interaction_request_id, n.passes_mute, n.dedupe_key, n.created_at
 FROM notifications n
 WHERE n.recipient_account_id = sqlc.arg(recipient_account_id)
   AND (CAST(sqlc.arg(before) AS TEXT) = '' OR n.id < CAST(sqlc.arg(before) AS TEXT))
@@ -93,6 +93,7 @@ WHERE n.recipient_account_id = sqlc.arg(recipient_account_id)
   AND NOT EXISTS (SELECT 1 FROM notification_dismissals d WHERE d.notification_id = n.id)
   AND NOT EXISTS (SELECT 1 FROM notification_exclusions x
     WHERE x.viewer_account_id = n.recipient_account_id AND x.target_account_id = n.source_account_id
+      AND NOT (n.passes_mute = 1 AND x.reason = 'mute')
       AND (x.expires_at IS NULL OR x.expires_at > CAST(sqlc.arg(now) AS INTEGER)))
   AND NOT EXISTS (SELECT 1 FROM notification_domain_exclusions dx
     WHERE dx.viewer_account_id = n.recipient_account_id
@@ -111,7 +112,7 @@ LIMIT sqlc.arg(page_limit);
 -- ID is greater than after, oldest first.
 -- name: ListNotificationsAfter :many
 SELECT n.id, n.recipient_account_id, n.type, n.source_account_id, n.source_domain, n.status_id, n.moderation_action_id, n.report_id,
-  n.subject_user_id, n.severance_id, n.appeal_id, n.custom_emoji_request_id, n.supporter_subscription_id, n.reaction_emoji, n.reaction_custom_emoji_id, n.account_move_id, n.account_move_outcome, n.service_closure_event_id, n.service_closure_change, n.voice_room_id, n.error_group_change, n.error_group_id, n.error_group_hour, n.announcement_id, n.hook_appeal_id, n.auto_delete_limit_notice_id, n.draft_schedule_id, n.gathering_id, n.interaction_request_id, n.dedupe_key, n.created_at
+  n.subject_user_id, n.severance_id, n.appeal_id, n.custom_emoji_request_id, n.supporter_subscription_id, n.reaction_emoji, n.reaction_custom_emoji_id, n.account_move_id, n.account_move_outcome, n.service_closure_event_id, n.service_closure_change, n.voice_room_id, n.error_group_change, n.error_group_id, n.error_group_hour, n.announcement_id, n.hook_appeal_id, n.auto_delete_limit_notice_id, n.draft_schedule_id, n.gathering_id, n.interaction_request_id, n.passes_mute, n.dedupe_key, n.created_at
 FROM notifications n
 WHERE n.recipient_account_id = sqlc.arg(recipient_account_id)
   AND n.id > CAST(sqlc.arg(after) AS TEXT)
@@ -120,6 +121,7 @@ WHERE n.recipient_account_id = sqlc.arg(recipient_account_id)
   AND NOT EXISTS (SELECT 1 FROM notification_dismissals d WHERE d.notification_id = n.id)
   AND NOT EXISTS (SELECT 1 FROM notification_exclusions x
     WHERE x.viewer_account_id = n.recipient_account_id AND x.target_account_id = n.source_account_id
+      AND NOT (n.passes_mute = 1 AND x.reason = 'mute')
       AND (x.expires_at IS NULL OR x.expires_at > CAST(sqlc.arg(now) AS INTEGER)))
   AND NOT EXISTS (SELECT 1 FROM notification_domain_exclusions dx
     WHERE dx.viewer_account_id = n.recipient_account_id
@@ -143,6 +145,7 @@ WHERE n.id = sqlc.arg(id) AND n.recipient_account_id = sqlc.arg(recipient_accoun
   AND NOT EXISTS (SELECT 1 FROM notification_dismissals d WHERE d.notification_id = n.id)
   AND NOT EXISTS (SELECT 1 FROM notification_exclusions x
     WHERE x.viewer_account_id = n.recipient_account_id AND x.target_account_id = n.source_account_id
+      AND NOT (n.passes_mute = 1 AND x.reason = 'mute')
       AND (x.expires_at IS NULL OR x.expires_at > CAST(sqlc.arg(now) AS INTEGER)))
   AND NOT EXISTS (SELECT 1 FROM notification_domain_exclusions dx
     WHERE dx.viewer_account_id = n.recipient_account_id
@@ -168,6 +171,7 @@ WHERE n.recipient_account_id = sqlc.arg(recipient_account_id)
   AND NOT EXISTS (SELECT 1 FROM notification_reads r WHERE r.account_id = n.recipient_account_id AND r.notification_id = n.id)
   AND NOT EXISTS (SELECT 1 FROM notification_exclusions x
     WHERE x.viewer_account_id = n.recipient_account_id AND x.target_account_id = n.source_account_id
+      AND NOT (n.passes_mute = 1 AND x.reason = 'mute')
       AND (x.expires_at IS NULL OR x.expires_at > CAST(sqlc.arg(now) AS INTEGER)))
   AND NOT EXISTS (SELECT 1 FROM notification_domain_exclusions dx
     WHERE dx.viewer_account_id = n.recipient_account_id

@@ -56,6 +56,7 @@ WHERE n.recipient_account_id = $1
   AND NOT EXISTS (SELECT 1 FROM notification_reads r WHERE r.account_id = n.recipient_account_id AND r.notification_id = n.id)
   AND NOT EXISTS (SELECT 1 FROM notification_exclusions x
     WHERE x.viewer_account_id = n.recipient_account_id AND x.target_account_id = n.source_account_id
+      AND NOT (n.passes_mute AND x.reason = 'mute')
       AND (x.expires_at IS NULL OR x.expires_at > $4::timestamptz))
   AND NOT EXISTS (SELECT 1 FROM notification_domain_exclusions dx
     WHERE dx.viewer_account_id = n.recipient_account_id
@@ -284,7 +285,7 @@ func (q *Queries) GetErrorGroupNotices(ctx context.Context, hourStart time.Time)
 }
 
 const getNotification = `-- name: GetNotification :one
-SELECT id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, dedupe_key, created_at
+SELECT id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, passes_mute, dedupe_key, created_at
 FROM notifications WHERE id = $1
 `
 
@@ -321,6 +322,7 @@ func (q *Queries) GetNotification(ctx context.Context, id string) (Notification,
 		&i.DraftScheduleID,
 		&i.GatheringID,
 		&i.InteractionRequestID,
+		&i.PassesMute,
 		&i.DedupeKey,
 		&i.CreatedAt,
 	)
@@ -343,8 +345,8 @@ func (q *Queries) GetNotificationReadMarker(ctx context.Context, accountID strin
 const insertNotification = `-- name: InsertNotification :execrows
 
 
-INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, dedupe_key, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
+INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, passes_mute, dedupe_key, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32)
 ON CONFLICT (recipient_account_id, dedupe_key) DO NOTHING
 `
 
@@ -378,6 +380,7 @@ type InsertNotificationParams struct {
 	DraftScheduleID         *string
 	GatheringID             *string
 	InteractionRequestID    *string
+	PassesMute              bool
 	DedupeKey               string
 	CreatedAt               time.Time
 }
@@ -417,6 +420,7 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 		arg.DraftScheduleID,
 		arg.GatheringID,
 		arg.InteractionRequestID,
+		arg.PassesMute,
 		arg.DedupeKey,
 		arg.CreatedAt,
 	)
@@ -556,10 +560,10 @@ func (q *Queries) InsertNotificationReads(ctx context.Context, arg InsertNotific
 }
 
 const insertNotificationsFor = `-- name: InsertNotificationsFor :many
-INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, dedupe_key, created_at)
+INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, passes_mute, dedupe_key, created_at)
 SELECT unnest($1::uuid[]), unnest($2::uuid[]), $3::text,
-  $4::uuid, $5::text, $6::uuid, $7::uuid, $8::uuid, $9::uuid, $10::uuid, $11::uuid, $12::uuid, $13::uuid, $14::text, $15::uuid, $16::uuid, $17::text, $18::uuid, $19::text, $20::uuid, $21::text, $22::uuid, $23::timestamptz, $24::uuid, $25::uuid, $26::uuid, $27::uuid, $28::uuid, $29::uuid,
-  $30::text, $31::timestamptz
+  $4::uuid, $5::text, $6::uuid, $7::uuid, $8::uuid, $9::uuid, $10::uuid, $11::uuid, $12::uuid, $13::uuid, $14::text, $15::uuid, $16::uuid, $17::text, $18::uuid, $19::text, $20::uuid, $21::text, $22::uuid, $23::timestamptz, $24::uuid, $25::uuid, $26::uuid, $27::uuid, $28::uuid, $29::uuid, $30::boolean,
+  $31::text, $32::timestamptz
 ON CONFLICT (recipient_account_id, dedupe_key) DO NOTHING
 RETURNING recipient_account_id
 `
@@ -594,6 +598,7 @@ type InsertNotificationsForParams struct {
 	DraftScheduleID         *string
 	GatheringID             *string
 	InteractionRequestID    *string
+	PassesMute              bool
 	DedupeKey               string
 	CreatedAt               time.Time
 }
@@ -633,6 +638,7 @@ func (q *Queries) InsertNotificationsFor(ctx context.Context, arg InsertNotifica
 		arg.DraftScheduleID,
 		arg.GatheringID,
 		arg.InteractionRequestID,
+		arg.PassesMute,
 		arg.DedupeKey,
 		arg.CreatedAt,
 	)
@@ -655,10 +661,10 @@ func (q *Queries) InsertNotificationsFor(ctx context.Context, arg InsertNotifica
 }
 
 const insertNotificationsForEach = `-- name: InsertNotificationsForEach :many
-INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, dedupe_key, created_at)
+INSERT INTO notifications (id, recipient_account_id, type, source_account_id, source_domain, status_id, moderation_action_id, report_id, subject_user_id, severance_id, appeal_id, custom_emoji_request_id, supporter_subscription_id, reaction_emoji, reaction_custom_emoji_id, account_move_id, account_move_outcome, service_closure_event_id, service_closure_change, voice_room_id, error_group_change, error_group_id, error_group_hour, announcement_id, hook_appeal_id, auto_delete_limit_notice_id, draft_schedule_id, gathering_id, interaction_request_id, passes_mute, dedupe_key, created_at)
 SELECT unnest($1::uuid[]), unnest($2::uuid[]), $3::text,
-  NULLIF(unnest($4::text[]), '')::uuid, NULLIF(unnest($5::text[]), ''), $6::uuid, $7::uuid, $8::uuid, $9::uuid, NULLIF(unnest($10::text[]), '')::uuid, $11::uuid, $12::uuid, $13::uuid, $14::text, $15::uuid, $16::uuid, $17::text, $18::uuid, $19::text, $20::uuid, $21::text, $22::uuid, $23::timestamptz, $24::uuid, $25::uuid, $26::uuid, $27::uuid, $28::uuid, $29::uuid,
-  unnest($30::text[]), unnest($31::timestamptz[])
+  NULLIF(unnest($4::text[]), '')::uuid, NULLIF(unnest($5::text[]), ''), $6::uuid, $7::uuid, $8::uuid, $9::uuid, NULLIF(unnest($10::text[]), '')::uuid, $11::uuid, $12::uuid, $13::uuid, $14::text, $15::uuid, $16::uuid, $17::text, $18::uuid, $19::text, $20::uuid, $21::text, $22::uuid, $23::timestamptz, $24::uuid, $25::uuid, $26::uuid, $27::uuid, $28::uuid, $29::uuid, $30::boolean,
+  unnest($31::text[]), unnest($32::timestamptz[])
 ON CONFLICT (recipient_account_id, dedupe_key) DO NOTHING
 RETURNING id
 `
@@ -693,6 +699,7 @@ type InsertNotificationsForEachParams struct {
 	DraftScheduleID         *string
 	GatheringID             *string
 	InteractionRequestID    *string
+	PassesMute              bool
 	DedupeKeys              []string
 	CreatedAts              []time.Time
 }
@@ -731,6 +738,7 @@ func (q *Queries) InsertNotificationsForEach(ctx context.Context, arg InsertNoti
 		arg.DraftScheduleID,
 		arg.GatheringID,
 		arg.InteractionRequestID,
+		arg.PassesMute,
 		arg.DedupeKeys,
 		arg.CreatedAts,
 	)
@@ -926,7 +934,7 @@ func (q *Queries) ListNotificationTypesAmong(ctx context.Context, arg ListNotifi
 
 const listNotifications = `-- name: ListNotifications :many
 SELECT n.id, n.recipient_account_id, n.type, n.source_account_id, n.source_domain, n.status_id, n.moderation_action_id, n.report_id,
-  n.subject_user_id, n.severance_id, n.appeal_id, n.custom_emoji_request_id, n.supporter_subscription_id, n.reaction_emoji, n.reaction_custom_emoji_id, n.account_move_id, n.account_move_outcome, n.service_closure_event_id, n.service_closure_change, n.voice_room_id, n.error_group_change, n.error_group_id, n.error_group_hour, n.announcement_id, n.hook_appeal_id, n.auto_delete_limit_notice_id, n.draft_schedule_id, n.gathering_id, n.interaction_request_id, n.dedupe_key, n.created_at
+  n.subject_user_id, n.severance_id, n.appeal_id, n.custom_emoji_request_id, n.supporter_subscription_id, n.reaction_emoji, n.reaction_custom_emoji_id, n.account_move_id, n.account_move_outcome, n.service_closure_event_id, n.service_closure_change, n.voice_room_id, n.error_group_change, n.error_group_id, n.error_group_hour, n.announcement_id, n.hook_appeal_id, n.auto_delete_limit_notice_id, n.draft_schedule_id, n.gathering_id, n.interaction_request_id, n.passes_mute, n.dedupe_key, n.created_at
 FROM notifications n
 WHERE n.recipient_account_id = $1
   AND ($2::uuid IS NULL OR n.id < $2::uuid)
@@ -935,6 +943,7 @@ WHERE n.recipient_account_id = $1
   AND NOT EXISTS (SELECT 1 FROM notification_dismissals d WHERE d.notification_id = n.id)
   AND NOT EXISTS (SELECT 1 FROM notification_exclusions x
     WHERE x.viewer_account_id = n.recipient_account_id AND x.target_account_id = n.source_account_id
+      AND NOT (n.passes_mute AND x.reason = 'mute')
       AND (x.expires_at IS NULL OR x.expires_at > $6::timestamptz))
   AND NOT EXISTS (SELECT 1 FROM notification_domain_exclusions dx
     WHERE dx.viewer_account_id = n.recipient_account_id
@@ -962,7 +971,7 @@ type ListNotificationsParams struct {
 }
 
 // ListNotifications pages the notifications of a recipient that are not dismissed, whose
-// source no exclusion in force at now hides, whose status is not deleted, and whose announcement,
+// source no exclusion in force at now hides (a mute hides none with passes_mute), whose status is not deleted, and whose announcement,
 // if any, is among shown_announcements (the announcements the users see now), newest first; an empty before starts at the
 // newest. With all_types false only the listed types count; hidden_types are left out.
 func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error) {
@@ -1013,6 +1022,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.DraftScheduleID,
 			&i.GatheringID,
 			&i.InteractionRequestID,
+			&i.PassesMute,
 			&i.DedupeKey,
 			&i.CreatedAt,
 		); err != nil {
@@ -1028,7 +1038,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 
 const listNotificationsAfter = `-- name: ListNotificationsAfter :many
 SELECT n.id, n.recipient_account_id, n.type, n.source_account_id, n.source_domain, n.status_id, n.moderation_action_id, n.report_id,
-  n.subject_user_id, n.severance_id, n.appeal_id, n.custom_emoji_request_id, n.supporter_subscription_id, n.reaction_emoji, n.reaction_custom_emoji_id, n.account_move_id, n.account_move_outcome, n.service_closure_event_id, n.service_closure_change, n.voice_room_id, n.error_group_change, n.error_group_id, n.error_group_hour, n.announcement_id, n.hook_appeal_id, n.auto_delete_limit_notice_id, n.draft_schedule_id, n.gathering_id, n.interaction_request_id, n.dedupe_key, n.created_at
+  n.subject_user_id, n.severance_id, n.appeal_id, n.custom_emoji_request_id, n.supporter_subscription_id, n.reaction_emoji, n.reaction_custom_emoji_id, n.account_move_id, n.account_move_outcome, n.service_closure_event_id, n.service_closure_change, n.voice_room_id, n.error_group_change, n.error_group_id, n.error_group_hour, n.announcement_id, n.hook_appeal_id, n.auto_delete_limit_notice_id, n.draft_schedule_id, n.gathering_id, n.interaction_request_id, n.passes_mute, n.dedupe_key, n.created_at
 FROM notifications n
 WHERE n.recipient_account_id = $1
   AND n.id > $2::uuid
@@ -1037,6 +1047,7 @@ WHERE n.recipient_account_id = $1
   AND NOT EXISTS (SELECT 1 FROM notification_dismissals d WHERE d.notification_id = n.id)
   AND NOT EXISTS (SELECT 1 FROM notification_exclusions x
     WHERE x.viewer_account_id = n.recipient_account_id AND x.target_account_id = n.source_account_id
+      AND NOT (n.passes_mute AND x.reason = 'mute')
       AND (x.expires_at IS NULL OR x.expires_at > $6::timestamptz))
   AND NOT EXISTS (SELECT 1 FROM notification_domain_exclusions dx
     WHERE dx.viewer_account_id = n.recipient_account_id
@@ -1113,6 +1124,7 @@ func (q *Queries) ListNotificationsAfter(ctx context.Context, arg ListNotificati
 			&i.DraftScheduleID,
 			&i.GatheringID,
 			&i.InteractionRequestID,
+			&i.PassesMute,
 			&i.DedupeKey,
 			&i.CreatedAt,
 		); err != nil {
@@ -1159,6 +1171,7 @@ WHERE n.id = $1::uuid AND n.recipient_account_id = $2
   AND NOT EXISTS (SELECT 1 FROM notification_dismissals d WHERE d.notification_id = n.id)
   AND NOT EXISTS (SELECT 1 FROM notification_exclusions x
     WHERE x.viewer_account_id = n.recipient_account_id AND x.target_account_id = n.source_account_id
+      AND NOT (n.passes_mute AND x.reason = 'mute')
       AND (x.expires_at IS NULL OR x.expires_at > $4::timestamptz))
   AND NOT EXISTS (SELECT 1 FROM notification_domain_exclusions dx
     WHERE dx.viewer_account_id = n.recipient_account_id

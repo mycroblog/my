@@ -51,6 +51,7 @@ type Notification struct {
 	DraftScheduleID         sql.NullString
 	GatheringID             sql.NullString
 	InteractionRequestID    sql.NullString
+	PassesMute              int64
 	DedupeKey               string
 	CreatedAt               int64
 }
