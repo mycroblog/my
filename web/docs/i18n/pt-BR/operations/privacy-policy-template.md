@@ -22,7 +22,7 @@ O texto tem um único valor para todos os idiomas. Se você tem leitores em vár
 
 Revise a política quando mudar uma configuração abaixo ou um serviço, e após cada atualização cujas notas de versão mencionem dados pessoais.
 
-<!-- source: the-periods-and-their-settings b6624f2bcac1 -->
+<!-- source: the-periods-and-their-settings d37a266f5e41 -->
 ## Os prazos e suas configurações
 
 `my instance list` mostra todas as configurações da instância e se cada uma está no valor padrão. Uma mudança em um prazo vale a partir da próxima execução do seu job horário. Valores fora do intervalo são recusados.
@@ -60,6 +60,7 @@ Estes prazos são fixos no software, e nenhuma configuração os altera:
 | Exclusão de uma conta desativada | 30 dias após a desativação |
 | Bloqueios de cadastro | 30 dias após a revogação ou a expiração; sem uma nem outra, enquanto estiverem em vigor |
 | Sessões, tokens e códigos de autorização | 30 dias após expirarem |
+| Tentativas de jobs de obter um token com uma política de confiança de um app (o `sub` e o `jti` dos tokens de ID deles) | 14 dias, e as 20 últimas de cada política de confiança |
 | Arquivos de exportação de dados e importações de dados | 7 dias |
 | Registros de atividades recebidas de outros servidores | 30 dias, e o próprio documento até 7 dias |
 | Registros de atividades entregues a outros servidores | 30 dias; a entrega de uma publicação até 30 dias após a publicação ou o seu autor serem excluídos |

@@ -45,7 +45,7 @@ A página então mostra o “ID do cliente” do app e, para um app confidencial
 vez: copie-o e guarde em um lugar seguro. Você pode registrar até 25 apps. Alguns servidores desativam o registro de apps; os
 apps já registrados continuam funcionando.
 
-<!-- source: managing-an-app-you-registered aa90e98351fa -->
+<!-- source: managing-an-app-you-registered 9ac37b61c8e7 -->
 ## Gerenciando um app que você registrou
 
 Abra o app em “Seus apps”:
@@ -55,7 +55,9 @@ Abra o app em “Seus apps”:
 - **Emitir token**: um token de acesso e um token de atualização do app para a sua própria conta, sem a página que permite
   um app, para um bot ou um script. Você escolhe os escopos do token dentro dos do app; a página diz por quanto tempo o token de
   acesso funciona, e o token de atualização recebe um novo par uma vez. Um escopo de permissão como `admin:manage_invites` só pode estar em
-  um token emitido aqui, e só para uma permissão que a sua conta tem.
+  um token emitido aqui ou concedido por uma política de confiança, e só para uma permissão que a sua conta tem.
+- **Políticas de confiança OIDC**: quais jobs no GitHub Actions, no GitLab CI ou em outra plataforma recebem um token do app para a sua própria conta, sem precisar guardar nenhum segredo. “Adicionar política de confiança” define quais jobs e os escopos que eles recebem. Quem puder executar um desses jobs pode agir como você com esses escopos até você excluir a política de confiança, o que encerra os tokens dela imediatamente. A página dela mostra as tentativas recentes e por que uma delas foi recusada.
+  [Como um job recebe seu token](../developers/authentication.md#automations-without-a-stored-secret).
 - **Configurações do app**: “Salvar alterações” vale a partir da próxima vez que alguém permitir o app; os tokens já emitidos mantêm
   os escopos deles.
 - **Excluir app**: todos os tokens do app param de funcionar imediatamente, inclusive para as outras pessoas que o permitiram.

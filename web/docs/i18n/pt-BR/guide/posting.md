@@ -97,7 +97,7 @@ aprovação” permite que todos os demais peçam, em vez de serem recusados.
 - Os pedidos que aguardam você são listados em “Aguardando aprovação”, aberto pela linha no topo das notificações. “Aprovar” adiciona a resposta, o impulso ou a citação à sua publicação, e a conversa sob ela mostra na hora uma resposta aprovada; “Recusar” a mantém de fora.
 - Na publicação de outra pessoa, “Responder” não aparece e “Impulsionar” não pode ser pressionado quando o autor não permite. Quando o autor os aprova manualmente, o formulário avisa antes de você responder, e depois de você impulsionar, a publicação diz “Impulso aguardando aprovação”.
 
-<!-- source: after-posting d355305ee37d -->
+<!-- source: after-posting 4ccfd7f2aebb -->
 ## Depois de publicar
 
 Sob uma publicação você encontra “Responder”, “Impulsionar”, “Citar”, “Favoritar”, “Reagir” e “Mais”. “Mais” tem “Copiar link”, “Abrir
@@ -122,6 +122,8 @@ o texto das publicações a um serviço de tradução, “Quem pode ver” diz p
 Imagens, GIFs, vídeo e áudio aparecem na publicação. Escolha uma imagem para abrir o visualizador: deslize ou use as setas, aplique zoom e
 leia a descrição. A mídia marcada como sensível fica oculta sob uma linha como “Imagem sensível”, até você escolher “Mostrar”. Um link em uma
 publicação aparece como um cartão. Quando a publicação termina com esse link, o cartão ocupa o lugar dele no fim do texto.
+
+Um link para uma sala de chat de voz, um evento, uma publicação, um artigo ou um perfil deste servidor também mostra um cartão, e selecioná-lo abre a página aqui. Só quem pode ver a página recebe o cartão; para as demais pessoas, o link continua sendo um link comum. O aviso de conteúdo ou a mídia sensível da publicação vinculada continuam ocultos no cartão dela. Uma publicação tem no máximo um cartão, e uma publicação com imagens ou outra mídia, uma enquete ou uma citação não tem nenhum.
 
 <!-- source: writing-an-article 7abd5d8b1ffd -->
 ## Escrevendo um artigo

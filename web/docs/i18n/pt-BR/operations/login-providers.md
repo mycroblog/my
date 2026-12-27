@@ -260,9 +260,11 @@ digitar nada. O servidor ainda verifica que a conta é a vinculada, mas essa é 
 no teclado. Prefira um provedor OpenID Connect, ou peça que os usuários mantenham uma senha ou uma passkey, quando isso
 importar.
 
-<!-- source: providers-on-an-internal-network 7f19e187a375 -->
+<!-- source: providers-on-an-internal-network 270e9c2187a4 -->
 ## Provedores em uma rede interna
 
 O servidor acessa os provedores por meio da proteção de HTTP de saída, que recusa endereços de loopback e privados. Para
 usar um provedor na sua própria rede, como um Keycloak ao lado do servidor, inclua o host ou a faixa de endereços dele em
 [`login_provider_allowed_destinations`](../reference/configuration.md#login_provider_allowed_destinations).
+
+A mesma lista decide em quais emissores internos os usuários podem confiar para as automações dos próprios apps ([documentação para desenvolvedores](../developers/authentication.md#automations-without-a-stored-secret)). Todo usuário que pode registrar um app pode então fazer o servidor ler um documento de descoberta do OpenID Connect e as chaves em um destino listado, portanto liste hosts em vez de faixas de endereços amplas.

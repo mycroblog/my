@@ -95,7 +95,9 @@ Pessoas sem uma conta no fediverso podem seguir um perfil ou uma hashtag em um l
 
 “Listas” reúne as pessoas que você segue em uma lista, para que você leia as publicações delas separadamente da sua linha do tempo inicial. Somente você vê as suas listas, e ninguém é avisado de que você as criou. Você pode adicionar apenas pessoas que segue.
 
-<!-- source: hiding-what-you-do-not-want-to-read 29d63089083e -->
+<!-- source: hiding-what-you-do-not-want-to-read 213076af0a18 -->
 ## Ocultar o que você não quer ler
+
+Para ler as publicações da própria conta sem o que ela impulsiona, abra “Mais” no perfil de uma conta que você segue e escolha “Ocultar impulsos”. Os impulsos dela saem da sua página inicial e das suas listas; você continua seguindo a conta, e o sino continua avisando sobre as novas publicações dela. O perfil informa que os impulsos estão ocultos, e “Mostrar impulsos”, ali ou em “Mais”, os traz de volta.
 
 Para silenciar contas, silenciar servidores inteiros ou bloquear contas, veja [Bloquear e silenciar](safety.md).
