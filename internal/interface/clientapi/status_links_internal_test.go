@@ -39,3 +39,24 @@ func TestFirstPageLinkOfRooms(t *testing.T) {
 		})
 	}
 }
+
+// TestFirstPageLinkOnTheOrigin checks that the links on the server's Origin name its pages as those on
+// its Host do, when the two are different hosts, and that those on another host or port do not
+// (ADR-0062 §21).
+func TestFirstPageLinkOnTheOrigin(t *testing.T) {
+	t.Parallel()
+	const id = "01890a5d-ac96-774b-bcce-b302099a8301"
+	s := &Server{o: Options{Host: "my.example", Origin: "https://web.example:8443"}}
+	for path, kind := range map[string]pageLinkKind{
+		"/voice/" + id: roomPageLink, "/events/" + id: eventPageLink, "/@alice/status/" + id: statusPageLink, "/@alice": accountPageLink,
+	} {
+		for origin, want := range map[string]pageLinkKind{
+			"https://my.example": kind, "https://web.example:8443": kind,
+			"https://web.example": noPageLink, "https://my.example:8443": noPageLink, "https://other.example": noPageLink,
+		} {
+			if got := s.firstPageLink([]string{origin + path}, s.pageHosts()); got.kind != want {
+				t.Errorf("firstPageLink(%s) = %+v, want the kind %d", origin+path, got, want)
+			}
+		}
+	}
+}
