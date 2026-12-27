@@ -133,6 +133,39 @@ func TestVoiceOperations(t *testing.T) {
 	}
 }
 
+// TestVoiceRoomMarks checks that a room tells whether the user blocks and mutes anyone in it, and
+// keeps apart the answer without the scope, which is no answer.
+func TestVoiceRoomMarks(t *testing.T) {
+	body := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, body)
+	}))
+	defer srv.Close()
+	api, _ := newTestAPI(t, srv, Config{TokenSource: StaticToken("at")})
+	yes, no := true, false
+	for _, tc := range []struct {
+		body          string
+		blocks, mutes *bool
+	}{
+		{`{"blocks_participant":true,"mutes_participant":false}`, &yes, &no},
+		{`{"mutes_participant":true}`, nil, &yes},
+		{`{}`, nil, nil},
+	} {
+		body = tc.body
+		res, err := api.GetVoiceRoomWithResponse(context.Background(), "r1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.JSON200 == nil {
+			t.Fatalf("%s: no room in the answer %s", tc.body, res.Status())
+		}
+		if got := res.JSON200; !reflect.DeepEqual(got.BlocksParticipant, tc.blocks) || !reflect.DeepEqual(got.MutesParticipant, tc.mutes) {
+			t.Errorf("%s: BlocksParticipant, MutesParticipant = %v, %v", tc.body, got.BlocksParticipant, got.MutesParticipant)
+		}
+	}
+}
+
 // TestVoiceStreamAndSignalsAreNotGenerated keeps the WebRTC operations out of the Go client.
 func TestVoiceStreamAndSignalsAreNotGenerated(t *testing.T) {
 	typ := reflect.TypeOf(&ClientWithResponses{})

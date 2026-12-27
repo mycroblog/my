@@ -29,7 +29,7 @@ import (
 // accounts received from their servers and a local account's block of a remote one, the blocks that
 // a server's list adds and lifts and the batches of every block (FEP-070c), muting with
 // and without expiry (an expired mute no longer applies on read), telling which of some accounts an
-// account mutes, paging mutes, rejecting invalid
+// account mutes, which it blocks, and which block it, paging mutes, rejecting invalid
 // mutes, deleting expired mutes with an Unmuted each, muting domains (once each, in the order of
 // their domains, with their events and replay), private notes (read by their writers alone, and
 // exported), and the property that follow_edges,
@@ -53,6 +53,7 @@ func BlockFlows(t *testing.T, newHarness FollowFactory) {
 		{"BatchesBlockHistories", blockBatchesHistories},
 		{"MutesUntilUnmutedOrExpired", muteExpires},
 		{"TellsTheMutedAmongAccounts", mutedAmong},
+		{"TellsTheBlocksAmongAccountsApart", blocksAmong},
 		{"PagesMutes", mutePages},
 		{"RejectsInvalidMutes", muteRejectsInvalid},
 		{"DeletesExpiredMutes", muteDeletesExpired},
@@ -544,6 +545,53 @@ func mutedAmong(t *testing.T, e *followEnv) {
 		t.Fatalf("Unmute = %v", err)
 	}
 	check("unmuted", alice, all)
+}
+
+// blocksAmong checks that BlocksAmong tells apart the accounts of the list that the account blocks
+// and those that block it, without a block that was lifted or that is not of the list.
+func blocksAmong(t *testing.T, e *followEnv) {
+	ctx := t.Context()
+	alice, bob, carol := e.user(t, "alice", false), e.user(t, "bob", false), e.user(t, "carol", false)
+	dave, erin := e.user(t, "dave", false), e.user(t, "erin", false)
+	e.block(t, alice, bob)
+	e.block(t, carol, alice)
+	e.block(t, alice, dave)
+	e.block(t, dave, alice)
+	e.block(t, alice, erin)
+	e.block(t, bob, carol)
+	check := func(what, account string, ids, blocks, blockedBy []string) {
+		t.Helper()
+		gotBlocks, gotBlockedBy, err := e.graph.BlocksAmong(ctx, account, ids)
+		if err != nil {
+			t.Fatalf("%s: BlocksAmong = %v", what, err)
+		}
+		for name, c := range map[string]struct {
+			got  map[string]bool
+			want []string
+		}{"blocks": {gotBlocks, blocks}, "blocked by": {gotBlockedBy, blockedBy}} {
+			n := 0
+			for _, in := range c.got {
+				if in {
+					n++
+				}
+			}
+			for _, id := range c.want {
+				if !c.got[id] {
+					t.Errorf("%s: %s = %v, want %s in it", what, name, c.got, id)
+				}
+			}
+			if n != len(c.want) {
+				t.Errorf("%s: %s = %v, want %v alone", what, name, c.got, c.want)
+			}
+		}
+	}
+	all := []string{bob, carol, dave}
+	check("alice", alice, all, []string{bob, dave}, []string{carol, dave})
+	check("the blocked", bob, []string{alice, carol}, []string{carol}, []string{alice})
+	check("no accounts", alice, nil, nil, nil)
+	e.unblock(t, alice, dave)
+	e.unblock(t, carol, alice)
+	check("after two were lifted", alice, all, []string{bob}, []string{dave})
 }
 
 func muteDeletesExpired(t *testing.T, e *followEnv) {

@@ -26,10 +26,10 @@ import (
 // the host, voice.sweep (time_limit, disabled, and concurrent sweeps that apply once), the
 // visibility and the order of the list, the reaction to suspensions and lost eligibility, the
 // operations of the participants, the host, and the co-hosts with their permissions, the co-hosts,
-// the invitations, and the bans and blocks (ADR-0100 §4, §5, §7, §11), a transport that gives no
-// grant leaving nothing behind, admissions and sessions that a change committed meanwhile does not
-// undo, and, on a media server, the reconciliation of voice.sweep (ADR-0101 §13), the following of the visibility and the speakers, and
-// the rooms opened by a schedule with their wait, co-host candidates, and invitations (ADR-0100
+// the invitations, the bans, and the blocks and mutes (ADR-0100 §4, §5, §7, §11, §18), a transport
+// that gives no grant leaving nothing behind, admissions and sessions that a change committed
+// meanwhile does not undo, and, on a media server, the reconciliation of voice.sweep (ADR-0101
+// §13), the following of the visibility and the speakers, and the rooms opened by a schedule with their wait, co-host candidates, and invitations (ADR-0100
 // §3, §4, §16). These are the flows of ADR-0153 §1, which
 // internal/flowtest/voice runs once on SQLite; VoiceRoomsContract checks the repository's methods
 // on every adapter.
@@ -57,6 +57,11 @@ func VoiceRoomsFlows(t *testing.T, newHarness VoiceFactory) {
 		{"Invites", roomsInvitations, ""},
 		{"LimitsInvitations", roomsInvitationLimit, ""},
 		{"ReactsToBlocks", roomsBlocks, ""},
+		{"MarksTheBlockedAndTheMuted", roomsMarks, ""},
+		{"TakesOutTheBlockedAsTheHostChanges", roomsHostChangeBlocks, ""},
+		{"HoldsAChangeOfHostWhileSomeoneJoins", roomsHostChangeRaces, ""},
+		{"TakesOutTheBlockedAsACandidateJoins", roomsCandidateBlocks, ""},
+		{"ListsNoRoomOfAMutedHost", roomsMutedHosts, ""},
 		{"DecidesInTheTransaction", roomsRaces, ""},
 		{"SerializesConcurrentCommands", roomsConcurrent, ""},
 		{"FailsWithoutAGrant", roomsNoGrant, ""},
@@ -111,9 +116,9 @@ type roomsMembers struct {
 	everyone bool
 	// public is the instance setting voice_public_summary.
 	public bool
-	// calls counts the calls of Follows and Blocked by name; hooks run once, outside the lock,
-	// when a call reaches their count, to commit a change between the reads of a command and
-	// its transaction.
+	// calls counts the calls of Follows and Blocked by name, and those of every read of the
+	// blocks, Blocked included, as block_reads; hooks run once, outside the lock, when a call
+	// reaches their count, to commit a change between the reads of a command and its transaction.
 	calls map[string]int
 	hooks map[string]roomsHook
 }
@@ -123,7 +128,7 @@ type roomsHook struct {
 	fn func()
 }
 
-// after runs fn once, when the call of name (follows, blocked) n calls from now starts.
+// after runs fn once, when the call of name (follows, blocked, block_reads) n calls from now starts.
 func (m *roomsMembers) after(name string, n int, fn func()) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -173,12 +178,14 @@ func (m *roomsMembers) Follows(_ context.Context, a, b string) (bool, error) {
 
 func (m *roomsMembers) Blocked(_ context.Context, a, b string) (bool, error) {
 	m.fire("blocked")
+	m.fire("block_reads")
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.blocks[[2]string{a, b}] || m.blocks[[2]string{b, a}], nil
 }
 
 func (m *roomsMembers) BlockedAmong(_ context.Context, a string, ids []string) (map[string]bool, error) {
+	m.fire("block_reads")
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := map[string]bool{}
@@ -191,6 +198,7 @@ func (m *roomsMembers) BlockedAmong(_ context.Context, a string, ids []string) (
 }
 
 func (m *roomsMembers) BlocksAmong(_ context.Context, a string, ids []string) (blocks, blockedBy map[string]bool, err error) {
+	m.fire("block_reads")
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	blocks, blockedBy = map[string]bool{}, map[string]bool{}
