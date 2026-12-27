@@ -799,6 +799,23 @@ func (s *Service) BlockedAmong(ctx context.Context, accountID string, ids []stri
 	return out, nil
 }
 
+// MutedAmong returns which of the accounts ids accountID mutes now, a mute that has expired left
+// out. It reads the relations for all of ids at once.
+func (s *Service) MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
+	out := make(map[string]bool, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	r, err := s.d.Repository.RelationsAmong(ctx, accountID, ids, s.d.Clock.Now())
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range r.Muted {
+		out[id] = true
+	}
+	return out, nil
+}
+
 // CandidateRelations returns the relations of viewerID with the accounts ids, by account ID;
 // every account in ids has an entry. It reads each relation for all of ids at once.
 func (s *Service) CandidateRelations(ctx context.Context, viewerID string, ids []string) (map[string]CandidateRelation, error) {

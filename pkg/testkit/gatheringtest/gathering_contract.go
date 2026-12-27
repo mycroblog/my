@@ -129,10 +129,11 @@ type relations struct {
 	mu      sync.Mutex
 	follows map[[2]string]bool
 	blocks  map[[2]string]bool
+	mutes   map[[2]string]bool // by the account that mutes and the muted one
 }
 
 func newRelations() *relations {
-	return &relations{follows: map[[2]string]bool{}, blocks: map[[2]string]bool{}}
+	return &relations{follows: map[[2]string]bool{}, blocks: map[[2]string]bool{}, mutes: map[[2]string]bool{}}
 }
 
 func (r *relations) follow(follower, followee string) {
@@ -153,6 +154,16 @@ func (r *relations) BlockedAmong(_ context.Context, id string, ids []string) (ma
 	out := map[string]bool{}
 	for _, o := range ids {
 		out[o] = r.blocks[[2]string{id, o}] || r.blocks[[2]string{o, id}]
+	}
+	return out, nil
+}
+
+func (r *relations) MutedAmong(_ context.Context, id string, ids []string) (map[string]bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := map[string]bool{}
+	for _, o := range ids {
+		out[o] = r.mutes[[2]string{id, o}]
 	}
 	return out, nil
 }

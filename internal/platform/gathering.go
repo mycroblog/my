@@ -284,11 +284,15 @@ func (m gatheringMembers) EveryoneCreates(ctx context.Context) (bool, error) {
 	return s.EventCreators() == instance.EventCreatorsEveryone, nil
 }
 
-// gatheringRelations reads the follows and blocks of the events from the graph module.
+// gatheringRelations reads the follows, blocks, and mutes of the events from the graph module.
 type gatheringRelations struct{ a *App }
 
 func (r gatheringRelations) BlockedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
 	return voiceRelations(r).BlockedAmong(ctx, accountID, ids)
+}
+
+func (r gatheringRelations) MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
+	return r.a.Graph.MutedAmong(ctx, accountID, ids)
 }
 
 func (r gatheringRelations) Following(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {

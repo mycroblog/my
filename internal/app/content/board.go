@@ -401,12 +401,18 @@ type BoardPage struct {
 	Next string
 }
 
+// boardScans is how many times Board reads the posts of a board at most for one page: who hides a
+// post from a viewer is decided in the application, so a page may have to read past the hidden ones.
+const boardScans = 10
+
 // Board returns a page of the posts of the board of the event gatheringID as viewer, a local
 // account, sees them, newest first: up to limit posts older than the cursor before ("" for the
 // newest). It fails with ErrNotFound for an event that the viewer does not see and with
 // ErrNotBoardReader for a viewer who does not read its board. A post that the viewer may not see
-// (its author blocks the viewer) is left out, so a page may be shorter than limit and still have
-// a next page.
+// (its author blocks the viewer), and one of an author whom the viewer mutes, the organizer
+// included (ADR-0161 §18), is left out and the next ones fill the page; only past boardScans reads
+// may a page be shorter than limit and still have a next page. A muted author's post is read by its
+// ID all the same, as everywhere else.
 func (r *Reader) Board(ctx context.Context, viewer Viewer, gatheringID, before string, limit int) (BoardPage, error) {
 	if viewer.Kind != ViewerLocal || viewer.AccountID == "" || r.d.Boards == nil {
 		return BoardPage{}, fmt.Errorf("event %s: %w", gatheringID, ErrNotFound)
@@ -421,20 +427,57 @@ func (r *Reader) Board(ctx context.Context, viewer Viewer, gatheringID, before s
 	case !a.Reads:
 		return BoardPage{}, fmt.Errorf("event %s: %w", gatheringID, ErrNotBoardReader)
 	}
-	ids, err := r.d.Statuses.ListLiveBoardStatusIDs(ctx, gatheringID, before, limit+1)
-	if err != nil {
-		return BoardPage{}, err
-	}
-	var out BoardPage
-	if len(ids) > limit {
-		ids = ids[:limit]
-		out.Next = ids[limit-1]
-	}
-	board := *r
-	board.aud = board.aud.onBoard()
+	board := r.onBoard()
 	board.aud.known = &knownBoard{gatheringID: gatheringID, viewerID: viewer.AccountID, access: a}
-	if out.Statuses, err = board.Views(ctx, viewer, ids); err != nil {
-		return BoardPage{}, err
+	var out BoardPage
+	for range boardScans {
+		ids, err := r.d.Statuses.ListLiveBoardStatusIDs(ctx, gatheringID, before, limit+1)
+		if err != nil {
+			return BoardPage{}, err
+		}
+		views, err := board.unmutedViews(ctx, viewer, ids)
+		if err != nil {
+			return BoardPage{}, err
+		}
+		out.Statuses = append(out.Statuses, views...)
+		if len(out.Statuses) > limit {
+			out.Statuses = out.Statuses[:limit]
+			out.Next = out.Statuses[limit-1].Status.ID
+			return out, nil
+		}
+		if len(ids) <= limit {
+			return out, nil
+		}
+		before = ids[len(ids)-1]
+	}
+	// The scans ran out before the page filled: the next page goes on after the last post read.
+	out.Next = before
+	return out, nil
+}
+
+// unmutedViews is Views without the statuses of the authors whom viewer, a local account, mutes,
+// judged by the relationships that the page read.
+func (r *Reader) unmutedViews(ctx context.Context, viewer Viewer, ids []string) ([]StatusView, error) {
+	page, err := r.page(ctx, viewer, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]StatusView, 0, len(ids))
+	for _, id := range ids {
+		v, err := page.View(ctx, viewer, id)
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		rel, err := page.d.Relationships.Relationship(ctx, viewer.AccountID, v.Status.AuthorAccountID)
+		if err != nil {
+			return nil, err
+		}
+		if !rel.Muting {
+			out = append(out, v)
+		}
 	}
 	return out, nil
 }
