@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/uow"
@@ -189,6 +190,10 @@ func (s *Service) Join(ctx context.Context, accountID, roomID string) (Joined, e
 	if err != nil {
 		return Joined{}, err
 	}
+	own, err := s.readCandidateBlocks(ctx, v, accountID)
+	if err != nil {
+		return Joined{}, err
+	}
 	now := s.now()
 	part := Participation{ID: s.d.IDs.NewID(), RoomID: roomID, AccountID: accountID, JoinedAt: now}
 	session := newSessionID(now)
@@ -209,7 +214,9 @@ func (s *Service) Join(ctx context.Context, accountID, roomID string) (Joined, e
 	if prev != nil {
 		locked = append(locked, prev.RoomID)
 	}
+	var left []previous
 	err = s.roomTx(ctx, locked, func(tx uow.Tx, rec RoomRecord) error {
+		left = nil
 		if rec.Head.State != voice.StateOpen {
 			return ErrNotFound
 		}
@@ -248,12 +255,14 @@ func (s *Service) Join(ctx context.Context, accountID, roomID string) (Joined, e
 		if !scheduled {
 			return nil
 		}
-		return s.joinScheduledTx(ctx, tx, rec, part, first)
+		left, err = s.joinScheduledTx(ctx, tx, rec, part, first, own)
+		return err
 	})
 	if err != nil {
 		return Joined{}, s.joinFailed(ctx, part.ID, session, err)
 	}
 	s.forget(ctx, prev)
+	s.forgetLeft(ctx, left)
 	if err := s.recheckBlocks(ctx, roomID, accountID); err != nil {
 		return Joined{}, err
 	}
@@ -287,7 +296,9 @@ func (s *Service) admitTx(ctx context.Context, tx uow.Tx, rec RoomRecord, viewer
 // recheckBlocks reads, after a join committed, the blocks of accountID with the host and the
 // co-hosts of the room. A block that committed while the join decided, whose projector did not
 // see the participation yet, takes the account out (blocked) and fails with ErrNotFound; the
-// projector of a block that commits later sees the participation.
+// projector of a block that commits later sees the participation. An account that joined as a
+// co-host (ADR-0100 §16) takes out the participants in a block relation with it who joined, or
+// whose block committed, while the join decided.
 func (s *Service) recheckBlocks(ctx context.Context, roomID, accountID string) error {
 	v, err := s.view(ctx, roomID)
 	if err != nil {
@@ -303,6 +314,18 @@ func (s *Service) recheckBlocks(ctx context.Context, roomID, accountID string) e
 				return err
 			}
 			return ErrNotFound
+		}
+	}
+	if !slices.ContainsFunc(v.Participants, func(p Participant) bool { return p.AccountID == accountID && p.Cohost() }) {
+		return nil
+	}
+	b, err := s.readKeeperBlocks(ctx, v.Participants, accountID)
+	if err != nil {
+		return err
+	}
+	for _, id := range trueKeys(b.blocked[accountID]) {
+		if err := s.CheckBlock(ctx, accountID, id); err != nil {
+			return err
 		}
 	}
 	return nil

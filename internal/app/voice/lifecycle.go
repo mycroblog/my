@@ -88,6 +88,9 @@ type keeperBlocks struct {
 	blocked map[string]map[string]bool
 	// sessions are the sessions of the blocked participants, by participation.
 	sessions map[string]string
+	// rechecked reports that the caller reads the blocks of those who joined after the read once
+	// more after its commit (recheckBlocks), so that they do not fail it.
+	rechecked bool
 }
 
 // readKeeperBlocks reads the block relations of the participants ps with each of candidates.
@@ -118,7 +121,7 @@ func (s *Service) readKeeperBlocks(ctx context.Context, ps []Participant, candid
 // leaveBlockedTx takes the participants of a room in a block relation with keeper, its new host or
 // co-host, out of it (blocked, ADR-0100 §11, §18), and returns them, whose sessions the caller
 // forgets after the commit (forgetLeft). It leaves alone the participant except, "" for none. A
-// participant who joined after b was read fails it with ErrConflict.
+// participant who joined after b was read fails it with ErrConflict, unless b.rechecked.
 func (s *Service) leaveBlockedTx(ctx context.Context, tx uow.Tx, roomID, keeper, except string, b keeperBlocks, at time.Time) ([]previous, error) {
 	blocked, read := b.blocked[keeper]
 	if !read {
@@ -133,7 +136,7 @@ func (s *Service) leaveBlockedTx(ctx context.Context, tx uow.Tx, roomID, keeper,
 		switch {
 		case p.AccountID == keeper, p.AccountID == except:
 			continue
-		case !b.read[p.AccountID]:
+		case !b.read[p.AccountID] && !b.rechecked:
 			return nil, ErrConflict
 		case !blocked[p.AccountID]:
 			continue
