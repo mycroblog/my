@@ -7,6 +7,7 @@
 // held to it.
 
 import { expect, type Locator, type Page } from "@playwright/test";
+import { Confirmation } from "./security";
 import { answered } from "./write";
 
 /** `text` as a part of a pattern that matches it and nothing else. */
@@ -96,6 +97,56 @@ class OwnApp {
     await main.getByRole("button", { name: "Issue token", exact: true }).click();
     const issued = (await (await asked).json()) as { access_token: string; refresh_token: string; scope: string };
     return { accessToken: issued.access_token, refreshToken: issued.refresh_token, scope: issued.scope };
+  }
+
+  /** The section of the app's trust policies, whose title counts them. */
+  get trusts(): Locator {
+    return this.page.getByRole("main").getByRole("region", { name: /^OIDC trust policies(?: \d+)?$/ });
+  }
+
+  /**
+   * The row of the trust policy of another platform than GitHub that accepts `subject` alone, which names it: a value
+   * without a separator, since a long one is drawn in pieces that the browser names with a space between them.
+   */
+  trust(subject: string): Locator {
+    return this.trusts.getByRole("link", { name: new RegExp(`^${literal(subject)} .+$`) });
+  }
+
+  /**
+   * Follows Add a trust policy, fills the form for another platform than GitHub and sends it, confirming with
+   * `password`, and returns once the server has answered and the app's screen is back.
+   */
+  async addTrust(policy: { issuer: string; subject: string; scopes: string }, password: string): Promise<void> {
+    await this.trusts.getByRole("link", { name: "Add a trust policy", exact: true }).click();
+    const main = this.page.getByRole("main");
+    // The radio's input covers its words: the input is what a pointer meets.
+    await main.getByRole("radio", { name: "Another platform", exact: true }).click();
+    await main.getByRole("textbox", { name: "Issuer", exact: true }).fill(policy.issuer);
+    await main.getByRole("textbox", { name: "Accepted values of sub", exact: true }).fill(policy.subject);
+    await main.getByRole("textbox", { name: "Scopes", exact: true }).fill(policy.scopes);
+    await main.getByRole("button", { name: "Add a trust policy", exact: true }).click();
+    await answered(this.page, { methods: ["POST"], path: /\/oauth_apps\/[^/]+\/trusts$/ }, async () => {
+      await new Confirmation(this.page).withPassword(password);
+    });
+    await expect(this.heading).toBeVisible();
+  }
+
+  /**
+   * Follows the row of the trust policy that accepts `subject` to its screen and deletes it there with its
+   * confirmation, and returns once the server has answered and the app's screen is back.
+   */
+  async deleteTrust(subject: string): Promise<void> {
+    await this.trust(subject).click();
+    await this.page
+      .getByRole("main")
+      .getByRole("region", { name: "Delete trust policy", exact: true })
+      .getByRole("button", { name: "Delete", exact: true })
+      .click();
+    const confirmation = this.page.getByRole("alertdialog", { name: "Delete this trust policy?", exact: true });
+    await answered(this.page, { methods: ["DELETE"], path: /\/oauth_apps\/[^/]+\/trusts\/[^/]+$/ }, async () => {
+      await confirmation.getByRole("button", { name: "Delete", exact: true }).click();
+    });
+    await expect(this.heading).toBeVisible();
   }
 
   /** The access token, shown once it is issued. */
