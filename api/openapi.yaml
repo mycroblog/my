@@ -30832,6 +30832,48 @@ components:
         summary:
           description: The summary of the revision.
           type: string
+    StatusEvent:
+      description: |
+        The event of this server that a status's text links to (`/events/{id}` on the server's domain),
+        as the user sees it when the status is read. Present only for a signed-in user who sees the
+        event, with `read:events`; for anyone else it is omitted and the link stays a plain link. It
+        never tells where the event is. It does not change while the status is shown.
+
+        A status has at most one of `voice_room`, `event`, and `linked_status`: the first link of its
+        text to a room, an event, or a post of this server decides, whether or not the user sees what it
+        names. Clients show it in place of `card`, and may then leave the trailing link to it out of the
+        text, as for `card`.
+      type: object
+      required:
+        - id
+        - title
+        - starts_at
+        - ends_at
+        - time_zone
+        - state
+        - organizer
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        starts_at:
+          description: As `starts_at` of `Event`.
+          type: string
+          format: date-time
+        ends_at:
+          description: As `ends_at` of `Event`; the event is over once it is past.
+          type: string
+          format: date-time
+        time_zone:
+          description: The IANA name of the event's time zone.
+          type: string
+        state:
+          $ref: '#/components/schemas/EventState'
+        organizer:
+          description: As `organizer` of `Event`.
+          allOf:
+            - $ref: '#/components/schemas/Account'
     StatusEventBoard:
       description: |
         The board of an event that a status is posted on (`listEventBoard`). A board post is seen only
@@ -31035,6 +31077,10 @@ components:
           $ref: '#/components/schemas/LinkCard'
         voice_room:
           $ref: '#/components/schemas/StatusVoiceRoom'
+        event:
+          $ref: '#/components/schemas/StatusEvent'
+        linked_status:
+          $ref: '#/components/schemas/StatusLinkedStatus'
         quote:
           description: |
             The status that this status quotes; omitted when it quotes none, and in a
@@ -31127,6 +31173,50 @@ components:
       type: string
       minLength: 1
       maxLength: 35
+    StatusLinkedStatus:
+      description: |
+        A preview of the post or the article that a status's text links to by its page on this server,
+        as the user sees it when the status is read. It is omitted when the user may not see the post,
+        mutes its author, or hides it with a keyword filter, and when the status quotes a post; the link
+        then stays a plain link. It is not a quote: it needs no approval, notifies nobody, and is never
+        federated. It holds no card of its own. See `StatusEvent` for which link decides and how clients
+        show it.
+      type: object
+      required:
+        - id
+        - account
+        - created_at
+        - excerpt
+        - sensitive
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        account:
+          $ref: '#/components/schemas/Account'
+        created_at:
+          type: string
+          format: date-time
+        title:
+          description: The title of an article; omitted for any other post.
+          type: string
+        content_warning:
+          description: The content warning; `excerpt` is then empty and `image` omitted. Omitted for none.
+          type: string
+        excerpt:
+          description: |
+            The start of the text, or the summary of an article, as plain text of up to 200 characters;
+            empty for none.
+          type: string
+        language:
+          description: The language of the texts, BCP 47; omitted when unknown.
+          type: string
+        sensitive:
+          description: Whether the media are marked sensitive; `image` is then omitted.
+          type: boolean
+        image:
+          description: The cover of an article, or the first image of the post; omitted for none.
+          allOf:
+            - $ref: '#/components/schemas/LinkCardImage'
     StatusMediaInput:
       description: The media to attach, in order.
       type: array
@@ -31355,7 +31445,8 @@ components:
       description: |
         The voice chat room of the first link in a status's text to a room of this server
         (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-        that a start post announces, or one whose link a status shares. Present only for a signed-in
+        that a start post announces, or one whose link a status shares. An earlier link to an event or
+        a post of this server takes its place (`StatusEvent`). Present only for a signed-in
         user of this server who sees the room; for anyone else it is omitted and the link stays a
         plain link. It does not change while the status is shown: the streams send no update of it.
 

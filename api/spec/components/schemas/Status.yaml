@@ -190,6 +190,10 @@ properties:
     $ref: ./LinkCard.yaml
   voice_room:
     $ref: ./StatusVoiceRoom.yaml
+  event:
+    $ref: ./StatusEvent.yaml
+  linked_status:
+    $ref: ./StatusLinkedStatus.yaml
   quote:
     description: |
       The status that this status quotes; omitted when it quotes none, and in a

@@ -17417,6 +17417,17 @@ type Status struct {
 	// image, and the rest as text. Empty for a boost, whose emoji are those of `boost`.
 	Emojis []CustomEmoji `json:"emojis"`
 
+	// Event The event of this server that a status's text links to (`/events/{id}` on the server's domain),
+	// as the user sees it when the status is read. Present only for a signed-in user who sees the
+	// event, with `read:events`; for anyone else it is omitted and the link stays a plain link. It
+	// never tells where the event is. It does not change while the status is shown.
+	//
+	// A status has at most one of `voice_room`, `event`, and `linked_status`: the first link of its
+	// text to a room, an event, or a post of this server decides, whether or not the user sees what it
+	// names. Clients show it in place of `card`, and may then leave the trailing link to it out of the
+	// text, as for `card`.
+	Event *StatusEvent `json:"event,omitempty"`
+
 	// EventBoard The board of an event that the status is posted on; omitted for any other status.
 	EventBoard *StatusEventBoard `json:"event_board,omitempty"`
 
@@ -17461,6 +17472,14 @@ type Status struct {
 
 	// Language The BCP 47 language tag of the text; `und` when it is unknown.
 	Language string `json:"language"`
+
+	// LinkedStatus A preview of the post or the article that a status's text links to by its page on this server,
+	// as the user sees it when the status is read. It is omitted when the user may not see the post,
+	// mutes its author, or hides it with a keyword filter, and when the status quotes a post; the link
+	// then stays a plain link. It is not a quote: it needs no approval, notifies nobody, and is never
+	// federated. It holds no card of its own. See `StatusEvent` for which link decides and how clients
+	// show it.
+	LinkedStatus *StatusLinkedStatus `json:"linked_status,omitempty"`
 
 	// MediaAttachments The attached media, in order.
 	MediaAttachments []MediaAttachment `json:"media_attachments"`
@@ -17527,7 +17546,8 @@ type Status struct {
 
 	// VoiceRoom The voice chat room of the first link in a status's text to a room of this server
 	// (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-	// that a start post announces, or one whose link a status shares. Present only for a signed-in
+	// that a start post announces, or one whose link a status shares. An earlier link to an event or
+	// a post of this server takes its place (`StatusEvent`). Present only for a signed-in
 	// user of this server who sees the room; for anyone else it is omitted and the link stays a
 	// plain link. It does not change while the status is shown: the streams send no update of it.
 	//
@@ -17593,6 +17613,40 @@ type StatusEditArticle struct {
 	Title string `json:"title"`
 }
 
+// StatusEvent The event of this server that a status's text links to (`/events/{id}` on the server's domain),
+// as the user sees it when the status is read. Present only for a signed-in user who sees the
+// event, with `read:events`; for anyone else it is omitted and the link stays a plain link. It
+// never tells where the event is. It does not change while the status is shown.
+//
+// A status has at most one of `voice_room`, `event`, and `linked_status`: the first link of its
+// text to a room, an event, or a post of this server decides, whether or not the user sees what it
+// names. Clients show it in place of `card`, and may then leave the trailing link to it out of the
+// text, as for `card`.
+type StatusEvent struct {
+	// EndsAt As `ends_at` of `Event`; the event is over once it is past.
+	EndsAt time.Time `json:"ends_at"`
+
+	// Id The ID of a resource, a UUIDv7 in its canonical string form.
+	//
+	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+	Id Id `json:"id"`
+
+	// Organizer As `organizer` of `Event`.
+	Organizer Account `json:"organizer"`
+
+	// StartsAt As `starts_at` of `Event`.
+	StartsAt time.Time `json:"starts_at"`
+
+	// State Whether an event is `unscheduled` (it polls its date and no candidate was confirmed yet),
+	// `scheduled`, or `canceled`. An event that ended is still `scheduled`: its `ends_at` is in the
+	// past.
+	State EventState `json:"state"`
+
+	// TimeZone The IANA name of the event's time zone.
+	TimeZone string `json:"time_zone"`
+	Title    string `json:"title"`
+}
+
 // StatusEventBoard The board of an event that a status is posted on (`listEventBoard`). A board post is seen only
 // by the readers of the board, is never boosted or quoted, and is replied to only from the
 // board, by the users who may post on it.
@@ -17611,6 +17665,42 @@ type StatusHistory struct {
 
 // StatusLanguageInput A BCP 47 language tag; omitted means the user's default post language.
 type StatusLanguageInput = string
+
+// StatusLinkedStatus A preview of the post or the article that a status's text links to by its page on this server,
+// as the user sees it when the status is read. It is omitted when the user may not see the post,
+// mutes its author, or hides it with a keyword filter, and when the status quotes a post; the link
+// then stays a plain link. It is not a quote: it needs no approval, notifies nobody, and is never
+// federated. It holds no card of its own. See `StatusEvent` for which link decides and how clients
+// show it.
+type StatusLinkedStatus struct {
+	// Account An account, as clients show it.
+	Account Account `json:"account"`
+
+	// ContentWarning The content warning; `excerpt` is then empty and `image` omitted. Omitted for none.
+	ContentWarning *string   `json:"content_warning,omitempty"`
+	CreatedAt      time.Time `json:"created_at"`
+
+	// Excerpt The start of the text, or the summary of an article, as plain text of up to 200 characters;
+	// empty for none.
+	Excerpt string `json:"excerpt"`
+
+	// Id The ID of a resource, a UUIDv7 in its canonical string form.
+	//
+	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+	Id Id `json:"id"`
+
+	// Image The cover of an article, or the first image of the post; omitted for none.
+	Image *LinkCardImage `json:"image,omitempty"`
+
+	// Language The language of the texts, BCP 47; omitted when unknown.
+	Language *string `json:"language,omitempty"`
+
+	// Sensitive Whether the media are marked sensitive; `image` is then omitted.
+	Sensitive bool `json:"sensitive"`
+
+	// Title The title of an article; omitted for any other post.
+	Title *string `json:"title,omitempty"`
+}
 
 // StatusMediaInput The media to attach, in order.
 type StatusMediaInput = []StatusMediaItem
@@ -17856,7 +17946,8 @@ type StatusTranslationRequest struct {
 
 // StatusVoiceRoom The voice chat room of the first link in a status's text to a room of this server
 // (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-// that a start post announces, or one whose link a status shares. Present only for a signed-in
+// that a start post announces, or one whose link a status shares. An earlier link to an event or
+// a post of this server takes its place (`StatusEvent`). Present only for a signed-in
 // user of this server who sees the room; for anyone else it is omitted and the link stays a
 // plain link. It does not change while the status is shown: the streams send no update of it.
 //
