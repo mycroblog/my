@@ -68,6 +68,7 @@ import {
   IconDeviceFloppy,
   IconDoorExit,
   IconDots,
+  IconEar,
   IconExternalLink,
   IconEye,
   IconEyeOff,
@@ -78,6 +79,7 @@ import {
   IconFlag,
   IconGauge,
   IconGavel,
+  IconHandOff,
   IconHandStop,
   IconHash,
   IconHeart,
@@ -322,6 +324,11 @@ export const icons = {
   // the browser held back until a press (a speaker, apart from mute's crossed one).
   hand: { off: IconHandStop, on: "tile" },
   hear: { off: IconVolume },
+  // What a host does to someone in the room, none of it about the sound the reader hears: turning their microphone off,
+  // making them a listener again, and declining their raised hand (lowered, apart from the hand that is raised).
+  muteMicrophone: { off: IconMicrophoneOff },
+  listener: { off: IconEar },
+  declineHand: { off: IconHandOff },
   // Signing in: an arrow into a door.
   signIn: { off: IconLogin2, directional: true },
   github: { off: IconBrandGithub },

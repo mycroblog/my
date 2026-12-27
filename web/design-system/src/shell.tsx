@@ -530,6 +530,10 @@ export function FrameFoot({ children }: { children: ReactNode }) {
       className={[
         "sticky bottom-0 z-1 -mx-shell-edge bg-surface px-shell-edge py-shell-inset",
         "max-tablet:bottom-[var(--shell-dock,calc(var(--shell-bar)+var(--shell-call)))] tablet:mx-0 tablet:px-0",
+        // What takes the focus in the foot is in view already: its margin gives back the page's scroll padding, which
+        // would scroll the page under the reader at each step.
+        "[:where(&)_*]:scroll-mb-[calc(-1*var(--shell-foot,0px))]",
+        "max-tablet:[:where(&)_*]:scroll-mb-[calc(-1*(var(--shell-foot,0px)+var(--shell-dock,0px)))]",
       ].join(" ")}
     >
       {children}
@@ -1464,6 +1468,10 @@ const call = tv({
     name: "min-w-0 truncate",
     count: "flex-none",
     detail: "truncate",
+    // What waits for the reader in the room: its glyph before the words of the detail, and in the rail, which shows no
+    // words, the glyph and the figure under the room's link.
+    marked: "flex min-w-0 items-center gap-entry-caption",
+    mark: "",
     actions: "flex flex-none items-center gap-shell-inset",
     button: ["box-border inline-flex flex-none items-center justify-center gap-icon-button-gap", callTarget],
     buttonLabel: "sr-only",
@@ -1497,6 +1505,7 @@ const call = tv({
         ],
         // In the rail, the room's name and detail name its link for assistive technology, and its tooltip shows them.
         lines: "sr-only desktop:not-sr-only desktop:grid",
+        mark: "inline-flex items-center gap-[0.125rem] desktop:hidden",
         actions: "flex-col desktop:flex-row desktop:flex-wrap",
         // In the rail, a tile of its glyph alone, named; from `desktop`, a line of its own over the two buttons.
         hear: [
@@ -1541,6 +1550,7 @@ const callLook = tv({
     ],
     name: "font-label",
     detail: "text-caption text-muted-text",
+    mark: "text-caption font-label text-text",
     button: [
       "cursor-pointer rounded-control",
       "border-0 p-0 font-sans text-caption font-label text-text outline-hidden data-pressed:translate-y-press",
@@ -1582,6 +1592,8 @@ function CallPart({
     | "name"
     | "count"
     | "detail"
+    | "marked"
+    | "mark"
     | "actions"
     | "button"
     | "buttonLabel"
@@ -1610,12 +1622,14 @@ function CallPart({
  * spinner stands in the room's glyph and the detail says so; while the browser holds the room's sound back until a
  * press, `hear` is the bar's strongest part, knocked out, with its words: above the tab bar a line of its own over the
  * room, at the rail's end a tile before the microphone, and from `desktop` a line of its own over the two buttons.
+ * What waits for the reader in the room (`mark`) takes the detail's place, in words after its glyph.
  */
 export function CallBar({
   href,
   room,
   count,
   detail,
+  mark,
   busy = false,
   hear,
   muted,
@@ -1630,6 +1644,11 @@ export function CallBar({
   count?: Headcount | undefined;
   /** Who hosts it, or what the call is going through ("Reconnecting…", "The host muted you"). */
   detail: string;
+  /**
+   * What waits for the reader in the room, which the detail says (hands raised, that they may now speak): its glyph
+   * before the detail, then in the text's color; in the rail, the glyph and the figure, where it counts.
+   */
+  mark?: { icon: IconName; figure?: string | undefined } | undefined;
   /** The call connects, or connects again. */
   busy?: boolean | undefined;
   /** The browser holds the room's sound back until the reader presses this ("Tap to hear"). */
@@ -1673,9 +1692,18 @@ export function CallBar({
             </CallPart>
           )}
         </CallPart>{" "}
-        <CallPart part="detail" as={<span className={look.detail()} />}>
-          {detail}
-        </CallPart>
+        {mark === undefined ? (
+          <CallPart part="detail" as={<span className={look.detail()} />}>
+            {detail}
+          </CallPart>
+        ) : (
+          <CallPart part="marked" as={<span className={look.mark()} />}>
+            <Icon name={mark.icon} place="caption" />
+            <CallPart part="detail" as={<span />}>
+              {detail}
+            </CallPart>
+          </CallPart>
+        )}
       </CallPart>
     </CallPart>
   );
@@ -1705,6 +1733,12 @@ export function CallBar({
         </TooltipTrigger>
       ) : (
         link
+      )}
+      {place === "side" && mark !== undefined && (
+        <CallPart part="mark" as={<span className={look.mark()} aria-hidden="true" />}>
+          <Icon name={mark.icon} place="caption" />
+          {mark.figure}
+        </CallPart>
       )}
       <CallPart part="actions" as={<span />}>
         {place !== "dock" && hearing}

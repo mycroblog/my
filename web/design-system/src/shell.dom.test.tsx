@@ -335,6 +335,23 @@ test("the call's bar is a group named by its room, whose name and detail lead to
   expect(room.getAttribute("href")).toBe("/voice/1");
 });
 
+test("what waits for the reader in the room is said once by the room's link, and its figure in the rail is not heard", () => {
+  render(
+    <CallBar
+      href="/voice/1"
+      room="Coffee"
+      detail="4 hands raised"
+      mark={{ icon: "hand", figure: "4" }}
+      leaveLabel="Leave"
+      onLeave={() => undefined}
+    />,
+  );
+
+  const bar = screen.getByRole("group", { name: "Coffee" });
+  expect(within(bar).getByRole("link", { name: "Coffee 4 hands raised" })).toBeDefined();
+  expect(within(bar).getByText("4", { exact: true }).closest("[aria-hidden=true]")).not.toBeNull();
+});
+
 test("the call's microphone is a button named Unmute while muted, with no pressed state, and leaving comes last", async () => {
   const user = userEvent.setup();
   const did = callBar(true);

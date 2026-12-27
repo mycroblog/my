@@ -62,9 +62,9 @@ export function hostOperations(
 /** The glyph of each operation in the menu. */
 const opIcons = {
   grant: "microphone",
-  dismiss: "hand",
-  revoke: "hear",
-  mute: "mute",
+  dismiss: "declineHand",
+  revoke: "listener",
+  mute: "muteMicrophone",
   remove: "leave",
   cohost: "members",
   uncohost: "members",
