@@ -30,6 +30,7 @@ var writesWithoutIdempotencyKey = []struct{ method, path string }{
 	{http.MethodPost, "/oauth_apps"},
 	{http.MethodPost, "/oauth_apps/*/rotate_secret"},
 	{http.MethodPost, "/oauth_apps/*/tokens"},
+	{http.MethodPost, "/oauth_apps/*/trusts"},
 	{http.MethodPost, "/voice/rooms"},
 	{http.MethodPost, "/voice/rooms/*/participation"},
 	{http.MethodPost, "/voice/rooms/*/grant"},

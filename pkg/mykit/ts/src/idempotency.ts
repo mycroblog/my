@@ -23,6 +23,7 @@ export const writesWithoutIdempotencyKey: readonly { readonly method: string; re
   { method: "POST", path: "/oauth_apps" },
   { method: "POST", path: "/oauth_apps/{id}/rotate_secret" },
   { method: "POST", path: "/oauth_apps/{id}/tokens" },
+  { method: "POST", path: "/oauth_apps/{id}/trusts" },
   { method: "POST", path: "/voice/rooms" },
   { method: "POST", path: "/voice/rooms/{id}/participation" },
   { method: "POST", path: "/voice/rooms/{id}/grant" },
