@@ -4,47 +4,24 @@
 // neighbours, the card of an outside page and of a voice chat room; an event in each of its states; a post with a
 // picture above and beside its text, behind a content warning, with sensitive media and without text; an article with
 // and without a cover; a profile with and without a bio; long titles, names and handles, in en and ja; and a post that
-// quotes one with such a link, which draws none. The words are the catalog's (`useWords`), but for an article's.
+// quotes one with such a link, which draws none. Each is the post itself, from a status with what its link names.
 
-import { Avatar, dateFormat, EventTime, PageCard, useLocale, useTimeZone } from "@my/design-system";
 import { rootPx } from "@my/design-tokens";
-import { Options } from "@my/devtools/options";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { AccountName, handleOf, nameOf } from "./account";
-import { plainText } from "./diff";
-import { useEventWhen } from "./event-time";
-import { stringsIn } from "./locale";
-import {
-  PostAccountCard,
-  PostEventCard,
-  PostStatusCard,
-  type PostEvent,
-  type PostLinkedAccount,
-  type PostLinkedStatus,
-} from "./page-cards";
 import { accountPath, eventPath, statusPath } from "./paths";
 import { Post } from "./post";
+import { ServerDomain } from "./post-content";
 import { accountOf, blurhashes, mediaPosts, roomPosts, scenes, statusOf, type TimelinePost } from "./post.samples";
-import type { PostAccount } from "./status";
-
-/** The words of the cards, in the story's locale; an article's is a sample of the design system's `article.kind`. */
-function useWords() {
-  const { t, lang } = stringsIn(useLocale().locale);
-  return {
-    event: t("page_card.event"),
-    post: t("page_card.post"),
-    article: lang === "ja" ? "記事" : "Article",
-    profile: t("page_card.profile"),
-    withheld: t("page_card.sensitive_media"),
-  };
-}
+import type { PostAccount, PostEvent, PostLinkedAccount, PostLinkedStatus } from "./status";
 
 const hour = 3_600_000;
 const day = 24 * hour;
-// The stories' moment, fixed so that a shot shows the same days.
-const now = Date.parse("2026-11-19T03:00:00Z");
-const at = (ms: number) => new Date(now + ms).toISOString();
+// The stories' events, on fixed days, so that a shot shows the same ones: ahead of any reader, or past for all. A card
+// names no year.
+const ahead = Date.parse("2096-11-15T03:00:00Z");
+const past = Date.parse("2026-11-19T03:00:00Z");
+const iso = (ms: number) => new Date(ms).toISOString();
 
 const sampled = (id: string): TimelinePost => {
   const post = [...mediaPosts, ...roomPosts].find((p) => p.id === id);
@@ -67,8 +44,8 @@ const longNamedJa: PostAccount = accountOf({
 const event = (over: Partial<PostEvent> = {}): PostEvent => ({
   id: "1",
   title: "Book club: The Left Hand of Darkness",
-  starts_at: at(2 * day),
-  ends_at: at(2 * day + 2 * hour),
+  starts_at: iso(ahead + 2 * day),
+  ends_at: iso(ahead + 2 * day + 2 * hour),
   time_zone: "Asia/Tokyo",
   state: "scheduled",
   organizer: sora,
@@ -107,10 +84,41 @@ const profile = (over: Partial<PostLinkedAccount> = {}): PostLinkedAccount => ({
   ...over,
 });
 
-/** A post of a timeline that says `text`, with `card` where its link card would be. */
-function Linking({ text, card }: { text: string; card: ReactNode }) {
-  const status = statusOf({ ...sampled("card-ja"), id: text, lang: "en", text, card: undefined }, text);
-  return <Post status={{ ...status, card: undefined }} details={card} onAction={() => undefined} />;
+/** What a post links to, one of the three, as its status has it. */
+type Links = { event: PostEvent } | { linked_status: PostLinkedStatus } | { linked_account: PostLinkedAccount };
+
+const pathOf = (links: Links) =>
+  "event" in links
+    ? eventPath(links.event.id)
+    : "linked_status" in links
+      ? statusPath(links.linked_status)
+      : accountPath(links.linked_account);
+
+/** A post of a timeline that says `text` and ends with the link to the page of `links`, whose card it draws. */
+function Linking({
+  text,
+  links,
+  small = false,
+  sensitive = false,
+}: {
+  text: string;
+  links: Links;
+  small?: boolean;
+  sensitive?: boolean;
+}) {
+  const status = statusOf(
+    {
+      ...sampled("card-ja"),
+      id: text,
+      lang: "en",
+      text: `${text} https://my.example${pathOf(links)}`,
+      card: undefined,
+    },
+    text,
+  );
+  return (
+    <Post status={{ ...status, ...links, sensitive }} cardSize={small ? "small" : "large"} onAction={() => undefined} />
+  );
 }
 
 /** One of the sample posts, as a timeline draws it. */
@@ -122,103 +130,9 @@ const rem = (px: number) => `${px / rootPx}rem`;
 
 /** A column of the timeline's width, with its side margin, which a post's surface and focus ring reach into. */
 const Column = ({ children }: { children: ReactNode }) => (
-  <div style={{ maxWidth: rem(600), paddingInline: rem(16) }}>{children}</div>
-);
-
-const EventCard = ({ of = event() }: { of?: PostEvent }) => (
-  <PostEventCard event={of} now={now} kind={useWords().event} />
-);
-
-const StatusCard = ({ of, ...rest }: { of: PostLinkedStatus; size?: "large" | "small"; sensitive?: boolean }) => {
-  const words = useWords();
-  return (
-    <PostStatusCard
-      status={of}
-      kind={of.title === undefined ? words.post : words.article}
-      withheld={words.withheld}
-      {...rest}
-    />
-  );
-};
-
-const ProfileCard = ({ of = profile() }: { of?: PostLinkedAccount }) => (
-  <PostAccountCard account={of} kind={useWords().profile} />
-);
-
-/** Option `lead`: the day an event starts on, in a box at the card's start. */
-function DateLead({ of }: { of: PostEvent }) {
-  const start = new Date(of.starts_at);
-  const { locale } = useLocale();
-  const zone = useTimeZone();
-  const part = (options: Intl.DateTimeFormatOptions) => dateFormat(locale, zone, options).format(start);
-  return (
-    <span
-      style={{
-        display: "grid",
-        placeContent: "center",
-        justifyItems: "center",
-        flexShrink: 0,
-        width: "var(--event-date-box)",
-        height: "var(--event-date-box)",
-        borderRadius: "var(--radius-control)",
-        background: "var(--color-surface)",
-        lineHeight: 1,
-      }}
-    >
-      <span style={{ fontSize: "var(--text-caption)", color: "var(--color-muted-text)" }}>
-        {part({ month: "short" })}
-      </span>
-      <span style={{ fontSize: "var(--text-title)" }}>{part({ day: "numeric" })}</span>
-    </span>
-  );
-}
-
-const face = (account: PostAccount) => (
-  <Avatar name={nameOf(account)} src={account.avatar?.small.url} size="post" decorative />
-);
-
-/** Option `lead`: every card opens with a picture of its page, as a voice chat room's does with its icon. */
-function LeadEvent({ of = event() }: { of?: PostEvent }) {
-  const when = useEventWhen(of);
-  return (
-    <PageCard
-      href={eventPath(of.id)}
-      kind={useWords().event}
-      lead={<DateLead of={of} />}
-      title={of.title}
-      time={<EventTime {...when} />}
-      author={{ shown: `By ${nameOf(of.organizer)}` }}
-    />
-  );
-}
-
-const LeadStatus = ({ of }: { of: PostLinkedStatus }) => {
-  const words = useWords();
-  return (
-    <PageCard
-      href={statusPath(of)}
-      kind={of.title === undefined ? words.post : `${words.article} · ${nameOf(of.account)}`}
-      lead={face(of.account)}
-      title={of.title ?? <AccountName account={of.account} />}
-      text={of.excerpt}
-      image={
-        of.image === undefined
-          ? undefined
-          : { src: of.image.url, width: of.image.width, height: of.image.height, alt: of.image.description }
-      }
-    />
-  );
-};
-
-const LeadProfile = ({ of = profile() }: { of?: PostLinkedAccount }) => (
-  <PageCard
-    href={accountPath(of)}
-    kind={useWords().profile}
-    lead={face(of)}
-    title={<AccountName account={of} />}
-    handle={handleOf(of)}
-    text={plainText(of.note)}
-  />
+  <ServerDomain value="my.example">
+    <div style={{ maxWidth: rem(600), paddingInline: rem(16) }}>{children}</div>
+  </ServerDomain>
 );
 
 const meta = { title: "Page cards", tags: ["themes"] } satisfies Meta;
@@ -231,33 +145,13 @@ export const Timeline: Story = {
   render: () => (
     <Column>
       <Neighbour id="card-text" />
-      <Options
-        id="own-link-cards"
-        variants={{
-          line: (
-            <>
-              <Linking text="Come along on Saturday, newcomers welcome." card={<EventCard />} />
-              <Linking text="This one stayed with me all day." card={<StatusCard of={linked()} />} />
-              <Linking
-                text="Worth the ten minutes if you ever thought of hosting."
-                card={<StatusCard of={article({ image: picture(scenes.sea, "A calm sea") })} />}
-              />
-              <Linking text="Everyone should follow Sora." card={<ProfileCard />} />
-            </>
-          ),
-          lead: (
-            <>
-              <Linking text="Come along on Saturday, newcomers welcome." card={<LeadEvent />} />
-              <Linking text="This one stayed with me all day." card={<LeadStatus of={linked()} />} />
-              <Linking
-                text="Worth the ten minutes if you ever thought of hosting."
-                card={<LeadStatus of={article({ image: picture(scenes.sea, "A calm sea") })} />}
-              />
-              <Linking text="Everyone should follow Sora." card={<LeadProfile />} />
-            </>
-          ),
-        }}
+      <Linking text="Come along on Saturday, newcomers welcome." links={{ event: event() }} />
+      <Linking text="This one stayed with me all day." links={{ linked_status: linked() }} />
+      <Linking
+        text="Worth the ten minutes if you ever thought of hosting."
+        links={{ linked_status: article({ image: picture(scenes.sea, "A calm sea") }) }}
       />
+      <Linking text="Everyone should follow Sora." links={{ linked_account: profile() }} />
       <Neighbour id="room-start" />
       <Neighbour id="card-large" />
     </Column>
@@ -268,14 +162,14 @@ export const Timeline: Story = {
 export const Events: Story = {
   render: () => (
     <Column>
-      <Linking text="Ahead." card={<EventCard />} />
-      <Linking text="In New York." card={<EventCard of={event({ time_zone: "America/New_York" })} />} />
-      <Linking text="Its date is polled." card={<EventCard of={event({ state: "unscheduled" })} />} />
-      <Linking text="Cancelled." card={<EventCard of={event({ state: "canceled" })} />} />
-      <Linking text="Over." card={<EventCard of={event({ starts_at: at(-3 * hour), ends_at: at(-hour) })} />} />
+      <Linking text="Ahead." links={{ event: event() }} />
+      <Linking text="In New York." links={{ event: event({ time_zone: "America/New_York" }) }} />
+      <Linking text="Its date is polled." links={{ event: event({ state: "unscheduled" }) }} />
+      <Linking text="Cancelled." links={{ event: event({ state: "canceled" }) }} />
+      <Linking text="Over." links={{ event: event({ starts_at: iso(past), ends_at: iso(past + 2 * hour) }) }} />
       <Linking
         text="Its organizer is unavailable."
-        card={<EventCard of={event({ organizer: { ...accountOf({ name: "", handle: "" }), unavailable: true } })} />}
+        links={{ event: event({ organizer: { ...accountOf({ name: "", handle: "" }), unavailable: true } }) }}
       />
     </Column>
   ),
@@ -285,26 +179,26 @@ export const Events: Story = {
 export const Posts: Story = {
   render: () => (
     <Column>
-      <Linking text="Text alone." card={<StatusCard of={linked()} />} />
-      <Linking text="One line." card={<StatusCard of={linked({ excerpt: "Good morning, harbour." })} />} />
+      <Linking text="Text alone." links={{ linked_status: linked() }} />
+      <Linking text="One line." links={{ linked_status: linked({ excerpt: "Good morning, harbour." }) }} />
       <Linking
         text="With a picture."
-        card={<StatusCard of={linked({ image: picture(scenes.dawn, "The harbour wall at dawn") })} />}
+        links={{ linked_status: linked({ image: picture(scenes.dawn, "The harbour wall at dawn") }) }}
       />
       <Linking
         text="Behind a content warning."
-        card={
-          <StatusCard of={linked({ excerpt: "", content_warning: "The season finale, in detail", sensitive: true })} />
-        }
+        links={{
+          linked_status: linked({ excerpt: "", content_warning: "The season finale, in detail", sensitive: true }),
+        }}
       />
-      <Linking text="With sensitive media." card={<StatusCard of={linked({ sensitive: true })} />} />
+      <Linking text="With sensitive media." links={{ linked_status: linked({ sensitive: true }) }} />
       <Linking
         text="A picture without text."
-        card={<StatusCard of={linked({ excerpt: "", image: picture(scenes.forest, "A path between firs") })} />}
+        links={{ linked_status: linked({ excerpt: "", image: picture(scenes.forest, "A path between firs") }) }}
       />
       <Linking
         text="Sensitive media without text."
-        card={<StatusCard of={linked({ excerpt: "", sensitive: true })} />}
+        links={{ linked_status: linked({ excerpt: "", sensitive: true }) }}
       />
     </Column>
   ),
@@ -314,10 +208,10 @@ export const Posts: Story = {
 export const Articles: Story = {
   render: () => (
     <Column>
-      <Linking text="With a cover." card={<StatusCard of={article({ image: picture(scenes.autumn) })} />} />
-      <Linking text="Without a cover." card={<StatusCard of={article()} />} />
-      <Linking text="Without a summary." card={<StatusCard of={article({ excerpt: "" })} />} />
-      <Linking text="Sensitive." card={<StatusCard of={article({ sensitive: true })} />} />
+      <Linking text="With a cover." links={{ linked_status: article({ image: picture(scenes.autumn) }) }} />
+      <Linking text="Without a cover." links={{ linked_status: article() }} />
+      <Linking text="Without a summary." links={{ linked_status: article({ excerpt: "" }) }} />
+      <Linking text="Sensitive." links={{ linked_status: article({ sensitive: true }) }} />
     </Column>
   ),
 };
@@ -328,15 +222,14 @@ export const Pictures: Story = {
     <Column>
       <Linking
         text="A post, small."
-        card={<StatusCard of={linked({ image: picture(scenes.dawn, "The harbour wall at dawn") })} size="small" />}
+        links={{ linked_status: linked({ image: picture(scenes.dawn, "The harbour wall at dawn") }) }}
+        small
       />
-      <Linking
-        text="An article, small."
-        card={<StatusCard of={article({ image: picture(scenes.autumn) })} size="small" />}
-      />
+      <Linking text="An article, small." links={{ linked_status: article({ image: picture(scenes.autumn) }) }} small />
       <Linking
         text="In a sensitive post."
-        card={<StatusCard of={article({ image: picture(scenes.autumn) })} sensitive />}
+        links={{ linked_status: article({ image: picture(scenes.autumn) }) }}
+        sensitive
       />
     </Column>
   ),
@@ -346,9 +239,9 @@ export const Pictures: Story = {
 export const Profiles: Story = {
   render: () => (
     <Column>
-      <Linking text="With a bio." card={<ProfileCard />} />
-      <Linking text="Without a bio." card={<ProfileCard of={profile({ note: "" })} />} />
-      <Linking text="Without a picture." card={<ProfileCard of={{ ...hana, note: "<p>お茶と本。</p>" }} />} />
+      <Linking text="With a bio." links={{ linked_account: profile() }} />
+      <Linking text="Without a bio." links={{ linked_account: profile({ note: "" }) }} />
+      <Linking text="Without a picture." links={{ linked_account: { ...hana, note: "<p>お茶と本。</p>" } }} />
     </Column>
   ),
 };
@@ -362,39 +255,38 @@ const longTitleJa =
 export const Long: Story = {
   render: () => (
     <Column>
-      <Linking text="An event." card={<EventCard of={event({ title: longTitle, organizer: longNamed })} />} />
+      <Linking text="An event." links={{ event: event({ title: longTitle, organizer: longNamed }) }} />
       <Linking
         text="A cancelled event."
-        card={<EventCard of={event({ title: longTitleJa, organizer: longNamedJa, state: "canceled" })} />}
+        links={{ event: event({ title: longTitleJa, organizer: longNamedJa, state: "canceled" }) }}
       />
       <Linking
         text="A post."
-        card={
-          <StatusCard
-            of={linked({ account: longNamed, excerpt: `https://example.social/${"a-very-long-path-".repeat(8)}` })}
-          />
-        }
+        links={{
+          linked_status: linked({
+            account: longNamed,
+            excerpt: `https://example.social/${"a-very-long-path-".repeat(8)}`,
+          }),
+        }}
       />
       <Linking
         text="An article, small."
-        card={
-          <StatusCard
-            of={article({
-              account: longNamedJa,
-              title: longTitleJa,
-              language: "ja",
-              image: picture(scenes.snow),
-            })}
-            size="small"
-          />
-        }
+        links={{
+          linked_status: article({
+            account: longNamedJa,
+            title: longTitleJa,
+            language: "ja",
+            image: picture(scenes.snow),
+          }),
+        }}
+        small
       />
       <Linking
         text="A content warning."
-        card={<StatusCard of={linked({ account: longNamed, excerpt: "", content_warning: longTitle })} />}
+        links={{ linked_status: linked({ account: longNamed, excerpt: "", content_warning: longTitle }) }}
       />
-      <Linking text="A profile." card={<ProfileCard of={profile({ ...longNamed })} />} />
-      <Linking text="A profile, in ja." card={<ProfileCard of={profile({ ...longNamedJa })} />} />
+      <Linking text="A profile." links={{ linked_account: profile({ ...longNamed }) }} />
+      <Linking text="A profile, in ja." links={{ linked_account: profile({ ...longNamedJa }) }} />
     </Column>
   ),
 };
@@ -411,13 +303,23 @@ export const InQuote: Story = {
         author: sampled("room-ended").author,
         ago: 3 * hour,
         visibility: "public",
-        text: "The book club meets again on Saturday. https://my.example/events/1",
+        text: `The book club meets again on Saturday. https://my.example${eventPath(event().id)}`,
       },
     };
     const status = statusOf(quoting, quoting.id);
+    const quoted = status.quote?.quoted_status;
     return (
       <Column>
-        <Post status={{ ...status, card: undefined }} onAction={() => undefined} />
+        <Post
+          status={{
+            ...status,
+            quote: {
+              state: "accepted",
+              quoted_status: quoted === undefined ? undefined : { ...quoted, event: event() },
+            },
+          }}
+          onAction={() => undefined}
+        />
       </Column>
     );
   },

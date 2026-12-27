@@ -194,6 +194,7 @@ export {
   ArticleTable,
   ArticleText,
   ArticleTitle,
+  useArticleKind,
   type ArticleCardProps,
   type ArticleCoverImage,
 } from "./article";

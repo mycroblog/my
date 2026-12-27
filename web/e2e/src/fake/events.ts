@@ -289,6 +289,8 @@ export type FakeEvents = {
   readonly id: (key: string) => string;
   /** The event of `key` as the reader sees it now; undefined for one they do not see, or none. */
   readonly shown: (key: string) => Event | undefined;
+  /** The event of `id` as a status that links to it has it (ADR-0062 §21); undefined for one the reader does not see. */
+  readonly statusEventOf: (id: string) => Schema<"StatusEvent"> | undefined;
 };
 
 /** What the event handlers take from the fake, by the people's usernames. */
@@ -1175,6 +1177,12 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
     shown: (key) => {
       const e = byKey(key);
       return e === undefined || !sees(e) ? undefined : shown(e);
+    },
+    statusEventOf: (id) => {
+      const e = eventOf(id);
+      if (e === undefined || !sees(e)) return undefined;
+      const { title, starts_at, ends_at, time_zone, state, organizer } = shown(e);
+      return { id, title, starts_at, ends_at, time_zone, state, organizer };
     },
   };
   return { handlers, events };

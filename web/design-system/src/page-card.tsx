@@ -38,8 +38,11 @@ export type PageCardProps = CardPicture & {
   time?: ReactNode;
   /** Says that sensitive media are kept back, where there is no picture to cover. */
   withheld?: string | undefined;
-  /** Who made it, as shown; `name` is what a screen reader reads after "by", for one that does not say so itself. */
-  author?: { shown: ReactNode; name?: string | undefined } | undefined;
+  /**
+   * Who made it, as shown. `name` is what a screen reader reads after "by" in its place, for one that does not say so
+   * itself; `spoken` the whole of what it reads instead, for one who is not an author (an event's organizer).
+   */
+  author?: { shown: ReactNode; name?: string | undefined; spoken?: string | undefined } | undefined;
   /** The language of the title, the warning and the text, when it is known. */
   lang?: string | undefined;
 };
@@ -170,7 +173,7 @@ export function PageCard({
         ) : (
           <>
             <AuthorLine className={s.caption()}>{author.shown}</AuthorLine>
-            <span className="sr-only">{t("card.author", { name: author.name })}</span>
+            <span className="sr-only">{author.spoken ?? t("card.author", { name: author.name })}</span>
           </>
         ))}
     </CardFrame>

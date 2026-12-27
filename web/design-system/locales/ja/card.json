@@ -1,6 +1,6 @@
 {
   "card.author": {
     "defaultMessage": "著者: {name}",
-    "description": "What a screen reader reads at the end of the card of a link in a post, in place of the avatar and the name shown there: who made the page. name is a display name: the author of an outside page, as their server confirms them, or, on the card of a page of this server, the author of a post or an article, or the organizer of an event."
+    "description": "What a screen reader reads at the end of the card of a link in a post, in place of the avatar and the name shown there: who wrote the page. name is a display name: the author of an outside page, as their server confirms them, or, on the card of a post or an article of this server, its author. An event's card says event.by of the app's components instead."
   }
 }

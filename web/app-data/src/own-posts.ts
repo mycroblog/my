@@ -124,6 +124,10 @@ const editedFields = (s: Status): Partial<Status> => ({
   emojis: s.emojis,
   ...(s.edited_at === undefined ? {} : { edited_at: s.edited_at }),
   ...(s.card === undefined ? {} : { card: s.card }),
+  ...(s.voice_room === undefined ? {} : { voice_room: s.voice_room }),
+  ...(s.event === undefined ? {} : { event: s.event }),
+  ...(s.linked_status === undefined ? {} : { linked_status: s.linked_status }),
+  ...(s.linked_account === undefined ? {} : { linked_account: s.linked_account }),
   ...(s.quote === undefined ? {} : { quote: s.quote }),
 });
 
@@ -145,8 +149,16 @@ export async function editStatus(data: AppData, id: string, body: EditStatus): P
     answered: (a) => {
       if (a?.id !== id) return undefined;
       const after = editedFields(a);
-      // The answer's link card and quote replace the post's, none of them too.
-      return ({ card: _card, quote: _quote, ...s }) => ({ ...s, ...after });
+      // The answer's cards and quote replace the post's, none of them too.
+      return ({
+        card: _card,
+        voice_room: _room,
+        event: _event,
+        linked_status: _linked,
+        linked_account: _account,
+        quote: _quote,
+        ...s
+      }) => ({ ...s, ...after });
     },
   });
   if (answer === undefined) throw new Error("app-data: the edit answered without a status");

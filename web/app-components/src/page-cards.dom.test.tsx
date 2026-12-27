@@ -4,8 +4,8 @@ import { describe, expect, test } from "bun:test";
 import { NavigationProvider } from "@my/design-system";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { PostAccountCard, PostEventCard, PostStatusCard, type PostEvent, type PostLinkedStatus } from "./page-cards";
-import type { PostAccount } from "./status";
+import { PostAccountCard, PostEventCard, PostStatusCard } from "./page-cards";
+import type { PostAccount, PostEvent, PostLinkedStatus } from "./status";
 
 const mika: PostAccount = {
   id: "1",
@@ -34,7 +34,7 @@ describe("the cards of this server's pages", () => {
   test("an event is one link to its page, named by its title and its organizer, and opens in the app", () => {
     render(<PostEventCard event={event} now={before} kind="Event" />);
 
-    const link = screen.getByRole("link", { name: /^Event Winter meetup .* by Mika$/ });
+    const link = screen.getByRole("link", { name: /^Event Winter meetup .* By Mika$/ });
     expect(link.getAttribute("href")).toBe("/events/7");
     expect(link.getAttribute("target")).toBeNull();
     expect(screen.getAllByRole("link")).toHaveLength(1);

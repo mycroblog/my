@@ -5,7 +5,7 @@
   },
   "event.by": {
     "defaultMessage": "Por {name}",
-    "description": "Who organizes an event, in its line of a list (the events' screen, a profile): name is the organizer's display name."
+    "description": "Who organizes an event, in its line of a list (the events' screen, a profile), and what a screen reader reads at the end of the event's card in a post that links to it, in place of the avatar and the name shown there: name is the organizer's display name."
   },
   "event.by.unavailable": {
     "defaultMessage": "Por uma conta indisponível",
