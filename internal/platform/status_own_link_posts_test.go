@@ -315,14 +315,14 @@ func TestLinkedStatusHoldsNoCard(t *testing.T) {
 	}
 }
 
-// TestLinkedStatusOfItself checks a post that links to itself: it is a post that the reader sees, so
-// it has the card that any other link to it has.
+// TestLinkedStatusOfItself checks that a post that links to itself has no card: it would repeat the
+// post that it stands in (ADR-0062 §21).
 func TestLinkedStatusOfItself(t *testing.T) {
 	t.Parallel()
 	c := newOwnLinkClient(t, "alice", "bob")
 	self := c.say("alice", "alone")
 	c.put("alice", "/statuses/"+self, map[string]any{"text": "me " + statusPage("alice", self)})
-	c.check("a link to itself", self, map[string]string{"bob": "status:" + self, "": "status:" + self})
+	c.check("a link to itself", self, map[string]string{"bob": "", "": ""})
 }
 
 // TestLinkedStatusFollowsTheVisibility checks that each reader gets the card of a post only when
@@ -444,20 +444,36 @@ func TestLinkedStatusFollowsTheKeywordFilters(t *testing.T) {
 	}
 }
 
-// TestLinkedStatusKeepsItsCardUnderAWarnFilter checks that a warn filter that matches the linked post
-// leaves its card: StatusLinkedStatus is omitted for a post that a filter hides.
-func TestLinkedStatusKeepsItsCardUnderAWarnFilter(t *testing.T) {
+// TestLinkedStatusHasNoCardUnderAWarnFilter checks that a warn filter that matches the linked post
+// removes its card, which has no fold to warn with (ADR-0062 §21).
+func TestLinkedStatusHasNoCardUnderAWarnFilter(t *testing.T) {
 	t.Parallel()
 	c := newOwnLinkClient(t, "alice", "bob", "carol")
 	target := c.say("alice", "everything on sale")
 	post := c.say("bob", statusPage("alice", target))
 	c.filterSale("carol", "warn", "public", "account", "thread")
 	for _, path := range []string{"/timelines/local", "/accounts/" + c.ids["bob"] + "/statuses"} {
-		if got, want := c.cardIn("carol", path, post), "status:"+target; got != want {
-			t.Errorf("the card in %s = %q, want %q", path, got, want)
+		if got := c.cardIn("carol", path, post); got != "" {
+			t.Errorf("the card in %s = %q, want none", path, got)
 		}
 	}
-	c.check("one status", post, map[string]string{"carol": "status:" + target})
+	c.check("one status", post, map[string]string{"carol": ""})
+}
+
+// TestLinkedStatusWithoutMediaIsNotSensitive checks that the preview of a post marked sensitive that
+// has no media tells of none.
+func TestLinkedStatusWithoutMediaIsNotSensitive(t *testing.T) {
+	t.Parallel()
+	c := newOwnLinkClient(t, "alice", "bob")
+	target := c.post("alice", map[string]any{"text": "no picture here", "sensitive": true})
+	post := c.say("bob", statusPage("alice", target.Id))
+	var got clientapi.Status
+	if res := c.do("bob", http.MethodGet, "/statuses/"+post, nil, &got); res.StatusCode != http.StatusOK {
+		t.Fatalf("GET = %d", res.StatusCode)
+	}
+	if got.LinkedStatus == nil || got.LinkedStatus.Sensitive {
+		t.Errorf("linked_status = %+v, want one that is not sensitive", got.LinkedStatus)
+	}
 }
 
 // filterSale creates a keyword filter of user on the word sale.

@@ -17484,16 +17484,17 @@ type Status struct {
 
 	// LinkedAccount The account whose profile on this server the text links to, by a link that is not a mention,
 	// as the user sees it when the status is read. Omitted when the user may not see the profile
-	// or mutes the account, and when the status quotes a post. See `StatusEvent` for which link
+	// or blocks or mutes the account. See `StatusEvent` for which link
 	// decides and how clients show it.
 	LinkedAccount *Account `json:"linked_account,omitempty"`
 
 	// LinkedStatus A preview of the post or the article that a status's text links to by its page on this server,
 	// as the user sees it when the status is read. It is omitted when the user may not see the post,
-	// mutes its author, or hides it with a keyword filter, and when the status quotes a post; the link
-	// then stays a plain link. It is not a quote: it needs no approval, notifies nobody, and is never
-	// federated. It holds no card of its own. See `StatusEvent` for which link decides and how clients
-	// show it.
+	// blocks or mutes its author, or has a keyword filter that matches it, whatever its action, since a
+	// card has no fold. A post on the board of an event and a link of a status to itself have none
+	// either. The link then stays a plain link. It is not a quote: it needs no approval, notifies
+	// nobody, and is never federated. It holds no card of its own. See `StatusEvent` for which link
+	// decides and how clients show it.
 	LinkedStatus *StatusLinkedStatus `json:"linked_status,omitempty"`
 
 	// MediaAttachments The attached media, in order.
@@ -17684,10 +17685,11 @@ type StatusLanguageInput = string
 
 // StatusLinkedStatus A preview of the post or the article that a status's text links to by its page on this server,
 // as the user sees it when the status is read. It is omitted when the user may not see the post,
-// mutes its author, or hides it with a keyword filter, and when the status quotes a post; the link
-// then stays a plain link. It is not a quote: it needs no approval, notifies nobody, and is never
-// federated. It holds no card of its own. See `StatusEvent` for which link decides and how clients
-// show it.
+// blocks or mutes its author, or has a keyword filter that matches it, whatever its action, since a
+// card has no fold. A post on the board of an event and a link of a status to itself have none
+// either. The link then stays a plain link. It is not a quote: it needs no approval, notifies
+// nobody, and is never federated. It holds no card of its own. See `StatusEvent` for which link
+// decides and how clients show it.
 type StatusLinkedStatus struct {
 	// Account An account, as clients show it.
 	Account Account `json:"account"`
@@ -17711,7 +17713,7 @@ type StatusLinkedStatus struct {
 	// Language The language of the texts, BCP 47; omitted when unknown.
 	Language *string `json:"language,omitempty"`
 
-	// Sensitive Whether the media are marked sensitive; `image` is then omitted.
+	// Sensitive Whether the post has media that are marked sensitive; `image` is then omitted.
 	Sensitive bool `json:"sensitive"`
 
 	// Title The title of an article; omitted for any other post.

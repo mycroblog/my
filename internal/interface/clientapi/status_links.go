@@ -296,7 +296,7 @@ func (s *Server) readLinkedStatuses(ctx context.Context, filter *apptimeline.Sta
 	}
 	out := make(map[string]appcontent.StatusView, len(views))
 	for _, v := range views {
-		if !hidden[v.Author.Account.ID] && len(filter.Judge(v, "").Matches) == 0 {
+		if v.BoardGatheringID == "" && !hidden[v.Author.Account.ID] && len(filter.Judge(v, "").Matches) == 0 {
 			out[v.Status.ID] = v
 		}
 	}
@@ -473,7 +473,8 @@ const maxExcerptLength = 200
 func (s *Server) newStatusLinkedStatus(v appcontent.StatusView, parts accountParts) *StatusLinkedStatus {
 	rev := v.Revision
 	out := &StatusLinkedStatus{
-		Id: v.Status.ID, Account: s.newAccount(v.Author, parts), CreatedAt: v.Status.PublishedAt, Sensitive: rev.Sensitive,
+		Id: v.Status.ID, Account: s.newAccount(v.Author, parts), CreatedAt: v.Status.PublishedAt,
+		Sensitive: rev.Sensitive && len(rev.Attachments) > 0,
 	}
 	if rev.Language != appcontent.UndeterminedLanguage {
 		out.Language = optionalString(rev.Language)
