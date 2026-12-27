@@ -3,9 +3,9 @@
 // Adding a trust policy to an app the reader registered, the screen under the app's at /settings/apps/{id}/trusts/new
 // (ADR-0090 §20): one form for every issuer. For GitHub Actions a few more fields (the owner, the repository, the branch
 // or the environment, and the IDs) fill in the values of `sub` and a condition on the repository's ID; what is sent
-// stays in sight to change, and once changed by hand it is left alone until Fill in again (trust-draft.ts). Right
-// before the button, which is not pinned, so that it is met only after it, stands who can act as the reader through the
-// policy and with which scopes, in the words of what the form holds.
+// stays in sight to change, and once changed by hand it is left alone until Fill in again (trust-draft.ts). The form
+// ends with who can act as the reader through the policy and with which scopes, in the words of what it holds; the
+// submit bar, in reach from the start, says beside the button that somebody can.
 //
 // What the client can tell is wrong shows under its fields at once, with nothing sent, and the first takes the focus;
 // so does what the server refuses of a field; anything else it refuses stands right before the button, in its words.
@@ -30,12 +30,11 @@ import {
   FormAlert,
   PairField,
   PairList,
-  Row,
   SegmentChoice,
   SettingsScreen,
   SettingsSection,
-  Stack,
   StatusSummary,
+  SubmitBar,
   TextButton,
   TextField,
   useLocale,
@@ -149,6 +148,7 @@ function TrustForm({
   const idOf = (field: (typeof trustFields)[number]) => `${id}-${field}`;
   const conditionId = (key: number) => `${id}-condition-${String(key)}`;
   const addId = `${id}-add`;
+  const cautionId = `${id}-caution`;
   const conditions = conditionsOf(draft);
   const focusFault = useEffectEvent(() => {
     const first = trustFields.find((f) => errorOf(f) !== undefined || (f === "claims" && wrong.conditions.size > 0));
@@ -228,15 +228,15 @@ function TrustForm({
           title={t("settings.apps.trusts.add")}
           back={<BackButton onPress={onBack}>{app.name}</BackButton>}
           foot={
-            // Not a submit bar: the button is met only after who can act as the reader.
-            <Stack gap="screen-row-gap">
-              <Box role="status">{said !== undefined && <FormAlert>{said}</FormAlert>}</Box>
-              <Row justify="end">
-                <Button kind="primary" type="submit" busy={confirming.busy}>
-                  {t("settings.apps.trusts.add")}
-                </Button>
-              </Row>
-            </Stack>
+            // The button is in reach before the caution that ends the form is: its sentence stands beside it.
+            <SubmitBar
+              result={said === undefined ? undefined : <FormAlert>{said}</FormAlert>}
+              about={{ id: cautionId, text: t("settings.apps.trusts.form.caution") }}
+            >
+              <Button kind="primary" type="submit" busy={confirming.busy} aria-describedby={cautionId}>
+                {t("settings.apps.trusts.add")}
+              </Button>
+            </SubmitBar>
           }
         >
           <SettingsSection heading={t("settings.apps.trusts.form.where")}>

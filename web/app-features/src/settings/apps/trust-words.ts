@@ -53,9 +53,13 @@ export function nameOf({ issuer, subjects }: OAuthAppTrust, t: T): { title: stri
   return { title, code: subjects.includes(title), more: names.size - 1 };
 }
 
+/** Whether the policy accepts the `sub` of `attempt`, whatever came of it: the job is the reader's. */
+const isOwn = (attempt: OAuthAppTrustAttempt, trust: OAuthAppTrust): boolean =>
+  attempt.outcome === "issued" || trust.subjects.includes(attempt.subject);
+
 /** Whether `attempt` is a stranger's job as far as `trust` tells: another `sub`, once the policy has given a token. */
 export const isStranger = (attempt: OAuthAppTrustAttempt, trust: OAuthAppTrust): boolean =>
-  attempt.outcome === "subject" && trust.last_issued_at !== undefined;
+  trust.last_issued_at !== undefined && !isOwn(attempt, trust);
 
 /** Where a policy stands: its last job got a token, its last job was refused (`attempt`), or no job has tried yet. */
 export type TrustStanding =
@@ -63,9 +67,14 @@ export type TrustStanding =
   | { readonly state: "refused"; readonly attempt: OAuthAppTrustAttempt }
   | { readonly state: "unused" };
 
-/** Where `trust` stands, by the latest of its attempts that is no stranger's. */
+/**
+ * Where `trust` stands, by the latest attempt with a `sub` it accepts; without one, and while it has given no token, by
+ * the latest of any `sub`, which can be the reader's own mistake.
+ */
 export function standingOf(trust: OAuthAppTrust): TrustStanding {
-  const latest = trust.attempts.find((attempt) => !isStranger(attempt, trust));
+  const latest =
+    trust.attempts.find((attempt) => isOwn(attempt, trust)) ??
+    (trust.last_issued_at === undefined ? trust.attempts[0] : undefined);
   if (latest === undefined) return { state: trust.last_issued_at === undefined ? "unused" : "issued" };
   return latest.outcome === "issued" ? { state: "issued" } : { state: "refused", attempt: latest };
 }

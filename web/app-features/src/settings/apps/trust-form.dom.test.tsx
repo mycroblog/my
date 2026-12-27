@@ -250,7 +250,9 @@ describe("the caution", () => {
         !element.contains(addTrust()) &&
         words(element) !== "",
     );
-    expect(between.map(words)).toEqual([]);
+    // The submit bar says its first sentence again, as what the button describes itself with.
+    expect(between.map(words)).toEqual(["Whoever can run these jobs can act as you"]);
+    expect(addTrust().getAttribute("aria-describedby")).toBe(between[0]?.id ?? "");
     expect(sections().at(-1)).toBe("Whoever can run these jobs can act as you");
   });
 });

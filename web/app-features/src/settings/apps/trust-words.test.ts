@@ -72,6 +72,16 @@ describe("the state of a policy", () => {
     expect(standingOf(trust([...strangers, own, attempt("issued")]))).toEqual({ state: "refused", attempt: own });
   });
 
+  test("is the reader's own refusal before any token too, not another sub's after it", () => {
+    const own = attempt("audience");
+
+    expect(standingOf(trust([attempt("subject", theirs), own]))).toEqual({ state: "refused", attempt: own });
+  });
+
+  test("is not touched by a stranger's job that failed before its sub was checked", () => {
+    expect(standingOf(trust([attempt("audience", theirs), attempt("issued")]))).toEqual({ state: "issued" });
+  });
+
   test("is refused for an outcome this client does not know, which a newer server may send", () => {
     // No version of the specification this client was built from has it.
     const unknown = attempt("revoked" as OAuthAppTrustAttempt["outcome"]);
@@ -80,9 +90,11 @@ describe("the state of a policy", () => {
   });
 });
 
-test("a job is a stranger's when its sub is refused by a policy that gave a token", () => {
+test("a job is a stranger's when a policy that gave a token does not accept its sub, whatever it failed", () => {
   const another = attempt("subject", theirs);
+  const early = attempt("audience", theirs);
 
+  expect(isStranger(early, trust([early, attempt("issued")]))).toBe(true);
   expect(isStranger(another, trust([another, attempt("issued")]))).toBe(true);
   expect(isStranger(another, trust([another]))).toBe(false);
   expect(isStranger(attempt("audience"), trust([attempt("audience"), attempt("issued")]))).toBe(false);
