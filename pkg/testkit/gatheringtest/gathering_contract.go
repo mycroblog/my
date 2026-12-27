@@ -147,6 +147,8 @@ type relations struct {
 	follows map[[2]string]bool
 	blocks  map[[2]string]bool
 	mutes   map[[2]string]bool // by the account that mutes and the muted one
+	// afterRead, unless nil, runs once, after the next BlockedAmong read the blocks.
+	afterRead func()
 }
 
 func newRelations() *relations {
@@ -180,10 +182,15 @@ func (r *relations) mute(muter, muted string, on bool) {
 
 func (r *relations) BlockedAmong(_ context.Context, id string, ids []string) (map[string]bool, error) {
 	r.mu.Lock()
-	defer r.mu.Unlock()
 	out := map[string]bool{}
 	for _, o := range ids {
 		out[o] = r.blocks[[2]string{id, o}] || r.blocks[[2]string{o, id}]
+	}
+	after := r.afterRead
+	r.afterRead = nil
+	r.mu.Unlock()
+	if after != nil {
+		after()
 	}
 	return out, nil
 }
