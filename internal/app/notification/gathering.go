@@ -5,6 +5,7 @@ package notification
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/uow"
@@ -19,7 +20,9 @@ import (
 // account (the organizer, or the account that invited), so the exclusions of the other
 // notifications from accounts apply: none to the source itself or to a remote or deactivated account, none when
 // either blocks the other or the recipient mutes the source with hide_notifications, none from a
-// source with unsolicited_reach to a recipient who does not follow it. The notification policy
+// source with unsolicited_reach to a recipient who does not follow it. A mute does not keep the
+// date, the changes, and the cancellation of an event from a recipient who answered it
+// (EventNotice.Answered). The notification policy
 // (ADR-0158) does not hold them: they are about events the recipient answered or was invited to.
 // Their messages and emails name the title of the event and never its places.
 
@@ -67,7 +70,12 @@ type EventNotice struct {
 	// found it out.
 	Reason, Checkpoint string
 	At                 time.Time
-	Mail               EventMail
+	// Answered are those of the recipients who answer going or maybe to the event, or answered its
+	// date poll: no mute of the source, made before the notification or after it, hides from them
+	// the notifications of the kinds whose type passes a mute (notification.Type.PassesMute,
+	// ADR-0161 §18). The other recipients, and the other kinds, are subject to it.
+	Answered []string
+	Mail     EventMail
 }
 
 // typeAndKey returns the notification type of n and its dedupe key; ok is false for an unknown
@@ -123,7 +131,20 @@ func (g *GatheringNotifier) NotifyEventTx(ctx context.Context, tx uow.Tx, n Even
 		// recipient still reads when they are sent, and whose deletion hides the notification.
 		one.StatusID = n.Ref
 	}
-	return g.p.notifyAllWith(ctx, tx, one, recipientIDs, func(job *pushJob) { job.Event = &mail })
+	var passing, others []string
+	for _, id := range recipientIDs {
+		if t.PassesMute() && slices.Contains(n.Answered, id) {
+			passing = append(passing, id)
+		} else {
+			others = append(others, id)
+		}
+	}
+	complete := func(job *pushJob) { job.Event = &mail }
+	if err := g.p.notifyAllWith(ctx, tx, one, others, complete); err != nil {
+		return err
+	}
+	one.PassesMute = true
+	return g.p.notifyAllWith(ctx, tx, one, passing, complete)
 }
 
 // The units of the time before the start of a reminder, as push.event_reminder selects them.

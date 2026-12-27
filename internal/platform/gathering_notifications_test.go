@@ -190,22 +190,31 @@ func TestEventRemindersFollowTheDate(t *testing.T) {
 // TestEventNotificationsExclusions checks ADR-0161 §11 through the app: an invitation notifies
 // the invitee, a cancellation those who answered going or maybe and the invitees, and the
 // exclusions of the other notifications apply: a block hides the event, and a mute that hides
-// notifications hides them.
+// notifications hides them, but for those who answered (§18), whom a mute before or after the
+// notification hides nothing from.
 func TestEventNotificationsExclusions(t *testing.T) {
 	t.Parallel()
-	e := newEventEnv(t, "bob", "carol", "dave", "erin")
+	e := newEventEnv(t, "bob", "carol", "dave", "erin", "frank")
 	ctx := t.Context()
 	for _, name := range []string{"bob", "carol", "dave"} {
 		e.answer(t, name, gathering.AnswerGoing)
 	}
-	if _, err := e.app.Graph.Mute(ctx, e.ids["carol"], e.ids["alice"], appgraph.MuteInput{HideNotifications: true}); err != nil {
-		t.Fatal(err)
+	mute := func(name string) {
+		t.Helper()
+		if _, err := e.app.Graph.Mute(ctx, e.ids[name], e.ids["alice"], appgraph.MuteInput{HideNotifications: true}); err != nil {
+			t.Fatal(err)
+		}
 	}
+	mute("carol")
+	mute("frank")
 	if _, err := e.app.Graph.Block(ctx, e.ids["dave"], e.ids["alice"]); err != nil {
 		t.Fatal(err)
 	}
 	inv, err := e.app.Events.Invite(ctx, e.ids["alice"], e.event.ID, e.ids["erin"])
 	if err != nil {
+		t.Fatalf("Invite = %v", err)
+	}
+	if _, err := e.app.Events.Invite(ctx, e.ids["alice"], e.event.ID, e.ids["frank"]); err != nil {
 		t.Fatalf("Invite = %v", err)
 	}
 	e.drain(t)
@@ -218,9 +227,23 @@ func TestEventNotificationsExclusions(t *testing.T) {
 
 	conf := e.event.Confirmation.ID
 	canceled := eventNotice{domainnotification.TypeEventCanceled, domainnotification.EventCanceledKey(e.event.ID)}
-	wantNotices(t, "bob", e.notices(t, "bob"), eventNotice{domainnotification.TypeEventReminder, domainnotification.EventReminderKey(conf, 60)}, canceled)
-	wantNotices(t, "carol", e.notices(t, "carol"))
+	reminder := eventNotice{domainnotification.TypeEventReminder, domainnotification.EventReminderKey(conf, 60)}
+	wantNotices(t, "bob", e.notices(t, "bob"), reminder, canceled)
+	wantNotices(t, "carol", e.notices(t, "carol"), reminder, canceled)
 	wantNotices(t, "dave", e.notices(t, "dave"))
 	wantNotices(t, "erin", e.notices(t, "erin"), eventNotice{domainnotification.TypeEventInvited, domainnotification.EventInvitedKey(inv.ID)}, canceled)
+	wantNotices(t, "frank", e.notices(t, "frank"))
 	wantNotices(t, "alice", e.notices(t, "alice"))
+
+	mute("bob")
+	mute("erin")
+	wantNotices(t, "bob after the mute", e.notices(t, "bob"), reminder, canceled)
+	if n, err := e.app.Notifications.UnreadCount(ctx, e.ids["bob"], false); err != nil || n != 2 {
+		t.Errorf("UnreadCount(bob) = %d, %v; want 2", n, err)
+	}
+	wantNotices(t, "erin after the mute", e.notices(t, "erin"))
+	if _, err := e.app.Graph.Block(ctx, e.ids["alice"], e.ids["bob"]); err != nil {
+		t.Fatal(err)
+	}
+	wantNotices(t, "bob after the block", e.notices(t, "bob"))
 }

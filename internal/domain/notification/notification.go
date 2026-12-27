@@ -169,6 +169,18 @@ const (
 	TypeEventBoardPosted Type = "event_board_posted"
 )
 
+// PassesMute reports whether a notification of type t can reach a recipient who mutes its source:
+// the date of an event, its changes, its cancellation, its reminders, and its start, for those who
+// answered the event or its date poll (Notification.PassesMute, ADR-0161 §18), so that nobody
+// travels to an event that was moved or canceled.
+func (t Type) PassesMute() bool {
+	switch t {
+	case TypeEventScheduleConfirmed, TypeEventChanged, TypeEventCanceled, TypeEventReminder, TypeEventStarted:
+		return true
+	}
+	return false
+}
+
 // Event reports whether t is one of the notifications of an event (ADR-0161 §11).
 func (t Type) Event() bool {
 	switch t {
@@ -375,8 +387,12 @@ type Notification struct {
 	// InteractionRequestID is the request (interaction_requests) of the notifications of the
 	// approvals of interactions, "" for the other types.
 	InteractionRequestID string
-	DedupeKey            string
-	CreatedAt            time.Time
+	// PassesMute reports that no mute of the source by the recipient hides the notification, made
+	// before it or after: the recipient answered the event, or its date poll, that it is about
+	// (ADR-0161 §18). A block still hides it. It is false for the types that Type.PassesMute refuses.
+	PassesMute bool
+	DedupeKey  string
+	CreatedAt  time.Time
 }
 
 var (
@@ -462,6 +478,9 @@ func (n Notification) Validate() error {
 	if event := n.Type.Event(); event != (n.GatheringID != "") ||
 		(event && (n.SourceAccountID == "") != (n.Type == TypeEventRoomUnavailable)) {
 		return errors.New("notification: the notifications of an event, and only they, name an event, and they have a source account but an event_room_unavailable, which has none")
+	}
+	if n.PassesMute && !n.Type.PassesMute() {
+		return errors.New("notification: only the notifications of the date of an event, its changes, and its cancellation pass a mute")
 	}
 	if n.Type == TypeEventBoardPosted && n.StatusID == "" {
 		return errors.New("notification: an event_board_posted names the post of the board")

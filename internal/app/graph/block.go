@@ -248,18 +248,20 @@ func (s *Service) Follows(ctx context.Context, tx uow.Tx, followerID, followeeID
 	return e.State == graph.StateActive, nil
 }
 
-// NotificationRelation is what HidesNotifications and Follows report of one recipient of a
-// notification and its source.
+// NotificationRelation is what HidesNotifications, BlockedEitherWay, and Follows report of one
+// recipient of a notification and its source.
 type NotificationRelation struct {
 	// Hidden is HidesNotifications: a block between them, or the recipient's mute of the source
 	// with hide_notifications.
 	Hidden bool
+	// Blocked is BlockedEitherWay: the part of Hidden that is a block between them.
+	Blocked bool
 	// Follows is Follows: the recipient actively follows the source.
 	Follows bool
 }
 
-// NotificationRelations reports, inside tx, HidesNotifications and Follows of each of
-// recipientIDs with sourceID, by recipient, with one query per part whatever their number.
+// NotificationRelations reports, inside tx, HidesNotifications, BlockedEitherWay, and Follows of
+// each of recipientIDs with sourceID, by recipient, with one query per part whatever their number.
 func (s *Service) NotificationRelations(ctx context.Context, tx uow.Tx, recipientIDs []string, sourceID string) (map[string]NotificationRelation, error) {
 	parts, err := s.d.Repository.NotificationRelationsTx(ctx, tx, sourceID, recipientIDs, s.d.Clock.Now())
 	if err != nil {
@@ -269,7 +271,7 @@ func (s *Service) NotificationRelations(ctx context.Context, tx uow.Tx, recipien
 	for _, id := range recipientIDs {
 		m, muted := parts.Mutes[id]
 		e, follows := parts.Follows[id]
-		out[id] = NotificationRelation{Hidden: parts.Blocked[id] || muted && m.HideNotifications, Follows: follows && e.State == graph.StateActive}
+		out[id] = NotificationRelation{Blocked: parts.Blocked[id], Hidden: parts.Blocked[id] || muted && m.HideNotifications, Follows: follows && e.State == graph.StateActive}
 	}
 	return out, nil
 }
@@ -285,7 +287,7 @@ func (s *Service) NotificationRelationsFrom(ctx context.Context, tx uow.Tx, reci
 	for _, id := range sourceIDs {
 		m, muted := parts.Mutes[id]
 		e, follows := parts.Follows[id]
-		out[id] = NotificationRelation{Hidden: parts.Blocked[id] || muted && m.HideNotifications, Follows: follows && e.State == graph.StateActive}
+		out[id] = NotificationRelation{Blocked: parts.Blocked[id], Hidden: parts.Blocked[id] || muted && m.HideNotifications, Follows: follows && e.State == graph.StateActive}
 	}
 	return out, nil
 }

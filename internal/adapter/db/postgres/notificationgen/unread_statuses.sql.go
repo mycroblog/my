@@ -24,6 +24,7 @@ WHERE n.recipient_account_id = $1
   AND NOT EXISTS (SELECT 1 FROM notification_reads r WHERE r.account_id = n.recipient_account_id AND r.notification_id = n.id)
   AND NOT EXISTS (SELECT 1 FROM notification_exclusions x
     WHERE x.viewer_account_id = n.recipient_account_id AND x.target_account_id = n.source_account_id
+      AND NOT (n.passes_mute AND x.reason = 'mute')
       AND (x.expires_at IS NULL OR x.expires_at > $4::timestamptz))
   AND NOT EXISTS (SELECT 1 FROM notification_domain_exclusions dx
     WHERE dx.viewer_account_id = n.recipient_account_id

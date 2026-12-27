@@ -82,6 +82,10 @@ CREATE TABLE notifications (
   -- reply_request, boost_request, quote_request, interaction_accepted, interaction_rejected: the
   -- interaction_requests row.
   interaction_request_id TEXT,
+  -- event_schedule_confirmed, event_changed, event_canceled, event_reminder, event_started: the
+  -- recipient answered the event or its date poll, so that no mute of the source hides it, one
+  -- made later included (ADR-0161 §18).
+  passes_mute INTEGER NOT NULL DEFAULT 0 CHECK (passes_mute IN (0, 1)),
   dedupe_key TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   -- nobody is notified of their own actions.

@@ -44,6 +44,7 @@ func NotificationContract(t *testing.T, newHarness NotificationFactory) {
 		{"InsertsOnceConcurrently", notificationRepoConcurrentInserts},
 		{"ListsWithTypesAndPages", notificationRepoLists},
 		{"HidesDismissedExcludedAndDeleted", notificationRepoHides},
+		{"PassesAMuteAndNoBlock", notificationRepoPassesMute},
 		{"AdvancesTheReadMarker", notificationRepoReadMarker},
 		{"KeepsReadsPastTheMarker", notificationRepoReads},
 		{"ReadsAndDismissesSeveral", notificationRepoSeveral},
@@ -298,6 +299,64 @@ func notificationRepoLists(t *testing.T, r *notificationRepo) {
 	if n, err := r.repo.CountNotificationsAfter(ctx, alice, mention.ID, withoutReports, r.clock.Now()); err != nil || n != 2 {
 		t.Errorf("CountNotificationsAfter(the mention, without reports) = %d, %v; want 2", n, err)
 	}
+}
+
+// notificationRepoPassesMute checks that a mute hides no notification with PassesMute from the
+// list, the pages after an ID, the check of one, and the unread count, and that a block does.
+func notificationRepoPassesMute(t *testing.T, r *notificationRepo) {
+	ctx := t.Context()
+	alice, bob := r.ids.NewID(), r.ids.NewID()
+	event := notification.Notification{Type: notification.TypeEventCanceled, SourceAccountID: bob, GatheringID: r.ids.NewID()}
+	one := event
+	one.RecipientAccountID, one.PassesMute = alice, true
+	passing, _ := r.insert(t, one)
+	one.PassesMute = false
+	subject, _ := r.insert(t, one)
+	many := event
+	many.PassesMute, many.DedupeKey, many.CreatedAt = true, "many", r.clock.Now()
+	batched := r.ids.NewID()
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		_, err := r.repo.InsertNotificationsFor(ctx, tx, many, []string{batched}, []string{alice})
+		return err
+	})
+	exclude := func(reason notification.ExclusionReason) {
+		t.Helper()
+		r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+			return r.repo.UpsertExclusion(ctx, tx, notification.Exclusion{ViewerAccountID: alice, TargetAccountID: bob, Reason: reason})
+		})
+	}
+	check := func(when string, want ...string) {
+		t.Helper()
+		if got := r.list(t, alice, nil, appnotification.Hidden{}, "", 10); !slices.Equal(got, want) {
+			t.Errorf("%s: ListNotifications = %v, want %v", when, got, want)
+		}
+		after, err := r.repo.ListNotificationsAfter(ctx, alice, nil, appnotification.Hidden{}, "00000000-0000-0000-0000-000000000000", 10, r.clock.Now())
+		got := notificationIDs(after)
+		slices.Reverse(got)
+		if err != nil || !slices.Equal(got, want) {
+			t.Errorf("%s: ListNotificationsAfter = %v, %v; want %v", when, got, err, want)
+		}
+		if n, err := r.repo.CountNotificationsAfter(ctx, alice, "", appnotification.Hidden{}, r.clock.Now()); err != nil || n != int64(len(want)) {
+			t.Errorf("%s: CountNotificationsAfter = %d, %v; want %d", when, n, err, len(want))
+		}
+		for _, id := range []string{passing.ID, subject.ID, batched} {
+			if ok, err := r.repo.NotificationListed(ctx, alice, id, appnotification.Hidden{}, r.clock.Now()); err != nil || ok != slices.Contains(want, id) {
+				t.Errorf("%s: NotificationListed(%s) = %v, %v", when, id, ok, err)
+			}
+		}
+	}
+	check("before", batched, subject.ID, passing.ID)
+	exclude(notification.ExcludedMute)
+	check("muted", batched, passing.ID)
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		n, err := r.repo.Notification(ctx, tx, passing.ID)
+		if err == nil && !n.PassesMute {
+			t.Errorf("Notification = %+v, want PassesMute", n)
+		}
+		return err
+	})
+	exclude(notification.ExcludedBlockedBy)
+	check("muted and blocked")
 }
 
 func notificationRepoHides(t *testing.T, r *notificationRepo) {
