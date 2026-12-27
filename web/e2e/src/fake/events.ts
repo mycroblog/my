@@ -287,8 +287,13 @@ export const fakeEventPlans: readonly FakeEventPlan[] = [
 export type FakeEvents = {
   /** The ID of the event of the seed's plan of `key`, or of the reader's that was created as its title; "none" for none. */
   readonly id: (key: string) => string;
-  /** The event of `key` as the reader sees it now; undefined for one they do not see, or none. */
+  /** The event of `key` as a list gives it to the reader now; undefined for one they do not see, or none. */
   readonly shown: (key: string) => Event | undefined;
+  /**
+   * The reader blocked `username`: of each event to come that one of the two organizes, the other leaves it (§18),
+   * their answer and their votes withdrawn, and a co-organizer is one no more.
+   */
+  readonly blocked: (username: string) => void;
 };
 
 /** What the event handlers take from the fake, by the people's usernames. */
@@ -307,6 +312,10 @@ export type EventContext = {
   readonly follows: (follower: string, followee: string) => boolean;
   /** Whether a block separates the two, either way. */
   readonly blocks: (a: string, b: string) => boolean;
+  /** Whether `by` blocks `target`. */
+  readonly blocking: (by: string, target: string) => boolean;
+  /** Whether the reader mutes `username`. */
+  readonly muting: (username: string) => boolean;
   /** The ID of the open voice room `username` hosts; undefined for none. */
   readonly roomHostedBy: (username: string) => string | undefined;
   /** The voice chat is off. */
@@ -583,7 +592,24 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
     (e.boardWriters === "coorganizers" && e.coorganizers.includes(viewer));
   const writesBoard = (e: Held) => readsBoard(e) && admitted(e) && !boardClosed(e);
 
-  /** The event as the reader sees it. */
+  /** Whether the reader is shown `u` among the people of an event: who blocks them is not listed (§18). */
+  const listed = (u: string) => !c.blocking(u, viewer);
+  /** What the event `e` alone, and no list of events, tells the reader of its other people (§18). */
+  const peopleOf = (e: Held): Partial<Event["viewer"]> => {
+    const polled = e.schedule === undefined && e.cancellation === undefined;
+    const others = [
+      ...e.rsvps.filter((r) => r.answer !== "declined").map((r) => r.by),
+      ...(polled ? live(e).flatMap((cand) => [...(e.votes.get(cand.id)?.keys() ?? [])]) : []),
+    ].filter((u) => u !== viewer);
+    const seenOnes = others.filter(listed);
+    return {
+      blocks_attendee: seenOnes.some((u) => c.blocking(viewer, u)),
+      mutes_attendee: seenOnes.some(c.muting),
+      unlisted_attendees: seenOnes.length < others.length,
+    };
+  };
+
+  /** The event as the reader sees it in a list. */
   const shown = (e: Held): Event => {
     const rsvp = rsvpOf(e);
     return {
@@ -618,7 +644,12 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
       },
     };
   };
-  const ok = (e: Held) => ({ status: 200 as const, body: shown(e) });
+  /** The event as the reader sees it alone. */
+  const whole = (e: Held): Event => {
+    const event = shown(e);
+    return { ...event, viewer: { ...event.viewer, ...peopleOf(e) } };
+  };
+  const ok = (e: Held) => ({ status: 200 as const, body: whole(e) });
 
   const refused = (status: number, type: string, title: string) =>
     c.problem(status, title, { type: `/api/v1/problems/${type}` });
@@ -867,7 +898,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
       };
       for (const cand of e.candidates) e.votes.set(cand.id, new Map());
       held.push(e);
-      return { status: 201, body: shown(e) };
+      return { status: 201, body: whole(e) };
     },
     "GET /events/{id}": ({ params }) => {
       const e = seen(params.id);
@@ -964,7 +995,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
     "GET /events/{id}/attendees": ({ params, query }) => {
       const e = seen(params.id);
       if ("problem" in e) return e;
-      const items = e.rsvps.filter((r) => r.answer !== "declined").map((r) => attendeeShown(e, r));
+      const items = e.rsvps.filter((r) => r.answer !== "declined" && listed(r.by)).map((r) => attendeeShown(e, r));
       return { status: 200, body: c.page(items, query, (a) => a.account.id).body };
     },
     "PUT /events/{id}/attendees/{account_id}/approval": ({ params }) => {
@@ -1063,7 +1094,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
       if (cand === undefined) return c.notFound();
       const only = query.get("vote");
       const items = [...(e.votes.get(cand.id) ?? new Map<string, Vote>())]
-        .filter(([, v]) => only === null || v === only)
+        .filter(([u, v]) => (only === null || v === only) && listed(u))
         .flatMap(([u, vote]) => {
           const account = c.accountOf(u);
           return account === undefined ? [] : [{ account, vote }];
@@ -1175,6 +1206,17 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
     shown: (key) => {
       const e = byKey(key);
       return e === undefined || !sees(e) ? undefined : shown(e);
+    },
+    blocked: (username) => {
+      for (const e of held) {
+        if (e.cancellation !== undefined || startOf(e) <= Date.now()) continue;
+        if (!organizes(e) && !organizes(e, username)) continue;
+        // The organizer stays; of two co-organizers, the blocked one goes.
+        const out = e.organizer === viewer || (e.organizer !== username && organizes(e)) ? username : viewer;
+        e.coorganizers = e.coorganizers.filter((u) => u !== out);
+        e.rsvps = e.rsvps.filter((r) => r.by !== out);
+        for (const byUser of e.votes.values()) byUser.delete(out);
+      }
     },
   };
   return { handlers, events };

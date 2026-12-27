@@ -112,7 +112,8 @@ function messageOf(
   draft: ServerDraft | undefined,
 ): { id: MessageId; values: Record<string, string | number> } {
   const kind = (name: string) => `notifications.kind.${name}` as MessageId;
-  const title = n.event?.title || untitled;
+  // An attendance that ended names its event by its title alone: the reader no longer sees the event.
+  const title = n.event?.title || n.event_title || untitled;
   switch (n.type) {
     case "announcement":
       return { id: kind("announcement"), values: { instance, title: n.announcement?.title ?? "" } };

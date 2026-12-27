@@ -5,11 +5,10 @@ You decide what you read and who can reach you. Blocking, muting, and keyword fi
 ## Blocking an account
 
 Open "More" on the account's profile or one of its posts and choose "Block…". The client asks "Block ...?" and says
-what follows: you stop following each other, and neither of you can follow the other until you unblock them. The
-follows that the block ended do not come back when you unblock.
-
-A block also hides the posts of the two of you from each other, and takes one of you out of the events that the other
-organizes and that have not started (see [Events](events.md#answering-an-event)).
+what follows: you stop following each other, and neither of you can follow the other or see their posts until you
+unblock them. For an account of your server, you also leave the events they organize that have not started, and they
+leave yours (see [Events](events.md#answering-an-event)). The follows and the answers that the block ended do not come
+back when you unblock.
 
 "Blocked accounts", under "Blocks, mutes, and hashtags" in the settings, lists the accounts you block and lets you
 "Unblock" them.
@@ -17,7 +16,8 @@ organizes and that have not started (see [Events](events.md#answering-an-event))
 ## Muting an account
 
 "Mute" in the same menu hides the posts of the account, and its notifications, from you. It does not change who follows
-whom. "Muted accounts", under "Blocks, mutes, and hashtags" in the settings, lists them, shows when a mute ends ("Until
+whom. The events they organize leave your lists, except those you answered, co-organize, or are invited to.
+"Muted accounts", under "Blocks, mutes, and hashtags" in the settings, lists them, shows when a mute ends ("Until
 ...") and whether "Notifications hidden too", and lets you "Unmute".
 
 To hold the notifications of people you don't know until you accept them, use the notification policy (see

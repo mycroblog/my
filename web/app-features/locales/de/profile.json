@@ -209,23 +209,11 @@
   },
   "profile.cancel": {
     "defaultMessage": "Abbrechen",
-    "description": "The button of the editor of the reader's private note on an account, and of the confirmations of blocking an account and removing a follower, that closes them and keeps everything as it was."
+    "description": "The button of the editor of the reader's private note on an account, and of the confirmation of removing a follower, that closes them and keeps everything as it was."
   },
   "profile.notify": {
     "defaultMessage": "Bei neuen Beiträgen benachrichtigen",
     "description": "The control of a profile that notifies the reader of the account's new posts."
-  },
-  "profile.block_confirm_title": {
-    "defaultMessage": "{handle} blockieren?",
-    "description": "The question of the confirmation before blocking an account. handle is its @handle."
-  },
-  "profile.block_confirm_text": {
-    "defaultMessage": "Folgebeziehungen zwischen euch enden, und solange die Blockierung besteht, kann keiner von euch dem anderen folgen oder dessen Beiträge sehen. Du kannst die Blockierung später aufheben, aber die Folgebeziehungen kommen nicht zurück.",
-    "description": "What blocking an account does, in its confirmation: the follows both ways end, neither can follow or see the other while it lasts, and unblocking does not restore the follows."
-  },
-  "profile.block_confirm": {
-    "defaultMessage": "Blockieren",
-    "description": "The button of the confirmation that blocks the account."
   },
   "profile.remove_follower": {
     "defaultMessage": "Follower entfernen …",

@@ -38,6 +38,8 @@ export const FromPeople: Story = { parameters: screen({ at, server: { everyKind:
  * scheduled post that failed, an event's changes, …), each by its own glyph.
  */
 export const FromServer: Story = { parameters: screen({ at, server: { everyKind: "notices" } }, "notifications") };
+/** What a block tells of an event: someone the reader blocks attends it too, and one the reader can no longer attend. */
+export const OfBlocks: Story = { parameters: screen({ at, server: { everyKind: "blocks" } }, "notifications") };
 /** The notices to the server's moderators, each by its own glyph. */
 export const ToModerators: Story = {
   parameters: screen({ at, server: { everyKind: "moderators" } }, "notifications"),

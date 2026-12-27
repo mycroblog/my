@@ -28,6 +28,10 @@ You are notified, without a reason, unless you made the block. Unblocking does n
 answer again if you still see the event. A block between the organizer and a co-organizer also ends the co-organizer's
 role, and between two co-organizers that of the blocked one.
 
+When someone you block or mute is among the attendees, or answered the date poll, the event's page says so over your
+answer, but not who or how many, and you can still answer. When some attendees cannot be listed to you, the page says
+that too, without a reason.
+
 ## Choosing a date together
 
 An event whose date is not set yet has a "Date poll": a table of the candidate dates, one row each, with how many

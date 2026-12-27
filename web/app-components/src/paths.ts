@@ -208,7 +208,8 @@ const under = (base: string, id: string | undefined) => (id === undefined ? base
  * queue); the moderators' action on the reader's account, under Account status; the settings' screen of what a notice
  * of the server tells of (the reader's custom emoji, their support); the automatic deletion's settings for the
  * server's maximum that will apply to the reader's posts; the voice chat room a room's start or invitation is about;
- * the event an event's notification is about, on its Board tab for a new post on its board; the post it is about; the
+ * the event an event's notification is about, on its Board tab for a new post on its board, and none for an attendance
+ * that ended, whose event the reader no longer sees; the post it is about; the
  * account an account moved to; the announcement; the account that acted; else the notifications.
  */
 export function notificationPath(n: NotificationTarget): string {
@@ -234,6 +235,7 @@ export function notificationPath(n: NotificationTarget): string {
   }
   if (n.type.startsWith("voice_room_"))
     return n.voice_room_id === undefined ? "/notifications" : voiceRoomPath(n.voice_room_id);
+  if (n.type === "event_attendance_ended") return "/notifications";
   if (n.type === "event_board_posted") return n.event_id === undefined ? "/notifications" : eventBoardPath(n.event_id);
   if (n.type.startsWith("event_")) return n.event_id === undefined ? "/notifications" : eventPath(n.event_id);
   if (n.status !== undefined) return statusPath(n.status);

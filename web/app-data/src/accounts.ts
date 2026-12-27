@@ -389,6 +389,28 @@ export async function markAccountLists(queryClient: QueryClient, id: string, mar
   ]);
 }
 
+/** The changes that begin or end a block or a mute, which change what the events tell the viewer (ADR-0161 §18). */
+const hides: ReadonlySet<RelationshipChange> = new Set(["block", "unblock", "mute", "unmute"]);
+
+/**
+ * Marks what a block or a mute, made or ended, changes of the events: which ones the viewer sees and lists, and what
+ * each tells of its people. The shown ones are read now; a board only as `marking` says, since a post pressed on it
+ * stays where it is.
+ */
+async function markEvents(queryClient: QueryClient, marking: Marking): Promise<void> {
+  const isBoard = (path: unknown) => path === "/events/{id}/board";
+  await Promise.all([
+    queryClient.invalidateQueries({
+      predicate: ({ queryKey: [, path] }) =>
+        typeof path === "string" && (path === "/events" || path.startsWith("/events/")) && !isBoard(path),
+    }),
+    queryClient.invalidateQueries({
+      predicate: ({ queryKey: [, path] }) => isBoard(path),
+      refetchType: marking === "shown" ? "active" : "none",
+    }),
+  ]);
+}
+
 /**
  * Changes the viewer's relationship with the account of `id`, and resolves once the cache holds what the server
  * answered and the shown screens read what it marked (`marking`). It rejects with the server's problem.
@@ -400,7 +422,10 @@ export async function changeRelationship(
   marking: Marking = "shown",
 ): Promise<void> {
   const relationship = await send(data, id, change);
-  if (relationship !== undefined) await cacheRelationship(data, relationship, marking);
+  await Promise.all([
+    relationship === undefined ? undefined : cacheRelationship(data, relationship, marking),
+    typeof change !== "string" || hides.has(change) ? markEvents(data.queryClient, marking) : undefined,
+  ]);
 }
 
 /** Changes the viewer's relationship with an account, from a screen (`changeRelationship`). */

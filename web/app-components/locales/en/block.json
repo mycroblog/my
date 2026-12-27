@@ -1,7 +1,7 @@
 {
   "block.title": {
     "defaultMessage": "Block {handle}?",
-    "description": "The question of the confirmation before blocking an account. handle is its @handle. The same words as profile.block_confirm_title."
+    "description": "The question of the confirmation before blocking an account, from its profile, its post's menu or after a report. handle is its @handle."
   },
   "block.follows": {
     "defaultMessage": "Follows between you end, and neither of you can follow the other or see their posts.",
