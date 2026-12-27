@@ -34,5 +34,9 @@
   "room.join": {
     "defaultMessage": "Entrar",
     "description": "The button at the end of the card of an open voice chat room in a post that links to it: opens the room's page, where the reader joins. Assistive technology hears the room's name after it (Join Morning coffee chat). The same words as the room's own Join."
+  },
+  "room.known_participant": {
+    "defaultMessage": "{who, select, blocks {Alguém que você bloqueia está nesta sala.} mutes {Alguém que você silencia está nesta sala.} other {Alguém que você bloqueia ou silencia está nesta sala.}}",
+    "description": "On a voice chat room's page, over Join before the reader joins, and under the room's head while they are in it, also said by assistive technology as it becomes true: someone in the room is an account they block (who: blocks), one they mute (mutes), or both kinds (other). It never says who nor how many."
   }
 }

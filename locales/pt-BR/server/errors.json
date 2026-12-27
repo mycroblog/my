@@ -683,6 +683,26 @@
     "defaultMessage": "Este não é um endereço https ou http. Digite um como https://example.com/.",
     "description": "Detail of the HTTP 422 API error, shown under the field it is about on the form of an OAuth app the user registers or changes (Website): the website is not an https or http address with a host. https://example.com/ is an example to keep as it is."
   },
+  "errors.oauth_app.issuer_form": {
+    "defaultMessage": "Este não é um endereço de emissor. Digite um endereço https sem ? nem #, como https://gitlab.example.com.",
+    "description": "Detail of the HTTP 422 API error, shown under the field it is about on the form where the user lets the ID tokens of an external service (such as GitHub Actions) get access tokens of their own OAuth app (Issuer): the issuer is not an https address, or has a query, a fragment, or a user name. The issuer is the address that the external service signs its ID tokens as. https://gitlab.example.com is an example to keep as it is."
+  },
+  "errors.oauth_app.reserved_claim": {
+    "defaultMessage": "iss, sub, aud, exp, nbf, iat e jti não podem ser condições aqui, porque o próprio servidor cuida deles. Remova-os.",
+    "description": "Detail of the HTTP 422 API error, shown under the field it is about on the form where the user lets the ID tokens of an external service (such as GitHub Actions) get access tokens of their own OAuth app (the conditions on claims): a condition names one of these claims of the ID token. They are names to keep as they are."
+  },
+  "errors.oauth_app.repeated_claim": {
+    "defaultMessage": "Duas condições nomeiam a mesma claim. Remova uma delas e adicione os valores dela à outra.",
+    "description": "Detail of the HTTP 422 API error, shown under the field it is about on the form where the user lets the ID tokens of an external service (such as GitHub Actions) get access tokens of their own OAuth app (the conditions on claims): two conditions are on the same claim of the ID token."
+  },
+  "errors.oauth_app.too_many_trusts": {
+    "defaultMessage": "Este app já tem o máximo de políticas de confiança que um app pode ter. Exclua uma para adicionar outra.",
+    "description": "Title of the HTTP 409 API error when the user adds a trust policy to an OAuth app of theirs that has the most allowed (10), shown before the button of the form of a new trust policy (appfeatures:settings.apps.trusts.add)."
+  },
+  "errors.oauth_app.issuer_unreadable": {
+    "defaultMessage": "O servidor não conseguiu ler a configuração OpenID deste emissor. Verifique o endereço e tente novamente. Se o emissor estiver em uma rede privada, peça aos administradores que o permitam.",
+    "description": "Detail of the HTTP 422 API error, shown under the field Issuer (appfeatures:settings.apps.trusts.issuer) of the form of a new trust policy: the server could not reach the issuer's OpenID Connect Discovery document or could not use it."
+  },
   "errors.unauthenticated": {
     "defaultMessage": "Entre para fazer isto.",
     "description": "API error title for HTTP 401 when the request carries no access token and the operation needs one."
