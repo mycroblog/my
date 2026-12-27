@@ -21,8 +21,10 @@ import (
 // but the last; confirming a candidate fixes the date, closes the poll, enqueues
 // event_schedule_confirmed for the voters and the invitees, and the reminders follow the date; a
 // date set on an unscheduled event confirms it the same way; the answers carried under
-// attendee_approval automatic are approved; the heads rebuild unscheduled; and a voter who mutes the
-// organizer still lists the event.
+// attendee_approval automatic are approved; the heads rebuild unscheduled; a voter who mutes the
+// organizer still lists the event; the voters list a page at a time, without those of the withdrawn
+// candidates alone; and an organizer whom the date makes attend with someone they block is told so
+// (§18).
 func PollContract(t *testing.T, newHarness Factory) {
 	t.Helper()
 	cases := []struct {
@@ -37,6 +39,8 @@ func PollContract(t *testing.T, newHarness Factory) {
 		{"ApprovesCarriedAnswersAutomatically", carriesApprovedAnswers},
 		{"RebuildsAnUnscheduledHead", rebuildsPoll},
 		{"ListsTheEventsOfAMutedOrganizerToTheVoters", listMutedVoted},
+		{"ListsTheVoters", voters},
+		{"TellsAnAttendingOrganizerOfABlockedAttendee", organizerBlocksAttendee},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

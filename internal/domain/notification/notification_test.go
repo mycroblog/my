@@ -274,6 +274,27 @@ func TestValidateEventNotifications(t *testing.T) {
 	}
 }
 
+// TestEventBlockedAttendee checks that an event_blocked_attendee comes from the server, with no
+// source account, and that its key is one per event and attendee (ADR-0161 §11, §18).
+func TestEventBlockedAttendee(t *testing.T) {
+	if !TypeEventBlockedAttendee.EventFromServer() || !TypeEventBlockedAttendee.Event() {
+		t.Error("event_blocked_attendee is no notification of an event from the server")
+	}
+	for _, typ := range []Type{TypeEventInvited, TypeEventChanged, TypeEventCanceled, TypeEventBoardPosted, TypeFollow, TypeModerationNotice} {
+		if typ.EventFromServer() {
+			t.Errorf("EventFromServer(%s) = true, want false", typ)
+		}
+	}
+	named := Notification{ID: idN, RecipientAccountID: idA, SourceAccountID: idB, Type: TypeEventBlockedAttendee, GatheringID: idR, DedupeKey: "k"}
+	if err := named.Validate(); err == nil {
+		t.Error("Validate(event_blocked_attendee with a source) = nil, want an error")
+	}
+	keys := map[string]bool{EventBlockedAttendeeKey("e1", "a1"): true, EventBlockedAttendeeKey("e1", "a2"): true, EventBlockedAttendeeKey("e2", "a1"): true}
+	if len(keys) != 3 || !keys[EventBlockedAttendeeKey("e1", "a1")] {
+		t.Errorf("EventBlockedAttendeeKey = %v, want a key per event and attendee", keys)
+	}
+}
+
 func TestHiddenTypes(t *testing.T) {
 	for _, tc := range []struct {
 		granted []Permission

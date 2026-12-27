@@ -151,6 +151,12 @@ func (r *relations) block(blocker, blocked string) {
 	r.blocks[[2]string{blocker, blocked}] = true
 }
 
+func (r *relations) unblock(blocker, blocked string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.blocks, [2]string{blocker, blocked})
+}
+
 // mute sets whether muter mutes muted.
 func (r *relations) mute(muter, muted string, on bool) {
 	r.mu.Lock()

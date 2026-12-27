@@ -27,7 +27,7 @@ import (
 // batches; every block with its retraction, paged in block order, and the version that changes with
 // each block and each retraction; domain mutes inserted once, paged in the order of their domains, and counted; private
 // notes replaced by an upsert, found by pair and by target, listed by owner, and deleted; the
-// relations among a set of accounts; and LockPair, which serializes the transactions of one pair
+// relations among a set of accounts; the blocks between two sets, in and outside a transaction; and LockPair, which serializes the transactions of one pair
 // whichever order they name it in (ADR-0153 §5). The block and mute use cases on top of it are
 // BlockFlows, which internal/flowtest/graph runs once on SQLite.
 func BlockRepositoryContract(t *testing.T, newHarness FollowFactory) {
@@ -49,6 +49,7 @@ func BlockRepositoryContract(t *testing.T, newHarness FollowFactory) {
 		{"ListsRelationsAmongAccounts", blockRepoRelations},
 		{"ReadsTheRelationshipPartsOfManyAccounts", blockRepoRelationshipParts},
 		{"ReadsTheBlocksAndNotificationRelationsOfOneWithMany", blockRepoOneWithMany},
+		{"ReadsTheBlocksBetweenTwoSets", blockRepoBetween},
 		{"WritesManyBlocksAndMutes", blockRepoWritesMany},
 		{"PagesBlockHistories", blockRepoHistoryPages},
 		{"VersionsTheBlocks", blockRepoVersion},
@@ -757,6 +758,53 @@ func blockRepoLockPair(t *testing.T, r *blockRepo) {
 			t.Errorf("round %d: %d blocks of the pair, want 1", round, n)
 		}
 	}
+}
+
+// blockRepoBetween reads the blocks of some accounts on others, outside a transaction and in one:
+// those in force from a blocker to a blocked account, ordered by the blocked account, and neither
+// the other direction, a retracted block, nor a block of an account outside the two sets; and a
+// block of the same transaction.
+func blockRepoBetween(t *testing.T, r *blockRepo) {
+	ids := r.accounts(5)
+	me, bob, carol, dave, erin := ids[0], ids[1], ids[2], ids[3], ids[4]
+	onDave := graph.EdgeOf(r.block(t, bob, dave))
+	onCarol := graph.EdgeOf(r.block(t, me, carol))
+	r.block(t, dave, me)
+	r.block(t, erin, carol)
+	r.block(t, me, bob)
+	r.retract(t, r.block(t, me, dave))
+	blockers, blocked := []string{me, bob}, []string{erin, dave, carol}
+	want := []graph.BlockEdge{onCarol, onDave}
+
+	check := func(ctx context.Context, tx uow.Tx, what string) {
+		t.Helper()
+		if got, err := r.repo.BlocksBetween(ctx, tx, blockers, blocked); err != nil || !slices.Equal(got, want) {
+			t.Errorf("BlocksBetween %s = %+v, %v; want %+v", what, got, err, want)
+		}
+		if got, err := r.repo.BlocksBetween(ctx, tx, []string{dave}, []string{me, bob}); err != nil || len(got) != 1 || got[0].BlockerAccountID != dave || got[0].BlockedAccountID != me {
+			t.Errorf("BlocksBetween %s of dave = %+v, %v; want the block on me", what, got, err)
+		}
+		for _, sets := range [][2][]string{{nil, blocked}, {blockers, nil}, {{carol}, {me, dave, erin}}} {
+			if got, err := r.repo.BlocksBetween(ctx, tx, sets[0], sets[1]); err != nil || len(got) != 0 {
+				t.Errorf("BlocksBetween(%v, %v) %s = %+v, %v; want none", sets[0], sets[1], what, got, err)
+			}
+		}
+	}
+	check(t.Context(), nil, "outside a transaction")
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		check(ctx, tx, "in a transaction")
+		b := graph.Block{ID: r.ids.NewID(), BlockerAccountID: me, BlockedAccountID: erin, CreatedAt: r.clock.Now()}
+		if err := r.repo.InsertBlock(ctx, tx, b); err != nil {
+			return err
+		}
+		if _, err := r.repo.InsertBlockEdge(ctx, tx, graph.EdgeOf(b)); err != nil {
+			return err
+		}
+		if got, err := r.repo.BlocksBetween(ctx, tx, blockers, blocked); err != nil || !slices.Equal(got, append(slices.Clone(want), graph.EdgeOf(b))) {
+			t.Errorf("BlocksBetween after a block in the transaction = %+v, %v; want it too", got, err)
+		}
+		return nil
+	})
 }
 
 // blockRepoRelationshipParts reads the relationships of one account with several others at once:
