@@ -46,7 +46,7 @@ palestrante; ela recebe uma notificação e pode ver a sala a partir daí, até 
 
 O anfitrião e os coanfitriões gerenciam a sala. Selecionar um participante abre o que você pode fazer com ele: “Deixar falar” (o que também atende a uma mão levantada) ou “Recusar a mão levantada”, “Tornar ouvinte”, “Desligar o microfone” e “Remover da sala…”; o anfitrião também tem “Tornar coanfitrião”, “Remover como coanfitrião” e “Tornar anfitrião…”. Uma pessoa que você remove não pode ver a sala nem entrar nela de novo.
 
-As mãos levantadas também aparecem acima dos controles, a primeira levantada em primeiro lugar, cada uma com “Deixar falar” e “Recusar”; “Mais 2” mostra as outras. Quem você deixa falar passa a ser quem fala ao tocar em “Falar”. Um som curto avisa o anfitrião e os coanfitriões de uma mão levantada, mesmo em outra página do app; desative-o neste dispositivo com “Tocar um som quando alguém levantar a mão” em “Som”. Enquanto você está em outra página, a barra da chamada informa quantas mãos estão levantadas.
+As mãos levantadas também aparecem acima dos controles, a primeira levantada em primeiro lugar, cada uma com “Permitir” e “Recusar”; “Mais 2” mostra as outras. Quem você deixa falar passa a ser quem fala ao tocar em “Falar”. Um som curto avisa o anfitrião e os coanfitriões de uma mão levantada, mesmo em outra página do app; desative-o neste dispositivo com “Tocar um som quando alguém levantar a mão” em “Som”. Enquanto você está em outra página, a barra da chamada informa quantas mãos estão levantadas.
 
 Os coanfitriões também convidam pessoas; apenas o anfitrião altera as configurações ou encerra a sala.
 

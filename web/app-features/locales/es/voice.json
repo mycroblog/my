@@ -484,11 +484,11 @@
     "description": "The button in the place of voice.host.hands_more while every raised hand shows: it leaves the first alone."
   },
   "voice.host.hand_answer": {
-    "defaultMessage": "{op, select, grant {Dejar que hable} other {Rechazar}}",
+    "defaultMessage": "{op, select, grant {Permitir} other {Rechazar}}",
     "description": "The two buttons beside a person in the band of raised hands, for a host or co-host: op is grant (they may speak, and start when they press Speak) or other (dismiss: the hand is declined). Short: the person's name stands on the same line."
   },
   "voice.host.hand_answer_name": {
-    "defaultMessage": "{op, select, grant {Dejar que hable: {name}} other {Rechazar: {name}}}",
+    "defaultMessage": "{op, select, grant {Permitir: {name}} other {Rechazar: {name}}}",
     "description": "The names of the two buttons voice.host.hand_answer for assistive technology: they start with the words on the button. name is the display name of the person who raised a hand."
   },
   "voice.host.hand_became": {

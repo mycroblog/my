@@ -188,7 +188,7 @@
     "description": "The button beside the notice that the host must choose before leaving: it ends the voice chat room for everyone."
   },
   "voice.sound": {
-    "defaultMessage": "Toneinstellungen",
+    "defaultMessage": "Ton",
     "description": "The control of a voice chat room that opens the settings of its sound, and the title of what it opens: the microphone, the sound output, the microphone's adjustments, the sound of a raised hand. Short: it stands under an icon."
   },
   "voice.input": {
