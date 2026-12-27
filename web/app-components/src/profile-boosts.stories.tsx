@@ -23,7 +23,7 @@ const words = {
     follow: "Follow",
     following: "Following",
     addToList: "Add to list",
-    followedOnly: "Only accounts you follow",
+    followedOnly: "You can add only accounts you follow",
     hide: "Hide boosts",
     show: "Show boosts",
     hidden: "You hid this account's boosts from your home timeline and lists. Its own posts still show.",
