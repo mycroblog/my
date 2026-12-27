@@ -41,10 +41,11 @@ async function atRoom(at: (fake: FakeApi) => string, options: FakeOptions = {}) 
   return { app, id };
 }
 
-/** The people a list of the room names, each as their tile says them. */
+/** The people a list of the room names, each as their tile says them: a picture, or a control where a press opens it. */
 const tiles = (list: string) =>
   within(main().getByRole("list", { name: list }))
-    .getAllByRole("img")
+    .getAllByRole("listitem")
+    .map((item) => within(item).queryByRole("button") ?? within(item).getByRole("img"))
     .map((tile) => tile.getAttribute("aria-label"));
 
 /** The room's controls, the toolbar of a reader in it. */
@@ -169,10 +170,10 @@ test("joining from a room's page while in another says that joining leaves it, a
   await focusIsIn(() => main().getByRole("toolbar", { name: "Room controls" }), "the room's controls");
 });
 
-test("a listener in a room that asks for a hand has Raise hand, React and Leave, no microphone, and is in the listeners as You", async () => {
+test("a listener in a room that asks for a hand has Raise hand, React, Sound settings and Leave, no microphone, and is in the listeners as You", async () => {
   const calls = callsOnFakes();
   const { app, room } = await inRoom(calls, 0);
-  expect(offered()).toEqual(["Raise hand", "React", "Leave"]);
+  expect(offered()).toEqual(["Raise hand", "React", "Sound settings", "Leave"]);
   expect(tiles("Listeners")).toContain("Yuki 雪, You");
   // On the room's own page the call's bar is not shown; on another screen it is, with no microphone for a listener.
   expect(bars(room)).toHaveLength(0);
@@ -198,7 +199,7 @@ test("Raise hand raises the reader's hand on the server, and Lower hand takes it
 test("in a room where everyone may speak, Speak makes the reader a speaker with four controls in one row, and a microphone in the call's bar elsewhere", async () => {
   const calls = callsOnFakes();
   const { app, room } = await inRoom(calls, 1);
-  expect(offered()).toEqual(["Speak", "React", "Leave"]);
+  expect(offered()).toEqual(["Speak", "React", "Sound settings", "Leave"]);
   const speak = app.fake.script("POST /voice/rooms/{id}/speaker");
   await app.user.click(controls().getByRole("button", { name: "Speak" }));
   await speak.served();
@@ -208,7 +209,7 @@ test("in a room where everyone may speak, Speak makes the reader a speaker with 
   });
   const [mic, ...rest] = offered();
   expect(mic).toMatch(/^(Mute|Unmute)$/);
-  expect(rest).toEqual(["Stop speaking", "React", "Leave"]);
+  expect(rest).toEqual(["React", "Sound settings", "Leave"]);
   expect(bars(room)).toHaveLength(0);
   await app.navigate("/lists");
   expect(bar(room).getAllByRole("button", { name: /^(Mute|Unmute)$/ })).toHaveLength(1);
@@ -259,7 +260,7 @@ test("an action that did not finish says which, and leaves its control as it was
   await app.user.click(controls().getByRole("button", { name: "Speak" }));
   await refused.arrived();
   await says("Speaking did not finish. Try again.");
-  expect(offered()).toEqual(["Speak", "React", "Leave"]);
+  expect(offered()).toEqual(["Speak", "React", "Sound settings", "Leave"]);
 });
 
 test("the room's lines are spoken from one polite live region, there and quiet before anything is said", async () => {

@@ -7,7 +7,8 @@ import { useSyncExternalStore } from "react";
 
 /**
  * The call the reader is in: the room, who hosts it, how many are in it, whether the reader speaks in it (a speaker
- * when absent) and whether their microphone is off; whether its stream is still `connecting` or `reconnecting` (live
+ * when absent) and whether their microphone is off; whether they host it (not when absent), how many raised hands wait
+ * for them as its host or a co-host (none when absent), and whether they listen and were just let speak; whether its stream is still `connecting` or `reconnecting` (live
  * when absent), and whether the browser blocked its audio until a gesture.
  */
 export type Call = {
@@ -16,6 +17,9 @@ export type Call = {
   readonly host: string;
   readonly participants: number;
   readonly speaks?: boolean;
+  readonly hosting?: boolean;
+  readonly hands?: number;
+  readonly maySpeak?: boolean;
   readonly muted: boolean;
   readonly phase?: "connecting" | "live" | "reconnecting";
   readonly playbackBlocked?: boolean;

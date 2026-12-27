@@ -40,6 +40,7 @@ export class SessionCore {
   readonly #listeners: Listeners = {
     connection: new Set(),
     talking: new Set(),
+    level: new Set(),
     playbackBlocked: new Set(),
     inputDevice: new Set(),
     quality: new Set(),
@@ -101,6 +102,11 @@ export class SessionCore {
     if (sameSessions(sessions, this.#snapshot.talking)) return;
     this.#snapshot = { ...this.#snapshot, talking: sessions };
     this.#emit("talking", sessions);
+  }
+
+  /** Says how loud the microphone is now. */
+  setLevel(rms: number): void {
+    if (!this.#closed) this.#emit("level", rms);
   }
 
   setPlaybackBlocked(blocked: boolean): void {

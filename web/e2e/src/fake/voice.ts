@@ -62,10 +62,28 @@ export type FakeVoice = {
   readonly hiddenRoomId: () => string;
   /** The person of `username` joins the open room `id` as a listener: the stream of the reader in it says the room again. */
   readonly participantJoins: (id: string, username: string) => void;
+  /**
+   * The reader's room fills to `count` people, more speakers and listeners named after those in it, `hands` of the
+   * listeners with a hand up; its maximum goes up to hold them: its stream says the room again.
+   */
+  readonly crowds: (count: number, hands: number) => void;
   /** The participant of `accountId` leaves the reader's room: its stream says the room again. */
   readonly participantLeaves: (accountId: string) => void;
+  /**
+   * The participant of `accountId` in the reader's room raises a hand, at `at` (now by default; `null` as a server from
+   * before `hand_raised_at` says it, without the time): its stream says the room again.
+   */
+  readonly handRises: (accountId: string, at?: Date | null) => void;
+  /** The hand of the participant of `accountId` goes down, without the reader: its stream says the room again. */
+  readonly handFalls: (accountId: string) => void;
+  /** The participant of `accountId` becomes a speaker in the reader's room: its stream says the room again. */
+  readonly participantSpeaks: (accountId: string) => void;
   /** A host lets the reader speak in the room they are in (an explicit grant): its stream says the room again. */
   readonly grantReader: () => void;
+  /** A host declines the reader's raised hand in the room they are in: its stream says the room again. */
+  readonly declineReader: () => void;
+  /** The host names the reader a co-host of the room they are in: its stream says the room again. */
+  readonly cohostReader: () => void;
   /**
    * The host of the reader's room, another than the reader, sets its maximum to `max`, below the people in it too
    * (nobody leaves): its stream says the room again.
@@ -277,6 +295,16 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       return copy;
     }),
   });
+  /** Raises the hand of `p` at `at`, a hand that is up staying as it is; `null`: without the time. */
+  const raise = (p: Participant, at: Date | null = new Date()) => {
+    if (p.hand_raised || p.role === "speaker") return;
+    p.hand_raised = true;
+    if (at !== null) p.hand_raised_at = at.toISOString();
+  };
+  const lower = (p: Participant) => {
+    p.hand_raised = false;
+    delete p.hand_raised_at;
+  };
   const viewerIn = (room: Room) => room.participants.find((p) => p.account.id === c.viewer().id);
   const live = (room: string, session: string | undefined) =>
     joined !== null && joined.room === room && joined.session === session;
@@ -317,11 +345,11 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
     joined = null;
   };
   /** Changes the reader's participant in `id`, sends the room on the stream, and answers it. */
-  const changeSelf = (id: string, change: Partial<Participant>) => {
+  const changeSelf = (id: string, change: (self: Participant) => void) => {
     const room = roomOf(id);
     const self = room === undefined ? undefined : viewerIn(room);
     if (room === undefined || self === undefined) return c.notFound();
-    Object.assign(self, change);
+    change(self);
     if (joined?.room === id) write("state", streamed(room));
     return { status: 200 as const, body: shown(room) };
   };
@@ -367,7 +395,7 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
     next.hosting = true;
     next.cohosting = false;
     next.role = "speaker";
-    next.hand_raised = false;
+    lower(next);
     room.host = next.account;
     if (next.account.id === c.viewer().id && !c.history.some((h) => h.id === room.id))
       c.history.unshift({ id: room.id, name: room.name, opened_at: room.opened_at });
@@ -554,7 +582,7 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
     "POST /voice/rooms/{id}/participants/{account_id}/speaking_permission": ({ params }) =>
       operate(params.id, params.account_id, false, (_, p) => {
         // A raised hand is granted; the participant becomes a speaker on their own.
-        p.hand_raised = false;
+        lower(p);
       }),
     "DELETE /voice/rooms/{id}/participants/{account_id}/speaking_permission": ({ params }) =>
       operate(params.id, params.account_id, false, (_, p) => {
@@ -562,7 +590,7 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       }),
     "DELETE /voice/rooms/{id}/participants/{account_id}/hand": ({ params }) =>
       operate(params.id, params.account_id, false, (_, p) => {
-        p.hand_raised = false;
+        lower(p);
       }),
     "POST /voice/rooms/{id}/participants/{account_id}/mute": ({ params }) => {
       const done = operate(params.id, params.account_id, false, () => undefined);
@@ -746,13 +774,30 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
     "POST /voice/rooms/{id}/speaker": ({ params }) => {
       // A new speaker starts with the microphone off.
       mics.delete(c.viewer().id);
-      return changeSelf(params.id, { role: "speaker", hand_raised: false });
+      return changeSelf(params.id, (self) => {
+        self.role = "speaker";
+        lower(self);
+      });
     },
-    "DELETE /voice/rooms/{id}/speaker": ({ params }) => changeSelf(params.id, { role: "listener" }),
-    "POST /voice/rooms/{id}/hand": ({ params }) => changeSelf(params.id, { hand_raised: true }),
-    "DELETE /voice/rooms/{id}/hand": ({ params }) => changeSelf(params.id, { hand_raised: false }),
+    "DELETE /voice/rooms/{id}/speaker": ({ params }) =>
+      changeSelf(params.id, (self) => {
+        self.role = "listener";
+      }),
+    "POST /voice/rooms/{id}/hand": ({ params }) =>
+      changeSelf(params.id, (self) => {
+        raise(self);
+      }),
+    "DELETE /voice/rooms/{id}/hand": ({ params }) => changeSelf(params.id, lower),
   };
 
+  /** Changes the participant of `accountId` in the reader's room, and says the room on its stream. */
+  const changeOther = (accountId: string, change: (p: Participant) => void) => {
+    const room = joined === null ? undefined : roomOf(joined.room);
+    const p = room?.participants.find((q) => q.account.id === accountId);
+    if (room === undefined || p === undefined) return;
+    change(p);
+    write("state", streamed(room));
+  };
   const voice: FakeVoice = {
     roomId: (index) => c.listed()[index]?.id ?? "none",
     joined: () => joined,
@@ -801,6 +846,34 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       room.participants_count += 1;
       if (joined?.room === id) write("state", streamed(room));
     },
+    crowds: (count, hands) => {
+      const room = joined === null ? undefined : roomOf(joined.room);
+      if (room === undefined) return;
+      const like = room.participants.map((p) => p.account);
+      const first = Date.now() - 600_000;
+      for (let i = 0; room.participants.length < count; i += 1) {
+        const account = like[i % like.length];
+        if (account === undefined) return;
+        const p: Participant = {
+          account: {
+            ...account,
+            id: `fake-crowd-${String(i)}`,
+            display_name: `${account.display_name} ${String(i + 2)}`,
+          },
+          role: i < 6 ? "speaker" : "listener",
+          hosting: false,
+          cohosting: false,
+          hand_raised: false,
+          ...sentToEarlierClients(false),
+          session: `fake-peer-crowd-${String(i)}`,
+        };
+        if (room.participants.filter((q) => q.hand_raised).length < hands) raise(p, new Date(first + i * 1_000));
+        room.participants.push(p);
+      }
+      room.participants_count = room.participants.length;
+      room.max_participants = Math.max(room.max_participants, count);
+      write("state", streamed(room));
+    },
     participantLeaves: (accountId) => {
       const room = joined === null ? undefined : roomOf(joined.room);
       if (room === undefined) return;
@@ -809,13 +882,33 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       room.participants_count -= before - room.participants.length;
       write("state", streamed(room));
     },
+    handRises: (accountId, at) => {
+      changeOther(accountId, (p) => {
+        raise(p, at);
+      });
+    },
+    handFalls: (accountId) => {
+      changeOther(accountId, lower);
+    },
+    participantSpeaks: (accountId) => {
+      changeOther(accountId, (p) => {
+        p.role = "speaker";
+        lower(p);
+      });
+    },
     grantReader: () => {
       const room = joined === null ? undefined : roomOf(joined.room);
       if (room === undefined) return;
       grants.add(room.id);
-      const self = viewerIn(room);
-      if (self !== undefined) self.hand_raised = false;
-      write("state", streamed(room));
+      changeOther(c.viewer().id, lower);
+    },
+    declineReader: () => {
+      changeOther(c.viewer().id, lower);
+    },
+    cohostReader: () => {
+      changeOther(c.viewer().id, (self) => {
+        self.cohosting = true;
+      });
     },
     entryOf: (id) => {
       if (c.off) return undefined;

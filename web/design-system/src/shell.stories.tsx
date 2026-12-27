@@ -87,7 +87,7 @@ type ShellState = {
    * What the call goes through: connecting, connecting again, the host muted the reader, or the browser holds its
    * sound back until a press.
    */
-  callState?: "connecting" | "reconnecting" | "mutedByHost" | "soundHeld";
+  callState?: "connecting" | "reconnecting" | "mutedByHost" | "soundHeld" | "handsRaised";
   /** The reader listens in the call and does not speak: the bar has no microphone. */
   listener?: boolean;
   toast?: "stale" | "required";
@@ -536,8 +536,11 @@ function Shell(state: ShellState) {
             ? "Reconnecting…"
             : callState === "mutedByHost" && muted
               ? "The host muted you"
-              : "Hosted by Mika"
+              : callState === "handsRaised"
+                ? "4 hands raised"
+                : "Hosted by Mika"
       }
+      mark={callState === "handsRaised" ? { icon: "hand", figure: "4" } : undefined}
       busy={callState === "connecting" || callState === "reconnecting"}
       hear={
         held
@@ -730,6 +733,8 @@ export const InCallListening: Story = { args: { call: true, listener: true } };
 export const InCallConnecting: Story = { args: { call: true, callState: "connecting" } };
 export const InCallReconnecting: Story = { args: { call: true, callState: "reconnecting" } };
 export const InCallMutedByHost: Story = { args: { call: true, callState: "mutedByHost" } };
+/** Four hands are up in the room the reader hosts: the words after the hand's glyph, in the detail's place. */
+export const InCallHandsRaised: Story = { args: { call: true, callState: "handsRaised" } };
 export const InCallSoundHeld: Story = { args: { call: true, callState: "soundHeld" } };
 export const UpdateReady: Story = { args: { toast: "stale", call: false } };
 export const UpdateRequired: Story = {

@@ -19272,6 +19272,10 @@ type VoiceRoomParticipant struct {
 	// HandRaised Whether the participant raised a hand to speak.
 	HandRaised bool `json:"hand_raised"`
 
+	// HandRaisedAt When the participant raised the hand that is up; omitted while `hand_raised` is false. Hosts
+	// answer the raised hands in this order.
+	HandRaisedAt *time.Time `json:"hand_raised_at,omitempty"`
+
 	// Hosting Whether the participant is the host.
 	Hosting bool `json:"hosting"`
 

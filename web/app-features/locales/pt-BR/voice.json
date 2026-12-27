@@ -145,7 +145,7 @@
   },
   "voice.listen": {
     "defaultMessage": "Parar de falar",
-    "description": "The control of a speaker of a voice chat room that makes them a listener again."
+    "description": "The item of the menu a speaker of a voice chat room opens on their own tile among the participants: it makes them a listener again."
   },
   "voice.raise_hand": {
     "defaultMessage": "Levantar a mão",
@@ -225,7 +225,7 @@
   },
   "voice.end_close": {
     "defaultMessage": "Fechar",
-    "description": "The button at the end of the toast that says why the reader is no longer in a voice chat room."
+    "description": "The button that closes a notice of a voice chat room: at the end of the toast that says why the reader is no longer in the room, and an icon alone at the end of a line over the room's controls (a microphone that was disconnected, a declined hand, an answer to a hand that failed)."
   },
   "voice.ended": {
     "defaultMessage": "Esta sala foi encerrada.",
@@ -429,7 +429,7 @@
   },
   "voice.host.menu": {
     "defaultMessage": "Ações para {name}",
-    "description": "The name of the menu a host or co-host opens on a participant of a voice chat room: name is the participant's."
+    "description": "The name of the menu opened on a participant of a voice chat room, by a host or co-host on another's tile and by a speaker on their own (voice.listen): name is the participant's."
   },
   "voice.host.cohosts_full": {
     "defaultMessage": "Uma sala tem até {count, plural, one {# coanfitrião} many {# de coanfitriões} other {# coanfitriões}}.",

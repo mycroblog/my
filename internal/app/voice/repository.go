@@ -166,6 +166,9 @@ type Participant struct {
 	// the host nominates them again. The nominations are in the order of these IDs.
 	CohostChangeID string
 	HandRaised     bool
+	// HandRaisedAt is when the hand that is up was raised, by which the hosts answer the hands in
+	// order; zero while it is down.
+	HandRaisedAt time.Time
 }
 
 // Cohost reports whether the participant is a co-host.

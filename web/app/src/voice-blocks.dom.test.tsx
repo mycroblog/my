@@ -88,11 +88,12 @@ test.each([
     const calls = callsOnFakes();
     const app = await atRoom(0, options);
     const before = tiles();
+    const speakers = within(main().getByRole("list", { name: "Speakers" })).getAllByRole("listitem").length;
     expect(notes()).toEqual([...expected]);
     await join(app, calls);
     expect(notes()).toEqual([...expected]);
-    // Everyone is listed as they were, the reader after them.
-    expect(tiles()).toEqual([...before, "Yuki 雪, You"]);
+    // Everyone is listed as they were, the reader first among the listeners.
+    expect(tiles()).toEqual(before.toSpliced(speakers, 0, "Yuki 雪, You"));
     expect(before).toContain("QuickDeals");
     expect(before).toContain("Kai");
   },

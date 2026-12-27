@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	appgraph "github.com/mycroblog/my/internal/app/graph"
 	"github.com/mycroblog/my/internal/app/kernel"
@@ -60,8 +61,17 @@ func roomsSpeaking(t *testing.T, e *roomsEnv) {
 	if _, err := e.svc.RaiseHand(ctx, listener, r); err != nil {
 		t.Fatal(err)
 	}
-	if p := e.wantParticipant(t, r, listener, true); !p.HandRaised {
-		t.Fatal("the hand is not raised")
+	raisedAt := e.clock.Now()
+	if p := e.wantParticipant(t, r, listener, true); !p.HandRaised || !p.HandRaisedAt.Equal(raisedAt) {
+		t.Fatalf("after RaiseHand = %+v, want the hand up since %v", p, raisedAt)
+	}
+	// A raised hand stays up, since the first time.
+	e.clock.Advance(time.Second)
+	if _, err := e.svc.RaiseHand(ctx, listener, r); err != nil {
+		t.Fatal(err)
+	}
+	if p := e.wantParticipant(t, r, listener, true); !p.HandRaised || !p.HandRaisedAt.Equal(raisedAt) {
+		t.Fatalf("after RaiseHand of a raised hand = %+v, want the hand up since %v", p, raisedAt)
 	}
 	_, err = e.svc.Grant(ctx, other, r, listener)
 	wantErr(t, "Grant by a participant", err, appvoice.ErrNotHostOrCohost)
@@ -75,7 +85,7 @@ func roomsSpeaking(t *testing.T, e *roomsEnv) {
 	if _, err := e.svc.Grant(ctx, cohost, r, listener); err != nil {
 		t.Fatalf("Grant by a co-host: %v", err)
 	}
-	if p := e.wantParticipant(t, r, listener, true); p.HandRaised || p.Role != voice.RoleListener {
+	if p := e.wantParticipant(t, r, listener, true); p.HandRaised || !p.HandRaisedAt.IsZero() || p.Role != voice.RoleListener {
 		t.Fatalf("after the grant = %+v, want a listener with the hand granted", p)
 	}
 	if _, err := e.svc.Speak(ctx, listener, r); err != nil {
@@ -116,19 +126,23 @@ func roomsSpeaking(t *testing.T, e *roomsEnv) {
 	if _, err := e.svc.Dismiss(ctx, cohost, r, other); err != nil {
 		t.Fatal(err)
 	}
-	if p := e.wantParticipant(t, r, other, true); p.HandRaised {
-		t.Fatal("the dismissed hand is still raised")
+	if p := e.wantParticipant(t, r, other, true); p.HandRaised || !p.HandRaisedAt.IsZero() {
+		t.Fatalf("the dismissed hand is still raised: %+v", p)
 	}
 	_, err = e.svc.Speak(ctx, other, r)
 	wantErr(t, "Speak after a dismissal", err, appvoice.ErrCannotSpeak)
+	raisedAt = e.clock.Advance(time.Second)
 	if _, err := e.svc.RaiseHand(ctx, other, r); err != nil {
 		t.Fatal(err)
+	}
+	if p := e.wantParticipant(t, r, other, true); !p.HandRaised || !p.HandRaisedAt.Equal(raisedAt) {
+		t.Fatalf("after RaiseHand of a dismissed hand = %+v, want the hand up since %v", p, raisedAt)
 	}
 	if _, err := e.svc.LowerHand(ctx, other, r); err != nil {
 		t.Fatal(err)
 	}
-	if p := e.wantParticipant(t, r, other, true); p.HandRaised {
-		t.Fatal("the lowered hand is still raised")
+	if p := e.wantParticipant(t, r, other, true); p.HandRaised || !p.HandRaisedAt.IsZero() {
+		t.Fatalf("the lowered hand is still raised: %+v", p)
 	}
 
 	// A co-host speaks freely; the speakers setting covers the followers of the host.

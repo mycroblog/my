@@ -4,12 +4,14 @@
 // room's controls and the page shows no call bar of its own, which the other screens show without a microphone for a
 // listener; a room that ends while the reader is elsewhere is told by a toast once, and its page then says it ended,
 // with no Join and no lists, the column beside the timeline listing it no more; the list says the voice chat is off
-// while it is; the first call on a phone warns that it ends in the background; and a visitor reads the summary of a room the server shows, with the sign-in that leads into it.
+// while it is; what became of the reader's raised hand is said over the controls; the sound settings hold the
+// microphone for one who may speak, with Mute and Stop speaking, and the output; the first call on a phone warns that it ends in the background; and a visitor reads the summary of a room the server shows, with the sign-in that leads into it.
 
 import { expect, onTestFinished, test } from "bun:test";
-import { screen, waitFor, within } from "@testing-library/react";
-import { main, renderApp } from "./test/app";
-import { callsOnFakes } from "./test/call";
+import { queries, screen, waitFor, within, type BoundFunctions } from "@testing-library/react";
+import { main, renderApp, words, type TestApp } from "./test/app";
+import { audioDevices, pageAudio } from "./test/audio";
+import { callsOnFakes, type FakeCalls } from "./test/call";
 import { fakeApp } from "./test/server";
 
 /** The bars of the call the shell shows, each a group named by its room. */
@@ -82,17 +84,20 @@ test("the first call on a phone warns that it ends in the background, once per d
   expect(warning()).toBeNull();
 });
 
-test("what the browser does to the microphone is chosen in the room, kept for the next call, and undone when refused", async () => {
+test("what the browser does to the microphone is chosen in the sound settings, kept for the next call, and undone when refused", async () => {
   const calls = callsOnFakes();
   const on = fakeApp();
-  const id = on.fake.voice.roomId(0);
+  // A room where the reader may speak: only they choose what their microphone does.
+  const id = on.fake.voice.roomId(1);
   const app = await renderApp(`/voice/${id}`, { on });
+  const settings = async () => within(await screen.findByRole("dialog", { name: "Sound settings" }));
   const join = async () => {
     await app.user.click(await main().findByRole("button", { name: "Join" }));
     await calls.clock.advance(0);
     await screen.findByRole("toolbar", { name: "Room controls" });
+    await app.user.click(main().getByRole("button", { name: "Sound settings" }));
   };
-  const noise = () => main().findByRole("checkbox", { name: "Reduce background noise" });
+  const noise = async () => (await settings()).findByRole("checkbox", { name: "Reduce background noise" });
   const all = { noiseSuppression: true, autoGainControl: true, echoCancellation: true };
   const isOn = async () => (await noise()).matches(":checked");
 
@@ -103,7 +108,8 @@ test("what the browser does to the microphone is chosen in the room, kept for th
   expect(calls.sessions.at(-1)?.processings.at(-1)).toEqual({ ...all, noiseSuppression: false });
   expect(await isOn()).toBe(false);
 
-  await app.user.click(main().getByRole("button", { name: "Leave" }));
+  await app.user.keyboard("{Escape}");
+  await app.user.click(await main().findByRole("button", { name: "Leave" }));
   await calls.clock.advance(0);
   await join();
   expect(calls.sessions).toHaveLength(2);
@@ -112,13 +118,167 @@ test("what the browser does to the microphone is chosen in the room, kept for th
 
   calls.sessions.at(-1)?.refuseProcessing();
   await app.user.click(await noise());
+  const said = (await settings()).getByRole("status");
   await waitFor(() => {
-    expect(main().getByRole("status").textContent).toContain("The microphone could not be changed. Try again.");
+    expect(said.textContent).toContain("The microphone could not be changed. Try again.");
   });
   expect(await isOn()).toBe(false);
   // The device keeps what it had.
   expect(localStorage.getItem("my:microphone-processing-off")).toBe("noiseSuppression");
   localStorage.removeItem("my:microphone-processing-off");
+});
+
+/** Renders the room at `index` of the fake's list, and joins it as the page's Join does. */
+async function joined(calls: FakeCalls, index: number) {
+  const on = fakeApp();
+  const app = await renderApp(`/voice/${on.fake.voice.roomId(index)}`, { on });
+  await app.user.click(await main().findByRole("button", { name: "Join" }));
+  await calls.clock.advance(0);
+  await screen.findByRole("toolbar", { name: "Room controls" });
+  return app;
+}
+
+/** The room's controls. */
+const controls = () => within(screen.getByRole("toolbar", { name: "Room controls" }));
+
+/** Opens the sound settings from the room's controls. */
+async function soundSettings(app: TestApp) {
+  await app.user.click(controls().getByRole("button", { name: "Sound settings" }));
+  return within(await screen.findByRole("dialog", { name: "Sound settings" }));
+}
+
+/** Where the screen shows `sentence`, besides the page's live region, which speaks it and keeps its last words. */
+const shown = (sentence: string) =>
+  main()
+    .queryAllByText(sentence)
+    .filter((line) => line.closest('[role="status"]') === null);
+
+/** Waits until the screen shows `sentence` once, or not at all when `there` is false. */
+const isShown = (sentence: string, there = true) =>
+  waitFor(() => {
+    expect(shown(sentence)).toHaveLength(there ? 1 : 0);
+  });
+
+test("the one who raised a hand is told that it is up, that it was declined, which they close, and that they may speak; nothing once they lower it", async () => {
+  const calls = callsOnFakes();
+  const app = await joined(calls, 0);
+  const up = "Your hand is raised. The hosts can see it on their screens.";
+  const declined = "Your raised hand was not taken up this time. You can raise it again later.";
+  const granted = "You can speak now. Press Speak to turn your microphone on.";
+  const press = async (name: string) => app.user.click(await controls().findByRole("button", { name }));
+
+  await press("Raise hand");
+  await isShown(up);
+  await press("Lower hand");
+  await isShown(up, false);
+  await calls.clock.advance(300);
+  expect([...shown(declined), ...shown(granted)]).toEqual([]);
+
+  await press("Raise hand");
+  await isShown(up);
+  app.fake.voice.declineReader();
+  await isShown(declined);
+  expect(shown(up)).toEqual([]);
+  await app.user.click(main().getByRole("button", { name: "Close" }));
+  await isShown(declined, false);
+
+  await press("Raise hand");
+  await isShown(up);
+  app.fake.voice.grantReader();
+  await isShown(granted);
+  expect(shown(up)).toEqual([]);
+  await press("Speak");
+  await isShown(granted, false);
+});
+
+test("the sound settings show the microphone only to one who may speak or asks to, and say that the browser cannot choose the output", async () => {
+  const calls = callsOnFakes();
+  const app = await joined(calls, 0);
+  const headings = (settings: BoundFunctions<typeof queries>) =>
+    settings.getAllByRole("heading").map((heading) => heading.textContent);
+
+  const listening = await soundSettings(app);
+  expect(headings(listening).filter((heading) => heading !== "Sound settings")).toEqual(["Sound output"]);
+  expect(
+    listening.getByText("This browser cannot choose where the sound plays. Change it in your device's settings."),
+  ).toBeDefined();
+  expect(listening.queryAllByRole("button", { name: /^(Mute|Unmute|Stop speaking.*)$/ })).toHaveLength(0);
+  expect(listening.queryAllByRole("combobox")).toHaveLength(0);
+  await app.user.keyboard("{Escape}");
+
+  await app.user.click(controls().getByRole("button", { name: "Raise hand" }));
+  await controls().findByRole("button", { name: "Lower hand" });
+  const asking = await soundSettings(app);
+  expect(asking.getByRole("combobox", { name: "Microphone" })).toBeDefined();
+});
+
+test("a speaker mutes and stops speaking in the sound settings, and stops from their own tile too", async () => {
+  const calls = callsOnFakes();
+  const app = await joined(calls, 1);
+  const stop = "Stop speaking and go back to listening";
+  const speak = async () => {
+    await app.user.click(await controls().findByRole("button", { name: "Speak" }));
+    await controls().findByRole("button", { name: "Mute" });
+  };
+  const listens = async () => {
+    await controls().findByRole("button", { name: "Speak" });
+    expect(main().getAllByRole("list", { name: "Listeners" }).map(words).join()).toContain("Yuki 雪");
+  };
+
+  await speak();
+  const settings = await soundSettings(app);
+  await app.user.click(settings.getByRole("button", { name: "Mute" }));
+  expect(await settings.findByRole("button", { name: "Unmute" })).toBeDefined();
+  expect(controls().getByRole("button", { name: "Unmute", hidden: true })).toBeDefined();
+  await app.user.click(settings.getByRole("button", { name: stop }));
+  await app.user.keyboard("{Escape}");
+  await listens();
+
+  await speak();
+  await app.user.click(main().getByRole("button", { name: /^Yuki 雪, You/ }));
+  await app.user.click(await screen.findByRole("menuitem", { name: /^Stop speaking/ }));
+  await listens();
+});
+
+test("the chosen microphone going away is said over the controls, and closed", async () => {
+  audioDevices({ audioinput: { default: "Default", "usb-1": "USB microphone" } });
+  const calls = callsOnFakes();
+  const app = await joined(calls, 1);
+  await app.user.click(controls().getByRole("button", { name: "Speak" }));
+  await controls().findByRole("button", { name: "Mute" });
+  const settings = await soundSettings(app);
+  const choice = settings.getByRole<HTMLSelectElement>("combobox", { name: "Microphone" });
+  await within(choice).findByRole("option", { name: "USB microphone" });
+  await app.user.selectOptions(choice, "USB microphone");
+  await waitFor(() => {
+    expect(choice.value).toBe("usb-1");
+  });
+  await app.user.keyboard("{Escape}");
+
+  calls.sessions.at(-1)?.loseInput();
+  const lost = "The microphone you chose was disconnected. The call uses the system default now.";
+  await isShown(lost);
+  await app.user.click(main().getByRole("button", { name: "Close" }));
+  await isShown(lost, false);
+});
+
+test("the sound output chosen in the sound settings takes the room's sound, and the sound of a raised hand", async () => {
+  audioDevices({ audiooutput: { default: "Default", "hp-1": "Headphones" } });
+  const audio = pageAudio();
+  const calls = callsOnFakes({ outputs: true });
+  const app = await joined(calls, 2);
+  const settings = await soundSettings(app);
+  const choice = settings.getByRole<HTMLSelectElement>("combobox", { name: "Sound output" });
+  await within(choice).findByRole("option", { name: "Headphones" });
+  await app.user.selectOptions(choice, "Headphones");
+  await waitFor(() => {
+    expect(choice.value).toBe("hp-1");
+  });
+  expect(calls.sessions.at(-1)?.outputs.at(-1)).toBe("hp-1");
+
+  app.fake.voice.handRises(app.fake.accountId("kai"));
+  await calls.clock.advance(5_000);
+  expect(audio.sounds()).toEqual(["hp-1"]);
 });
 
 test("a reaction with a custom emoji that the picker does not list shows its image over the stage", async () => {

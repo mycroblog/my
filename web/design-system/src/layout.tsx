@@ -238,7 +238,13 @@ const CLIP = {
   "marks-ringed": MARKS,
 } as const;
 const SCROLL = { both: "overflow-auto", x: "overflow-x-auto", y: "overflow-y-auto" } as const;
-const LINES = { 1: "truncate", 2: "line-clamp-2", 3: "line-clamp-3" } as const;
+const LINES = {
+  1: "truncate",
+  // One line, cut between words: a name of two directions, which `truncate` cuts at the side of the box, inside.
+  word: "line-clamp-1 [overflow-wrap:normal] [word-break:normal]",
+  2: "line-clamp-2",
+  3: "line-clamp-3",
+} as const;
 const LAYER = { 1: "z-1", 2: "z-2", 3: "z-3", 10: "z-10", 20: "z-20", 50: "z-50", 60: "z-60" } as const;
 
 /**
@@ -281,6 +287,8 @@ const SPACE_ABOVE = {
   "content-emoji-line": "mt-content-emoji-line",
 } as const;
 const SPACE_BELOW = {
+  // Less by the room a list of choices has under its last option, which is not added to the space that follows.
+  "choice-rest": "-mb-control-form-line",
   "menu-group-gap": "mb-menu-group-gap",
   // Past the ring around the avatar of who speaks in a voice chat room and its halo swelled, so that neither meets
   // what is under it.
@@ -834,8 +842,14 @@ const TOP = {
   "composer-field-block": "top-composer-field-block",
   "media-badge": "top-media-badge",
   "shell-gap": "top-shell-gap",
+  // Past the edge of what it is held against: a badge on a small face.
+  "voice-badge-rise": "-top-voice-badge-rise",
 } as const;
-const BOTTOM = { "0": "bottom-0", "media-badge": "bottom-media-badge" } as const;
+const BOTTOM = {
+  "0": "bottom-0",
+  "media-badge": "bottom-media-badge",
+  "voice-level-inset": "bottom-voice-level-inset",
+} as const;
 const START = {
   "0": "start-0",
   "control-timeline-inline": "start-control-timeline-inline",
@@ -847,6 +861,7 @@ const END = {
   "entry-line": "end-entry-line",
   "media-badge": "end-media-badge",
   "viewer-inset": "end-viewer-inset",
+  "voice-badge-reach": "-end-voice-badge-reach",
 } as const;
 const INSET_INLINE = {
   "0": "inset-x-0",

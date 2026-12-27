@@ -573,9 +573,15 @@ class P2PSession implements RoomSession {
     this.capabilities = { outputSelection: options.environment.setOutputDevice !== undefined };
     this.#signaling = signaling;
     this.#configuration = rtcConfiguration(options.grant);
-    this.#talking = new TalkingDetector(options.environment, (sessions) => {
-      this.#core.setTalking(sessions);
-    });
+    this.#talking = new TalkingDetector(
+      options.environment,
+      (sessions) => {
+        this.#core.setTalking(sessions);
+      },
+      (key, level) => {
+        if (key === this.session) this.#core.setLevel(level);
+      },
+    );
     this.#microphone = new Microphone(
       options.environment,
       (track, stream) => {

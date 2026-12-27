@@ -13,6 +13,7 @@ import {
   RoomLine,
   RoomTitle,
 } from "./voice";
+import { MicrophoneLevel } from "./voice-level";
 
 /** What has the focus, as a reader hears it: a button by its name, or nothing. */
 function focused(): string {
@@ -219,6 +220,39 @@ test("the room's controls are a toolbar of buttons the arrow keys move along, le
   expect(document.activeElement).toBe(leave);
   await user.keyboard("{Enter}");
   expect(did).toEqual(["unmute", "leave"]);
+});
+
+test("the microphone's level follows what it hears, and listens to nothing while it is off or gone", () => {
+  const listeners = new Set<(share: number) => void>();
+  const watch = (listener: (share: number) => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  const { container, rerender, unmount } = render(<MicrophoneLevel watch={watch} on />);
+  // A picture for the eye alone: what it says is in words beside it.
+  const bar = container.querySelector("[data-microphone-level]");
+  if (!(bar instanceof HTMLElement)) throw new Error("test: no level");
+  expect(isInaccessible(bar)).toBe(true);
+  const level = () => {
+    const [fill] = bar.children;
+    return fill instanceof HTMLElement ? Number(fill.style.getPropertyValue("--level")) : Number.NaN;
+  };
+  const hears = (share: number) => {
+    for (const listener of listeners) for (let i = 0; i < 10; i++) listener(share);
+  };
+  hears(0.8);
+  expect(level()).toBeCloseTo(0.8);
+  hears(0.1);
+  expect(level()).toBeCloseTo(0.1);
+
+  rerender(<MicrophoneLevel watch={watch} on={false} />);
+  expect(listeners.size).toBe(0);
+  rerender(<MicrophoneLevel watch={watch} on />);
+  expect(listeners.size).toBe(1);
+  unmount();
+  expect(listeners.size).toBe(0);
 });
 
 test("a room's title is a heading of its name and how many are in it, the emoji hidden", () => {

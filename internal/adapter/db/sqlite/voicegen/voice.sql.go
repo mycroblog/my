@@ -221,7 +221,7 @@ func (q *Queries) GetVoiceRoomInvitation(ctx context.Context, arg GetVoiceRoomIn
 }
 
 const getVoiceRoomParticipant = `-- name: GetVoiceRoomParticipant :one
-SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised FROM voice_room_participants
+SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at FROM voice_room_participants
 WHERE account_id = ?
 `
 
@@ -235,6 +235,7 @@ func (q *Queries) GetVoiceRoomParticipant(ctx context.Context, accountID string)
 		&i.Role,
 		&i.CohostChangeID,
 		&i.HandRaised,
+		&i.HandRaisedAt,
 	)
 	return i, err
 }
@@ -505,7 +506,7 @@ func (q *Queries) InsertVoiceRoomInvitationRevocation(ctx context.Context, arg I
 }
 
 const insertVoiceRoomParticipant = `-- name: InsertVoiceRoomParticipant :exec
-INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised)
+INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at)
 SELECT p.account_id, p.room_id, p.id,
   COALESCE((SELECT c.role FROM voice_room_role_changes c WHERE c.participation_id = p.id ORDER BY c.id DESC LIMIT 1), 'listener'),
   (SELECT n.id FROM (
@@ -514,7 +515,8 @@ SELECT p.account_id, p.room_id, p.id,
   ) n WHERE n.change = 'assigned' AND p.account_id <> (
     SELECT o.host_account_id FROM voice_room_host_changes o WHERE o.room_id = p.room_id ORDER BY o.id DESC LIMIT 1
   )),
-  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), 0)
+  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), 0),
+  (SELECT CASE WHEN h.change = 'raised' THEN h.changed_at END FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1)
 FROM voice_room_participations p
 WHERE p.room_id = ? AND p.account_id = ?
   AND NOT EXISTS (SELECT 1 FROM voice_room_participation_ends e WHERE e.participation_id = p.id)
@@ -537,7 +539,7 @@ func (q *Queries) InsertVoiceRoomParticipant(ctx context.Context, arg InsertVoic
 }
 
 const insertVoiceRoomParticipants = `-- name: InsertVoiceRoomParticipants :exec
-INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised)
+INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at)
 SELECT p.account_id, p.room_id, p.id,
   COALESCE((SELECT c.role FROM voice_room_role_changes c WHERE c.participation_id = p.id ORDER BY c.id DESC LIMIT 1), 'listener'),
   (SELECT n.id FROM (
@@ -546,7 +548,8 @@ SELECT p.account_id, p.room_id, p.id,
   ) n WHERE n.change = 'assigned' AND p.account_id <> (
     SELECT o.host_account_id FROM voice_room_host_changes o WHERE o.room_id = p.room_id ORDER BY o.id DESC LIMIT 1
   )),
-  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), 0)
+  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), 0),
+  (SELECT CASE WHEN h.change = 'raised' THEN h.changed_at END FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1)
 FROM voice_room_participations p
 WHERE p.room_id = ?
   AND NOT EXISTS (SELECT 1 FROM voice_room_participation_ends e WHERE e.participation_id = p.id)
@@ -1080,7 +1083,7 @@ func (q *Queries) ListVoiceRoomInvitations(ctx context.Context, arg ListVoiceRoo
 }
 
 const listVoiceRoomParticipants = `-- name: ListVoiceRoomParticipants :many
-SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised FROM voice_room_participants
+SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at FROM voice_room_participants
 WHERE room_id = ?
 ORDER BY participation_id
 `
@@ -1101,6 +1104,7 @@ func (q *Queries) ListVoiceRoomParticipants(ctx context.Context, roomID string) 
 			&i.Role,
 			&i.CohostChangeID,
 			&i.HandRaised,
+			&i.HandRaisedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1144,7 +1148,7 @@ func (q *Queries) ListVoiceRoomParticipantsAmong(ctx context.Context, accountIds
 }
 
 const listVoiceRoomParticipantsOf = `-- name: ListVoiceRoomParticipantsOf :many
-SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised FROM voice_room_participants
+SELECT account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at FROM voice_room_participants
 WHERE room_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
 ORDER BY room_id, participation_id
 `
@@ -1166,6 +1170,7 @@ func (q *Queries) ListVoiceRoomParticipantsOf(ctx context.Context, roomIds strin
 			&i.Role,
 			&i.CohostChangeID,
 			&i.HandRaised,
+			&i.HandRaisedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1374,7 +1379,7 @@ func (q *Queries) RebuildVoiceRoomHeads(ctx context.Context) error {
 }
 
 const rebuildVoiceRoomParticipants = `-- name: RebuildVoiceRoomParticipants :exec
-INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised)
+INSERT INTO voice_room_participants (account_id, room_id, participation_id, role, cohost_change_id, hand_raised, hand_raised_at)
 SELECT p.account_id, p.room_id, p.id,
   COALESCE((SELECT c.role FROM voice_room_role_changes c WHERE c.participation_id = p.id ORDER BY c.id DESC LIMIT 1), 'listener'),
   (SELECT n.id FROM (
@@ -1383,7 +1388,8 @@ SELECT p.account_id, p.room_id, p.id,
   ) n WHERE n.change = 'assigned' AND p.account_id <> (
     SELECT o.host_account_id FROM voice_room_host_changes o WHERE o.room_id = p.room_id ORDER BY o.id DESC LIMIT 1
   )),
-  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), 0)
+  COALESCE((SELECT h.change = 'raised' FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1), 0),
+  (SELECT CASE WHEN h.change = 'raised' THEN h.changed_at END FROM voice_room_hand_raises h WHERE h.participation_id = p.id ORDER BY h.id DESC LIMIT 1)
 FROM voice_room_participations p
 WHERE NOT EXISTS (SELECT 1 FROM voice_room_participation_ends e WHERE e.participation_id = p.id)
   AND NOT EXISTS (SELECT 1 FROM voice_room_endings x WHERE x.room_id = p.room_id)

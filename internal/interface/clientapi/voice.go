@@ -245,10 +245,14 @@ func (s *Server) newVoiceRoomsMarked(ctx context.Context, views []appvoice.RoomV
 				continue
 			}
 			host := p.AccountID == v.Head.HostAccountID
-			r.Participants = append(r.Participants, VoiceRoomParticipant{
+			participant := VoiceRoomParticipant{
 				Account: a, Role: VoiceRole(p.Role), Hosting: host, Cohosting: p.Cohost() && !host, HandRaised: p.HandRaised,
 				Blocked: own.Blocks[p.AccountID],
-			})
+			}
+			if !p.HandRaisedAt.IsZero() {
+				participant.HandRaisedAt = new(p.HandRaisedAt.UTC())
+			}
+			r.Participants = append(r.Participants, participant)
 		}
 		out = append(out, r)
 	}

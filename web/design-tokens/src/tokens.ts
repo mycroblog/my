@@ -730,12 +730,19 @@ export const shell = {
  * under it, the space between the tiles, and a tile's padding; around the avatar of who speaks, the ring of the
  * surface under it, the ring of the text's color, and how far its halo swells past the ring, in a share of the text's
  * color; the size of a badge on an avatar's corner (a microphone off, a hand raised) on a speaker's and on a listener's
- * avatar; the size of a reaction's emoji, the width of a lane reactions rise in and how far they rise; the size of a
+ * avatar, and how far the latter reaches past the avatar's box, up and to the end, so that on so small a face it touches
+ * the edge alone; the size of a reaction's emoji, the width of a lane reactions rise in and how far they rise; the size of a
  * control of the room's bar, the least width of one with its name, so that a name that changes with its state moves
- * nothing beside it, and the space between its controls; and the box of a room's emoji at the start of a line
+ * nothing beside it, and the space between its controls; the microphone's level, its thickness, and its width and its
+ * inset from the edge under the microphone's glyph; a row of the band of raised hands, as tall in every state, two lines
+ * of a name or a button, so that no answer moves the row beside it; and the box of a room's emoji at the start of a line
  * of a list, and the emoji's size in it. Durations in ms and easings: a reaction's rise, which slows as it fades, and,
  * with reduced motion, its fade where it is, at an even pace; and the halo's swell while one speaks, which eases at
- * both ends as it swells and settles.
+ * both ends as it swells and settles; one step of the microphone's level, as long as the time between two readings of
+ * it, at an even pace, so that the steps join, and how long a full level takes to fall to empty (`levelFall`), as long
+ * as a pause still counts as talking; how long what became of a raised hand holds its row before the next takes it
+ * (`settled`); and how long a control that comes in another's place takes no pointer (`guard`), since a press that
+ * soon was aimed at what stood there before. The last two are no motion: they hold with reduced motion too.
  */
 export const voice = {
   stage: 4.75,
@@ -748,16 +755,22 @@ export const voice = {
   haloShare: 0.3,
   badge: 1.25,
   badgeSmall: 1.125,
+  badgeRise: 0.25,
+  badgeReach: 0.625,
   reaction: 2,
   lane: 2.25,
   rise: 9,
   control: 3,
   controlWidth: 5.5,
   controlGap: 0.5,
+  levelBar: 0.25,
+  levelWidth: 1.5,
+  levelInset: 0.3125,
+  handRow: 2.75,
   roomBox: 2.5,
   roomEmoji: 1.5,
-  duration: { reaction: 3200, speaking: 900 },
-  ease: { reaction: "ease-out", reactionStill: "linear", speaking: "ease-in-out" },
+  duration: { reaction: 3200, speaking: 900, level: 100, levelFall: 400, settled: 3000, guard: 500 },
+  ease: { reaction: "ease-out", reactionStill: "linear", speaking: "ease-in-out", level: "linear" },
 } as const;
 
 /**

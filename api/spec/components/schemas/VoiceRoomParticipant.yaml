@@ -16,6 +16,12 @@ properties:
   hand_raised:
     description: Whether the participant raised a hand to speak.
     type: boolean
+  hand_raised_at:
+    description: |
+      When the participant raised the hand that is up; omitted while `hand_raised` is false. Hosts
+      answer the raised hands in this order.
+    type: string
+    format: date-time
   blocked:
     description: |
       Use `blocks_participant` of `VoiceRoom`: this field goes away in a later version. Whether the

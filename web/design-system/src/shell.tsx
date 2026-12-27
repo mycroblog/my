@@ -24,6 +24,7 @@ import {
   createContext,
   use,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactElement,
@@ -58,12 +59,16 @@ const frame = tv({
     // dock: its scroll padding at the end is `--shell-dock`, the height the dock covers (useDockHeight). At every
     // width it keeps it clear of what is held at the viewport's bottom over the screen (`--shell-foot`, the height of
     // a `FrameFoot`), above the dock on a phone.
+    // `--shell-view` is what the viewport leaves a screen that ends in a foot (list.tsx's `ScreenStack` with `foot`):
+    // its height, less the room over the column and, on a phone, the dock.
     // From `tablet`, the page keeps the room of its scrollbar whether it scrolls or not, so that the frame, centered in
     // the viewport, stays where it is from a screen that scrolls to one that does not (a scrollbar over the page takes
     // no room). On a phone, the dock and the column reach both edges.
     root: [
       "box-border min-h-dvh bg-surface font-sans text-text [body:has(&)]:m-0 [html:has(&)]:bg-surface",
       "tablet:[html:has(&)]:[scrollbar-gutter:stable]",
+      "[--shell-view:calc(100dvh-var(--shell-gap))]",
+      "max-tablet:[--shell-view:calc(100dvh-var(--shell-gap)-var(--shell-dock,calc(var(--shell-bar)+var(--shell-call))))]",
       "[--shell-call:0rem] has-[[data-frame-call]]:[--shell-call:var(--shell-call-bar)]",
       "[html:has(&)]:scroll-pb-[var(--shell-foot,0px)]",
       "max-tablet:[html:has(&)]:scroll-pb-[calc(var(--shell-dock,calc(var(--shell-bar)+var(--shell-call)))+var(--shell-foot,0px))]",
@@ -75,6 +80,13 @@ const frame = tv({
       "hidden tablet:sticky tablet:box-border tablet:flex tablet:min-h-dvh tablet:w-shell-rail tablet:flex-none",
       "tablet:flex-col tablet:gap-shell-edge tablet:self-start tablet:pt-shell-inset tablet:pb-shell-edge",
       "desktop:w-shell-sidebar",
+    ],
+    // The end of the rail and the sidebar, the call's bar, held at the viewport's while the places before it scroll
+    // under it, on the page's surface: it takes the column's own room at the end. A viewport too low to hold it and a
+    // place or two lets it scroll with them.
+    sideEnd: [
+      "z-1 mt-auto -mb-shell-edge flex-none bg-surface pb-shell-edge",
+      "[@media(min-height:24rem)]:sticky [@media(min-height:24rem)]:bottom-0",
     ],
     // The main column is the screen a change of screen moves (motion.tsx); the fixed bars stay over it. On a phone, its
     // end clears all the dock covers, the floating action too, so that what ends the screen (a post's More) can scroll
@@ -313,8 +325,9 @@ function countText(count: number, lang: string): string {
  * until its far edge meets the viewport's, then stays there, in either direction. It is sticky, its `top` moved by
  * as much as the page scrolled and held between the viewport's height less its own (its end at the viewport's end)
  * and 0 (its start at the viewport's start). A scroll reads only the scroll's position and writes `top`, in an
- * animation frame; its height comes from a ResizeObserver. The focus moving into the column scrolls the page, which
- * moves the column the way the focus needs.
+ * animation frame; its height comes from a ResizeObserver. The keyboard's focus on a part of the column out of the
+ * viewport, or under the call's bar held at its end, moves the column until it shows, then the page where the column
+ * alone cannot.
  */
 function useAlong(ref: RefObject<HTMLElement | null>): void {
   useEffect(() => (ref.current ? along(ref.current) : undefined), [ref]);
@@ -345,14 +358,40 @@ function along(el: HTMLElement): () => void {
     height = el.offsetHeight;
     place(top);
   };
+  /** How far `part` has to go to show whole: down where it is over the viewport's start, up (less than 0) past its end. */
+  const hidden = (part: Element): number => {
+    const { top: start, bottom } = part.getBoundingClientRect();
+    const end = el.querySelector("[data-frame-side-end]");
+    // The part of the bar itself is under nothing.
+    const edge = end === null || end.contains(part) ? window.innerHeight : end.getBoundingClientRect().top;
+    return start < 0 ? -start : Math.min(0, edge - bottom);
+  };
+  let shown = 0;
+  const onFocus = ({ target }: FocusEvent) => {
+    if (!(target instanceof Element) || !target.matches(":focus-visible")) return;
+    cancelAnimationFrame(shown);
+    // After the browser's own scroll to it, and the column's move with that scroll.
+    shown = requestAnimationFrame(() => {
+      shown = requestAnimationFrame(() => {
+        const away = hidden(target);
+        if (away === 0) return;
+        place(top + away);
+        const left = hidden(target);
+        if (left !== 0) window.scrollBy({ top: -left, behavior: "instant" });
+      });
+    });
+  };
   const sizes = new ResizeObserver(resize);
   sizes.observe(el);
   place(top);
+  el.addEventListener("focusin", onFocus);
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", resize);
   return () => {
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(shown);
     sizes.disconnect();
+    el.removeEventListener("focusin", onFocus);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", resize);
     el.style.top = "";
@@ -397,7 +436,7 @@ export function Frame({ children }: { children: ReactNode }) {
 
 /**
  * The rail, from `tablet`, which grows into the sidebar from `desktop`: the mark, the primary action, the lists of
- * places (the reader's, then those of their rights, apart), and the call's bar at its end.
+ * places (the reader's, then those of their rights, apart), and the call's bar at its end, always in the viewport.
  */
 export function FrameSide({ label, children }: { label: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
@@ -406,6 +445,15 @@ export function FrameSide({ label, children }: { label: string; children: ReactN
     <nav ref={ref} className={frame().side()} aria-label={label}>
       <PlaceContext value="side">{children}</PlaceContext>
     </nav>
+  );
+}
+
+/** The end of the rail and the sidebar, held in the viewport: the call's bar. */
+function FrameSideEnd({ children }: { children: ReactNode }) {
+  return (
+    <div className={frame().sideEnd()} data-frame-side-end="">
+      {children}
+    </div>
   );
 }
 
@@ -515,14 +563,61 @@ function useFootHeight(el: RefObject<HTMLElement | null>): void {
 }
 
 /**
+ * Keeps what is over the foot (`el`) where it is when the foot gets lower at the page's end, where the browser would
+ * bring the page down by what it lost: the room it leaves stays, empty, over it until the reader has scrolled up past
+ * it, or the foot takes it again.
+ */
+function useRoomKept(el: RefObject<HTMLElement | null>, keeps: boolean): void {
+  useLayoutEffect(() => {
+    const foot = el.current;
+    if (!keeps || foot === null || typeof ResizeObserver === "undefined") return undefined;
+    let tall = foot.getBoundingClientRect().height;
+    let at = window.scrollY;
+    let room = 0;
+    const keep = (px: number) => {
+      room = Math.max(0, px);
+      foot.style.marginBlockStart = room === 0 ? "" : `${String(room)}px`;
+    };
+    // Heard from both: a page that came down tells its scroll before the foot's size, or after it.
+    const under = () => document.documentElement.scrollHeight - window.innerHeight - at;
+    const settle = () => {
+      const grown = foot.getBoundingClientRect().height - tall;
+      tall += grown;
+      const now = window.scrollY;
+      if (grown < 0 && at > now) {
+        keep(room + at - now);
+        // What a screen at least as tall as the viewport took of it, which made the page no longer.
+        if (under() < 0) keep(room - under());
+        window.scrollTo({ top: at, behavior: "instant" });
+        return;
+      }
+      at = now;
+      if (grown > 0) keep(room - grown);
+      else if (room > 0) keep(room - Math.max(0, under()));
+    };
+    // Between the layout and the paint: the page never shows where it would have come down to.
+    const sized = new ResizeObserver(settle);
+    sized.observe(foot);
+    window.addEventListener("scroll", settle, { passive: true });
+    return () => {
+      sized.disconnect();
+      window.removeEventListener("scroll", settle);
+      foot.style.marginBlockStart = "";
+    };
+  }, [el, keeps]);
+}
+
+/**
  * What ends a long screen and stays in reach (the submit bar of a form saved as a whole): at the screen's end, and
  * held at the bottom of the viewport, above the dock on a phone, while the end is further down; on the page's surface
  * at the column's width, the viewport's on a phone, over what scrolls under it. What takes the focus under it scrolls
- * clear of it (`--shell-foot`).
+ * clear of it (`--shell-foot`). With `keepsRoom`, for a foot whose parts come and go while the reader is at the page's
+ * end (a voice chat room's), the screen over it does not move as it gets lower.
  */
-export function FrameFoot({ children }: { children: ReactNode }) {
+export function FrameFoot({ keepsRoom = false, children }: { keepsRoom?: boolean | undefined; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useFootHeight(ref);
+  useRoomKept(ref, keepsRoom);
   return (
     <div
       ref={ref}
@@ -530,6 +625,10 @@ export function FrameFoot({ children }: { children: ReactNode }) {
       className={[
         "sticky bottom-0 z-1 -mx-shell-edge bg-surface px-shell-edge py-shell-inset",
         "max-tablet:bottom-[var(--shell-dock,calc(var(--shell-bar)+var(--shell-call)))] tablet:mx-0 tablet:px-0",
+        // What takes the focus in the foot is in view already: its margin gives back the page's scroll padding, which
+        // would scroll the page under the reader at each step.
+        "[:where(&)_*]:scroll-mb-[calc(-1*var(--shell-foot,0px))]",
+        "max-tablet:[:where(&)_*]:scroll-mb-[calc(-1*(var(--shell-foot,0px)+var(--shell-dock,0px)))]",
       ].join(" ")}
     >
       {children}
@@ -1464,6 +1563,10 @@ const call = tv({
     name: "min-w-0 truncate",
     count: "flex-none",
     detail: "truncate",
+    // What waits for the reader in the room: its glyph before the words of the detail, and in the rail, which shows no
+    // words, the glyph and the figure under the room's link.
+    marked: "flex min-w-0 items-center gap-entry-caption",
+    mark: "",
     actions: "flex flex-none items-center gap-shell-inset",
     button: ["box-border inline-flex flex-none items-center justify-center gap-icon-button-gap", callTarget],
     buttonLabel: "sr-only",
@@ -1485,7 +1588,7 @@ const call = tv({
       // detail, a link underlined on hover, over its two buttons, each with its label, side by side.
       side: {
         root: [
-          "mt-auto flex-none flex-col items-center gap-shell-inset rounded-overlay bg-surface-raised py-shell-inset",
+          "flex-col items-center gap-shell-inset rounded-overlay bg-surface-raised py-shell-inset",
           "desktop:items-stretch desktop:p-shell-inset",
         ],
         room: [
@@ -1497,6 +1600,7 @@ const call = tv({
         ],
         // In the rail, the room's name and detail name its link for assistive technology, and its tooltip shows them.
         lines: "sr-only desktop:not-sr-only desktop:grid",
+        mark: "inline-flex items-center gap-[0.125rem] desktop:hidden",
         actions: "flex-col desktop:flex-row desktop:flex-wrap",
         // In the rail, a tile of its glyph alone, named; from `desktop`, a line of its own over the two buttons.
         hear: [
@@ -1541,6 +1645,7 @@ const callLook = tv({
     ],
     name: "font-label",
     detail: "text-caption text-muted-text",
+    mark: "text-caption font-label text-text",
     button: [
       "cursor-pointer rounded-control",
       "border-0 p-0 font-sans text-caption font-label text-text outline-hidden data-pressed:translate-y-press",
@@ -1582,6 +1687,8 @@ function CallPart({
     | "name"
     | "count"
     | "detail"
+    | "marked"
+    | "mark"
     | "actions"
     | "button"
     | "buttonLabel"
@@ -1610,12 +1717,14 @@ function CallPart({
  * spinner stands in the room's glyph and the detail says so; while the browser holds the room's sound back until a
  * press, `hear` is the bar's strongest part, knocked out, with its words: above the tab bar a line of its own over the
  * room, at the rail's end a tile before the microphone, and from `desktop` a line of its own over the two buttons.
+ * What waits for the reader in the room (`mark`) takes the detail's place, in words after its glyph.
  */
 export function CallBar({
   href,
   room,
   count,
   detail,
+  mark,
   busy = false,
   hear,
   muted,
@@ -1630,6 +1739,11 @@ export function CallBar({
   count?: Headcount | undefined;
   /** Who hosts it, or what the call is going through ("Reconnecting…", "The host muted you"). */
   detail: string;
+  /**
+   * What waits for the reader in the room, which the detail says (hands raised, that they may now speak): its glyph
+   * before the detail, then in the text's color; in the rail, the glyph and the figure, where it counts.
+   */
+  mark?: { icon: IconName; figure?: string | undefined } | undefined;
   /** The call connects, or connects again. */
   busy?: boolean | undefined;
   /** The browser holds the room's sound back until the reader presses this ("Tap to hear"). */
@@ -1673,13 +1787,22 @@ export function CallBar({
             </CallPart>
           )}
         </CallPart>{" "}
-        <CallPart part="detail" as={<span className={look.detail()} />}>
-          {detail}
-        </CallPart>
+        {mark === undefined ? (
+          <CallPart part="detail" as={<span className={look.detail()} />}>
+            {detail}
+          </CallPart>
+        ) : (
+          <CallPart part="marked" as={<span className={look.mark()} />}>
+            <Icon name={mark.icon} place="caption" />
+            <CallPart part="detail" as={<span dir="auto" />}>
+              {detail}
+            </CallPart>
+          </CallPart>
+        )}
       </CallPart>
     </CallPart>
   );
-  return (
+  const bar = (
     <CallPart
       part="root"
       held={held}
@@ -1700,11 +1823,18 @@ export function CallBar({
             <Box as="span" display="block" className="font-label" dir="auto">
               {room}
             </Box>
-            {count === undefined ? detail : `${count.label} · ${detail}`}
+            {count !== undefined && `${count.label} · `}
+            <bdi>{detail}</bdi>
           </CallPart>
         </TooltipTrigger>
       ) : (
         link
+      )}
+      {place === "side" && mark !== undefined && (
+        <CallPart part="mark" as={<span className={look.mark()} aria-hidden="true" />}>
+          <Icon name={mark.icon} place="caption" />
+          {mark.figure}
+        </CallPart>
       )}
       <CallPart part="actions" as={<span />}>
         {place !== "dock" && hearing}
@@ -1728,4 +1858,6 @@ export function CallBar({
       </CallPart>
     </CallPart>
   );
+  if (place !== "side") return bar;
+  return <FrameSideEnd>{bar}</FrameSideEnd>;
 }

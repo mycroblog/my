@@ -20843,6 +20843,12 @@ export interface components {
             /** @description Whether the participant raised a hand to speak. */
             hand_raised: boolean;
             /**
+             * Format: date-time
+             * @description When the participant raised the hand that is up; omitted while `hand_raised` is false. Hosts
+             *     answer the raised hands in this order.
+             */
+            hand_raised_at?: string;
+            /**
              * @deprecated
              * @description Use `blocks_participant` of `VoiceRoom`: this field goes away in a later version. Whether the
              *     user blocks the participant; it never tells that the participant blocks the user, and is

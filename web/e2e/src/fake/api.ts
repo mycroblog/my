@@ -2647,7 +2647,13 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     role,
     hosting: username === r.host,
     cohosting: r.co?.includes(username) === true,
-    hand_raised: r.hand?.includes(username) === true,
+    // The hands rose one after another, in the order of `hand`, before the reader came.
+    ...(r.hand?.includes(username) === true
+      ? {
+          hand_raised: true,
+          hand_raised_at: new Date(started - (10 - r.hand.indexOf(username)) * minute).toISOString(),
+        }
+      : { hand_raised: false }),
     ...sentToEarlierClients(blocking.has(`${viewer}>${username}`)),
     // Their live session, which the room's stream names, and nothing connects to.
     session: `fake-peer-${username}`,

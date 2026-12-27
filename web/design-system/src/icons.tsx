@@ -53,6 +53,7 @@ import {
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
+  IconChevronUp,
   IconCircle,
   IconCircleCheck,
   IconCircleDot,
@@ -68,6 +69,7 @@ import {
   IconDeviceFloppy,
   IconDoorExit,
   IconDots,
+  IconEar,
   IconExternalLink,
   IconEye,
   IconEyeOff,
@@ -78,6 +80,7 @@ import {
   IconFlag,
   IconGauge,
   IconGavel,
+  IconHandOff,
   IconHandStop,
   IconHash,
   IconHeart,
@@ -254,6 +257,8 @@ export const icons = {
   time: { off: IconClock },
   // A control that opens a list of choices (a poll's duration).
   expand: { off: IconChevronDown },
+  // A control that folds again what `expand` unfolded (the band of raised hands).
+  fold: { off: IconChevronUp },
   react: { off: IconMoodPlus },
   // The sections of the emoji picker, by its row of categories (ADR-0091 §3): the reader's frequent ones (the clock,
   // as `time`), the server's own, and the nine groups of Unicode emoji. The glyphs stand for the emoji, which change
@@ -322,6 +327,11 @@ export const icons = {
   // the browser held back until a press (a speaker, apart from mute's crossed one).
   hand: { off: IconHandStop, on: "tile" },
   hear: { off: IconVolume },
+  // What a host does to someone in the room, none of it about the sound the reader hears: turning their microphone off,
+  // making them a listener again, and declining their raised hand (lowered, apart from the hand that is raised).
+  muteMicrophone: { off: IconMicrophoneOff },
+  listener: { off: IconEar },
+  declineHand: { off: IconHandOff },
   // Signing in: an arrow into a door.
   signIn: { off: IconLogin2, directional: true },
   github: { off: IconBrandGithub },

@@ -236,10 +236,16 @@ class SfuSession implements RoomSession {
     this.#requestGrant = options.requestGrant;
     this.#openSocket = environment.openSocket ?? ((url) => new WebSocket(url));
     this.#audios = new RemoteAudios(this.#core, this.#roster);
-    this.#talking = new TalkingDetector(environment, (sessions) => {
-      this.#selfTalking = sessions.has(this.session);
-      this.#reportTalking();
-    });
+    this.#talking = new TalkingDetector(
+      environment,
+      (sessions) => {
+        this.#selfTalking = sessions.has(this.session);
+        this.#reportTalking();
+      },
+      (key, level) => {
+        if (key === microphoneKey) this.#core.setLevel(level);
+      },
+    );
     this.#microphone = new Microphone(
       environment,
       async () => {

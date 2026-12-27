@@ -21,6 +21,10 @@
 // - The microphone follows the reader's latest wish, one change after another, and sends only while the reader speaks;
 //   the server hears of it whenever what applies differs from what it last heard. The microphones of the participants
 //   are those of the speakers in the latest `state`.
+// - What the page and the shell tell the reader once is read from one room to the next: that their raised hand was
+//   answered, and how (`can_speak` tells a permission from a refusal, and lowering it oneself is neither), that the
+//   microphone they chose went away, and the hands that rose since, for a host and the co-hosts; the hands up when the
+//   stream opens, the first time or again, are not new.
 // - Once the stream gave a `state`, only the stream says how the room stands: the answer of a write may be older.
 // - Every end happens once: whatever ends the call first stops the stream, the timers and the audio, and says why.
 import {
@@ -62,6 +66,8 @@ import {
   type RoomSession,
   type RoomSessionOptions,
 } from "@my/rtc";
+import { raisedHands, roseAgain } from "./hands";
+import { voiceShare } from "./level";
 import { keptProcessing } from "./processing";
 
 /** How often the session sends its heartbeat (ADR-0100 §6). */
@@ -78,6 +84,12 @@ export const reactionDuration = 5_000;
 
 /** How long after the server took "Speak" the call waits for the `state` that says so, when its answer may be old. */
 const speakWait = 5_000;
+
+/**
+ * How long a hand is up before the call says it rose: one lowered or answered meanwhile (a page that slept hears of
+ * both at once) is not said.
+ */
+const handRaisedWait = 200;
 
 /** The wait before asking again for a grant the server could not give. */
 const grantRetry = 30_000;
@@ -176,7 +188,17 @@ export type VoiceCallState = {
   readonly connection: ConnectionState;
   /** The account ID of the host or co-host who muted the reader last, until the microphone is turned on again. */
   readonly mutedBy: string | null;
+  /**
+   * What the reader was told of speaking, until they speak, raise a hand again or close it (`closeHandAnswer`): a host
+   * or co-host let them (`granted`), or declined their raised hand (`declined`).
+   */
+  readonly handAnswer: "granted" | "declined" | null;
+  /** The microphone the reader chose went away and the default took its place, until they choose one or close it. */
+  readonly inputLost: boolean;
 };
+
+/** Hands rose that the reader may answer: how many are up now, and when, by the call's clock. */
+export type HandsRaised = { readonly count: number; readonly at: number };
 
 /** What a call runs on: how its audio is made (the web's RoomSession of @my/rtc, a native one later) and its clock. */
 export type VoiceCallRuntime = {
@@ -208,6 +230,10 @@ function micFailure(error: unknown): MicFailure {
 }
 
 const nobody: ReadonlySet<string> = new Set();
+
+/** The hands up in `room`: account ID → when each rose, where the server says it. */
+const handsOf = (room: VoiceRoom): ReadonlyMap<string, string | undefined> =>
+  new Map(room.participants.flatMap((p) => (p.hand_raised ? [[p.account.id, p.hand_raised_at]] : [])));
 
 /** One joined session of the reader in a room, from its join to its end. */
 export class VoiceCall {
@@ -248,6 +274,17 @@ export class VoiceCall {
   #reactionId = 0;
   #micChanges: Promise<void> = Promise.resolve();
   #started = false;
+  /** The hands up in the room, account ID → when each rose; null until the stream's first `state` since it opened. */
+  #handsUp: ReadonlyMap<string, string | undefined> | null = null;
+  /** The accounts whose hand rose and was not said yet, and the timer that says it. */
+  readonly #risen = new Set<string>();
+  #risenTimer: unknown;
+  readonly #handListeners = new Set<(raised: HandsRaised) => void>();
+  /** The reader lowers their own hand: that it goes down is no answer. */
+  #lowering = false;
+  /** The microphone's input as the reader chose it last. */
+  #input = "";
+  #output = "";
   /**
    * Why the call is ending while the reader's own request is on its way (leaving, or joining another room): the
    * server's word that the session went (the stream's `removed`, a 404) is that request's doing, and ends it so.
@@ -287,6 +324,8 @@ export class VoiceCall {
       playbackBlocked: false,
       connection: "connecting",
       mutedBy: null,
+      handAnswer: null,
+      inputLost: false,
     };
     this.#learnSelf(join.room);
     this.#audio = runtime.createSession({
@@ -358,6 +397,28 @@ export class VoiceCall {
 
   getState = (): VoiceCallState => this.#state;
 
+  /**
+   * Calls `listener` with how loud the reader's microphone is, 0 (no voice) to 1, as often as it is read while it
+   * sends, until the function it returns is called; no state of the call changes with it.
+   */
+  watchLevel = (listener: (share: number) => void): (() => void) =>
+    this.#audio.on("level", (rms) => {
+      listener(voiceShare(rms));
+    });
+
+  /** Calls `listener` when hands rise that the reader may answer, and still may a moment later. */
+  onHandRaised(listener: (raised: HandsRaised) => void): () => void {
+    this.#handListeners.add(listener);
+    return () => {
+      this.#handListeners.delete(listener);
+    };
+  }
+
+  /** The output of sound the reader chose for this call (`""` for the default). */
+  get outputDevice(): string {
+    return this.#output;
+  }
+
   /** Calls `listener` once the call ends, with why; at once for a call that ended. */
   onEnd(listener: (end: CallEnd) => void): () => void {
     const { end } = this.#state;
@@ -400,6 +461,11 @@ export class VoiceCall {
       }),
       audio.on("playbackBlocked", (playbackBlocked) => {
         this.#set({ playbackBlocked });
+      }),
+      audio.on("inputDevice", (device) => {
+        const lost = device === "" && this.#input !== "";
+        this.#input = device;
+        this.#set({ inputLost: lost });
       }),
       audio.on("failed", (failure) => {
         this.#finish({ kind: "failed", reason: failure.reason }, true);
@@ -455,6 +521,7 @@ export class VoiceCall {
         session: this.session,
         signal: this.#stream.signal,
         onOpen: () => {
+          this.#handsUp = null;
           this.#set({ phase: "live" });
         },
         onDrop: () => {
@@ -497,6 +564,7 @@ export class VoiceCall {
             ? []
             : [{ session: p.session, speaker: p.role === "speaker", participant: p.account.id }],
         );
+        this.#handsUp ??= handsOf(event.room);
         this.#applyRoom(event.room);
         return;
       }
@@ -541,7 +609,8 @@ export class VoiceCall {
     if (this.#over() || room.id !== this.roomId) return;
     const self = this.#selfIn(room);
     const spoke = this.#state.self?.role === "speaker";
-    this.#set({ room, self });
+    this.#set({ room, self, handAnswer: this.#handAnswer(room, self) });
+    this.#hearHands(room);
     receiveVoiceRoom(this.#data, room);
     this.#applyRoster();
     // No longer a speaker: the microphone goes off.
@@ -556,6 +625,36 @@ export class VoiceCall {
           this.#endSpeak();
         });
     }
+  }
+
+  /** What the reader is told of speaking once the room is `room`, whose participant they are as `self`. */
+  #handAnswer(room: VoiceRoom, self: VoiceRoomParticipant | undefined): VoiceCallState["handAnswer"] {
+    const { room: before, self: was, handAnswer } = this.#state;
+    if (was === undefined || self === undefined) return handAnswer;
+    const lowered = this.#lowering;
+    if (!self.hand_raised) this.#lowering = false;
+    if (self.role === "speaker" || self.hand_raised) return null;
+    if (was.role === "listener" && room.can_speak && !before.can_speak) return "granted";
+    if (was.hand_raised && !lowered) return room.can_speak ? "granted" : "declined";
+    return handAnswer === "granted" && !room.can_speak ? null : handAnswer;
+  }
+
+  /** Keeps the hands up in `room`, and says a moment later those that rose since the room before. */
+  #hearHands(room: VoiceRoom): void {
+    const before = this.#handsUp;
+    if (before === null) return;
+    const now = handsOf(room);
+    this.#handsUp = now;
+    for (const [id, at] of now) if (!before.has(id) || roseAgain(before.get(id), at)) this.#risen.add(id);
+    if (this.#risen.size === 0 || this.#risenTimer !== undefined) return;
+    const { clock } = this.#runtime;
+    this.#risenTimer = clock.setTimeout(() => {
+      this.#risenTimer = undefined;
+      const up = this.#over() ? [] : raisedHands(this.#state.room, this.#state.self);
+      const said = up.some((p) => this.#risen.has(p.account.id));
+      this.#risen.clear();
+      if (said) for (const listener of [...this.#handListeners]) listener({ count: up.length, at: clock.now() });
+    }, handRaisedWait);
   }
 
   /** The press of Speak did what it could: a speaker's role that comes later turns no microphone on. */
@@ -749,9 +848,47 @@ export class VoiceCall {
    */
   async act(operation: VoiceSelfOperation): Promise<void> {
     if (operation === "listen") this.#endSpeak();
+    this.#lowering = operation === "lower-hand";
     const states = this.#states;
-    const room = await voiceSelfOperation(this.#data, this.roomId, operation);
+    let room;
+    try {
+      room = await voiceSelfOperation(this.#data, this.roomId, operation);
+    } catch (error) {
+      if (operation === "lower-hand") this.#lowering = false;
+      throw error;
+    }
     if (this.#states === states) this.#applyRoom(room);
+  }
+
+  /** The reader closed what they were told of their raised hand. */
+  closeHandAnswer(): void {
+    this.#set({ handAnswer: null });
+  }
+
+  /**
+   * Takes the microphone from the input `deviceId` (`""` for the default), now or when the reader speaks; it rejects,
+   * the choice staying as it was, when the browser does not give it.
+   */
+  async chooseInput(deviceId: string): Promise<void> {
+    this.#input = deviceId;
+    this.#set({ inputLost: false });
+    try {
+      await this.#audio.setInputDevice(deviceId);
+    } catch (error) {
+      this.#input = this.#audio.snapshot().inputDevice;
+      throw error;
+    }
+  }
+
+  /** The reader closed that the microphone they chose went away. */
+  closeInputLost(): void {
+    this.#set({ inputLost: false });
+  }
+
+  /** Plays the room's sound on the output `deviceId` (`""` for the default); it rejects where it still plays before. */
+  async chooseOutput(deviceId: string): Promise<void> {
+    await this.#audio.setOutputDevice(deviceId);
+    this.#output = deviceId;
   }
 
   /**
@@ -876,6 +1013,7 @@ export class VoiceCall {
     clock.clearTimeout(this.#renewal);
     clock.clearTimeout(this.#regrantTimer);
     this.#regrantTimer = undefined;
+    clock.clearTimeout(this.#risenTimer);
     this.#endSpeak();
     for (const timer of this.#reactionTimers) clock.clearTimeout(timer);
     this.#reactionTimers.clear();

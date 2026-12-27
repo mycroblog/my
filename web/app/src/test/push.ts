@@ -8,47 +8,10 @@
 
 import { onTestFinished } from "bun:test";
 import { writeDeviceValue } from "@my/platform";
+import { pageAudio } from "./audio";
 
 /** What the device keeps of the notification sound and of who closed the Web Push prompt. */
 const kept = ["my:notification-sound", "my:notification-sound-kinds", "my:push-prompt-closed"];
-
-// The page keeps one audio context for as long as it lives, and a test process is one page for all its tests: the
-// context a test made counts for the test that runs now.
-let heard: { sounds: number } | undefined;
-let starting = false;
-
-/** A node or a parameter of the audio graph, which takes whatever a sound asks of it. */
-function audioPart(started: () => void): unknown {
-  const part: unknown = new Proxy(() => undefined, {
-    get: (_target, name) => (name === "start" ? started : name === "then" ? undefined : part),
-    set: () => true,
-    apply: () => part,
-  });
-  return part;
-}
-
-class PageAudio {
-  readonly destination = {};
-  readonly currentTime = 0;
-  readonly state = "running";
-  resume() {
-    return Promise.resolve();
-  }
-  createOscillator() {
-    // A sound is one thing to the reader, however many notes it has: they start in one turn.
-    return audioPart(() => {
-      if (starting) return;
-      starting = true;
-      queueMicrotask(() => {
-        starting = false;
-      });
-      if (heard !== undefined) heard.sounds += 1;
-    });
-  }
-  createGain() {
-    return audioPart(() => undefined);
-  }
-}
 
 /**
  * A device that keeps nothing of the notification sound or of the Web Push prompt when the test begins, and again
@@ -68,11 +31,10 @@ export function quietDevice(): void {
  * until the test ends; `sounds` is how many sounds it played.
  */
 export function browserWithPush({ permission: before = "default" }: { permission?: NotificationPermission } = {}): {
-  sounds: number;
+  readonly sounds: number;
 } {
   quietDevice();
-  const seen = { sounds: 0 };
-  heard = seen;
+  const audio = pageAudio();
   let permission: NotificationPermission = before;
   const endpoint = "https://push.example/s/test";
   const made = {
@@ -110,7 +72,6 @@ export function browserWithPush({ permission: before = "default" }: { permission
       },
     },
     ServiceWorkerRegistration: Registration,
-    AudioContext: PageAudio,
     PushManager: function PushManager() {
       return undefined;
     },
@@ -132,7 +93,10 @@ export function browserWithPush({ permission: before = "default" }: { permission
   onTestFinished(() => {
     for (const name of Object.keys(globals)) Reflect.deleteProperty(globalThis, name);
     Reflect.deleteProperty(browser, "serviceWorker");
-    heard = undefined;
   });
-  return seen;
+  return {
+    get sounds() {
+      return audio.sounds().length;
+    },
+  };
 }

@@ -39,6 +39,7 @@ type VoiceRoomParticipant struct {
 	Role            string
 	CohostChangeID  sql.NullString
 	HandRaised      int64
+	HandRaisedAt    sql.NullInt64
 }
 
 type VoiceRoomParticipationEnd struct {

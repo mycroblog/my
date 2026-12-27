@@ -21,9 +21,13 @@ how many. You can still join, and their voice is not turned off for you.
 
 In a room, people are "Speakers" or "Listeners", and the roles are Host, Co-host, Speaker, and Listener. While you
 speak, "Mute" turns your microphone off and "Unmute" turns it on again. "Raise hand" asks to speak when the room does not
-let everyone speak, and "Leave" lets you go.
+let everyone speak, and "Leave" lets you go. A line over the controls says that your hand is up, that you can speak now,
+or that your hand was declined. "Stop speaking", when you select yourself among the speakers, makes you a listener
+again.
 
-Under the participants you choose the microphone. "Microphone adjustments" are what the browser does to your voice before
+"Sound settings", among the controls, is where you choose the microphone and the sound output, where your browser lets
+the page choose it. While you speak, a bar beside "Mute" shows how loud the microphone hears you. Someone who may not
+speak and has no hand up sees only the sound output there. "Microphone adjustments" are what the browser does to your voice before
 others hear it: "Reduce background noise", "Adjust volume automatically" and "Reduce echo". If your voice sounds muffled,
 turn "Reduce background noise" off. Use headphones when "Reduce echo" is off, or others may hear their own voices. Your
 choices are kept on this device. A Bluetooth headset can also sound muffled while its microphone is in use; try another
@@ -58,7 +62,14 @@ a speaker; they get a notification and can see the room from then on, until you 
 A host and the co-hosts manage the room. Selecting a participant opens what you can do with them: "Let them speak"
 (which also answers a raised hand) or "Decline the raised hand", "Make a listener", "Turn their microphone off", and
 "Remove from the room…"; the host also has "Make co-host", "Remove as co-host", and "Make host…". A person you remove
-cannot see or join the room again. Co-hosts invite people too; only the host changes the settings or ends the room.
+cannot see or join the room again.
+
+Raised hands also show over the controls, the first raised first, each with "Let speak" and "Decline"; "2 more" shows the
+others. Someone you let speak becomes a speaker when they press "Speak". A short sound tells the host and the co-hosts of
+a raised hand, also on another page of the app; turn it off on this device with "Play a sound when someone raises a hand"
+in "Sound settings". While you are on another page, the bar of the call says how many hands are raised.
+
+Co-hosts invite people too; only the host changes the settings or ends the room.
 
 When the host leaves while others are in the room, they choose who hosts it next, or "End the room for everyone". "End
 the room…" under "Manage the room", or at the end of "Room settings", ends it for everyone at once. A room also ends

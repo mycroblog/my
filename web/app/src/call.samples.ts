@@ -7,8 +7,10 @@
 // with reactions, with people talking, the sound held back, the microphone refused, the connection lost, or the call
 // ended by the server (removed, no longer able to be in the room, replaced, the room ended). A host's story opens a room of their own as the form does,
 // or joins the room the fake has them host, and puts it in its state by the host's own operations: a raised hand let
-// speak, a co-host named, an invitation sent, the room handed over; and the room's maximum lowered below the people in
-// it, by the reader who hosts it or by its host.
+// speak, a co-host named, an invitation sent, the room handed over; more hands raised; and the room's maximum lowered
+// below the people in it, by the reader who hosts it or by its host. The reader's hand is let speak or declined, their
+// microphone hears a steady voice, or the one they chose goes away. On the room's page a step presses what opens its
+// sound settings, or unfolds its band of raised hands.
 
 import { inviteToVoiceRoom, updateVoiceRoom, type AppData } from "@my/app-data";
 import { currentCall, hostsOthers, joinRoom, openRoom, runCallsOn, type CallRuntime } from "@my/app-features";
@@ -34,14 +36,26 @@ type StoryCallStep =
   | "granted"
   | "cohost"
   | "invited"
+  | "hands"
+  | "crowd"
+  | "reader-granted"
+  | "reader-declined"
+  | "voice"
+  | "input-lost"
+  | "sound-settings"
+  | "unfold-hands"
   | "handed-over"
   | "lowered";
 
 /**
  * The room a story's reader joined (the fake's room at `room` of its list, or `opened`: one they opened, alone in
- * it), and what the call went through.
+ * it), and what the call went through; `outputs`: the browser lets the page choose where the sound plays.
  */
-export type StoryCall = { readonly room: number | "opened"; readonly steps?: readonly StoryCallStep[] };
+export type StoryCall = {
+  readonly room: number | "opened";
+  readonly steps?: readonly StoryCallStep[];
+  readonly outputs?: boolean;
+};
 
 /** A session of the sound that connects to nobody, and says what the story makes it say. */
 type StorySession = RoomSession & {
@@ -49,13 +63,13 @@ type StorySession = RoomSession & {
   refuseMicrophone: boolean;
 };
 
-function storySession(session: string): StorySession {
+function storySession(session: string, outputs: boolean): StorySession {
   const listeners = new Map<string, Set<Listener>>();
   let microphone = false;
   const made: StorySession = {
     kind: "p2p",
     session,
-    capabilities: { outputSelection: false },
+    capabilities: { outputSelection: outputs },
     refuseMicrophone: false,
     update: () => undefined,
     setMicrophone: (on) => {
@@ -65,7 +79,7 @@ function storySession(session: string): StorySession {
     },
     setInputDevice: () => Promise.resolve(),
     setProcessing: () => Promise.resolve(),
-    setOutputDevice: () => Promise.reject(new Error("story: no output selection")),
+    setOutputDevice: () => (outputs ? Promise.resolve() : Promise.reject(new Error("story: no output selection"))),
     renew: () => undefined,
     reconnect: () => undefined,
     receiveSignal: () => undefined,
@@ -114,6 +128,18 @@ const settle = () =>
     setTimeout(resolve, 60);
   });
 
+/** Presses what `find` gives of the page once it shows, as a click does. */
+async function press(find: () => HTMLElement | null | undefined): Promise<void> {
+  for (let i = 0; i < 40; i += 1) {
+    const found = find();
+    if (found) {
+      found.click();
+      return;
+    }
+    await settle();
+  }
+}
+
 /**
  * Joins the story's reader to the room of `call` on `fake` and puts the call in its steps; returns what ends it and
  * gives the calls their runtime back, for the story's unmount.
@@ -122,7 +148,7 @@ export function joinStoryCall(data: AppData, fake: FakeApi, call: StoryCall): ()
   let session: StorySession | undefined;
   const restore = runCallsOn({
     clock: stillClock,
-    createSession: (options) => (session = storySession(options.session)),
+    createSession: (options) => (session = storySession(options.session, call.outputs === true)),
     environment: () => ({
       createPeerConnection: notInStory,
       getMicrophone: notInStory,
@@ -133,6 +159,7 @@ export function joinStoryCall(data: AppData, fake: FakeApi, call: StoryCall): ()
     holdUnload: () => () => undefined,
   });
   let stopped = false;
+  let voice: ReturnType<typeof setInterval> | undefined;
   const steps = call.steps ?? [];
   const run = async () => {
     const joined =
@@ -205,6 +232,36 @@ export function joinStoryCall(data: AppData, fake: FakeApi, call: StoryCall): ()
           await inviteToVoiceRoom(data, joined.roomId, fake.accountId("sam"), "speaker");
           await inviteToVoiceRoom(data, joined.roomId, fake.accountId("layla"), "listener");
           break;
+        case "hands":
+          for (const p of room.participants.filter((q) => q.role === "listener" && !q.hand_raised).slice(0, 3))
+            fake.voice.handRises(p.account.id);
+          break;
+        case "crowd":
+          fake.voice.crowds(50, 12);
+          break;
+        case "reader-granted":
+          fake.voice.grantReader();
+          break;
+        case "reader-declined":
+          fake.voice.declineReader();
+          break;
+        case "voice":
+          session?.emit("talking", new Set([joined.getState().session]));
+          voice = setInterval(() => {
+            session?.emit("level", 0.12);
+          }, 100);
+          break;
+        case "input-lost":
+          await joined.chooseInput("desk");
+          session?.emit("inputDevice", "");
+          break;
+        case "sound-settings":
+          // The last of the controls before Leave.
+          await press(() => [...document.querySelectorAll<HTMLElement>("[data-room-control]")].at(-2));
+          break;
+        case "unfold-hands":
+          await press(() => document.querySelector<HTMLElement>('[data-frame-foot] button[aria-expanded="false"]'));
+          break;
         case "handed-over": {
           const next = stage.find((p) => !p.hosting);
           if (next !== undefined) await joined.host(next.account.id, "hand-over");
@@ -226,6 +283,7 @@ export function joinStoryCall(data: AppData, fake: FakeApi, call: StoryCall): ()
   void run().catch(() => undefined);
   return () => {
     stopped = true;
+    clearInterval(voice);
     // A host with others in the room ends it: the next story starts with no call.
     const left = currentCall();
     const state = left?.getState();

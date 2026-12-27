@@ -3,7 +3,8 @@
 // The parts of a voice chat room (ADR-0100 §5, §8, §10), each in every state, and the room they make together: the
 // stage's tiles (the host speaking, a co-host with the microphone off, a speaker without an image, a name
 // too long for its tile); the listeners' compact tiles (a hand raised, a co-host who
-// listens); reactions rising over the stage, Unicode and custom emoji, which stand still with reduced motion; a
+// listens); what stands over the controls: the lines of the call, and the band of who raised a hand, folded, unfolded,
+// answered; the microphone's level, moving and still, and its check; reactions rising over the stage, Unicode and custom emoji, which stand still with reduced motion; a
 // room as a line of a list (with its icon emoji, a custom one, none, a name that wraps, no speaker yet); the room's bar
 // of controls for a speaker and for a listener, on and off; a host's tile opening its menu, the room's own menu open,
 // and the confirmation of ending it; the room as the card of a post that links to it, open and ended; and the whole
@@ -37,6 +38,8 @@ import {
   RoomTitle,
   type Reaction,
 } from "./voice";
+import { RaisedHands, StatusLines, type RaisedHand } from "./voice-hands";
+import { MicrophoneCheck, MicrophoneLevel, type WatchLevel } from "./voice-level";
 
 const rem = (px: number) => `${px / rootPx}rem`;
 const none = () => undefined;
@@ -86,6 +89,7 @@ const listenerNames = [
   "Kana",
   "Yuto",
   "Alexandria Montgomery-Whitfield",
+  "ليلى Layla",
 ];
 
 /** The listeners: a hand raised, a co-host who listens, and the rest. */
@@ -140,9 +144,35 @@ function useReactions(every: number): [readonly Reaction[], (id: string) => void
   ];
 }
 
+/** Readings of a microphone that hears a steady voice, so that a shot shows the same bar. */
+const steadyVoice: WatchLevel = (listener) => {
+  listener(0.6);
+  const timer = setInterval(() => {
+    listener(0.6);
+  }, 100);
+  return () => {
+    clearInterval(timer);
+  };
+};
+
+/** Readings of someone talking: words that swell and fall, and a pause now and then. */
+const movingVoice: WatchLevel = (listener) => {
+  let n = 0;
+  const timer = setInterval(() => {
+    n += 1;
+    listener(n % 40 > 28 ? 0 : 0.35 + 0.35 * Math.sin(n * 1.3) + 0.25 * Math.sin(n * 0.4));
+  }, 100);
+  return () => {
+    clearInterval(timer);
+  };
+};
+
+/** Readings of a microphone nothing comes into. */
+const noVoice: WatchLevel = () => none;
+
 /**
- * The reader's controls: a speaker's microphone, or a listener's hand, each named by what a press does now, then a
- * reaction and leaving.
+ * The reader's controls: a speaker's microphone with its level, or a listener's hand, each named by what a press does
+ * now, then a reaction, the settings of the sound, and leaving.
  */
 function Controls({ speaker, on = false }: { speaker: boolean; on?: boolean }) {
   const [pressed, setPressed] = useState(on);
@@ -152,14 +182,18 @@ function Controls({ speaker, on = false }: { speaker: boolean; on?: boolean }) {
   return (
     <RoomControls label="Room controls" end={<RoomControl icon="leave" label="Leave" onPress={none} />}>
       {speaker ? (
-        <>
-          <RoomControl icon="microphone" label={pressed ? "Unmute" : "Mute"} on={pressed} onPress={toggle} />
-          <RoomControl icon="hear" label="Stop speaking" onPress={none} />
-        </>
+        <RoomControl
+          icon="microphone"
+          label={pressed ? "Unmute" : "Mute"}
+          on={pressed}
+          level={pressed ? undefined : steadyVoice}
+          onPress={toggle}
+        />
       ) : (
         <RoomControl icon="hand" label={pressed ? "Lower hand" : "Raise hand"} on={pressed} onPress={toggle} />
       )}
       <RoomControl icon="react" label="React" onPress={none} />
+      <RoomControl icon="display" label="Sound settings" onPress={none} />
     </RoomControls>
   );
 }
@@ -320,8 +354,8 @@ export const RoomLines: Story = {
 };
 
 /**
- * A speaker's controls: the microphone on, named Mute; then off, knocked out and crossed out, named Unmute; Stop
- * speaking, a reaction, and leaving apart: four, which a phone's 320 px holds, each narrower and its name wrapping.
+ * A speaker's controls: the microphone on, named Mute, its level under its glyph; then off, knocked out and crossed out,
+ * named Unmute; then going on, a spinner in its glyph's place; a reaction, the sound settings, and leaving apart: four, which a phone's 320 px holds, each narrower and its name wrapping.
  */
 export const SpeakerControls: Story = {
   render: () => (
@@ -329,18 +363,27 @@ export const SpeakerControls: Story = {
       <Stack gap="entry-room">
         <Controls speaker />
         <Controls speaker on />
+        <RoomControls label="Room controls" end={<RoomControl icon="leave" label="Leave" onPress={none} />}>
+          <RoomControl icon="microphone" label="Turning on the microphone…" busy onPress={none} />
+        </RoomControls>
       </Stack>
     </Column>
   ),
 };
 
-/** A listener's controls: Raise hand; then raised, knocked out, named Lower hand; a reaction, and leaving apart. */
+/**
+ * A listener's controls: Raise hand; then raised, knocked out, named Lower hand; then let speak, Speak the main action;
+ * a reaction, the sound settings, and leaving apart.
+ */
 export const ListenerControls: Story = {
   render: () => (
     <Column>
       <Stack gap="entry-room">
         <Controls speaker={false} />
         <Controls speaker={false} on />
+        <RoomControls label="Room controls" end={<RoomControl icon="leave" label="Leave" onPress={none} />}>
+          <RoomControl icon="microphone" label="Speak" main onPress={none} />
+        </RoomControls>
       </Stack>
     </Column>
   ),
@@ -381,7 +424,7 @@ export const TileWithHostMenu: Story = {
               <MenuItem id="grant" icon="microphone">
                 Let speak
               </MenuItem>
-              <MenuItem id="dismiss" icon="hand">
+              <MenuItem id="dismiss" icon="declineHand">
                 Dismiss the raised hand
               </MenuItem>
               <MenuItem id="cohost" icon="members">
@@ -625,4 +668,173 @@ export const RoomCards: Story = {
       <CardPosts />
     </Column>
   ),
+};
+
+/**
+ * What the call goes through, over the room's controls: a line alone, one with what a press does about it, one the
+ * reader closes, and one that wraps, on a surface of their own.
+ */
+export const Lines: Story = {
+  render: () => (
+    <Column>
+      <StatusLines
+        closeLabel="Close"
+        lines={[
+          { key: "connection", words: "Reconnecting…" },
+          {
+            key: "held",
+            words: "Your browser is holding the sound back.",
+            action: { label: "Hear the room", onPress: none },
+          },
+          {
+            key: "input",
+            words: "The microphone you chose was disconnected. The call uses the system default now.",
+            onClose: none,
+          },
+        ]}
+      />
+    </Column>
+  ),
+};
+
+/** Those who raised a hand, the first raised first, one with a name too long for a phone's line. */
+const raised: readonly { name: string; src?: string }[] = [
+  { name: "Ren", src: images.snow },
+  { name: "Alexandria Montgomery-Whitfield", src: images.dusk },
+  { name: "Yui" },
+  { name: "Kenji", src: images.logo },
+  { name: "Donaudampfschifffahrtsgesellschaftskapitänin" },
+  { name: "Emi", src: images.dusk },
+  { name: "Taro" },
+  { name: "Saki", src: images.snow },
+];
+
+/** The band over hands that a press answers a moment later, as the server would. */
+function Band({ count, settled = [], open }: { count: number; settled?: readonly RaisedHand[]; open?: boolean }) {
+  const [hands, setHands] = useState<readonly RaisedHand[]>(() => [
+    ...settled,
+    ...raised.slice(settled.length, count).map(({ name, src }) => ({
+      key: name,
+      name,
+      src,
+      grantName: `Let speak: ${name}`,
+      declineName: `Decline: ${name}`,
+    })),
+  ]);
+  const [clear] = useState(() => () => {
+    setHands((all) => all.filter((h) => h.became === undefined));
+  });
+  const change = (key: string, now: Partial<RaisedHand>) => {
+    setHands((all) => all.map((h) => (h.key === key ? { ...h, ...now } : h)));
+  };
+  return (
+    <RaisedHands
+      label="Raised hands"
+      counted={(n) => `${String(n)} ${n === 1 ? "hand" : "hands"} raised`}
+      more={(n) => `${String(n)} more`}
+      fold="Show less"
+      grant="Let speak"
+      decline="Decline"
+      hands={hands}
+      onAnswer={(key, granted) => {
+        change(key, { going: granted ? "grant" : "decline" });
+        setTimeout(() => {
+          change(key, { going: undefined, became: granted ? "Can speak now" : "Declined" });
+        }, 600);
+      }}
+      onSettled={clear}
+      defaultOpen={open}
+    />
+  );
+}
+
+/** One hand up: how many, and who, with both answers. */
+export const HandRaised: Story = {
+  render: () => (
+    <Column>
+      <Band count={1} />
+    </Column>
+  ),
+};
+
+/** Four hands up: the first raised, and what unfolds the others. A press answers, and the next takes the place after a while. */
+export const HandsRaised: Story = {
+  render: () => (
+    <Column>
+      <Band count={4} />
+    </Column>
+  ),
+};
+
+/** Unfolded: five rows and a half of eight, a long name on two lines, one too long for its line cut at its end. */
+export const HandsUnfolded: Story = {
+  render: () => (
+    <Column>
+      <Band count={8} open />
+    </Column>
+  ),
+};
+
+/** Unfolded, three settled in their place (let speak, declined, lowered by themselves), an answer on its way. */
+export const HandsAnswered: Story = {
+  render: () => (
+    <Column>
+      <Band
+        count={6}
+        open
+        settled={["Can speak now", "Declined", "Hand lowered", undefined].map((became, i) => {
+          const { name, src } = raised[i] ?? { name: "" };
+          return {
+            key: name,
+            name,
+            src,
+            became,
+            going: became === undefined ? "grant" : undefined,
+            grantName: `Let speak: ${name}`,
+            declineName: `Decline: ${name}`,
+          };
+        })}
+      />
+    </Column>
+  ),
+};
+
+/** The microphone's level: a steady voice, someone talking (one length with reduced motion), nothing heard, muted. */
+export const Level: Story = {
+  render: () => (
+    <Column>
+      <Stack gap="entry-room">
+        <MicrophoneLevel watch={steadyVoice} on />
+        <MicrophoneLevel watch={movingVoice} on />
+        <MicrophoneLevel watch={noVoice} on />
+        <MicrophoneLevel watch={steadyVoice} on={false} />
+      </Stack>
+    </Column>
+  ),
+};
+
+/** The check of the microphone under its choice: it hears the reader; nothing comes in; it is off. */
+export const Check: Story = {
+  render: () => {
+    const mute = (words: string) => (
+      <Button size="timeline" touch onPress={none}>
+        {words}
+      </Button>
+    );
+    return (
+      <Column>
+        <Stack gap="entry-room">
+          <MicrophoneCheck watch={steadyVoice} on control={mute("Mute")}>
+            Your microphone picks up your voice.
+          </MicrophoneCheck>
+          <MicrophoneCheck watch={noVoice} on control={mute("Mute")}>
+            Nothing is picked up now. If this stays while you speak, choose another microphone.
+          </MicrophoneCheck>
+          <MicrophoneCheck watch={noVoice} on={false} control={mute("Unmute")}>
+            Your microphone is off.
+          </MicrophoneCheck>
+        </Stack>
+      </Column>
+    );
+  },
 };
