@@ -224,12 +224,29 @@ func signFakeHMACToken(t *testing.T, secret string, claims map[string]any) strin
 	return input + "." + base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
 
+// SignFakeJWT returns a compact JWS of claims signed with the Ed25519 key s, whose header has typ
+// unless empty, for the types that SignFakeIDToken does not write.
+func SignFakeJWT(t *testing.T, typ, kid string, s crypto.Signer, claims map[string]any) string {
+	t.Helper()
+	h := map[string]string{"alg": "EdDSA", "kid": kid}
+	if typ != "" {
+		h["typ"] = typ
+	}
+	input := fakeJWSInputWith(t, h, claims)
+	return input + "." + base64.RawURLEncoding.EncodeToString(ed25519.Sign(s.(ed25519.PrivateKey), []byte(input)))
+}
+
 func fakeJWSInput(t *testing.T, alg, kid string, claims map[string]any) string {
 	t.Helper()
 	h := map[string]string{"alg": alg, "typ": "JWT"}
 	if kid != "" {
 		h["kid"] = kid
 	}
+	return fakeJWSInputWith(t, h, claims)
+}
+
+func fakeJWSInputWith(t *testing.T, h map[string]string, claims map[string]any) string {
+	t.Helper()
 	hb, err := json.Marshal(h)
 	if err != nil {
 		t.Fatal(err)
@@ -425,6 +442,92 @@ func OIDCClientContract(t *testing.T, newClient func(t *testing.T, http kernel.H
 		ed := idp.keys["ed"]
 		if _, err := c.VerifyIDToken(t.Context(), rsaOnly, SignFakeIDToken(t, "EdDSA", "ed", ed.Signer, good), check); !errors.Is(err, appidentity.ErrInvalidIDToken) {
 			t.Errorf("unlisted alg: VerifyIDToken = %v, want ErrInvalidIDToken", err)
+		}
+	})
+
+	discoverIssuer := func(t *testing.T, c appidentity.OIDCClient) appidentity.JWTIssuer {
+		t.Helper()
+		i, err := c.DiscoverJWTIssuer(t.Context(), FakeOIDCIssuer)
+		if err != nil {
+			t.Fatalf("DiscoverJWTIssuer = %v", err)
+		}
+		return i
+	}
+
+	t.Run("DiscoverJWTIssuer needs no sign-in endpoints", func(t *testing.T) {
+		idp, _, c := setup(t)
+		for _, name := range []string{"authorization_endpoint", "token_endpoint", "userinfo_endpoint"} {
+			idp.SetDiscovery(name, nil)
+		}
+		if i := discoverIssuer(t, c); i.Issuer != FakeOIDCIssuer || i.JWKSURI != FakeOIDCIssuer+"/jwks" || fmt.Sprint(i.SigningAlgs) != "[RS256 ES256 EdDSA]" {
+			t.Errorf("DiscoverJWTIssuer = %+v", i)
+		}
+		discoverIssuer(t, c)
+		if n := idp.Fetches(FakeOIDCIssuer + "/.well-known/openid-configuration"); n != 1 {
+			t.Errorf("fetches within max-age = %d, want 1", n)
+		}
+	})
+
+	t.Run("DiscoverJWTIssuer refuses", func(t *testing.T) {
+		for _, tc := range []struct {
+			name, member string
+			v            any
+		}{
+			{"another issuer", "issuer", "https://evil.example"},
+			{"the issuer with a slash", "issuer", FakeOIDCIssuer + "/"},
+			{"no JWKS", "jwks_uri", nil},
+			{"a JWKS that is not a URL", "jwks_uri", "jwks"},
+			{"only HMAC and none", "id_token_signing_alg_values_supported", []string{"HS256", "none"}},
+		} {
+			idp, _, c := setup(t)
+			idp.SetDiscovery(tc.member, tc.v)
+			if _, err := c.DiscoverJWTIssuer(t.Context(), FakeOIDCIssuer); !errors.Is(err, appidentity.ErrOIDCDiscovery) {
+				t.Errorf("%s: DiscoverJWTIssuer = %v, want ErrOIDCDiscovery", tc.name, err)
+			}
+		}
+		idp, _, c := setup(t)
+		idp.Refuse()
+		if _, err := c.DiscoverJWTIssuer(t.Context(), FakeOIDCIssuer); !errors.Is(err, kernel.ErrForbiddenDestination) {
+			t.Errorf("DiscoverJWTIssuer(refused destination) = %v, want ErrForbiddenDestination", err)
+		}
+	})
+
+	t.Run("VerifyJWT", func(t *testing.T) {
+		idp, clock, c := setup(t)
+		i := discoverIssuer(t, c)
+		good := claimsAt(clock.Now())
+		for _, kid := range []string{"rsa", "ec", "ed"} {
+			k := idp.keys[kid]
+			g, err := c.VerifyJWT(t.Context(), i, SignFakeIDToken(t, k.Alg, kid, k.Signer, good))
+			if err != nil || g.Type != "JWT" || g.Subject() != "248289761001" || string(g.Claims["hd"]) != `"example.org"` {
+				t.Errorf("%s: VerifyJWT = %+v, %v", k.Alg, g, err)
+			}
+		}
+		for _, typ := range []string{"", "authorization-grant+jwt", "at+jwt"} {
+			if g, err := c.VerifyJWT(t.Context(), i, SignFakeJWT(t, typ, "ed", idp.keys["ed"].Signer, good)); err != nil || g.Type != typ {
+				t.Errorf("typ %q: VerifyJWT = %q, %v; want the type for the caller to check", typ, g.Type, err)
+			}
+		}
+		// The caller checks the claims, so one that is out of date still verifies.
+		if _, err := c.VerifyJWT(t.Context(), i, SignFakeJWT(t, "JWT", "ed", idp.keys["ed"].Signer, map[string]any{"iss": FakeOIDCIssuer})); err != nil {
+			t.Errorf("VerifyJWT without claims = %v", err)
+		}
+		stranger := NewFakeOIDCSigner(t, "EdDSA")
+		for name, raw := range map[string]string{
+			"wrong iss":     SignFakeJWT(t, "JWT", "ed", idp.keys["ed"].Signer, with(good, "iss", "https://evil.example")),
+			"no iss":        SignFakeJWT(t, "JWT", "ed", idp.keys["ed"].Signer, with(good, "iss", nil)),
+			"alg none":      SignFakeIDToken(t, "none", "", nil, good),
+			"HMAC":          signFakeHMACToken(t, "client-secret", good),
+			"another key":   SignFakeJWT(t, "JWT", "ed", stranger, good),
+			"unknown key":   SignFakeJWT(t, "JWT", "stranger", stranger, good),
+			"alg of a key":  SignFakeIDToken(t, "ES256", "rsa", idp.keys["ec"].Signer, good),
+			"not a JWS":     "not.a.token.at.all",
+			"no signature":  fakeJWSInput(t, "EdDSA", "ed", good) + ".",
+			"an empty text": "",
+		} {
+			if _, err := c.VerifyJWT(t.Context(), i, raw); !errors.Is(err, appidentity.ErrInvalidIDToken) {
+				t.Errorf("%s: VerifyJWT = %v, want ErrInvalidIDToken", name, err)
+			}
 		}
 	})
 

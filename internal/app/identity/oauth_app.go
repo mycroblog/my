@@ -292,31 +292,9 @@ func (s *Service) IssueOAuthAppTokens(ctx context.Context, userID, id, scope str
 		return IssuedTokens{}, ErrOAuthAppDisabled
 	}
 	c := app.Client
-	granted, err := identity.ParseScope(scope)
+	granted, err := s.selfIssuedScope(ctx, userID, c, scope)
 	if err != nil {
-		return IssuedTokens{}, fmt.Errorf("%w: %w", oauthError(OAuthInvalidScope, "unknown scope"), err)
-	}
-	if granted == "" {
-		granted = c.Scope
-	}
-	if granted.HasFirstPartyOnly() {
-		return IssuedTokens{}, fmt.Errorf("%w: %w", oauthError(OAuthInvalidScope, "the client may not have this scope"), identity.ErrFirstPartyOnlyScope)
-	}
-	if !granted.Within(c.Scope) {
-		return IssuedTokens{}, fmt.Errorf("%w: %w", oauthError(OAuthInvalidScope, "the scope exceeds the client's"), identity.ErrScopeBeyondClient)
-	}
-	// A permission scope needs the permission on the owner's roles now; each call checks the
-	// roles again (ADR-0090 §17).
-	if granted.HasSelfIssuedOnly() {
-		perms, err := s.Permissions(ctx, userID)
-		if err != nil {
-			return IssuedTokens{}, err
-		}
-		for _, t := range granted.Tokens() {
-			if p, ok := identity.ScopePermission(t); ok && !slices.Contains(perms, p) {
-				return IssuedTokens{}, oauthError(OAuthInvalidScope, "the user's roles do not have the permission "+string(p))
-			}
-		}
+		return IssuedTokens{}, err
 	}
 	issued := s.newTokens(c, userID, granted, "", s.d.Clock.Now())
 	err = s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return s.d.Repository.InsertAccessToken(ctx, tx, issued.Token) })
@@ -324,6 +302,39 @@ func (s *Service) IssueOAuthAppTokens(ctx context.Context, userID, id, scope str
 		return IssuedTokens{}, err
 	}
 	return issued, nil
+}
+
+// selfIssuedScope returns the scope that the user who registered c may give a token of c for their
+// own account, out of scope ("" for the client's whole scope), and fails as IssueOAuthAppTokens
+// for one they may not.
+func (s *Service) selfIssuedScope(ctx context.Context, userID string, c identity.OAuthClient, scope string) (identity.Scope, error) {
+	granted, err := identity.ParseScope(scope)
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", oauthError(OAuthInvalidScope, "unknown scope"), err)
+	}
+	if granted == "" {
+		granted = c.Scope
+	}
+	if granted.HasFirstPartyOnly() {
+		return "", fmt.Errorf("%w: %w", oauthError(OAuthInvalidScope, "the client may not have this scope"), identity.ErrFirstPartyOnlyScope)
+	}
+	if !granted.Within(c.Scope) {
+		return "", fmt.Errorf("%w: %w", oauthError(OAuthInvalidScope, "the scope exceeds the client's"), identity.ErrScopeBeyondClient)
+	}
+	// A permission scope needs the permission on the owner's roles now; each call checks the
+	// roles again (ADR-0090 §17).
+	if granted.HasSelfIssuedOnly() {
+		perms, err := s.Permissions(ctx, userID)
+		if err != nil {
+			return "", err
+		}
+		for _, t := range granted.Tokens() {
+			if p, ok := identity.ScopePermission(t); ok && !slices.Contains(perms, p) {
+				return "", oauthError(OAuthInvalidScope, "the user's roles do not have the permission "+string(p))
+			}
+		}
+	}
+	return granted, nil
 }
 
 // ownerCanUseApps reports whether the user who registered a client may use the app, which the

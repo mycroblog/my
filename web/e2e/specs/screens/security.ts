@@ -9,7 +9,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { answered } from "./write";
 
 /** The dialog that asks a reader to confirm it's them, with their password. */
-class Confirmation {
+export class Confirmation {
   readonly page: Page;
 
   constructor(page: Page) {

@@ -25,12 +25,22 @@ export const appsPaths = {
   app: (id: string) => `${appsPath}/${encodeURIComponent(id)}`,
   /** Issuing a token of an app the reader registered. */
   token: (id: string) => `${appsPath}/${encodeURIComponent(id)}/token`,
+  /** Adding a trust policy to an app the reader registered. */
+  newTrust: (id: string) => `${appsPath}/${encodeURIComponent(id)}/trusts/new`,
+  /** A trust policy of an app the reader registered. */
+  trust: (id: string, trustId: string) => `${appsPath}/${encodeURIComponent(id)}/trusts/${encodeURIComponent(trustId)}`,
 } as const;
 
 /** The name of a screen under Apps that is of no one app's name, the title of its page. */
-export function useAppsTitle(screen: "register" | "token"): string {
+export function useAppsTitle(screen: "register" | "token" | "trust"): string {
   const { t } = stringsIn(useLocale().locale);
-  return t(screen === "register" ? "settings.apps.register" : "settings.apps.token");
+  return t(
+    screen === "register"
+      ? "settings.apps.register"
+      : screen === "token"
+        ? "settings.apps.token"
+        : "settings.apps.trusts.add",
+  );
 }
 
 /**

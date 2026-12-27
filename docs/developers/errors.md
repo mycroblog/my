@@ -37,6 +37,6 @@ A `401`, and a `403` for a missing scope, carry a `WWW-Authenticate: Bearer` cha
 
 ## The OAuth endpoints
 
-The endpoints under `/oauth/` do not answer with problem documents. They answer with the error bodies of OAuth 2.0 (`{"error": "invalid_grant", ...}`, [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749) §5.2), and the dynamic registration with those of [RFC 7591](https://www.rfc-editor.org/rfc/rfc7591) (`invalid_client_metadata`). When a refresh token is rejected with `invalid_grant`, send the user through the authorization again.
+The endpoints under `/oauth/` do not answer with problem documents. They answer with the error bodies of OAuth 2.0 (`{"error": "invalid_grant", ...}`, [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749) §5.2), and the dynamic registration with those of [RFC 7591](https://www.rfc-editor.org/rfc/rfc7591) (`invalid_client_metadata`). When a refresh token is rejected with `invalid_grant`, send the user through the authorization again. The errors of a job that presents a JWT of its platform are [listed with that grant](authentication.md#when-the-exchange-fails).
 
 The [client libraries](libraries.md#errors) turn both into errors you can inspect.

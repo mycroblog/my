@@ -83,7 +83,7 @@ func (h *Handler) authorizationServerMetadata(w http.ResponseWriter, r *http.Req
 		RevocationEndpoint:                     h.o.Origin + PathRevoke,
 		ScopesSupported:                        thirdPartyScopes(),
 		ResponseTypesSupported:                 []string{"code"},
-		GrantTypesSupported:                    []string{"authorization_code", "refresh_token"},
+		GrantTypesSupported:                    []string{"authorization_code", "refresh_token", appidentity.GrantTypeJWTBearer},
 		CodeChallengeMethodsSupported:          []string{"S256"},
 		TokenEndpointAuthMethodsSupported:      authMethods,
 		RevocationEndpointAuthMethodsSupported: authMethods,

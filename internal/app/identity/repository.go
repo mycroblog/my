@@ -72,6 +72,7 @@ type Repository interface {
 	PreferencesRepository
 	OAuthRepository
 	OAuthAppRepository
+	OAuthAppTrustRepository
 	RegistrationRepository
 	OriginRepository
 	AuthRecordPurgeRepository

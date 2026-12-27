@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+description: |
+  What came of an attempt: `issued` an access token, or the first check that the JWT failed.
+  `type` is its `typ` header, `audience` an `aud` other than the server's origin alone,
+  `lifetime` an `exp`, `iat`, or `nbf` that is absent or out of range or a lifetime over 24
+  hours, `subject` its `sub`, `claim` a condition on another claim, and `scope` a request
+  for more than the trust gives.
+type: string
+enum: [issued, type, audience, lifetime, subject, claim, scope]

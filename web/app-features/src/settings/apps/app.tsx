@@ -5,6 +5,7 @@
 // - Credentials: the app's client ID, to copy; for a confidential app, Make a new secret, after a confirmation that
 //   says the secret it has stops working, and the new one is then shown this once, in the screen's place, with Copy
 //   and the plain statement that it is not shown again; and Issue token, which opens its screen (token.tsx).
+// - OIDC trust policies: whose ID tokens get a token of the app, and the way to add one (trusts.tsx).
 // - App settings: a form saved as a whole, the fields of form.tsx, and a sentence that says the app's type and why it
 //   stays. A field left empty that an app needs, and what the server refuses of a field, show under that field,
 //   which takes the focus; what came of saving shows right before the button.
@@ -38,6 +39,7 @@ import type { SettingsSubProps } from "../entries";
 import { Asking, useFaultFocus } from "../parts";
 import { AppAccessFields, AppIdentityFields, missingOf, readApp, refusedOf, type AppFaults } from "./form";
 import { appsPaths, Kept, Once, Unread, type AppScreenProps } from "./parts";
+import { AppTrusts } from "./trusts";
 
 /** The name of the reader's app of `id`, the title of its page; the list's name until the app is read. */
 export function useOwnAppTitle(id: string): string {
@@ -198,6 +200,7 @@ export function OwnApp({ id, onBack }: SettingsSubProps & AppScreenProps) {
               </SettingsList>
             )}
           </SettingsSection>
+          <AppTrusts app={app} />
           <SettingsSection key={round} heading={t("settings.apps.edit")} about={t("settings.apps.edit.about")}>
             <AppIdentityFields app={app} faults={faults} />
             <AppAccessFields app={app} faults={faults} />

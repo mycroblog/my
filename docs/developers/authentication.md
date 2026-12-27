@@ -96,7 +96,8 @@ Use this for a bot, an integration, or a script that you run yourself. A signed-
 - The owner can edit and delete the app. A user keeps at most 25 apps, and registering is rate limited.
 - **Tokens for yourself:** a registered app can issue an access token and a refresh token for its owner's own account from the settings page (`POST /api/v1/oauth_apps/{id}/tokens`),
   with no redirect and no consent screen. Choose the scopes there. They are ordinary tokens with the lifetimes below. A bot stores the rotated refresh token each time it refreshes.
-  Only these tokens may hold a [permission scope](#permission-scopes), which lets a service outside the server call the administration operations of one permission.
+  An automation on a platform that signs ID tokens needs no stored token: see [below](#automations-without-a-stored-secret).
+  Only the tokens you issue in one of these two ways may hold a [permission scope](#permission-scopes), which lets a service outside the server call the administration operations of one permission.
 - An instance can turn off registration by users (the setting `user_app_registration`); apps already registered keep working.
 
 ### 3. Dynamic client registration (RFC 7591)
@@ -121,7 +122,8 @@ curl -X POST https://my.example/oauth/register \
 
 ## Authorization
 
-The server supports the authorization code grant ([RFC 6749](https://www.rfc-editor.org/rfc/rfc6749) §4.1) and the refresh token grant.
+The server supports the authorization code grant ([RFC 6749](https://www.rfc-editor.org/rfc/rfc6749) §4.1), the refresh token grant, and the JWT bearer grant for
+[automations](#automations-without-a-stored-secret).
 There is no `client_credentials` (every operation is done as a user; authorize a bot as the user of its bot account), no password, implicit, or device grant.
 
 1. Generate a `code_verifier` and its `S256` `code_challenge` ([RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)). **PKCE with `S256` is required for every client.** `plain` is refused.
@@ -156,6 +158,106 @@ There is no `client_credentials` (every operation is done as a user; authorize a
 - A user can list and revoke authorized apps in the settings of the first-party web client. An administrator can disable an app (and deny a metadata document host):
   its tokens stop working at once and the app cannot be authorized.
 - A `401` carries `WWW-Authenticate: Bearer` with `error="invalid_token"` when the token is not valid; refresh it, or authorize again when that fails.
+
+### Automations without a stored secret
+
+A CI job or a cloud workload can get an access token without keeping a secret of the server. Its platform (GitHub Actions, GitLab CI,
+Google Cloud, Kubernetes, or any other OpenID Connect issuer) signs a short-lived JWT that says what is running. You tell the
+server which of these JWTs to trust, and the job exchanges one for an access token with the JWT bearer grant
+([RFC 7523](https://www.rfc-editor.org/rfc/rfc7523) §2.1).
+
+1. [Register an app](#2-registration-by-a-user) with the scopes the automation needs. Use an account of its own for a service.
+2. On the app's page in **Settings → Apps**, add a **trust policy**: the issuer, the accepted values of `sub`, conditions on other claims
+   if you need them, and the scopes to give.
+3. In the job, ask the platform for an ID token whose audience is the server's origin, such as `https://my.example`, with no slash at the end.
+4. Exchange it:
+
+   ```sh
+   curl -X POST https://my.example/oauth/token \
+     --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
+     --data-urlencode "client_id=$CLIENT_ID" \
+     --data-urlencode "assertion=$ID_TOKEN"
+   ```
+
+The answer has an access token for 1 hour and **no refresh token**: exchange a JWT again when you need another. `scope` asks for
+fewer scopes than the trust policy gives. Neither a public nor a confidential app sends a `client_secret`. Revoke the token at
+`POST /oauth/revoke` with `client_id` and `token` when the job is done; a confidential app needs no secret for a token it got this way.
+
+#### What the server checks
+
+- The issuer is an `https` URL with an OpenID Connect Discovery document, and signs with `RS256`, `ES256` or `EdDSA`. An issuer on a private
+  network works only when the operator [allows it](../operations/login-providers.md#providers-on-an-internal-network).
+- `aud` is the server's origin and nothing else, so that a JWT made for one server does not work at another.
+- `sub`, and each claim you set a condition on, equals one of the values you listed. There are no wildcards.
+- `exp` and `iat` are present, and the JWT lives for at most 24 hours. It works until it expires, more than once.
+
+#### Who can act as you
+
+A trust policy does not expire, and its tokens act as you. **Everyone who can run a job that gets a trusted `sub` can use them**: for a branch, everyone
+who can push to it. Give a trust policy few scopes, and name a protected branch or environment.
+
+Prefer a `sub` that holds IDs. A `sub` with names only also fits whoever takes the name after an account or a repository is renamed or
+deleted. If your platform has no such `sub`, add a condition on a claim that holds an ID, such as `repository_owner_id`
+of GitHub or `project_id` of GitLab.
+
+#### GitHub Actions
+
+The issuer is `https://token.actions.githubusercontent.com`. The `sub` of a job on the branch `main` is one of these
+([GitHub's reference](https://docs.github.com/en/actions/reference/security/oidc)):
+
+| Repository | `sub` |
+| --- | --- |
+| Created, renamed, or transferred after 2026-07-15, or opted in | `repo:octo-org@123456/octo-repo@456789:ref:refs/heads/main` |
+| Any other | `repo:octo-org/octo-repo:ref:refs/heads/main` |
+
+A job with an environment ends in `environment:NAME` instead of the branch. GitHub writes a `:` in the name as `%3A`. Use one for jobs that run for tags, because the `sub` of
+each tag is different.
+
+```yaml
+permissions:
+  id-token: write
+steps:
+  - env:
+      SERVER: https://my.example
+      CLIENT_ID: your-client-id
+    run: |
+      id_token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+        "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$SERVER" | jq -r .value)
+      access_token=$(curl -sSf "$SERVER/oauth/token" \
+        --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
+        --data-urlencode "client_id=$CLIENT_ID" \
+        --data-urlencode "assertion=$id_token" | jq -r .access_token)
+      echo "::add-mask::$access_token"
+      curl -sSf -H "Authorization: Bearer $access_token" "$SERVER/api/v1/..."
+```
+
+#### GitLab CI
+
+The issuer is the URL of the GitLab instance, such as `https://gitlab.com`. The `sub` of a job on the branch `main` is
+`project_path:my-group/my-project:ref_type:branch:ref:main`; add a condition on `project_id`
+([GitLab's reference](https://docs.gitlab.com/ci/secrets/id_token_authentication/)).
+
+```yaml
+job:
+  id_tokens:
+    ID_TOKEN:
+      aud: https://my.example
+  script:
+    - >
+      curl -sSf https://my.example/oauth/token
+      --data-urlencode "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer"
+      --data-urlencode "client_id=$CLIENT_ID"
+      --data-urlencode "assertion=$ID_TOKEN"
+```
+
+#### When the exchange fails
+
+| `error` | What to do |
+| --- | --- |
+| `invalid_grant` | The JWT meets no trust policy of the app. The answer does not say why. The app's page shows the latest attempts and the check each failed. An attempt that is not there had another `iss`, an invalid signature, or another `client_id`. |
+| `invalid_scope` | Ask for scopes within the trust policy's and the app's. |
+| `invalid_request` | `client_id` or `assertion` is missing. |
+| `temporarily_unavailable` | The server could not read the issuer's keys, or you sent too many requests. Try again later. |
 
 ### Redirect URIs and native apps
 
@@ -205,11 +307,12 @@ It lets a service outside the server, such as one that hands out invites or reco
   An operation without `x-permission`, or one that needs another permission, answers `403` `/api/v1/problems/insufficient-scope`.
   A webhook such a token sets up may subscribe only to the events that its permission scopes show.
 - **The roles still decide:** every call needs the permission on the user's roles, as for the web client. A token whose user loses the permission gets `403` `/api/v1/problems/missing-permission`.
-- **Only for yourself:** only a [token you issue to yourself](#2-registration-by-a-user) may hold a permission scope, and only for a permission your roles hold when you issue it. Add the scope to the app's scopes first.
+- **Only for yourself:** only a [token you issue to yourself](#2-registration-by-a-user), or one that a [trust policy of your app](#automations-without-a-stored-secret) gives, may hold a permission scope, and only for a permission your roles hold when you issue it or create the trust policy. Add the scope to the app's scopes first.
   No authorization request may ask for one, so a consent screen never asks a staff member for administration.
 - **Which permissions:** every moderation and server administration permission has one, except `manage_roles`, `manage_oauth_apps`, `manage_login_recovery`, `manage_login_providers`, and `manage_service_closure`. The member permissions have none.
   `scopes_supported` does not list them, because no authorization request may ask for them.
 - **Give a service its own account:** sign up an account for the service, give it a role with only the permissions the service needs, register an app with that account, and issue the token from it.
   The service then refreshes the token and stores the new refresh token each time, since the access token lasts one hour.
+  A service that can present an ID token of its platform stores nothing: add a [trust policy](#automations-without-a-stored-secret) to the app instead.
 
 Next: [paging](paging.md), [errors](errors.md), [rate limits](rate-limits.md), and the [event stream](streaming.md). To skip the plumbing, use the [client libraries](libraries.md).

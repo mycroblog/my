@@ -48,7 +48,7 @@ func (c *Client) VerifyServiceToken(ctx context.Context, raw string, check Servi
 	if !slices.Contains(check.SigningAlgs, h.Alg) || !slices.Contains(appidentity.OIDCSigningAlgs, h.Alg) {
 		return appidentity.IDToken{}, fmt.Errorf("%w: alg %q", appidentity.ErrInvalidIDToken, h.Alg)
 	}
-	if err := c.verifySignature(ctx, check.JWKSURI, h, input, sig, now); err != nil {
+	if err := c.verifySignature(ctx, check.JWKSURI, h, input, sig, now, false); err != nil {
 		return appidentity.IDToken{}, err
 	}
 	var iss struct {

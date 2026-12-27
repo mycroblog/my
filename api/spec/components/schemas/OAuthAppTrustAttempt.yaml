@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+description: A JWT of the issuer that asked for an access token of the app.
+type: object
+required: [outcome, subject, attempted_at]
+properties:
+  outcome:
+    $ref: ./OAuthAppTrustOutcome.yaml
+  claim:
+    description: The claim that did not meet its condition; only with the outcome `claim`.
+    type: string
+  subject:
+    description: The `sub` of the JWT, cut to 1024 characters; empty when it has none.
+    type: string
+  jwt_id:
+    description: The `jti` of the JWT, cut to 256 characters; absent when it has none.
+    type: string
+  attempted_at:
+    description: When the server received it.
+    type: string
+    format: date-time

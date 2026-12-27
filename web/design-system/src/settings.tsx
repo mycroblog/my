@@ -45,7 +45,7 @@ import {
 import { Link } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { raisedSurface, TextLink } from "./button";
-import { CodeLines } from "./code-text";
+import { CodeLines, codeRuns } from "./code-text";
 import { describedBy, FieldContext } from "./field";
 import { FieldError } from "./form-page";
 import { Icon, type IconName } from "./icons";
@@ -700,6 +700,8 @@ const list = tv({
   variants: {
     // What the row names does not work now: its title muted too, with no hue and no surface.
     inactive: { true: { title: "text-muted-text" } },
+    // A title compared character by character: in the code's face, at a text's weight, its facts being captions.
+    code: { true: { title: "font-mono" } },
   },
 });
 
@@ -798,7 +800,9 @@ function FactLine({ line }: { line: SettingsFactLine }) {
  * one filter), a chevron at its end in place of buttons; with `href` and `end`, its glyph and title are the link to
  * the page of what it names (a followed hashtag's), with no chevron, and `end` stays beside it, the result in its
  * place, out of the link's name. `inactive`, a thing that does not work now (a revoked invite): its title in the
- * muted color, so that the ones that work stand out in a list of both.
+ * muted color, so that the ones that work stand out in a list of both. `code`, its title is compared character by
+ * character (the `sub` of a token): in the code's face, breaking after a slash or a colon; `markUnder`, its mark stands
+ * right under the title, on a line of its own, for titles that need the row's whole width.
  */
 export function SettingsListRow({
   icon,
@@ -809,6 +813,8 @@ export function SettingsListRow({
   standing,
   state,
   mark,
+  markUnder = false,
+  code = false,
   href,
   end,
   result,
@@ -836,6 +842,10 @@ export function SettingsListRow({
    * in the place of `state` and in its own look: one look for a state on every list.
    */
   mark?: ReactNode;
+  /** The mark stands right under the title, not at the end of its line. */
+  markUnder?: boolean | undefined;
+  /** The title is code, compared character by character: in the code's face, breaking where code does. */
+  code?: boolean | undefined;
   href?: string | undefined;
   end?: ReactNode;
   result?: SettingsRowResult | undefined;
@@ -847,14 +857,18 @@ export function SettingsListRow({
    */
   itemRef?: RefCallback<HTMLElement> | undefined;
 }) {
-  const s = list({ inactive });
+  const s = list({ inactive, code });
   const titleId = useId();
   const value = use(ValuesContext);
   // A row whose title is a link to what it names, beside its buttons.
   const linked = href !== undefined && end !== undefined && end !== null && end !== false;
   const named = (
-    <bdi id={titleId} className={facts === undefined ? s.title() : `${s.title()} ${s.named()}`}>
-      {title}
+    <bdi
+      id={titleId}
+      dir={code ? "ltr" : undefined}
+      className={facts === undefined || code ? s.title() : `${s.title()} ${s.named()}`}
+    >
+      {code ? codeRuns(title) : title}
     </bdi>
   );
   const stated = (state !== undefined || mark !== undefined) && (
@@ -876,8 +890,11 @@ export function SettingsListRow({
         </Row>
       )}
       <Stack as="span" grow>
-        {facts === undefined || stated === false ? (
-          named
+        {facts === undefined || stated === false || markUnder ? (
+          <>
+            {named}
+            {markUnder && stated}
+          </>
         ) : (
           <Row as="span" wrap align="baseline" justify="between" gap="screen-tabs-gap">
             {named}
@@ -920,7 +937,7 @@ export function SettingsListRow({
           </>
         )}
       </Stack>
-      {facts === undefined && stated}
+      {facts === undefined && !markUnder && stated}
     </>
   );
   if (linked)

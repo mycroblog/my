@@ -491,6 +491,14 @@
     "defaultMessage": "[ȧȧḓḿīƞ, ȧȧḓḿīƞ:řḗḗȧȧḓ, ȧȧḓḿīƞ:ẇřīŧḗḗ ȧȧƞḓ ẇřīŧḗḗ:şŭŭƥƥǿǿřŧḗḗřş ȧȧřḗḗ ǿǿƞŀẏ ƒǿǿř ŧħīş şḗḗřṽḗḗř''ş ǿǿẇƞ ȧȧƥƥş. Řḗḗḿǿǿṽḗḗ ŧħḗḗḿ.]",
     "description": "Generated from en by tools/i18n; do not edit."
   },
+  "errors.oauth_app.issuer_form": {
+    "defaultMessage": "[Ŧħīş īş ƞǿǿŧ ȧȧƞ īşşŭŭḗḗř ȧȧḓḓřḗḗşş. Ḗƞŧḗḗř ȧȧƞ ħŧŧƥş ȧȧḓḓřḗḗşş ẇīŧħǿǿŭŭŧ ȧȧ ? ǿǿř ȧȧ #, şŭŭƈħ ȧȧş ħŧŧƥş://ɠīŧŀȧȧƀ.ḗḗẋȧȧḿƥŀḗḗ.ƈǿǿḿ.]",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
+  "errors.oauth_app.issuer_unreadable": {
+    "defaultMessage": "[Ŧħḗḗ şḗḗřṽḗḗř ƈǿǿŭŭŀḓ ƞǿǿŧ řḗḗȧȧḓ ŧħḗḗ ǾƥḗḗƞĪḒ ƈǿǿƞƒīɠŭŭřȧȧŧīǿǿƞ ǿǿƒ ŧħīş īşşŭŭḗḗř. Ƈħḗḗƈķ ŧħḗḗ ȧȧḓḓřḗḗşş, ŧħḗḗƞ ŧřẏ ȧȧɠȧȧīƞ. Īƒ ŧħḗḗ īşşŭŭḗḗř īş ǿǿƞ ȧȧ ƥřīṽȧȧŧḗḗ ƞḗḗŧẇǿǿřķ, ȧȧşķ ŧħḗḗ ȧȧḓḿīƞīşŧřȧȧŧǿǿřş ŧǿǿ ȧȧŀŀǿǿẇ īŧ.]",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
   "errors.oauth_app.public": {
     "defaultMessage": "[Ŧħīş ȧȧƥƥ ħȧȧş ƞǿǿ şḗḗƈřḗḗŧ.]",
     "description": "Generated from en by tools/i18n; do not edit."
@@ -507,6 +515,14 @@
     "defaultMessage": "[Ŧħīş şḗḗřṽḗḗř ḓǿǿḗḗş ƞǿǿŧ ŀḗḗŧ ŭŭşḗḗřş řḗḗɠīşŧḗḗř ȧȧƥƥş.]",
     "description": "Generated from en by tools/i18n; do not edit."
   },
+  "errors.oauth_app.repeated_claim": {
+    "defaultMessage": "[Ŧẇǿǿ ƈǿǿƞḓīŧīǿǿƞş ƞȧȧḿḗḗ ŧħḗḗ şȧȧḿḗḗ ƈŀȧȧīḿ. Řḗḗḿǿǿṽḗḗ ǿǿƞḗḗ ǿǿƒ ŧħḗḗḿ, ȧȧƞḓ ȧȧḓḓ īŧş ṽȧȧŀŭŭḗḗş ŧǿǿ ŧħḗḗ ǿǿŧħḗḗř.]",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
+  "errors.oauth_app.reserved_claim": {
+    "defaultMessage": "[īşş, şŭŭƀ, ȧȧŭŭḓ, ḗḗẋƥ, ƞƀƒ, īȧȧŧ ȧȧƞḓ ĵŧī ƈȧȧƞƞǿǿŧ ƀḗḗ ƈǿǿƞḓīŧīǿǿƞş ħḗḗřḗḗ, ƀḗḗƈȧȧŭŭşḗḗ ŧħḗḗ şḗḗřṽḗḗř ħȧȧƞḓŀḗḗş ŧħḗḗḿ īŧşḗḗŀƒ. Řḗḗḿǿǿṽḗḗ ŧħḗḗḿ.]",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
   "errors.oauth_app.scope_beyond_app": {
     "defaultMessage": "[Ǿƞḗḗ ǿǿƒ ŧħḗḗ şƈǿǿƥḗḗş īş ƞǿǿŧ ȧȧḿǿǿƞɠ ŧħḗḗ ȧȧƥƥ''ş. Ȧ ŧǿǿķḗḗƞ ƈȧȧƞ ħȧȧṽḗḗ ǿǿƞŀẏ ŧħḗḗ şƈǿǿƥḗḗş ǿǿƒ īŧş ȧȧƥƥ. Řḗḗḿǿǿṽḗḗ īŧ, ǿǿř ȧȧḓḓ īŧ ŧǿǿ ŧħḗḗ ȧȧƥƥ ƒīřşŧ.]",
     "description": "Generated from en by tools/i18n; do not edit."
@@ -517,6 +533,10 @@
   },
   "errors.oauth_app.too_many_redirect_uris": {
     "defaultMessage": "[{max,plural,one{Ȧƞ ȧȧƥƥ ƈȧȧƞ ħȧȧṽḗḗ ȧȧŧ ḿǿǿşŧ # řḗḗḓīřḗḗƈŧ ŬŘĪ. Řḗḗḿǿǿṽḗḗ ŧħḗḗ ǿǿŧħḗḗřş.} other{Ȧƞ ȧȧƥƥ ƈȧȧƞ ħȧȧṽḗḗ ȧȧŧ ḿǿǿşŧ # řḗḗḓīřḗḗƈŧ ŬŘĪş. Řḗḗḿǿǿṽḗḗ şǿǿḿḗḗ.}}]",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
+  "errors.oauth_app.too_many_trusts": {
+    "defaultMessage": "[Ŧħīş ȧȧƥƥ ȧȧŀřḗḗȧȧḓẏ ħȧȧş ȧȧş ḿȧȧƞẏ ŧřŭŭşŧ ƥǿǿŀīƈīḗḗş ȧȧş ȧȧƞ ȧȧƥƥ ƈȧȧƞ ħȧȧṽḗḗ. Ḓḗḗŀḗḗŧḗḗ ǿǿƞḗḗ ŧǿǿ ȧȧḓḓ ȧȧƞǿǿŧħḗḗř.]",
     "description": "Generated from en by tools/i18n; do not edit."
   },
   "errors.oauth_app.unknown_scope": {

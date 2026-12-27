@@ -43,6 +43,9 @@ type OAuthAppSettings interface {
 	DeleteOwnOAuthApp(ctx context.Context, userID, id string) error
 	RotateOAuthAppSecret(ctx context.Context, userID, id string) (string, error)
 	IssueOAuthAppTokens(ctx context.Context, userID, id, scope string) (appidentity.IssuedTokens, error)
+	OAuthAppTrusts(ctx context.Context, userID, id string) ([]appidentity.OAuthAppTrust, error)
+	CreateOAuthAppTrust(ctx context.Context, userID, id string, in appidentity.OAuthAppTrustInput) (appidentity.OAuthAppTrust, error)
+	DeleteOAuthAppTrust(ctx context.Context, userID, id, trustID string) error
 }
 
 func newOAuthApp(a appidentity.OAuthApp) OAuthApp {

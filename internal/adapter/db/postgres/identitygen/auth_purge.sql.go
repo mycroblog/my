@@ -73,6 +73,28 @@ func (q *Queries) DeleteLastUsedOfTokenFamilies(ctx context.Context, familyIds [
 	return err
 }
 
+const deleteOldOAuthClientTrustAttempts = `-- name: DeleteOldOAuthClientTrustAttempts :execrows
+DELETE FROM oauth_client_trust_attempts WHERE id IN (
+  SELECT a.id FROM oauth_client_trust_attempts a WHERE a.attempted_at < $1
+  ORDER BY a.attempted_at, a.id LIMIT $2
+)
+`
+
+type DeleteOldOAuthClientTrustAttemptsParams struct {
+	AttemptedBefore time.Time
+	BatchLimit      int32
+}
+
+// DeleteOldOAuthClientTrustAttempts removes at most @batch_limit attempts made before
+// @attempted_before, the oldest first.
+func (q *Queries) DeleteOldOAuthClientTrustAttempts(ctx context.Context, arg DeleteOldOAuthClientTrustAttemptsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldOAuthClientTrustAttempts, arg.AttemptedBefore, arg.BatchLimit)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteRedemptionsOfUserTokens = `-- name: DeleteRedemptionsOfUserTokens :exec
 DELETE FROM user_token_redemptions WHERE token_id = ANY($1::uuid[])
 `
@@ -116,6 +138,17 @@ DELETE FROM oauth_access_tokens WHERE family_id = ANY($1::uuid[])
 
 func (q *Queries) DeleteTokensOfTokenFamilies(ctx context.Context, familyIds []string) error {
 	_, err := q.db.Exec(ctx, deleteTokensOfTokenFamilies, familyIds)
+	return err
+}
+
+const deleteTrustTokensOfTokenFamilies = `-- name: DeleteTrustTokensOfTokenFamilies :exec
+DELETE FROM oauth_client_trust_tokens WHERE token_id = ANY($1::uuid[])
+`
+
+// DeleteTrustTokensOfTokenFamilies deletes the links of the families to the trusts that gave them;
+// the token that a trust gives starts a family.
+func (q *Queries) DeleteTrustTokensOfTokenFamilies(ctx context.Context, familyIds []string) error {
+	_, err := q.db.Exec(ctx, deleteTrustTokensOfTokenFamilies, familyIds)
 	return err
 }
 

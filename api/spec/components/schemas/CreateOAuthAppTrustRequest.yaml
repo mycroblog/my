@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+description: |
+  The external issuer to trust, the conditions on its JWTs, and what confirms the request:
+  the user's `password`, a `passkey` of the user, or an `external_confirmation`.
+type: object
+required: [issuer, subjects]
+properties:
+  issuer:
+    description: |
+      The issuer, exactly as its JWTs have it in `iss`: an `https` URL without a query or a
+      fragment, whose `/.well-known/openid-configuration` the server can read.
+    type: string
+    minLength: 1
+    maxLength: 2048
+  subjects:
+    description: The accepted values of `sub`; the JWT has one of them exactly.
+    type: array
+    minItems: 1
+    maxItems: 10
+    items:
+      type: string
+      minLength: 1
+      maxLength: 1024
+  claims:
+    description: Conditions on other claims; the JWT meets all of them. Each names another claim.
+    type: array
+    maxItems: 10
+    items:
+      $ref: ./OAuthAppTrustClaim.yaml
+  scope:
+    description: |
+      Space-separated scopes of the access tokens, within the app's; omitted or empty, the
+      app's whole scope. A permission scope needs the permission on the user's roles.
+    type: string
+  password:
+    description: The user's current password.
+    type: string
+    minLength: 1
+    maxLength: 1024
+  passkey:
+    $ref: ./PasskeyAssertion.yaml
+  external_confirmation:
+    $ref: ./ExternalConfirmationToken.yaml

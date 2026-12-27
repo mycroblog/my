@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+description: An external issuer whose JWTs get an access token of the app, and the conditions on them.
+type: object
+required: [id, issuer, subjects, claims, scope, attempts, created_at]
+properties:
+  id:
+    $ref: ./Id.yaml
+  issuer:
+    description: The `iss` of the JWTs.
+    type: string
+  subjects:
+    description: The accepted values of `sub`.
+    type: array
+    items:
+      type: string
+  claims:
+    description: The conditions on other claims; empty when there are none.
+    type: array
+    items:
+      $ref: ./OAuthAppTrustClaim.yaml
+  scope:
+    description: The most an access token gets, space-separated scopes.
+    type: string
+  attempts:
+    description: |
+      The latest attempts with a JWT that the issuer signed, newest first, at most 20. An
+      attempt with a JWT whose signature does not verify is not recorded.
+    type: array
+    items:
+      $ref: ./OAuthAppTrustAttempt.yaml
+  last_issued_at:
+    description: When the trust last gave an access token; absent when it never did.
+    type: string
+    format: date-time
+  created_at:
+    description: When the trust was created.
+    type: string
+    format: date-time

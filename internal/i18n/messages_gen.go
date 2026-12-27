@@ -1860,6 +1860,20 @@ func (l *Localizer) ServerErrorsOauthAppFirstPartyScope() string {
 	return l.format("server:errors.oauth_app.first_party_scope", nil)
 }
 
+// ServerErrorsOauthAppIssuerForm formats "server:errors.oauth_app.issuer_form". Detail of the HTTP 422 API error, shown under the field it is about on the form where the user lets the ID tokens of an external service (such as GitHub Actions) get access tokens of their own OAuth app (Issuer): the issuer is not an https address, or has a query, a fragment, or a user name. The issuer is the address that the external service signs its ID tokens as. https://gitlab.example.com is an example to keep as it is.
+//
+//	en: This is not an issuer address. Enter an https address without a ? or a #, such as https://gitlab.example.com.
+func (l *Localizer) ServerErrorsOauthAppIssuerForm() string {
+	return l.format("server:errors.oauth_app.issuer_form", nil)
+}
+
+// ServerErrorsOauthAppIssuerUnreadable formats "server:errors.oauth_app.issuer_unreadable". Detail of the HTTP 422 API error, shown under the field Issuer (appfeatures:settings.apps.trusts.issuer) of the form of a new trust policy: the server could not reach the issuer's OpenID Connect Discovery document or could not use it.
+//
+//	en: The server could not read the OpenID configuration of this issuer. Check the address, then try again. If the issuer is on a private network, ask the administrators to allow it.
+func (l *Localizer) ServerErrorsOauthAppIssuerUnreadable() string {
+	return l.format("server:errors.oauth_app.issuer_unreadable", nil)
+}
+
 // ServerErrorsOauthAppPublic formats "server:errors.oauth_app.public". Title of the HTTP 409 API error when the user asks for a new client secret of a public OAuth app, which has none.
 //
 //	en: This app has no secret.
@@ -1888,6 +1902,20 @@ func (l *Localizer) ServerErrorsOauthAppRegistrationDisabled() string {
 	return l.format("server:errors.oauth_app.registration_disabled", nil)
 }
 
+// ServerErrorsOauthAppRepeatedClaim formats "server:errors.oauth_app.repeated_claim". Detail of the HTTP 422 API error, shown under the field it is about on the form where the user lets the ID tokens of an external service (such as GitHub Actions) get access tokens of their own OAuth app (the conditions on claims): two conditions are on the same claim of the ID token.
+//
+//	en: Two conditions name the same claim. Remove one of them, and add its values to the other.
+func (l *Localizer) ServerErrorsOauthAppRepeatedClaim() string {
+	return l.format("server:errors.oauth_app.repeated_claim", nil)
+}
+
+// ServerErrorsOauthAppReservedClaim formats "server:errors.oauth_app.reserved_claim". Detail of the HTTP 422 API error, shown under the field it is about on the form where the user lets the ID tokens of an external service (such as GitHub Actions) get access tokens of their own OAuth app (the conditions on claims): a condition names one of these claims of the ID token. They are names to keep as they are.
+//
+//	en: iss, sub, aud, exp, nbf, iat and jti cannot be conditions here, because the server handles them itself. Remove them.
+func (l *Localizer) ServerErrorsOauthAppReservedClaim() string {
+	return l.format("server:errors.oauth_app.reserved_claim", nil)
+}
+
 // ServerErrorsOauthAppScopeBeyondApp formats "server:errors.oauth_app.scope_beyond_app". Detail of the HTTP 422 API error, shown under the field Scopes on the page Issue token of the user's own OAuth app: the token asks for a scope that the app does not have.
 //
 //	en: One of the scopes is not among the app's. A token can have only the scopes of its app. Remove it, or add it to the app first.
@@ -1907,6 +1935,13 @@ func (l *Localizer) ServerErrorsOauthAppTooMany() string {
 //	en: {max, plural, one {An app can have at most # redirect URI. Remove the others.} other {An app can have at most # redirect URIs. Remove some.}}
 func (l *Localizer) ServerErrorsOauthAppTooManyRedirectUris(max int) string {
 	return l.format("server:errors.oauth_app.too_many_redirect_uris", map[string]any{"max": max})
+}
+
+// ServerErrorsOauthAppTooManyTrusts formats "server:errors.oauth_app.too_many_trusts". Title of the HTTP 409 API error when the user adds a trust policy to an OAuth app of theirs that has the most allowed (10), shown before the button of the form of a new trust policy (appfeatures:settings.apps.trusts.add).
+//
+//	en: This app already has as many trust policies as an app can have. Delete one to add another.
+func (l *Localizer) ServerErrorsOauthAppTooManyTrusts() string {
+	return l.format("server:errors.oauth_app.too_many_trusts", nil)
 }
 
 // ServerErrorsOauthAppUnknownScope formats "server:errors.oauth_app.unknown_scope". Detail of the HTTP 422 API error, shown under the field it is about on the form of an OAuth app the user registers or changes, or of the token the user issues for their own app (Scopes): one of the scopes is unknown to the server. read and write:statuses are names of scopes, to keep as they are.

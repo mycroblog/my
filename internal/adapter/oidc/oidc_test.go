@@ -25,6 +25,39 @@ func TestContract(t *testing.T) {
 	})
 }
 
+// TestJWTIssuerFetchLimit checks that the requests for the documents of trusted issuers stop at
+// JWTIssuerFetchLimit until its window passes, and that those of login providers do not count.
+func TestJWTIssuerFetchLimit(t *testing.T) {
+	clock := testkit.NewClock(time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC))
+	idp := identitytest.NewFakeOIDCProvider(t)
+	idp.SetCacheControl("no-store")
+	c := oidc.New(oidc.Options{HTTP: idp, Clock: clock, RateLimiter: kernel.NewRateLimiter(testkit.NewKeyValueStore(clock), clock)})
+	const url = identitytest.FakeOIDCIssuer + "/.well-known/openid-configuration"
+	limit := int(appidentity.JWTIssuerFetchLimit.Max)
+	for range limit + 1 {
+		if _, err := c.Discover(t.Context(), identitytest.FakeOIDCIssuer); err != nil {
+			t.Fatalf("Discover = %v", err)
+		}
+	}
+	before := idp.Fetches(url)
+	for i := range limit {
+		if _, err := c.DiscoverJWTIssuer(t.Context(), identitytest.FakeOIDCIssuer); err != nil {
+			t.Fatalf("DiscoverJWTIssuer %d = %v", i, err)
+		}
+	}
+	var limited *kernel.RateLimitedError
+	if _, err := c.DiscoverJWTIssuer(t.Context(), identitytest.FakeOIDCIssuer); !errors.As(err, &limited) || limited.RetryAfter <= 0 {
+		t.Errorf("DiscoverJWTIssuer over the limit = %v, want a *kernel.RateLimitedError with a wait", err)
+	}
+	if n := idp.Fetches(url) - before; n != limit {
+		t.Errorf("fetches = %d, want %d", n, limit)
+	}
+	clock.Advance(2 * appidentity.JWTIssuerFetchLimit.Window)
+	if _, err := c.DiscoverJWTIssuer(t.Context(), identitytest.FakeOIDCIssuer); err != nil {
+		t.Errorf("DiscoverJWTIssuer after the window = %v", err)
+	}
+}
+
 // TestPrivateNetworkIssuer checks that the SSRF-guarded client refuses an issuer on a private
 // network unless login_provider_allowed_destinations lists it (ADR-0106 §5).
 func TestPrivateNetworkIssuer(t *testing.T) {

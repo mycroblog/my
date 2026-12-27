@@ -26,6 +26,11 @@ DELETE FROM oauth_token_revocations WHERE token_id IN (
 -- name: DeleteLastUsedOfTokenFamilies :exec
 DELETE FROM oauth_token_family_last_used WHERE family_id IN (SELECT value FROM json_each(CAST(sqlc.arg(family_ids) AS TEXT)));
 
+-- DeleteTrustTokensOfTokenFamilies deletes the links of the families to the trusts that gave them;
+-- the token that a trust gives starts a family.
+-- name: DeleteTrustTokensOfTokenFamilies :exec
+DELETE FROM oauth_client_trust_tokens WHERE token_id IN (SELECT value FROM json_each(CAST(sqlc.arg(family_ids) AS TEXT)));
+
 -- name: DeleteTokensOfTokenFamilies :exec
 DELETE FROM oauth_access_tokens WHERE family_id IN (SELECT value FROM json_each(CAST(sqlc.arg(family_ids) AS TEXT)));
 
@@ -67,3 +72,11 @@ DELETE FROM user_token_redemptions WHERE token_id IN (SELECT value FROM json_eac
 
 -- name: DeleteUserTokens :exec
 DELETE FROM user_tokens WHERE id IN (SELECT value FROM json_each(CAST(sqlc.arg(token_ids) AS TEXT)));
+
+-- DeleteOldOAuthClientTrustAttempts removes at most @batch_limit attempts made before
+-- @attempted_before, the oldest first.
+-- name: DeleteOldOAuthClientTrustAttempts :execrows
+DELETE FROM oauth_client_trust_attempts WHERE id IN (
+  SELECT a.id FROM oauth_client_trust_attempts a WHERE a.attempted_at < @attempted_before
+  ORDER BY a.attempted_at, a.id LIMIT @batch_limit
+);

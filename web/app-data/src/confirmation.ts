@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Confirming an operation on how the account signs in (ADR-0106 §3.7): changing or removing the password, adding a
-// passkey, linking an account. The server takes the current password, an assertion of a passkey of the account, or the
-// confirmation of a linked login provider. The passkey is asked of the browser here: the server's options for it, the
-// browser's prompt, and the assertion the operation then takes once, within 5 minutes. A provider's confirmation is
-// made on the provider's page and comes back in the fragment of the address (linked-identities.ts).
+// passkey, linking an account, and adding a trust policy to an app. The server takes the current password, an assertion
+// of a passkey of the account, or the confirmation of a linked login provider. The passkey is asked of the browser
+// here: the server's options for it, the browser's prompt, and the assertion the operation then takes once, within 5
+// minutes. A provider's confirmation is made on the provider's page and comes back in the fragment of the address
+// (linked-identities.ts).
 import { ProblemError, type components } from "@mycroblog/mykit";
 import { getPasskey } from "@my/platform";
 import type { AppData } from "./app-data";

@@ -28,7 +28,7 @@ import (
 // their methods alone, the port contract of ADR-0153 §1: the deleted accounts to erase are listed
 // in ID order and in pages until their erasure is recorded, once; an account loses its profile
 // revisions and head; a user loses its email addresses with their delivery failures, suppression
-// lifts, and suppressions, and its password credentials; the statuses of
+// lifts, and suppressions, its password credentials, and the trusts of its OAuth clients; the statuses of
 // an author are listed in pages with whether they are deleted, and erased with their interactions,
 // keeping their deletions and deleting their purges (status_content_purges); an account's favourites and bookmarks go in bounded batches; its follows,
 // blocks, mutes, private notes, and counters go in bounded batches; its feed entries and its rows of
@@ -44,6 +44,7 @@ func AccountErasureContract(t *testing.T, newHarness AccountErasureFactory) {
 	}{
 		{"ListsAndRecordsTheAccountsToErase", erasureRepoTargets},
 		{"ErasesProfilesAndUserData", erasureRepoProfiles},
+		{"ErasesTheTrustsOfOwnedOAuthClients", erasureRepoTrusts},
 		{"ErasesStatusesAndInteractions", erasureRepoContent},
 		{"ErasesThePurgesOfErasedStatuses", erasureRepoContentPurges},
 		{"ErasesTheGraph", erasureRepoGraph},

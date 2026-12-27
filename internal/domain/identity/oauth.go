@@ -482,6 +482,27 @@ func (s Scope) Within(outer Scope) bool {
 	return true
 }
 
+// Intersect returns the scope that grants exactly what both s and o grant: s itself when o grants
+// all of it, and otherwise the fewest scopes that do.
+func (s Scope) Intersect(o Scope) Scope {
+	if s.Within(o) {
+		return s
+	}
+	var both []string
+	for _, t := range knownScopes {
+		if s.Grants(t) && o.Grants(t) {
+			both = append(both, t)
+		}
+	}
+	var fewest []string
+	for _, t := range both {
+		if !slices.ContainsFunc(both, func(b string) bool { return b != t && Scope(b).Grants(t) }) {
+			fewest = append(fewest, t)
+		}
+	}
+	return Scope(strings.Join(fewest, " "))
+}
+
 // PKCE (RFC 7636). Only the S256 method is accepted; plain is refused (ADR-0019 §4).
 const (
 	CodeChallengeMethodS256 = "S256"
