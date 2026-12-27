@@ -425,7 +425,7 @@ func retentionNotifiedDeletion(t *testing.T, e *retentionEnv) {
 		if err != nil || len(ns) != 0 {
 			t.Errorf("notifications %s = %+v, %v; want the mention hidden", when, ns, err)
 		}
-		if n, err := e.notifications.UnreadCount(ctx, mentioned, false); err != nil || n != 0 {
+		if n, err := e.notifications.UnreadCount(ctx, mentioned, appnotification.Omit{}); err != nil || n != 0 {
 			t.Errorf("unread count %s = %d, %v; want 0", when, n, err)
 		}
 	}

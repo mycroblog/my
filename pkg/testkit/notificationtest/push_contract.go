@@ -371,10 +371,10 @@ func (a *stubPushAudience) GrantActive(_ context.Context, family string) (bool, 
 	return !a.ended[family], nil
 }
 
-func (a *stubPushAudience) FirstParty(_ context.Context, family string) (bool, error) {
+func (a *stubPushAudience) Omit(_ context.Context, family string) (appnotification.Omit, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return !a.thirdParty[family], nil
+	return appnotification.Omit{Moderator: a.thirdParty[family]}, nil
 }
 
 func (a *stubPushAudience) Deactivated(context.Context, string) (bool, error) { return false, nil }

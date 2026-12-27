@@ -79,8 +79,8 @@ func (s *Server) PutPushSubscription(ctx context.Context, req PutPushSubscriptio
 		NotificationsRead: b.NotificationsRead != nil && *b.NotificationsRead,
 	}
 	for _, t := range b.Alerts {
-		// The moderator notifications stay with the first-party clients, as in the list.
-		if _, moderator := notification.ModeratorPermission(notification.Type(t)); moderator && !v.FirstParty {
+		// What the client does not get in the list, it does not get by Web Push either.
+		if v.omit().Omits(notification.Type(t)) {
 			continue
 		}
 		in.Alerts = append(in.Alerts, notification.Type(t))

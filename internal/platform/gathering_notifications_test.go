@@ -251,7 +251,7 @@ func TestEventNotificationsExclusions(t *testing.T) {
 	mute("bob")
 	mute("erin")
 	wantNotices(t, "bob after the mute", e.notices(t, "bob"), reminder, canceled)
-	if n, err := e.app.Notifications.UnreadCount(ctx, e.ids["bob"], false); err != nil || n != 2 {
+	if n, err := e.app.Notifications.UnreadCount(ctx, e.ids["bob"], notification.Omit{}); err != nil || n != 2 {
 		t.Errorf("UnreadCount(bob) = %d, %v; want 2", n, err)
 	}
 	wantNotices(t, "erin after the mute", e.notices(t, "erin"))

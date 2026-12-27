@@ -70,7 +70,7 @@ func (f *fakeNotifications) List(_ context.Context, accountID string, q appnotif
 	return out, nil
 }
 
-func (f *fakeNotifications) Get(_ context.Context, accountID, id string, _ bool) (notification.Notification, error) {
+func (f *fakeNotifications) Get(_ context.Context, accountID, id string, _ appnotification.Omit) (notification.Notification, error) {
 	for _, n := range f.visible(accountID) {
 		if n.ID == id {
 			return n, nil
@@ -83,7 +83,7 @@ func (f *fakeNotifications) ReadMarker(_ context.Context, accountID string) (not
 	return notification.ReadMarker{AccountID: accountID, LastReadID: f.markers[accountID]}, nil
 }
 
-func (f *fakeNotifications) UnreadCount(_ context.Context, accountID string, _ bool) (int64, error) {
+func (f *fakeNotifications) UnreadCount(_ context.Context, accountID string, _ appnotification.Omit) (int64, error) {
 	var n int64
 	for _, x := range f.visible(accountID) {
 		if f.unread(accountID, x.ID) {
@@ -155,15 +155,14 @@ func (f *fakeNotifications) Dismiss(_ context.Context, accountID, id string) err
 	return nil
 }
 
-// ownAll fails unless each of ids is accountID's, and with withoutModerator no moderator
-// notification.
-func (f *fakeNotifications) ownAll(accountID string, ids []string, withoutModerator bool) error {
+// ownAll fails unless each of ids is accountID's, and omit leaves none out.
+func (f *fakeNotifications) ownAll(accountID string, ids []string, omit appnotification.Omit) error {
 	for _, id := range ids {
 		if err := f.own(accountID, id); err != nil {
 			return err
 		}
 		for _, n := range f.ns {
-			if _, moderator := notification.ModeratorPermission(n.Type); n.ID == id && moderator && withoutModerator {
+			if n.ID == id && omit.Omits(n.Type) {
 				return appnotification.ErrNotFound
 			}
 		}
@@ -171,8 +170,8 @@ func (f *fakeNotifications) ownAll(accountID string, ids []string, withoutModera
 	return nil
 }
 
-func (f *fakeNotifications) ReadSeveral(ctx context.Context, by appnotification.Reader, ids []string, withoutModerator bool) error {
-	if err := f.ownAll(by.AccountID, ids, withoutModerator); err != nil {
+func (f *fakeNotifications) ReadSeveral(ctx context.Context, by appnotification.Reader, ids []string, omit appnotification.Omit) error {
+	if err := f.ownAll(by.AccountID, ids, omit); err != nil {
 		return err
 	}
 	for _, id := range ids {
@@ -183,8 +182,8 @@ func (f *fakeNotifications) ReadSeveral(ctx context.Context, by appnotification.
 	return nil
 }
 
-func (f *fakeNotifications) DismissSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
-	if err := f.ownAll(accountID, ids, withoutModerator); err != nil {
+func (f *fakeNotifications) DismissSeveral(ctx context.Context, accountID string, ids []string, omit appnotification.Omit) error {
+	if err := f.ownAll(accountID, ids, omit); err != nil {
 		return err
 	}
 	for _, id := range ids {

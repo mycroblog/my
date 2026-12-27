@@ -144,6 +144,12 @@ func oauthRepoClients(t *testing.T, r *identityRepo) {
 	if first, err := r.h.Identity.TokenFamilyFirstParty(ctx, tok.FamilyID); err != nil || first {
 		t.Errorf("TokenFamilyFirstParty of a user's client = %t, %v; want false", first, err)
 	}
+	if scope, err := r.h.Identity.TokenFamilyScope(ctx, tok.FamilyID); err != nil || scope != tok.Scope {
+		t.Errorf("TokenFamilyScope = %q, %v; want %q", scope, err, tok.Scope)
+	}
+	if _, err := r.h.Identity.TokenFamilyScope(ctx, r.ids.NewID()); !errors.Is(err, appidentity.ErrNotFound) {
+		t.Errorf("TokenFamilyScope of an unknown family = %v, want ErrNotFound", err)
+	}
 	if apps, err := r.h.Identity.ListAuthorizedAppTokens(ctx, alice, r.clock.Now()); err != nil || len(apps) != 1 {
 		t.Errorf("ListAuthorizedAppTokens = %+v, %v; want one", apps, err)
 	}

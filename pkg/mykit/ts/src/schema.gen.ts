@@ -17889,7 +17889,9 @@ export interface components {
          *     have no `account`: `event_attendance_ended` tells a user who answered an event or its date poll
          *     that they can no longer attend it, without a reason (`event_title` names it, and `event` is
          *     omitted), and `event_blocked_attendee` tells a user who answered going or maybe that someone
-         *     they block did too, without saying who, once per person.
+         *     they block did too, without saying who, once per person. A client whose token has neither
+         *     `read:blocks` nor `write:blocks` does not get `event_blocked_attendee`: not in the list, by its
+         *     ID, in the unread count, on the streams, or by Web Push.
          * @enum {string}
          */
         NotificationType: "follow" | "follow_request" | "follow_accepted" | "mention" | "boost" | "favourite" | "reaction" | "quote" | "poll_closed" | "moderation_notice" | "report_resolved" | "admin_report" | "admin_sign_up" | "relationships_severed" | "appeal_decided" | "admin_appeal" | "admin_webhook_disabled" | "admin_hook_failing" | "admin_domain_list_failing" | "admin_custom_emoji_request" | "custom_emoji_request_decided" | "supporter_payment_failed" | "supporter_subscription_ended" | "supporter_plan_retired" | "account_moved" | "admin_account_moved" | "service_closure" | "admin_service_closure_due" | "supporter_service_closure" | "voice_room_started" | "voice_room_invited" | "admin_error_group" | "status" | "announcement" | "admin_hook_appeal" | "hook_appeal_decided" | "auto_delete_limit" | "scheduled_status_failed" | "event_invited" | "event_schedule_confirmed" | "event_changed" | "event_canceled" | "event_reminder" | "event_started" | "event_room_unavailable" | "event_board_posted" | "event_attendance_ended" | "event_blocked_attendee" | "reply_request" | "boost_request" | "quote_request" | "interaction_accepted" | "interaction_rejected";

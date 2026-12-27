@@ -135,9 +135,9 @@ type PushAudience interface {
 	// it is neither revoked nor expired (counting its refresh token), so that signing out of an
 	// app, or a revocation by a moderator or a password change, ends its subscription.
 	GrantActive(ctx context.Context, tokenFamilyID string) (bool, error)
-	// FirstParty reports whether the client of a grant is this server's own, which alone is told
-	// of the moderator notifications (ADR-0090).
-	FirstParty(ctx context.Context, tokenFamilyID string) (bool, error)
+	// Omit returns what the client of a grant does not get, as its reads of the client API leave
+	// it out.
+	Omit(ctx context.Context, tokenFamilyID string) (Omit, error)
 	// Deactivated reports whether the owner of a local account deactivated it: nothing reaches it
 	// until it comes back (ADR-0089 §16). An unknown account is not deactivated.
 	Deactivated(ctx context.Context, accountID string) (bool, error)
@@ -460,8 +460,14 @@ func (s *PushService) push(ctx context.Context, job pushJob) queue.Result {
 	if !active {
 		return s.retire(ctx, sub.ID)
 	}
-	if job.Reads {
-		return s.pushReads(ctx, sub)
+	omit, err := s.d.Audience.Omit(ctx, sub.TokenFamilyID)
+	switch {
+	case err != nil:
+		return queue.Retry(0, err)
+	case job.Reads:
+		return s.pushReads(ctx, sub, omit)
+	case omit.Omits(job.Type):
+		return queue.Done() // the client does not get the type
 	}
 	switch shown, err := stillShown(ctx, s.d.Notifications, s.d.Audience, job); {
 	case err != nil:
@@ -476,7 +482,7 @@ func (s *PushService) push(ctx context.Context, job pushJob) queue.Result {
 	case verdict.Hidden:
 		return queue.Done() // a keyword filter of the recipient hides its status
 	}
-	payload, err := s.message(ctx, sub, job, verdict)
+	payload, err := s.message(ctx, sub, job, omit, verdict)
 	if errors.Is(err, ErrNotFound) {
 		return queue.Done() // the account the message names is gone
 	}
@@ -563,7 +569,7 @@ type PushPayload struct {
 
 // message returns the payload of job's message to sub, worded in the recipient's locale, and by the
 // filters of verdict when warn filters matched its status.
-func (s *PushService) message(ctx context.Context, sub notification.PushSubscription, job pushJob, verdict StatusVerdict) ([]byte, error) {
+func (s *PushService) message(ctx context.Context, sub notification.PushSubscription, job pushJob, omit Omit, verdict StatusVerdict) ([]byte, error) {
 	p, l, err := describer{
 		audience: s.d.Audience, messages: s.d.Messages, host: s.d.Host, instanceName: s.d.InstanceName,
 	}.describe(ctx, job)
@@ -572,7 +578,7 @@ func (s *PushService) message(ctx context.Context, sub notification.PushSubscrip
 	}
 	p = warned(l, p, verdict)
 	if s.d.Reads != nil {
-		n, _, err := s.unread(ctx, sub)
+		n, err := s.d.Reads.UnreadCount(ctx, sub.AccountID, omit)
 		if err != nil {
 			return nil, err
 		}

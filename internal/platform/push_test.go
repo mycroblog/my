@@ -122,7 +122,7 @@ func TestWebPush(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RegisterLocalUser: %v", err)
 	}
-	token := issueAccessToken(t, app, alice.User.ID, "push")
+	token := issueAccessToken(t, app, alice.User.ID, "push read:blocks")
 	send := func(method, path, body string) *http.Response {
 		t.Helper()
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -156,7 +156,7 @@ func TestWebPush(t *testing.T) {
 	if res := send(http.MethodPut, "/api/v1/push/subscription", strings.Replace(subscribe, "https://", "http://", 1)); res.StatusCode != http.StatusUnprocessableEntity {
 		t.Fatalf("PUT with an http endpoint = %d, want 422", res.StatusCode)
 	}
-	// A subscription may name every notification type (#4172).
+	// A subscription may name every notification type (#4172), event_blocked_attendee with a scope of blocks.
 	var sub clientapi.PushSubscription
 	every := []string{}
 	for _, v := range spec.Doc().Components.Schemas["NotificationType"].Value.Enum {

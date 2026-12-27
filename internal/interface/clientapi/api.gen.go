@@ -15370,7 +15370,9 @@ type Notification struct {
 	// have no `account`: `event_attendance_ended` tells a user who answered an event or its date poll
 	// that they can no longer attend it, without a reason (`event_title` names it, and `event` is
 	// omitted), and `event_blocked_attendee` tells a user who answered going or maybe that someone
-	// they block did too, without saying who, once per person.
+	// they block did too, without saying who, once per person. A client whose token has neither
+	// `read:blocks` nor `write:blocks` does not get `event_blocked_attendee`: not in the list, by its
+	// ID, in the unread count, on the streams, or by Web Push.
 	Type NotificationType `json:"type"`
 
 	// VoiceRoom The voice chat room that a `voice_room_started` or a `voice_room_invited` is about, while
@@ -15798,7 +15800,9 @@ type NotificationSettingsUpdateChangesChannel string
 // have no `account`: `event_attendance_ended` tells a user who answered an event or its date poll
 // that they can no longer attend it, without a reason (`event_title` names it, and `event` is
 // omitted), and `event_blocked_attendee` tells a user who answered going or maybe that someone
-// they block did too, without saying who, once per person.
+// they block did too, without saying who, once per person. A client whose token has neither
+// `read:blocks` nor `write:blocks` does not get `event_blocked_attendee`: not in the list, by its
+// ID, in the unread count, on the streams, or by Web Push.
 type NotificationType string
 
 // NotificationsRead The data of the stream event `notifications_read`: the user read notifications on a device,

@@ -380,7 +380,7 @@ func TestStreamingNotificationsRead(t *testing.T) {
 
 	// Several read together are told by ids, without the one that alice does not have.
 	several := []string{notificationID(2), notificationID(3)}
-	if err := f.ReadSeveral(t.Context(), appnotification.Reader{AccountID: aliceAccountID}, several, false); err != nil {
+	if err := f.ReadSeveral(t.Context(), appnotification.Reader{AccountID: aliceAccountID}, several, appnotification.Omit{}); err != nil {
 		t.Fatal(err)
 	}
 	hub.Publish(stream.Event{
