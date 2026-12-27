@@ -213,23 +213,32 @@ The issuer is `https://token.actions.githubusercontent.com`. The `sub` of a job 
 A job with an environment ends in `environment:NAME` instead of the branch. GitHub writes a `:` in the name as `%3A`. Use one for jobs that run for tags, because the `sub` of
 each tag is different.
 
+[mycroblog/auth-action](https://github.com/mycroblog/auth-action) gets the access token, masks it in the log, and revokes it when the job
+ends. [mycroblog/script-action](https://github.com/mycroblog/script-action) runs JavaScript with `my`, a client of [mykit](libraries.md)
+that has the token; its version is the version of the server it is made for.
+
 ```yaml
 permissions:
   id-token: write
 steps:
-  - env:
-      SERVER: https://my.example
-      CLIENT_ID: your-client-id
-    run: |
-      id_token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-        "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$SERVER" | jq -r .value)
-      access_token=$(curl -sSf "$SERVER/oauth/token" \
-        --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
-        --data-urlencode "client_id=$CLIENT_ID" \
-        --data-urlencode "assertion=$id_token" | jq -r .access_token)
-      echo "::add-mask::$access_token"
-      curl -sSf -H "Authorization: Bearer $access_token" "$SERVER/api/v1/..."
+  - id: auth
+    uses: mycroblog/auth-action@v1
+    with:
+      server: https://my.example
+      client-id: your-client-id
+  - uses: mycroblog/script-action@v0.4
+    env:
+      TITLE: ${{ github.event.release.name }}
+    with:
+      server: https://my.example
+      access-token: ${{ steps.auth.outputs.access-token }}
+      script: |
+        await my.POST("/statuses", {
+          body: { text: `${process.env.TITLE} is out`, visibility: "public" },
+        });
 ```
+
+Pass values from outside through `env`, as `TITLE`: `${{ }}` inside `script` would become part of the code.
 
 #### GitLab CI
 
