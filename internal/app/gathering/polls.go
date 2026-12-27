@@ -474,7 +474,7 @@ func (s *Service) carryVotes(ctx context.Context, tx uow.Tx, rec Record, candida
 			if err := s.d.Repository.InsertRSVP(ctx, tx, r); err != nil {
 				return err
 			}
-			if err := tx.Emit(ctx, Answered{RSVP: r}); err != nil {
+			if err := tx.Emit(ctx, Answered{RSVP: r, Carried: true}); err != nil {
 				return err
 			}
 			if err := s.approveAttendees(ctx, tx, rec, b.AccountID, rec.OrganizerAccountID, now); err != nil {
@@ -484,7 +484,7 @@ func (s *Service) carryVotes(ctx context.Context, tx uow.Tx, rec Record, candida
 		}
 		if len(bs) < carryVotesBatch {
 			// Together, once all of them attend: any two of them may block each other.
-			return emitJoined(ctx, tx, id, joined)
+			return emitJoined(ctx, tx, id, joined, true)
 		}
 		after = bs[len(bs)-1].AccountID
 	}

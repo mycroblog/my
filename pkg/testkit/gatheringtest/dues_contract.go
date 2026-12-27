@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"slices"
 	"sort"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -51,6 +52,24 @@ func DueContract(t *testing.T, newHarness Factory) {
 type dueEnv struct {
 	*env
 	outbox *testkit.RecordingOutbox
+	// counts is the repository of the projectors.
+	counts *countingRepository
+}
+
+// countingRepository counts the derivations that read every attendee of an event.
+type countingRepository struct {
+	appgathering.Repository
+	heads, reminders atomic.Int64
+}
+
+func (r *countingRepository) RefreshHead(ctx context.Context, tx uow.Tx, id string) error {
+	r.heads.Add(1)
+	return r.Repository.RefreshHead(ctx, tx, id)
+}
+
+func (r *countingRepository) AttendeeReminders(ctx context.Context, tx uow.Tx, id string) (minutes []int, defaults bool, err error) {
+	r.reminders.Add(1)
+	return r.Repository.AttendeeReminders(ctx, tx, id)
 }
 
 // nopNotifier stands in for the notification module, which the contract does not reach.
@@ -64,10 +83,11 @@ func newDueEnv(t *testing.T, newHarness Factory) *dueEnv {
 	t.Helper()
 	projectors := &uow.Projectors{}
 	h := newHarness(t, uow.Options{Retry: uow.RetryPolicy{MaxAttempts: 20}, Projectors: projectors})
-	appgathering.RegisterProjectors(projectors, h.Gathering)
-	appgathering.RegisterDueProjectors(projectors, h.Gathering)
+	counts := &countingRepository{Repository: h.Gathering}
+	appgathering.RegisterProjectors(projectors, counts)
+	appgathering.RegisterDueProjectors(projectors, counts)
 	clock := testkit.NewClock(time.Date(2026, 11, 10, 9, 0, 0, 0, time.UTC))
-	e := &dueEnv{env: &env{h: h, clock: clock, members: newMembers(), relations: newRelations()}, outbox: &testkit.RecordingOutbox{}}
+	e := &dueEnv{env: &env{h: h, clock: clock, members: newMembers(), relations: newRelations()}, outbox: &testkit.RecordingOutbox{}, counts: counts}
 	e.svc = appgathering.NewService(appgathering.Deps{
 		Repository: h.Gathering, UnitOfWork: h.UnitOfWork, Clock: clock, IDs: testkit.NewIDGenerator(clock),
 		RateLimiter: kernel.NewRateLimiter(testkit.NewKeyValueStore(clock), clock), Members: e.members, Relations: e.relations,

@@ -83,7 +83,7 @@ func (s *Service) Answer(ctx context.Context, accountID, id string, answer gathe
 		if !answer.Attending() || cur.Answer.Attending() {
 			return nil
 		}
-		return emitJoined(ctx, tx, id, []RSVP{r})
+		return emitJoined(ctx, tx, id, []RSVP{r}, false)
 	})
 	if err != nil {
 		return View{}, err

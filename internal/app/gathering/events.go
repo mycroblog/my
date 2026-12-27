@@ -81,7 +81,13 @@ type InvitationRevoked struct {
 func (InvitationRevoked) EventType() string { return EventInvitationRevoked }
 
 // Answered carries an answer, or its withdrawal (gathering.AnswerWithdrawn).
-type Answered struct{ RSVP RSVP }
+type Answered struct {
+	RSVP RSVP
+	// Carried is an answer that a confirmed date carries over with those of the other voters. What
+	// is derived from all the attendees follows once from their Joined and not from each of them,
+	// since it reads every attendee.
+	Carried bool
+}
 
 // EventType implements uow.Event.
 func (Answered) EventType() string { return EventAnswered }
@@ -92,17 +98,20 @@ func (Answered) EventType() string { return EventAnswered }
 type Joined struct {
 	GatheringID string
 	RSVPs       []RSVP
+	// Carried is Answered.Carried of all of them.
+	Carried bool
 }
 
 // EventType implements uow.Event.
 func (Joined) EventType() string { return EventJoined }
 
-// emitJoined emits the Joined of rsvps, or nothing without one.
-func emitJoined(ctx context.Context, tx uow.Tx, gatheringID string, rsvps []RSVP) error {
+// emitJoined emits the Joined of rsvps, carried over by a confirmed date or not, or nothing without
+// one.
+func emitJoined(ctx context.Context, tx uow.Tx, gatheringID string, rsvps []RSVP, carried bool) error {
 	if len(rsvps) == 0 {
 		return nil
 	}
-	return tx.Emit(ctx, Joined{GatheringID: gatheringID, RSVPs: rsvps})
+	return tx.Emit(ctx, Joined{GatheringID: gatheringID, RSVPs: rsvps, Carried: carried})
 }
 
 // ApprovalChanged carries an approval or its revocation.
@@ -140,12 +149,19 @@ func RegisterProjectors(r *uow.Projectors, repo ProjectionRepository) {
 		return repo.RefreshHead(ctx, tx, e.(Canceled).Cancellation.GatheringID)
 	})
 	r.Register(EventAnswered, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
-		a := e.(Answered).RSVP
+		ev := e.(Answered)
+		a := ev.RSVP
 		// The head counts the attendees, so they are derived first.
-		if err := repo.RefreshAttendee(ctx, tx, a.GatheringID, a.AccountID); err != nil {
+		if err := repo.RefreshAttendee(ctx, tx, a.GatheringID, a.AccountID); err != nil || ev.Carried {
 			return err
 		}
 		return repo.RefreshHead(ctx, tx, a.GatheringID)
+	})
+	r.Register(EventJoined, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
+		if j := e.(Joined); j.Carried {
+			return repo.RefreshHead(ctx, tx, j.GatheringID)
+		}
+		return nil
 	})
 	r.Register(EventApprovalChanged, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		a := e.(ApprovalChanged).Approval
