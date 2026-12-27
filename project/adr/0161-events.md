@@ -173,7 +173,7 @@
 | `gathering_confirmation_candidates` | リソース（確定の子） | 確定、候補（候補から確定したときだけ行がある） |
 | `gathering_invitations` | リソース | id、イベント、招待された人、招待した人、時刻。（イベント, 招待された人）で一意 |
 | `gathering_invitation_revocations` | イベント | 招待、取り消した人、時刻 |
-| `gathering_rsvps` | イベント | イベント、アカウント、答え（`going` / `maybe` / `declined`）、時刻 |
+| `gathering_rsvps` | イベント | イベント、アカウント、答え（`going` / `maybe` / `declined` / §18 の `withdrawn`）、時刻 |
 | `gathering_rsvp_approvals` | イベント | イベント、アカウント、`approved` / `revoked`、操作した人、時刻 |
 | `gathering_coorganizer_changes` | イベント | イベント、アカウント、`assigned` / `removed`、時刻 |
 | `gathering_cancellations` | イベント | イベント（一意）、理由（`organizer` / `moderator` / `organizer_suspended` / `organizer_deleted`）、操作した人（NULL 可: 自動の中止）、理由の文 `note`（500 文字まで）、時刻 |
@@ -239,6 +239,7 @@
 - 主催者と共同主催者の間にブロックができたら、共同主催者を外す。共同主催者どうしなら、ブロックされた側を外す。外れた人にも上の規則を当てる。主催者は自分のイベントを常に見られる。
 - 外れた人には `event_attendance_ended` で、参加できなくなったことだけを知らせ、理由とブロックした人は書かない。自分がブロックして外れた人には送らず、ブロックの確認の画面で、参加予定のイベントから外れることを前もって示す。主催する側がブロックするときも、相手が外れることを示す。
 - 開始の後と中止の後は、答えを記録として残し、イベントが見えなくなるだけにする。
+- 共同主催者とブロック関係にある人を、主催者は招待できない。ほかのイベントへの招待と比べれば関係を推測できるが、受け入れる。招待を受け付けて届けないと、主催者は来ない返事を待つことになる。
 
 **参加者どうしのブロックとミュート**:
 

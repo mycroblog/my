@@ -11,7 +11,8 @@
 // - Its places (places.tsx), the voice room's state among them; while its room is open, the way in at the frame's foot.
 // - Once its date is fixed, the reader's answer (going, maybe, not going), which saves as it is pressed and changes
 //   until the start; going is refused at capacity, and the line under the answers says why an answer cannot be given.
-//   While its date is polled, the poll (poll.tsx) in their place.
+//   While its date is polled, the poll (poll.tsx) in their place. Over either, before and after the reader answers,
+//   that someone they block or mute is among those who answered, never who (§18).
 // - Once its date is fixed and until it ends, the calendar file of the event to download, a cancelled one's too, from
 //   an icon button at the end of its title, its name in a tooltip; what came of it under the event's date.
 // - Its organizers, and who is going and maybe (people.tsx); an organizer the reader may not see (`unavailable`) is
@@ -35,7 +36,7 @@
 // download, a join that failed) is said once, in the one polite live region the page keeps from the start, a new
 // element of it each time; the focus stays on the control pressed.
 
-import { eventPath, isUnavailable, nameOf, useEventWhen, useGoingCount } from "@my/app-components";
+import { eventPath, isUnavailable, KnownPeopleNote, nameOf, useEventWhen, useGoingCount } from "@my/app-components";
 import {
   eventBoardClosesAt,
   eventPhase,
@@ -256,6 +257,7 @@ function Answering({
   return (
     <Stack gap="entry-line">
       <GroupHeading>{t("events.your_answer")}</GroupHeading>
+      <KnownPeopleNote place="event" blocks={event.viewer.blocks_attendee} mutes={event.viewer.mutes_attendee} />
       <AnswerChoice
         label={t("events.your_answer")}
         names={{
@@ -361,6 +363,7 @@ function Shown({
   say,
   refetch,
   onBack,
+  onReport,
   t,
 }: {
   event: ServerEvent;
@@ -370,6 +373,7 @@ function Shown({
   say: Say;
   refetch: () => void;
   onBack: () => void;
+  onReport: () => void;
   t: T;
 }) {
   const writes = useEventWrites(event.id);
@@ -401,7 +405,6 @@ function Shown({
       });
   }, [readable, tab]);
   const [cancelling, setCancelling] = useState(false);
-  const [reporting, setReporting] = useState(false);
   // The cancellation was done: the title takes the focus once the dialog is out of the document.
   const cancelled = useRef(false);
   const poll = useRef<HTMLDivElement>(null);
@@ -422,6 +425,7 @@ function Shown({
       {phase === "polling" ? (
         <Stack gap="entry-line">
           <GroupHeading>{t("events.poll_heading")}</GroupHeading>
+          <KnownPeopleNote place="poll" blocks={event.viewer.blocks_attendee} mutes={event.viewer.mutes_attendee} />
           <div ref={poll}>
             <Poll event={event} writes={writes} say={say} onAsk={setPollAsk} t={t} />
           </div>
@@ -463,9 +467,7 @@ function Shown({
               onCancel={() => {
                 setCancelling(true);
               }}
-              onReport={() => {
-                setReporting(true);
-              }}
+              onReport={onReport}
               t={t}
             />
           </>
@@ -498,15 +500,6 @@ function Shown({
       )}
       {room.state === "open" && <RoomFoot roomId={room.roomId} join={join} say={say} t={t} />}
       <ModalPresence>
-        {reporting && (
-          <ReportDialog
-            key="report"
-            subject={{ kind: "event", account: event.organizer, id: event.id, name: event.title }}
-            onClose={() => {
-              setReporting(false);
-            }}
-          />
-        )}
         {cancelling && (
           <CancelDialog
             key="cancel"
@@ -588,9 +581,21 @@ export function EventScreen({
   const t = useEventStrings();
   const { event, error, gone, refetch, retrying } = useEvent(id);
   const [told, setTold] = useState<{ words: string; n: number } | null>(null);
+  // Held over the page, which goes once the reader blocks the organizer from the report.
+  const [reported, setReported] = useState<ServerEvent | null>(null);
   const say: Say = (words) => {
     setTold((before) => ({ words, n: (before?.n ?? 0) + 1 }));
   };
+  // The menu that opened the report went with the page: the focus goes to the screen's heading once the report closed.
+  const lost = useEffectEvent(() => {
+    if (reported !== null)
+      focusWhenFree(() => {
+        focusFrameHeading(document);
+      });
+  });
+  useEffect(() => {
+    if (gone) lost();
+  }, [gone]);
   const back = <BackButton onPress={onBack}>{t("events.back")}</BackButton>;
   const page = (() => {
     if (gone)
@@ -602,7 +607,19 @@ export function EventScreen({
       );
     if (event !== undefined)
       return (
-        <Shown event={event} tab={tab} onTab={onTab} join={join} say={say} refetch={refetch} onBack={onBack} t={t} />
+        <Shown
+          event={event}
+          tab={tab}
+          onTab={onTab}
+          join={join}
+          say={say}
+          refetch={refetch}
+          onBack={onBack}
+          onReport={() => {
+            setReported(event);
+          }}
+          t={t}
+        />
       );
     if (error !== null)
       return (
@@ -622,6 +639,17 @@ export function EventScreen({
     <>
       <Said told={told} />
       {page}
+      <ModalPresence>
+        {reported !== null && (
+          <ReportDialog
+            key="report"
+            subject={{ kind: "event", account: reported.organizer, id: reported.id, name: reported.title }}
+            onClose={() => {
+              setReported(null);
+            }}
+          />
+        )}
+      </ModalPresence>
     </>
   );
 }

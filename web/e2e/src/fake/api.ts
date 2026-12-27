@@ -79,6 +79,7 @@ import { financeAdminHandlers, type FakeFinanceAdmin, type FakeFinanceAdminOptio
 import { supporterHandlers, type FakeSupporterOptions, type FakeSupporters } from "./supporters";
 import { supportersAdminHandlers, type FakeSupportersAdmin, type FakeSupportersAdminOptions } from "./supporters-admin";
 import {
+  sentToEarlierClients,
   voiceHandlers,
   type FakeVoice,
   type FakeVoiceMany,
@@ -481,7 +482,7 @@ export type FakeOptions = {
    * In place of the seed's notifications, one of each kind of a group the server sends: from people (`people`), the
    * server's notices to the reader (`notices`), or those to its moderators (`moderators`), each a page at most.
    */
-  everyKind?: "people" | "notices" | "moderators";
+  everyKind?: "people" | "notices" | "blocks" | "moderators";
   /**
    * The notifications the reader's notification policy holds back (ADR-0158 §7), by account: a boost and a favourite
    * of kiri@far.example, and a follow of kobo@bread.example, the newest first; accepting or dismissing them is kept.
@@ -2644,7 +2645,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     hosting: username === r.host,
     cohosting: r.co?.includes(username) === true,
     hand_raised: r.hand?.includes(username) === true,
-    blocked: blocksEither(username),
+    ...sentToEarlierClients(blocking.has(`${viewer}>${username}`)),
     // Their live session, which the room's stream names, and nothing connects to.
     session: `fake-peer-${username}`,
   });
@@ -2724,6 +2725,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       const b = usernameOf.get(followee);
       return a !== undefined && b !== undefined && follows_(a, b);
     },
+    blocks: (id) => blocking.has(`${viewer}>${usernameOf.get(id) ?? ""}`),
+    mutes: (id) => muting.has(`${viewer}>${usernameOf.get(id) ?? ""}`),
     blocked: (id) => {
       const username = usernameOf.get(id);
       return username !== undefined && blocksEither(username);
@@ -2780,6 +2783,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     active: (username) => local(username) && username !== deactivated,
     follows: follows_,
     blocks: (a, b) => blocking.has(`${a}>${b}`) || blocking.has(`${b}>${a}`),
+    blocking: (by, target) => blocking.has(`${by}>${target}`),
+    muting: (username) => muting.has(`${viewer}>${username}`),
     roomHostedBy: (username) => rooms.find((r) => r.host.username === username)?.id,
     voiceOff: o.voiceOff === true,
     mayHostRooms: () => o.voiceStarters !== "permitted" || permissionsOf(viewer).includes("start_voice_rooms"),
@@ -2975,8 +2980,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
   });
 
   // With `everyKind`, a notification of each kind of its group in place of the seed's, an hour apart: from people
-  // (about the reader's post), the server's notices, or those to its moderators, each with what its sentence and its
-  // target read.
+  // (about the reader's post), the server's notices, what a block tells of an event, or the notices to its moderators,
+  // each with what its sentence and its target read.
   if (o.everyKind !== undefined) {
     const own = posts.find((p) => p.author === viewer);
     const status: About = own === undefined ? {} : { status: statusOf(own) };
@@ -3048,6 +3053,15 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
         { auto_delete_limit: { max_age_days: 365, enforce_from: new Date(started + 30 * day).toISOString() } },
       ],
     ];
+    // What a block among the people of an event tells (ADR-0161 §18).
+    const blocks: Kinds = [
+      ["event_blocked_attendee", undefined, about],
+      [
+        "event_attendance_ended",
+        undefined,
+        event === undefined ? {} : { event_id: event.id, event_title: event.title },
+      ],
+    ];
     const moderators: Kinds = [
       ["admin_report", undefined, { report_id: idAt(started, 60_000) }],
       ["admin_sign_up", "kiri@far.example", {}],
@@ -3061,7 +3075,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       ["admin_error_group", undefined, { error_group: { change: "created" } }],
       ["admin_hook_appeal", undefined, { hook_appeal_id: idAt(started, 60_002) }],
     ];
-    const kinds = { people: fromPeople, notices, moderators }[o.everyKind];
+    const kinds = { people: fromPeople, notices, blocks, moderators }[o.everyKind];
     notifications.length = 0;
     kinds.forEach(([type, from, more], i) => {
       const at = started - (i + 1) * 60 * minute;
@@ -3183,6 +3197,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
         blocking.add(edge);
         following.delete(edge);
         following.delete(`${other}>${viewer}`);
+        events.events.blocked(other);
       } else blocking.delete(edge);
     }
     if (what === "mute") {

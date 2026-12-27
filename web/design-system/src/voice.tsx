@@ -8,9 +8,8 @@
 //
 // Everything is drawn in the text's color on the page's surface, with no hue: who speaks has a ring of the text's
 // color around their avatar, its halo swelling while they speak, still with reduced motion; a microphone off and a
-// hand raised are badges knocked out of the text's color on the avatar's corners; a role and the mark of an account
-// the reader blocks are muted words under the name, the block's glyph before its words, so that a participant the
-// reader blocks shows, marked, and is not hidden (ADR-0100 §10). A control that is on (muted, a hand raised) is
+// hand raised are badges knocked out of the text's color on the avatar's corners; a role is muted words under the name.
+// Nothing marks a participant the reader blocks (ADR-0100 §18). A control that is on (muted, a hand raised) is
 // knocked out as a toggle on is. The words are the screen's: every label comes in a prop.
 
 import type { ReactNode } from "react";
@@ -73,8 +72,6 @@ export type ParticipantTileProps = {
   muted?: string | undefined;
   /** While their hand is raised to speak: the words for it ("Hand raised"). */
   hand?: string | undefined;
-  /** While the reader blocks them, or they the reader (ADR-0100 §10): the mark's words ("Blocked"). */
-  blocked?: string | undefined;
   /**
    * What a press does (opens what the reader may do with them). Without it the tile is no control: a picture named by
    * all it shows, which nothing presses or focuses.
@@ -94,26 +91,13 @@ function Badge({ size, icon, on = false }: { size: ParticipantSize; icon: IconNa
 /**
  * A participant of a room, pressed as one where a press does something: their avatar, ringed while they speak, a hand
  * raised on its top corner at the end and the microphone off on its bottom one; their name under it, cut to one line,
- * then whether it is the reader's own, their role and the block's mark, muted, each on a line of its own that is cut
+ * then whether it is the reader's own, and their role, muted, each on a line of its own that is cut
  * rather than broken inside a word. Its name for assistive technology says all of them, the name first, once: a
  * button's, or without `onPress` an image's, whose parts are not read again.
  */
-export function ParticipantTile({
-  name,
-  src,
-  size,
-  self,
-  role,
-  speaking,
-  muted,
-  hand,
-  blocked,
-  onPress,
-}: ParticipantTileProps) {
+export function ParticipantTile({ name, src, size, self, role, speaking, muted, hand, onPress }: ParticipantTileProps) {
   const s = tile({ size, speaking: speaking !== undefined, pressable: onPress !== undefined });
-  const label = [name, self, role, blocked, speaking, muted, hand]
-    .filter((w) => w !== undefined && w !== "")
-    .join(", ");
+  const label = [name, self, role, speaking, muted, hand].filter((w) => w !== undefined && w !== "").join(", ");
   return (
     <Stack
       as={
@@ -154,17 +138,6 @@ export function ParticipantTile({
               </Box>
             </Fragment>
           ),
-      )}
-      {blocked !== undefined && " "}
-      {blocked !== undefined && (
-        <Row as="span" align="center" justify="center" gap="hair" className={s.caption()}>
-          <Row as="span" inline rigid>
-            <Icon name="block" place="caption" />
-          </Row>
-          <Box as="span" lines={1}>
-            {blocked}
-          </Box>
-        </Row>
       )}
     </Stack>
   );

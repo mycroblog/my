@@ -4424,6 +4424,8 @@ const (
 	NotificationTypeBoost                      NotificationType = "boost"
 	NotificationTypeBoostRequest               NotificationType = "boost_request"
 	NotificationTypeCustomEmojiRequestDecided  NotificationType = "custom_emoji_request_decided"
+	NotificationTypeEventAttendanceEnded       NotificationType = "event_attendance_ended"
+	NotificationTypeEventBlockedAttendee       NotificationType = "event_blocked_attendee"
 	NotificationTypeEventBoardPosted           NotificationType = "event_board_posted"
 	NotificationTypeEventCanceled              NotificationType = "event_canceled"
 	NotificationTypeEventChanged               NotificationType = "event_changed"
@@ -4497,6 +4499,10 @@ func (e NotificationType) Valid() bool {
 	case NotificationTypeBoostRequest:
 		return true
 	case NotificationTypeCustomEmojiRequestDecided:
+		return true
+	case NotificationTypeEventAttendanceEnded:
+		return true
+	case NotificationTypeEventBlockedAttendee:
 		return true
 	case NotificationTypeEventBoardPosted:
 		return true
@@ -5902,6 +5908,7 @@ const (
 	VoiceStreamEndReasonSuspended        VoiceStreamEndReason = "suspended"
 	VoiceStreamEndReasonTimeLimit        VoiceStreamEndReason = "time_limit"
 	VoiceStreamEndReasonUnattended       VoiceStreamEndReason = "unattended"
+	VoiceStreamEndReasonUnavailable      VoiceStreamEndReason = "unavailable"
 )
 
 // Valid indicates whether the value is a known member of the VoiceStreamEndReason enum.
@@ -5940,6 +5947,8 @@ func (e VoiceStreamEndReason) Valid() bool {
 	case VoiceStreamEndReasonTimeLimit:
 		return true
 	case VoiceStreamEndReasonUnattended:
+		return true
+	case VoiceStreamEndReasonUnavailable:
 		return true
 	default:
 		return false
@@ -12642,6 +12651,12 @@ type EventViewer struct {
 	// approved the user's answer, or the user is the organizer or a co-organizer.
 	Approved bool `json:"approved"`
 
+	// BlocksAttendee Whether the user blocks someone who answered `going` or `maybe`, or who answered the date
+	// poll of an `unscheduled` event; never who, nor how many. Someone who blocks the user does not
+	// count, also when both block each other. Needs `read:blocks` or `write:blocks`, and is
+	// omitted without them and in lists of events.
+	BlocksAttendee *bool `json:"blocks_attendee,omitempty"`
+
 	// Board What the user may do with the board of an event.
 	Board EventBoardAccess `json:"board"`
 
@@ -12651,8 +12666,16 @@ type EventViewer struct {
 	// Invited Whether the user has an invitation that was not revoked.
 	Invited bool `json:"invited"`
 
+	// MutesAttendee As `blocks_attendee`, for the people the user mutes. Needs `read:mutes` or `write:mutes`,
+	// and is omitted without them and in lists of events.
+	MutesAttendee *bool `json:"mutes_attendee,omitempty"`
+
 	// Organizer Whether the user organizes the event.
 	Organizer bool `json:"organizer"`
+
+	// UnlistedAttendees Whether the attendees, or the answers to the date poll, include someone who is not listed to
+	// the user, whatever the reason. Omitted in lists of events.
+	UnlistedAttendees *bool `json:"unlisted_attendees,omitempty"`
 }
 
 // EventVisibility Who sees an event: `public` every local user, `followers` the users who follow the organizer,
@@ -15184,6 +15207,10 @@ type Notification struct {
 	// EventId The event that an `event_*` notification is about.
 	EventId *Id `json:"event_id,omitempty"`
 
+	// EventTitle The title of the event of an `event_attendance_ended`, whose event the user no longer sees;
+	// omitted for the other types, once the event is deleted, and without `read:events`.
+	EventTitle *string `json:"event_title,omitempty"`
+
 	// HookAppeal The user's appeal of a refused post that a `hook_appeal_decided` tells of, with its state;
 	// first-party clients only, and absent once the appeal is no longer kept.
 	HookAppeal *OwnHookAppeal `json:"hook_appeal,omitempty"`
@@ -15344,7 +15371,13 @@ type Notification struct {
 	// board of the event, once per post, but not when the post mentions the user, who gets the
 	// `mention` instead. Their `account` is the organizer, except for `event_invited` and
 	// `event_board_posted`. Each is sent only while the user sees the event, and an
-	// `event_board_posted` only while the user reads its board.
+	// `event_board_posted` only while the user reads its board. Two more come from the server and
+	// have no `account`: `event_attendance_ended` tells a user who answered an event or its date poll
+	// that they can no longer attend it, without a reason (`event_title` names it, and `event` is
+	// omitted), and `event_blocked_attendee` tells a user who answered going or maybe that someone
+	// they block did too, without saying who, once per person. A client whose token has neither
+	// `read:blocks` nor `write:blocks` does not get `event_blocked_attendee`: not in the list, by its
+	// ID, in the unread count, on the streams, or by Web Push.
 	Type NotificationType `json:"type"`
 
 	// VoiceRoom The voice chat room that a `voice_room_started` or a `voice_room_invited` is about, while
@@ -15768,7 +15801,13 @@ type NotificationSettingsUpdateChangesChannel string
 // board of the event, once per post, but not when the post mentions the user, who gets the
 // `mention` instead. Their `account` is the organizer, except for `event_invited` and
 // `event_board_posted`. Each is sent only while the user sees the event, and an
-// `event_board_posted` only while the user reads its board.
+// `event_board_posted` only while the user reads its board. Two more come from the server and
+// have no `account`: `event_attendance_ended` tells a user who answered an event or its date poll
+// that they can no longer attend it, without a reason (`event_title` names it, and `event` is
+// omitted), and `event_blocked_attendee` tells a user who answered going or maybe that someone
+// they block did too, without saying who, once per person. A client whose token has neither
+// `read:blocks` nor `write:blocks` does not get `event_blocked_attendee`: not in the list, by its
+// ID, in the unread count, on the streams, or by Web Push.
 type NotificationType string
 
 // NotificationsRead The data of the stream event `notifications_read`: the user read notifications on a device,
@@ -18864,6 +18903,10 @@ type VoiceRole string
 // VoiceRoom An open voice chat room: its settings, its host, and its participants in the order they
 // joined. Everyone who sees the room sees its participants.
 type VoiceRoom struct {
+	// BlocksParticipant Whether the user blocks someone in the room; never who, nor how many. Needs `read:blocks` or
+	// `write:blocks`, and is omitted without them.
+	BlocksParticipant *bool `json:"blocks_participant,omitempty"`
+
 	// CanSpeak Whether the user may become a speaker in the room now without raising a hand
 	// (`POST /voice/rooms/{id}/speaker`): true for the host and the co-hosts, and for the
 	// participants with a permission to speak (a granted raised hand, a grant, or an invitation
@@ -18895,6 +18938,10 @@ type VoiceRoom struct {
 	// A join while the room holds as many people is a 409. The room may hold more after the
 	// host lowered it; nobody leaves for it.
 	MaxParticipants int `json:"max_participants"`
+
+	// MutesParticipant Whether the user mutes someone in the room; never who, nor how many. Needs `read:mutes` or
+	// `write:mutes`, and is omitted without them.
+	MutesParticipant *bool `json:"mutes_participant,omitempty"`
 
 	// Name The name of the room, 1 to 100 characters.
 	Name string `json:"name"`
@@ -19067,7 +19114,10 @@ type VoiceRoomParticipant struct {
 	// Account An account, as clients show it.
 	Account Account `json:"account"`
 
-	// Blocked Whether the user blocks the participant or the participant blocks the user.
+	// Blocked Use `blocks_participant` of `VoiceRoom`: this field goes away in a later version. Whether the
+	// user blocks the participant; it never tells that the participant blocks the user, and is
+	// false without `read:blocks` or `write:blocks`.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	Blocked bool `json:"blocked"`
 
 	// Cohosting Whether the participant is a co-host. The host is never a co-host.
@@ -19390,10 +19440,11 @@ type VoiceStartPost struct {
 
 // VoiceStreamEnd The data of the `removed`, `replaced`, and `ended` events of a voice chat room stream, after
 // which the stream ends. The `reason` of `removed` is why the session left the room (`left`,
-// `moved`, `disconnected`, `removed`, `blocked`, `suspended`, `room_ended`), the one of `replaced` is
+// `moved`, `disconnected`, `removed`, `unavailable`, `suspended`, `room_ended`), the one of `replaced` is
 // `replaced`, and the one of `ended` is why the room ended (`host`, `empty`,
 // `host_disconnected`, `host_ineligible`, `moderator`, `time_limit`, `disabled`, `host_absent`,
-// `unattended`).
+// `unattended`). `unavailable` is that the user can no longer be in the room, for a reason the
+// server does not tell. `blocked` is no longer sent.
 type VoiceStreamEnd struct {
 	Reason VoiceStreamEndReason `json:"reason"`
 }
@@ -28570,7 +28621,9 @@ type ClientInterface interface {
 	//
 	// The events that the user sees and that have not ended, the nearest start first; with
 	// `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-	// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+	// the user sees and that have ended, the latest start first. Neither lists a canceled event.
+	// Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+	// that the user answered, co-organizes, or is invited to. A
 	// page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
 	// list that it came from, so send it with the same `ended`.
 	//
@@ -28685,7 +28738,8 @@ type ClientInterface interface {
 	// search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
 	// vote in it by its ID with the operations of statuses, and its author edits and deletes it
 	// there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-	// not see). A post whose author and the user block each other is left out.
+	// not see). A post is left out when its author or the user blocks the
+	// other, or the user mutes its author.
 	//
 	// Corresponds with GET /events/{id}/board (the `ListEventBoard` operationId).
 	ListEventBoard(ctx context.Context, id EventId, params *ListEventBoardParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -31471,7 +31525,8 @@ type ClientInterface interface {
 	//
 	// The open voice chat rooms that the user sees: the rooms where the user follows the host or
 	// a speaker first, then by the most participants. With `tag`, only the rooms with that
-	// hashtag.
+	// hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+	// those the user is invited to.
 	//
 	// Corresponds with GET /voice/rooms (the `ListVoiceRooms` operationId).
 	ListVoiceRooms(ctx context.Context, params *ListVoiceRoomsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -40004,7 +40059,9 @@ func (c *Client) ScheduleDraft(ctx context.Context, id DraftId, body ScheduleDra
 //
 // The events that the user sees and that have not ended, the nearest start first; with
 // `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+// the user sees and that have ended, the latest start first. Neither lists a canceled event.
+// Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+// that the user answered, co-organizes, or is invited to. A
 // page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
 // list that it came from, so send it with the same `ended`.
 //
@@ -40209,7 +40266,8 @@ func (c *Client) ApproveEventAttendee(ctx context.Context, id EventId, accountId
 // search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
 // vote in it by its ID with the operations of statuses, and its author edits and deletes it
 // there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-// not see). A post whose author and the user block each other is left out.
+// not see). A post is left out when its author or the user blocks the
+// other, or the user mutes its author.
 //
 // Corresponds with GET /events/{id}/board (the `ListEventBoard` operationId).
 func (c *Client) ListEventBoard(ctx context.Context, id EventId, params *ListEventBoardParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -45245,7 +45303,8 @@ func (c *Client) ListVoiceHistory(ctx context.Context, params *ListVoiceHistoryP
 //
 // The open voice chat rooms that the user sees: the rooms where the user follows the host or
 // a speaker first, then by the most participants. With `tag`, only the rooms with that
-// hashtag.
+// hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+// those the user is invited to.
 //
 // Corresponds with GET /voice/rooms (the `ListVoiceRooms` operationId).
 func (c *Client) ListVoiceRooms(ctx context.Context, params *ListVoiceRoomsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -72411,7 +72470,9 @@ type ClientWithResponsesInterface interface {
 	//
 	// The events that the user sees and that have not ended, the nearest start first; with
 	// `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-	// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+	// the user sees and that have ended, the latest start first. Neither lists a canceled event.
+	// Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+	// that the user answered, co-organizes, or is invited to. A
 	// page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
 	// list that it came from, so send it with the same `ended`.
 	//
@@ -72536,7 +72597,8 @@ type ClientWithResponsesInterface interface {
 	// search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
 	// vote in it by its ID with the operations of statuses, and its author edits and deletes it
 	// there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-	// not see). A post whose author and the user block each other is left out.
+	// not see). A post is left out when its author or the user blocks the
+	// other, or the user mutes its author.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -75574,7 +75636,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// The open voice chat rooms that the user sees: the rooms where the user follows the host or
 	// a speaker first, then by the most participants. With `tag`, only the rooms with that
-	// hashtag.
+	// hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+	// those the user is invited to.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -114494,7 +114557,9 @@ func (c *ClientWithResponses) ScheduleDraftWithResponse(ctx context.Context, id 
 //
 // The events that the user sees and that have not ended, the nearest start first; with
 // `organizer_id`, only those that the account organizes. With `ended=true`, the events that
-// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+// the user sees and that have ended, the latest start first. Neither lists a canceled event.
+// Without `organizer_id`, the events of an organizer the user mutes are left out, except those
+// that the user answered, co-organizes, or is invited to. A
 // page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
 // list that it came from, so send it with the same `ended`.
 //
@@ -114673,7 +114738,8 @@ func (c *ClientWithResponses) ApproveEventAttendeeWithResponse(ctx context.Conte
 // search, profile, list, or conversation shows it. Its readers fetch, favourite, react to, and
 // vote in it by its ID with the operations of statuses, and its author edits and deletes it
 // there too; it is not boosted, quoted, bookmarked, or pinned (a 404, as a status the user does
-// not see). A post whose author and the user block each other is left out.
+// not see). A post is left out when its author or the user blocks the
+// other, or the user mutes its author.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -119061,7 +119127,8 @@ func (c *ClientWithResponses) ListVoiceHistoryWithResponse(ctx context.Context, 
 //
 // The open voice chat rooms that the user sees: the rooms where the user follows the host or
 // a speaker first, then by the most participants. With `tag`, only the rooms with that
-// hashtag.
+// hashtag. The rooms of a host the user mutes are left out, except the one the user is in and
+// those the user is invited to.
 //
 // Returns a wrapper object for the known response body format(s).
 //

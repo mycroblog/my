@@ -91,12 +91,19 @@ func (s *Server) UpdateEventReminders(ctx context.Context, req UpdateEventRemind
 }
 
 // notifiedEvents returns, by ID, the events of the notifications ns as the viewer sees them now,
-// read together, without those that the viewer no longer sees; none when the server has no events.
+// read together, without those that the viewer no longer sees; none when the server has no events. The
+// event of an event_attendance_ended is left out even when the viewer sees it again: only its title
+// goes with it (endedEventTitles).
 func (s *Server) notifiedEvents(ctx context.Context, viewer Viewer, ns []notification.Notification) (map[string]Event, error) {
 	if s.o.Events == nil || !viewer.Scope.Grants(identity.ScopeReadEvents) {
 		return nil, nil
 	}
-	ids := notifiedIDs(ns, func(n notification.Notification) string { return n.GatheringID })
+	ids := notifiedIDs(ns, func(n notification.Notification) string {
+		if n.Type == notification.TypeEventAttendanceEnded {
+			return ""
+		}
+		return n.GatheringID
+	})
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -111,6 +118,37 @@ func (s *Server) notifiedEvents(ctx context.Context, viewer Viewer, ns []notific
 	out := make(map[string]Event, len(events))
 	for _, e := range events {
 		out[e.Id] = e
+	}
+	return out, nil
+}
+
+// endedEventTitles returns, by the ID of the notification, the titles of the events of the
+// event_attendance_ended among ns as of each notification, without those that are gone, read
+// together; none without read:events.
+func (s *Server) endedEventTitles(ctx context.Context, viewer Viewer, ns []notification.Notification) (map[string]string, error) {
+	if s.o.Events == nil || !viewer.Scope.Grants(identity.ScopeReadEvents) {
+		return nil, nil
+	}
+	var ids []string
+	var asked []appgathering.TitleAt
+	for _, n := range ns {
+		if n.Type == notification.TypeEventAttendanceEnded {
+			ids = append(ids, n.ID)
+			asked = append(asked, appgathering.TitleAt{GatheringID: n.GatheringID, At: n.CreatedAt})
+		}
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	titles, err := s.o.Events.TitlesAt(ctx, asked)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(ids))
+	for i, id := range ids {
+		if titles[i] != "" {
+			out[id] = titles[i]
+		}
 	}
 	return out, nil
 }

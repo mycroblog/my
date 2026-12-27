@@ -87,9 +87,25 @@ type Query struct {
 	After string
 	// Limit is the page size; zero or less means DefaultPageLimit, and it is capped at MaxPageLimit.
 	Limit int
-	// WithoutModerator leaves out every moderator notification, whatever the roles of the user: a
-	// third-party client does not get them (ADR-0090).
-	WithoutModerator bool
+	// Omit is what the client that asks does not get.
+	Omit Omit
+}
+
+// Omit is what the reads of an account's notifications leave out, whatever the account may see,
+// because the client that asks does not get it. The zero Omit leaves out nothing.
+type Omit struct {
+	// Moderator leaves out every moderator notification: a third-party client does not get them
+	// (ADR-0090 §4).
+	Moderator bool
+	// BlockedAttendees leaves out the event_blocked_attendee notifications, which tell that the
+	// account blocks someone: a client that does not see its blocks does not get them.
+	BlockedAttendees bool
+}
+
+// Omits reports whether o leaves out the notifications of type t.
+func (o Omit) Omits(t notification.Type) bool {
+	_, moderator := notification.ModeratorPermission(t)
+	return moderator && o.Moderator || t == notification.TypeEventBlockedAttendee && o.BlockedAttendees
 }
 
 func (q Query) limit() int {
@@ -116,7 +132,7 @@ func (s *Service) List(ctx context.Context, accountID string, q Query) ([]notifi
 			return nil, fmt.Errorf("type %q: %w", t, notification.ErrInvalidType)
 		}
 	}
-	hidden, err := s.hidden(ctx, accountID, q.WithoutModerator)
+	hidden, err := s.hidden(ctx, accountID, q.Omit)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +146,7 @@ func (s *Service) List(ctx context.Context, accountID string, q Query) ([]notifi
 // accountID, is not dismissed, and no block, mute, domain mute, deleted status, lost
 // permission, or withdrawn or ended announcement hides it. The Web Push job checks it before sending.
 func (s *Service) Listed(ctx context.Context, accountID, id string) (bool, error) {
-	hidden, err := s.hidden(ctx, accountID, false)
+	hidden, err := s.hidden(ctx, accountID, Omit{})
 	if err != nil {
 		return false, err
 	}
@@ -138,11 +154,11 @@ func (s *Service) Listed(ctx context.Context, accountID, id string) (bool, error
 }
 
 // Get returns accountID's notification id when List would return it now, as Listed tells;
-// withoutModerator leaves out the moderator notifications as Query.WithoutModerator does. A
+// omit leaves out what Query.Omit does. A
 // notification that is not accountID's, is dismissed, or that List leaves out fails with
 // ErrNotFound.
-func (s *Service) Get(ctx context.Context, accountID, id string, withoutModerator bool) (notification.Notification, error) {
-	hidden, err := s.hidden(ctx, accountID, withoutModerator)
+func (s *Service) Get(ctx context.Context, accountID, id string, omit Omit) (notification.Notification, error) {
+	hidden, err := s.hidden(ctx, accountID, omit)
 	if err != nil {
 		return notification.Notification{}, err
 	}
@@ -203,16 +219,16 @@ func (s *Service) ReadOf(ctx context.Context, accountID string, ids []string) (m
 }
 
 // UnreadCount returns the number of accountID's notifications that List would return and that
-// are unread (notification.ReadMarker.Unread); withoutModerator counts as Query.WithoutModerator lists. It
+// are unread (notification.ReadMarker.Unread); omit counts as Query.Omit lists. It
 // leaves out the notifications whose status a hide keyword filter matches (Deps.Filters), which
 // the client API leaves out of the list, so that no unread notification stays that cannot be
 // read.
-func (s *Service) UnreadCount(ctx context.Context, accountID string, withoutModerator bool) (int64, error) {
+func (s *Service) UnreadCount(ctx context.Context, accountID string, omit Omit) (int64, error) {
 	m, err := s.ReadMarker(ctx, accountID)
 	if err != nil {
 		return 0, err
 	}
-	hidden, err := s.hidden(ctx, accountID, withoutModerator)
+	hidden, err := s.hidden(ctx, accountID, omit)
 	if err != nil {
 		return 0, err
 	}
@@ -226,17 +242,20 @@ func (s *Service) UnreadCount(ctx context.Context, accountID string, withoutMode
 }
 
 // hidden returns what the reads of accountID's notifications leave out now: the types of the
-// moderator notifications that accountID's user no longer has the permission for, all of them
-// with withoutModerator, and every announcement but those that the users see now.
-func (s *Service) hidden(ctx context.Context, accountID string, withoutModerator bool) (Hidden, error) {
+// moderator notifications that accountID's user no longer has the permission for, those that omit
+// leaves out, and every announcement but those that the users see now.
+func (s *Service) hidden(ctx context.Context, accountID string, omit Omit) (Hidden, error) {
 	var granted []notification.Permission
-	if s.d.Staff != nil && !withoutModerator {
+	if s.d.Staff != nil && !omit.Moderator {
 		var err error
 		if granted, err = s.d.Staff.GrantedPermissions(ctx, accountID); err != nil {
 			return Hidden{}, fmt.Errorf("notification: the permissions of %s: %w", accountID, err)
 		}
 	}
 	h := Hidden{Types: notification.HiddenTypes(granted)}
+	if omit.BlockedAttendees {
+		h.Types = append(h.Types, notification.TypeEventBlockedAttendee)
+	}
 	if s.d.Announcements != nil {
 		var err error
 		if h.ShownAnnouncements, err = s.d.Announcements.ShownAnnouncementIDs(ctx); err != nil {
@@ -296,12 +315,12 @@ func (s *Service) ReadOne(ctx context.Context, by Reader, notificationID string)
 }
 
 // ReadSeveral is ReadOne of the notifications ids, all of them or none: one that is not
-// the reader's, or that is a moderator notification withoutModerator, fails with ErrNotFound.
-func (s *Service) ReadSeveral(ctx context.Context, by Reader, ids []string, withoutModerator bool) error {
+// the reader's, or that omit leaves out, fails with ErrNotFound.
+func (s *Service) ReadSeveral(ctx context.Context, by Reader, ids []string, omit Omit) error {
 	accountID := by.AccountID
 	ids = distinct(ids)
 	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
-		if err := s.ownAll(ctx, tx, accountID, ids, withoutModerator); err != nil {
+		if err := s.ownAll(ctx, tx, accountID, ids, omit); err != nil {
 			return err
 		}
 		read, err := s.d.Repository.InsertReads(ctx, tx, accountID, ids)
@@ -343,10 +362,10 @@ func (s *Service) Dismiss(ctx context.Context, accountID, notificationID string)
 
 // DismissSeveral is Dismiss of the notifications ids, all of them or none, with the failures of
 // ReadSeveral.
-func (s *Service) DismissSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
+func (s *Service) DismissSeveral(ctx context.Context, accountID string, ids []string, omit Omit) error {
 	ids = distinct(ids)
 	return s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
-		if err := s.ownAll(ctx, tx, accountID, ids, withoutModerator); err != nil {
+		if err := s.ownAll(ctx, tx, accountID, ids, omit); err != nil {
 			return err
 		}
 		return s.d.Repository.InsertDismissals(ctx, tx, ids, s.d.Clock.Now())
@@ -357,15 +376,15 @@ func (s *Service) DismissSeveral(ctx context.Context, accountID string, ids []st
 func distinct(ids []string) []string { return slices.Compact(slices.Sorted(slices.Values(ids))) }
 
 // ownAll fails with ErrNotFound unless each of the distinct ids is a notification of accountID,
-// and with withoutModerator not a moderator notification.
-func (s *Service) ownAll(ctx context.Context, tx uow.Tx, accountID string, ids []string, withoutModerator bool) error {
+// and that omit does not leave it out.
+func (s *Service) ownAll(ctx context.Context, tx uow.Tx, accountID string, ids []string, omit Omit) error {
 	types, err := s.d.Repository.TypesAmong(ctx, tx, accountID, ids)
 	if err != nil {
 		return err
 	}
 	for _, id := range ids {
 		t, ok := types[id]
-		if _, moderator := notification.ModeratorPermission(t); !ok || moderator && withoutModerator {
+		if !ok || omit.Omits(t) {
 			return fmt.Errorf("notification %s of %s: %w", id, accountID, ErrNotFound)
 		}
 	}

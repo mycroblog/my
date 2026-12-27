@@ -63,10 +63,6 @@
     "defaultMessage": "挙手中",
     "description": "Said of a participant of a voice chat room who raised a hand to speak; a hand on their avatar."
   },
-  "voice.blocked": {
-    "defaultMessage": "ブロック",
-    "description": "Under the name of a participant of a voice chat room whom the reader blocks or who blocks the reader; they are shown, marked, and their reactions are hidden."
-  },
   "voice.join_note": {
     "defaultMessage": "参加すると、このルームが見える人全員に、参加者の一覧であなたの名前が表示されます。",
     "description": "Over the Join button of a voice chat room the reader is not in: what joining shows of them."
@@ -228,8 +224,8 @@
     "description": "A choice of the sound output in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
   },
   "voice.end": {
-    "defaultMessage": "{kind, select, removed {{reason, select, removed {ホストがあなたを「{room}」から退出させました。このルームにはもう参加できません。} blocked {ブロックのため「{room}」から退出しました。} suspended {アカウントが凍結されたため「{room}」から退出しました。} disconnected {接続が切れたため「{room}」から退出しました。} other {「{room}」から退出しました。}}} replaced {別の端末で「{room}」に参加したため、この端末では退出しました。} ended {{reason, select, host {ホストが「{room}」を終了しました。} moderator {モデレーターが「{room}」を終了しました。} time_limit {「{room}」は時間の上限に達して終了しました。} disabled {このサーバーで通話が無効になったため、「{room}」は終了しました。} host_disconnected {ホストの接続が切れたため、「{room}」は終了しました。} other {「{room}」は終了しました。}}} lost {「{room}」への接続が切れました。} other {「{room}」の音声が使えなくなったため、退出しました。}}",
-    "description": "Why the reader is no longer in the voice chat room {room} (its name), on its page and in a toast on the other screens: {kind} removed (with {reason}: removed by a host, blocked, suspended, disconnected), replaced (joined on another device), ended (with {reason}: why the room ended), lost (the server dropped the session), or other (the sound failed)."
+    "defaultMessage": "{kind, select, removed {{reason, select, removed {ホストがあなたを「{room}」から退出させました。このルームにはもう参加できません。} unavailable {「{room}」に参加できなくなりました。} suspended {アカウントが凍結されたため「{room}」から退出しました。} disconnected {接続が切れたため「{room}」から退出しました。} other {「{room}」から退出しました。}}} replaced {別の端末で「{room}」に参加したため、この端末では退出しました。} ended {{reason, select, host {ホストが「{room}」を終了しました。} moderator {モデレーターが「{room}」を終了しました。} time_limit {「{room}」は時間の上限に達して終了しました。} disabled {このサーバーで通話が無効になったため、「{room}」は終了しました。} host_disconnected {ホストの接続が切れたため、「{room}」は終了しました。} other {「{room}」は終了しました。}}} lost {「{room}」への接続が切れました。} other {「{room}」の音声が使えなくなったため、退出しました。}}",
+    "description": "Why the reader is no longer in the voice chat room {room} (its name), on its page and in a toast on the other screens: {kind} removed (with {reason}: removed by a host; unavailable, which gives no reason and must hint at none; suspended; disconnected), replaced (joined on another device), ended (with {reason}: why the room ended), lost (the server dropped the session), or other (the sound failed)."
   },
   "voice.end_close": {
     "defaultMessage": "閉じる",

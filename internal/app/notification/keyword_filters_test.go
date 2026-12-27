@@ -100,11 +100,11 @@ func TestUnreadCountLeavesOutHiddenNotifications(t *testing.T) {
 	repo := unreadRepository{count: 5, statuses: []string{"hidden", "warned", "hidden", "plain"}}
 	filters := stubFilters{"hidden": {Hidden: true}, "warned": {Warned: []string{"x"}}}
 	s := NewService(Deps{Repository: repo, Clock: fixedClock{time.Now()}, Filters: filters})
-	if n, err := s.UnreadCount(t.Context(), "alice", true); err != nil || n != 3 {
+	if n, err := s.UnreadCount(t.Context(), "alice", Omit{Moderator: true}); err != nil || n != 3 {
 		t.Errorf("UnreadCount = %d, %v; want 3", n, err)
 	}
 	s = NewService(Deps{Repository: repo, Clock: fixedClock{time.Now()}})
-	if n, err := s.UnreadCount(t.Context(), "alice", true); err != nil || n != 5 {
+	if n, err := s.UnreadCount(t.Context(), "alice", Omit{Moderator: true}); err != nil || n != 5 {
 		t.Errorf("UnreadCount without filters = %d, %v; want 5", n, err)
 	}
 }

@@ -431,7 +431,9 @@ func (s *Service) waitTx(ctx context.Context, tx uow.Tx, roomID string, e evalua
 		return err
 	}
 	if next, ok := successorTx(ps, e.host, e.eligible); ok {
-		return s.changeHostTx(ctx, tx, roomID, next, voice.HostAbsent, now)
+		*e.next = next.AccountID
+		*e.left, err = s.replaceHostTx(ctx, tx, roomID, next, voice.HostAbsent, e.host, e.blocks, now)
+		return err
 	}
 	reason := voice.EndHostAbsent
 	if len(ps) == 0 {
@@ -446,6 +448,24 @@ func (s *Service) waitTx(ctx context.Context, tx uow.Tx, roomID string, e evalua
 	}
 	_, err = s.endRoomTx(ctx, tx, roomID, reason, "", now)
 	return err
+}
+
+// readCandidateBlocks reads, before the transaction of a join, the block relations of accountID
+// with the participants of v when it is a co-host candidate of the room, whom the join makes a
+// co-host; for any other account it reads none.
+func (s *Service) readCandidateBlocks(ctx context.Context, v RoomView, accountID string) (keeperBlocks, error) {
+	c, err := s.d.Repository.FindCohostCandidate(ctx, nil, v.ID, accountID)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		return keeperBlocks{}, nil
+	case err != nil:
+		return keeperBlocks{}, err
+	case c.Removed:
+		return keeperBlocks{}, nil
+	}
+	b, err := s.readKeeperBlocks(ctx, v.Participants, accountID)
+	b.rechecked = true
+	return b, err
 }
 
 // scheduledJoinTx reports, in the transaction of a join before it records the participation,
@@ -464,29 +484,32 @@ func (s *Service) scheduledJoinTx(ctx context.Context, tx uow.Tx, roomID string)
 // joinScheduledTx applies, in the transaction of a join, what joining a scheduled room does
 // (ADR-0100 §16): the first join opens the media path (voice.apply, the same key as Open's), the
 // host who comes ends the wait, and a co-host candidate becomes a co-host while fewer than
-// voice.MaxCohosts are, unless the account was removed as a co-host of the room once.
-func (s *Service) joinScheduledTx(ctx context.Context, tx uow.Tx, rec RoomRecord, part Participation, first bool) error {
+// voice.MaxCohosts are, unless the account was removed as a co-host of the room once. The
+// participants in a block relation with the new co-host leave (blocked, §11), from blocks of
+// readCandidateBlocks, and it returns them; one with the host or another co-host kept the
+// candidate out before (admitTx).
+func (s *Service) joinScheduledTx(ctx context.Context, tx uow.Tx, rec RoomRecord, part Participation, first bool, blocks keeperBlocks) ([]previous, error) {
 	if first {
 		if err := s.enqueueApply(ctx, tx, applyPayload{Op: applyOpen, Room: rec.ID}, "open"); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if part.AccountID == rec.Head.HostAccountID {
 		_, err := s.d.Repository.DeleteHostGrace(ctx, tx, rec.ID)
-		return err
+		return nil, err
 	}
 	c, err := s.d.Repository.FindCohostCandidate(ctx, tx, rec.ID, part.AccountID)
 	switch {
 	case errors.Is(err, ErrNotFound):
-		return nil
+		return nil, nil
 	case err != nil:
-		return err
+		return nil, err
 	case c.Removed:
-		return nil
+		return nil, nil
 	}
 	ps, err := s.d.Repository.Participants(ctx, tx, rec.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	cohosts := 0
 	for _, p := range ps {
@@ -495,11 +518,14 @@ func (s *Service) joinScheduledTx(ctx context.Context, tx uow.Tx, rec RoomRecord
 		}
 	}
 	if cohosts >= voice.MaxCohosts {
-		return nil
+		return nil, nil
 	}
 	cc := CohostChange{ID: s.d.IDs.NewID(), RoomID: rec.ID, AccountID: part.AccountID, Change: voice.CohostAssigned, ChangedAt: part.JoinedAt}
 	if err := s.d.Repository.InsertCohostChange(ctx, tx, cc); err != nil {
-		return err
+		return nil, err
 	}
-	return tx.Emit(ctx, CohostChanged{Change: cc})
+	if err := tx.Emit(ctx, CohostChanged{Change: cc}); err != nil {
+		return nil, err
+	}
+	return s.leaveBlockedTx(ctx, tx, rec.ID, part.AccountID, "", blocks, part.JoinedAt)
 }

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/uow"
@@ -109,6 +110,13 @@ func (s *Service) forget(ctx context.Context, prev *previous) {
 	}
 }
 
+// forgetLeft forgets the sessions of the participants whom a block took out, after the commit.
+func (s *Service) forgetLeft(ctx context.Context, left []previous) {
+	for i := range left {
+		s.forget(ctx, &left[i])
+	}
+}
+
 // forgetAll forgets the sessions of participants whose participations ended.
 func (s *Service) forgetAll(ctx context.Context, ps []Participant) {
 	for _, p := range ps {
@@ -182,6 +190,10 @@ func (s *Service) Join(ctx context.Context, accountID, roomID string) (Joined, e
 	if err != nil {
 		return Joined{}, err
 	}
+	own, err := s.readCandidateBlocks(ctx, v, accountID)
+	if err != nil {
+		return Joined{}, err
+	}
 	now := s.now()
 	part := Participation{ID: s.d.IDs.NewID(), RoomID: roomID, AccountID: accountID, JoinedAt: now}
 	session := newSessionID(now)
@@ -202,7 +214,9 @@ func (s *Service) Join(ctx context.Context, accountID, roomID string) (Joined, e
 	if prev != nil {
 		locked = append(locked, prev.RoomID)
 	}
+	var left []previous
 	err = s.roomTx(ctx, locked, func(tx uow.Tx, rec RoomRecord) error {
+		left = nil
 		if rec.Head.State != voice.StateOpen {
 			return ErrNotFound
 		}
@@ -241,12 +255,14 @@ func (s *Service) Join(ctx context.Context, accountID, roomID string) (Joined, e
 		if !scheduled {
 			return nil
 		}
-		return s.joinScheduledTx(ctx, tx, rec, part, first)
+		left, err = s.joinScheduledTx(ctx, tx, rec, part, first, own)
+		return err
 	})
 	if err != nil {
 		return Joined{}, s.joinFailed(ctx, part.ID, session, err)
 	}
 	s.forget(ctx, prev)
+	s.forgetLeft(ctx, left)
 	if err := s.recheckBlocks(ctx, roomID, accountID); err != nil {
 		return Joined{}, err
 	}
@@ -280,7 +296,9 @@ func (s *Service) admitTx(ctx context.Context, tx uow.Tx, rec RoomRecord, viewer
 // recheckBlocks reads, after a join committed, the blocks of accountID with the host and the
 // co-hosts of the room. A block that committed while the join decided, whose projector did not
 // see the participation yet, takes the account out (blocked) and fails with ErrNotFound; the
-// projector of a block that commits later sees the participation.
+// projector of a block that commits later sees the participation. An account that joined as a
+// co-host (ADR-0100 §16) takes out the participants in a block relation with it who joined, or
+// whose block committed, while the join decided.
 func (s *Service) recheckBlocks(ctx context.Context, roomID, accountID string) error {
 	v, err := s.view(ctx, roomID)
 	if err != nil {
@@ -296,6 +314,34 @@ func (s *Service) recheckBlocks(ctx context.Context, roomID, accountID string) e
 				return err
 			}
 			return ErrNotFound
+		}
+	}
+	if !slices.ContainsFunc(v.Participants, func(p Participant) bool { return p.AccountID == accountID && p.Cohost() }) {
+		return nil
+	}
+	return s.recheckKeeper(ctx, roomID, accountID)
+}
+
+// recheckKeeper reads, after a change that made keeper the host or a co-host of a room committed,
+// the blocks of keeper with the participants again, and applies each (CheckBlock). The JobCheckBlock
+// of a block that committed after the change read the blocks may have decided on the roles before
+// the change, and made nobody leave.
+func (s *Service) recheckKeeper(ctx context.Context, roomID, keeper string) error {
+	ps, err := s.d.Repository.Participants(ctx, nil, roomID)
+	if err != nil {
+		return err
+	}
+	ids := make([]string, len(ps))
+	for i, p := range ps {
+		ids[i] = p.AccountID
+	}
+	blocked, err := s.blockedAmong(ctx, keeper, ids)
+	if err != nil {
+		return err
+	}
+	for _, id := range trueKeys(blocked) {
+		if err := s.CheckBlock(ctx, keeper, id); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -347,7 +393,8 @@ type LeaveInput struct {
 
 // Leave takes accountID out of a room (left). The host of a room with other participants
 // chooses the next host among the eligible participants or ends the room
-// (ErrHostMustChoose, ErrInvalidNextHost); a room that nobody is left in ends (empty). With
+// (ErrHostMustChoose, ErrInvalidNextHost), and the participants in a block relation with the next
+// host leave as HandOver tells; a room that nobody is left in ends (empty). With
 // in.Session, a leave whose session is not the current one of the account's participation in
 // the room (another device joined since, or it is gone) succeeds and changes nothing, so that
 // a stale tab does not take out a newer session.
@@ -386,6 +433,7 @@ func (s *Service) Leave(ctx context.Context, accountID, roomID string, in LeaveI
 	}
 	host := v.Head.HostAccountID == accountID
 	var next *Participant
+	var blocks keeperBlocks
 	if host && others > 0 && !in.End {
 		if in.NextHostID == "" {
 			return ErrHostMustChoose
@@ -393,9 +441,14 @@ func (s *Service) Leave(ctx context.Context, accountID, roomID string, in LeaveI
 		if next, err = s.eligibleParticipant(ctx, v, in.NextHostID); err != nil {
 			return err
 		}
+		if blocks, err = s.readKeeperBlocks(ctx, v.Participants, next.AccountID); err != nil {
+			return err
+		}
 	}
 	now := s.now()
+	var left []previous
 	err = s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, rec RoomRecord) error {
+		left = nil
 		switch {
 		case rec.Head.State != voice.StateOpen:
 			return ErrNotFound
@@ -426,7 +479,7 @@ func (s *Service) Leave(ctx context.Context, accountID, roomID string, in LeaveI
 			if err != nil {
 				return err
 			}
-			if err := s.changeHostTx(ctx, tx, roomID, p, voice.HostLeft, now); err != nil {
+			if left, err = s.replaceHostTx(ctx, tx, roomID, p, voice.HostLeft, accountID, blocks, now); err != nil {
 				return err
 			}
 			if _, err := s.d.Repository.DeleteHostGrace(ctx, tx, roomID); err != nil {
@@ -445,7 +498,11 @@ func (s *Service) Leave(ctx context.Context, accountID, roomID string, in LeaveI
 		return err
 	}
 	s.forget(ctx, &previous{Participant: *me, session: session})
-	return nil
+	s.forgetLeft(ctx, left)
+	if next == nil {
+		return nil
+	}
+	return s.recheckKeeper(ctx, roomID, next.AccountID)
 }
 
 // eligibleParticipant returns the participant accountID of a room, other than its host, when
@@ -468,7 +525,10 @@ func (s *Service) eligibleParticipant(ctx context.Context, v RoomView, accountID
 }
 
 // HandOver makes accountID, an eligible participant, the host of a room that byAccountID
-// hosts (handed_over, ADR-0100 §5). The former host stays in the room.
+// hosts (handed_over, ADR-0100 §5). The former host stays in the room, and the participants in a
+// block relation, either way, with the new host leave (blocked, §18), also by a block that committed
+// meanwhile (recheckKeeper); a participant who joined after the blocks were read fails it with
+// ErrConflict.
 func (s *Service) HandOver(ctx context.Context, byAccountID, roomID, accountID string) (RoomView, error) {
 	v, err := s.hostRoom(ctx, byAccountID, roomID, true)
 	if err != nil {
@@ -477,8 +537,14 @@ func (s *Service) HandOver(ctx context.Context, byAccountID, roomID, accountID s
 	if _, err := s.eligibleParticipant(ctx, v, accountID); err != nil {
 		return RoomView{}, err
 	}
+	blocks, err := s.readKeeperBlocks(ctx, v.Participants, accountID)
+	if err != nil {
+		return RoomView{}, err
+	}
 	now := s.now()
+	var left []previous
 	err = s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, rec RoomRecord) error {
+		left = nil
 		switch {
 		case rec.Head.State != voice.StateOpen:
 			return ErrNotFound
@@ -492,13 +558,17 @@ func (s *Service) HandOver(ctx context.Context, byAccountID, roomID, accountID s
 		if err != nil {
 			return err
 		}
-		if err := s.changeHostTx(ctx, tx, roomID, p, voice.HostHandedOver, now); err != nil {
+		if left, err = s.replaceHostTx(ctx, tx, roomID, p, voice.HostHandedOver, "", blocks, now); err != nil {
 			return err
 		}
 		_, err = s.d.Repository.DeleteHostGrace(ctx, tx, roomID)
 		return err
 	})
 	if err != nil {
+		return RoomView{}, err
+	}
+	s.forgetLeft(ctx, left)
+	if err := s.recheckKeeper(ctx, roomID, accountID); err != nil {
 		return RoomView{}, err
 	}
 	return s.view(ctx, roomID)

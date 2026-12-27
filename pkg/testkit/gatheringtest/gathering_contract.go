@@ -42,7 +42,8 @@ type Factory func(t *testing.T, opts uow.Options) Harness
 // attendees but the revoked while turning it off keeps the approvals; a place URL other than http or https is refused; a full
 // event refuses new answers of going; a canceled or started event takes no answers; the
 // co-organizers are bounded and change what they may; the upcoming events list by the nearest
-// start and the ended ones by the latest; the erasure empties the revisions of an account; and the projections rebuild from the
+// start and the ended ones by the latest, both without the events of the organizers whom the viewer
+// mutes but those the viewer takes part in; the erasure empties the revisions of an account; and the projections rebuild from the
 // events alone.
 func GatheringContract(t *testing.T, newHarness Factory) {
 	t.Helper()
@@ -68,6 +69,8 @@ func GatheringContract(t *testing.T, newHarness Factory) {
 		{"ListsTheUpcomingEvents", list},
 		{"ReadsEventsByTheirIDs", visibleAmong},
 		{"ListsTheEndedEvents", listEnded},
+		{"ListsNoEventOfAMutedOrganizer", listMuted},
+		{"FillsThePagesAcrossMutedOrganizers", listMutedPages},
 		{"ErasesTheRevisionsOfAnAccount", erasure},
 		{"RebuildsItsProjections", rebuild},
 	}
@@ -118,6 +121,20 @@ func (m *members) Organizer(ctx context.Context, id string) (appgathering.Organi
 	return appgathering.Organizer{Member: mem, MayCreate: m.permitted[id], MayHostVoice: !m.noVoice[id], TimeZone: "Asia/Tokyo"}, nil
 }
 
+func (m *members) LocalAmong(ctx context.Context, _ uow.Tx, ids []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	for _, id := range ids {
+		a, err := m.Member(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if a.Local {
+			out[id] = true
+		}
+	}
+	return out, nil
+}
+
 func (m *members) EveryoneCreates(context.Context) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -129,10 +146,13 @@ type relations struct {
 	mu      sync.Mutex
 	follows map[[2]string]bool
 	blocks  map[[2]string]bool
+	mutes   map[[2]string]bool // by the account that mutes and the muted one
+	// afterRead, unless nil, runs once, after the next BlockedAmong read the blocks.
+	afterRead func()
 }
 
 func newRelations() *relations {
-	return &relations{follows: map[[2]string]bool{}, blocks: map[[2]string]bool{}}
+	return &relations{follows: map[[2]string]bool{}, blocks: map[[2]string]bool{}, mutes: map[[2]string]bool{}}
 }
 
 func (r *relations) follow(follower, followee string) {
@@ -147,12 +167,54 @@ func (r *relations) block(blocker, blocked string) {
 	r.blocks[[2]string{blocker, blocked}] = true
 }
 
+func (r *relations) unblock(blocker, blocked string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.blocks, [2]string{blocker, blocked})
+}
+
+// mute sets whether muter mutes muted.
+func (r *relations) mute(muter, muted string, on bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.mutes[[2]string{muter, muted}] = on
+}
+
 func (r *relations) BlockedAmong(_ context.Context, id string, ids []string) (map[string]bool, error) {
+	r.mu.Lock()
+	out := map[string]bool{}
+	for _, o := range ids {
+		out[o] = r.blocks[[2]string{id, o}] || r.blocks[[2]string{o, id}]
+	}
+	after := r.afterRead
+	r.afterRead = nil
+	r.mu.Unlock()
+	if after != nil {
+		after()
+	}
+	return out, nil
+}
+
+func (r *relations) BlocksBetween(_ context.Context, _ uow.Tx, blockers, blocked []string) ([]appgathering.Block, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []appgathering.Block
+	for _, on := range blocked {
+		for _, by := range blockers {
+			if r.blocks[[2]string{by, on}] {
+				out = append(out, appgathering.Block{BlockerAccountID: by, BlockedAccountID: on})
+			}
+		}
+	}
+	return out, nil
+}
+
+func (r *relations) MutedAmong(_ context.Context, id string, ids []string) (map[string]bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	out := map[string]bool{}
 	for _, o := range ids {
-		out[o] = r.blocks[[2]string{id, o}] || r.blocks[[2]string{o, id}]
+		out[o] = r.mutes[[2]string{id, o}]
 	}
 	return out, nil
 }

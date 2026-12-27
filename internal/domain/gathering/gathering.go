@@ -172,7 +172,11 @@ const (
 	AnswerDeclined Answer = "declined"
 )
 
-// Valid reports whether a is a known answer.
+// AnswerWithdrawn is recorded when the server ends an attendance (ADR-0161 §18). It is no answer that
+// an account gives (Valid), and the account has none after it.
+const AnswerWithdrawn Answer = "withdrawn"
+
+// Valid reports whether a is an answer that an account gives.
 func (a Answer) Valid() bool { return a == AnswerGoing || a == AnswerMaybe || a == AnswerDeclined }
 
 // Attending reports an answer of going or maybe: the attendees whom the organizers may approve and

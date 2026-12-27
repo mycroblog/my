@@ -130,6 +130,20 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
     },
   ],
   [
+    "known-people",
+    async (page) => {
+      await expect(main(page).getByText(/^Someone you block or mute is among the attendees\.$/)).toBeVisible();
+      await expect(main(page).getByText(/^Some attendees cannot be shown\.$/)).toBeVisible();
+    },
+  ],
+  [
+    "known-people-poll",
+    async (page) => {
+      await expect(main(page).getByText(/^Someone you block or mute answered this poll\.$/)).toBeVisible();
+      await expect(main(page).getByRole("table", { name: "Date poll", exact: true })).toBeVisible();
+    },
+  ],
+  [
     "voice-before",
     async (page) => {
       await expect(main(page).getByText(/^Opens when the event starts$/)).toBeVisible();

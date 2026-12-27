@@ -63,10 +63,6 @@
     "defaultMessage": "Hand raised",
     "description": "Said of a participant of a voice chat room who raised a hand to speak; a hand on their avatar."
   },
-  "voice.blocked": {
-    "defaultMessage": "Blocked",
-    "description": "Under the name of a participant of a voice chat room whom the reader blocks or who blocks the reader; they are shown, marked, and their reactions are hidden."
-  },
   "voice.join_note": {
     "defaultMessage": "When you join, your name shows in the list of participants for everyone who can see this room.",
     "description": "Over the Join button of a voice chat room the reader is not in: what joining shows of them."
@@ -228,8 +224,8 @@
     "description": "A choice of the sound output in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
   },
   "voice.end": {
-    "defaultMessage": "{kind, select, removed {{reason, select, removed {A host removed you from {room}. You cannot join it again.} blocked {You were taken out of {room} because of a block.} suspended {You were taken out of {room} because your account was suspended.} disconnected {You were taken out of {room} because the connection was lost.} other {You are no longer in {room}.}}} replaced {You joined {room} on another device, so you left it on this one.} ended {{reason, select, host {The host ended {room}.} moderator {A moderator ended {room}.} time_limit {{room} reached its time limit and ended.} disabled {{room} ended because voice chat was turned off on this server.} host_disconnected {{room} ended because its host lost the connection.} other {{room} ended.}}} lost {The connection to {room} was lost.} other {The sound of {room} stopped working, so you are no longer in it.}}",
-    "description": "Why the reader is no longer in the voice chat room {room} (its name), on its page and in a toast on the other screens: {kind} removed (with {reason}: removed by a host, blocked, suspended, disconnected), replaced (joined on another device), ended (with {reason}: why the room ended), lost (the server dropped the session), or other (the sound failed)."
+    "defaultMessage": "{kind, select, removed {{reason, select, removed {A host removed you from {room}. You cannot join it again.} unavailable {You can no longer be in {room}.} suspended {You were taken out of {room} because your account was suspended.} disconnected {You were taken out of {room} because the connection was lost.} other {You are no longer in {room}.}}} replaced {You joined {room} on another device, so you left it on this one.} ended {{reason, select, host {The host ended {room}.} moderator {A moderator ended {room}.} time_limit {{room} reached its time limit and ended.} disabled {{room} ended because voice chat was turned off on this server.} host_disconnected {{room} ended because its host lost the connection.} other {{room} ended.}}} lost {The connection to {room} was lost.} other {The sound of {room} stopped working, so you are no longer in it.}}",
+    "description": "Why the reader is no longer in the voice chat room {room} (its name), on its page and in a toast on the other screens: {kind} removed (with {reason}: removed by a host; unavailable, which gives no reason and must hint at none; suspended; disconnected), replaced (joined on another device), ended (with {reason}: why the room ended), lost (the server dropped the session), or other (the sound failed)."
   },
   "voice.end_close": {
     "defaultMessage": "Close",

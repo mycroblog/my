@@ -48,6 +48,8 @@ func (a *App) setUpGathering(repo appgathering.Repository, statuses content.Repo
 	a.Events.RegisterModerationJobs(a.Handlers, a.Scheduler)
 	a.Events.RegisterRoomProjectors(a.Projectors)
 	a.Events.RegisterRoomJobs(a.Handlers)
+	a.Events.RegisterBlockProjectors(a.Projectors)
+	a.Events.RegisterBlockJobs(a.Handlers)
 	// The organizer of an event whose room ended unattended hears of it (ADR-0161 §10); voice
 	// does not know the events.
 	a.Projectors.Register(appvoice.EventRoomEnded, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
@@ -284,11 +286,31 @@ func (m gatheringMembers) EveryoneCreates(ctx context.Context) (bool, error) {
 	return s.EventCreators() == instance.EventCreatorsEveryone, nil
 }
 
-// gatheringRelations reads the follows and blocks of the events from the graph module.
+func (m gatheringMembers) LocalAmong(ctx context.Context, tx uow.Tx, ids []string) (map[string]bool, error) {
+	return m.a.Accounts.LocalAmong(ctx, tx, ids)
+}
+
+// gatheringRelations reads the follows, blocks, and mutes of the events from the graph module.
 type gatheringRelations struct{ a *App }
 
 func (r gatheringRelations) BlockedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
 	return voiceRelations(r).BlockedAmong(ctx, accountID, ids)
+}
+
+func (r gatheringRelations) BlocksBetween(ctx context.Context, tx uow.Tx, blockers, blocked []string) ([]appgathering.Block, error) {
+	edges, err := r.a.Graph.BlocksBetween(ctx, tx, blockers, blocked)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]appgathering.Block, len(edges))
+	for i, e := range edges {
+		out[i] = appgathering.Block{BlockerAccountID: e.BlockerAccountID, BlockedAccountID: e.BlockedAccountID}
+	}
+	return out, nil
+}
+
+func (r gatheringRelations) MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
+	return r.a.Graph.MutedAmong(ctx, accountID, ids)
 }
 
 func (r gatheringRelations) Following(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {

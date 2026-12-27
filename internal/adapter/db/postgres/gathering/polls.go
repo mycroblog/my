@@ -132,3 +132,13 @@ func (r *Repository) PollAudience(ctx context.Context, tx uow.Tx, gatheringID, a
 	})
 	return ids, wrap(err, "list gathering poll audience")
 }
+
+// Voters implements appgathering.PollRepository.
+func (r *Repository) Voters(ctx context.Context, tx uow.Tx, gatheringID, after string, limit int) ([]string, error) {
+	q, err := r.q(tx)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := q.ListGatheringVoters(ctx, gatheringgen.ListGatheringVotersParams{GatheringID: gatheringID, AfterID: after, RowLimit: toInt(limit)})
+	return ids, wrap(err, "list gathering voters")
+}

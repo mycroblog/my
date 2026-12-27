@@ -757,6 +757,38 @@ func (q *Queries) ListBlockingPage(ctx context.Context, arg ListBlockingPagePara
 	return items, nil
 }
 
+const listBlocksBetween = `-- name: ListBlocksBetween :many
+SELECT blocker_account_id, blocked_account_id, block_id FROM block_edges
+WHERE blocker_account_id = ANY($1::uuid[]) AND blocked_account_id = ANY($2::uuid[])
+ORDER BY blocked_account_id, blocker_account_id
+`
+
+type ListBlocksBetweenParams struct {
+	Blockers []string
+	Blocked  []string
+}
+
+// ListBlocksBetween returns the blocks in force of an account of blockers on an account of blocked.
+func (q *Queries) ListBlocksBetween(ctx context.Context, arg ListBlocksBetweenParams) ([]BlockEdge, error) {
+	rows, err := q.db.Query(ctx, listBlocksBetween, arg.Blockers, arg.Blocked)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BlockEdge{}
+	for rows.Next() {
+		var i BlockEdge
+		if err := rows.Scan(&i.BlockerAccountID, &i.BlockedAccountID, &i.BlockID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDomainMutesPage = `-- name: ListDomainMutesPage :many
 SELECT account_id, domain, created_at FROM account_domain_mutes
 WHERE account_id = $1 AND ($2::text = '' OR domain > $2::text)

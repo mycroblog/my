@@ -7,7 +7,7 @@
 //   listeners under them), and Join, the screen's one action, at its foot under the sentence that joining shows the
 //   reader's name in that list (and that it leaves the room the reader is in, if any), and why a join failed.
 // - In it, the call of calls.ts: the participants as the room's stream has them, who talks ringed, the microphones off
-//   and the raised hands marked, the reactions rising over the stage (a blocked participant's hidden), and the
+//   and the raised hands marked, the reactions rising over the stage, and the
 //   reader's controls at its foot: a speaker's microphone and Stop speaking; a listener's Speak where they may speak
 //   without asking, else their hand; a reaction from the emoji picker of ADR-0091; and Leave. Under the stage, the
 //   choice of the microphone, of what the browser does to it (kept on the device), and of where the sound plays, where
@@ -18,7 +18,8 @@
 // - For its host and co-hosts (host.tsx): a participant's tile opens what they may do with them, the room's menu in
 //   its head leads to its settings and invitations and ends it, and the host's Leave asks who hosts next or to end it
 //   while others are in the room.
-// - A participant the reader blocks, or who blocks the reader, is shown and marked, never hidden.
+// - That someone the reader blocks or mutes is in the room, never who: over Join, and under the room's head in it. A
+//   participant they block is shown as everyone is, with no mark (ADR-0100 §18).
 // - For a reader who is not its host: More in its head (or the last group of a co-host's menu), which reports the room
 //   and its host to the moderators (report.tsx), before joining and in it.
 // - After the call: why the reader is no longer in it, when it was not their own doing (room-end.ts), over the room as
@@ -31,7 +32,15 @@
 // element of it each time); the lines shown say it again for the eye, and are no live region of their own. After a
 // join the focus goes to the room's controls, and after a leave to Join, or to the way back where the room is gone.
 
-import { nameOf, roomIcon, useHeadcount, voiceInvitationsPath, voiceRoomSettingsPath } from "@my/app-components";
+import {
+  KnownPeopleNote,
+  nameOf,
+  roomIcon,
+  useHeadcount,
+  useKnownPeopleWords,
+  voiceInvitationsPath,
+  voiceRoomSettingsPath,
+} from "@my/app-components";
 import {
   isVoiceLeaveRefused,
   useCustomEmojis,
@@ -98,7 +107,7 @@ import {
   type AskedOperation,
   type HostFailure,
 } from "./host";
-import { endSentence } from "./ends";
+import { endSentence, isUnavailableEnd } from "./ends";
 import { clearLeaveAsk, hostsOthers, useLeaveAsk } from "./leave-ask";
 import { keepProcessing, keptProcessing, processingKinds } from "./processing";
 import { joinRoom, sawRoomEnd, useRoomEnd, type RoomEnd } from "./room-end";
@@ -184,7 +193,6 @@ function Participants({ room, live, t }: { room: VoiceRoom; live: Live | undefin
       speaking: talking ? t("voice.speaking") : undefined,
       muted: micOff ? t("voice.mic_off") : undefined,
       hand: p.hand_raised ? t("voice.hand") : undefined,
-      blocked: p.blocked ? t("voice.blocked") : undefined,
     };
     return live?.call === undefined || live.onHostFailed === undefined || live.onHostAsk === undefined ? (
       <ParticipantTile key={p.account.id} {...shown} />
@@ -202,11 +210,7 @@ function Participants({ room, live, t }: { room: VoiceRoom; live: Live | undefin
       />
     );
   };
-  const blocked = new Set(room.participants.filter((p) => p.blocked).map((p) => p.account.id));
-  // A participant the reader blocks, or who blocks the reader, sends no reaction the reader sees (FR-930).
-  const reactions: Reaction[] = (state?.reactions ?? [])
-    .filter((r) => !blocked.has(r.participant))
-    .map((r) => ({ id: String(r.id), emoji: emojiOf(r) }));
+  const reactions: Reaction[] = (state?.reactions ?? []).map((r) => ({ id: String(r.id), emoji: emojiOf(r) }));
   const stageGrid = (
     <ParticipantGrid label={t("voice.speakers")} size="stage">
       {stage.map((p) => tile(p, "stage"))}
@@ -332,6 +336,11 @@ function useOverMax(state: VoiceCallState | null, t: T): { words: string; host: 
   return { words: t("voice.over_max", { reader: host ? "host" : "other", max }), host };
 }
 
+/** That someone the reader blocks or mutes is in `room`, for the eye: the live region says it as it becomes true. */
+function Known({ room }: { room: VoiceRoom }) {
+  return <KnownPeopleNote place="room" blocks={room.blocks_participant} mutes={room.mutes_participant} />;
+}
+
 /** A line of what the call goes through, for the eye: the live region says it to assistive technology. */
 function Line({ children, action }: { children: string; action?: ReactNode }) {
   return (
@@ -441,6 +450,7 @@ function BeforeJoin({
             <Box as="p" text="body" dir="auto">
               {t("voice.join_note")}
             </Box>
+            <Known room={room} />
             {other !== null && other.roomId !== room.id && (
               <Box as="p" text="body" tone="muted" dir="auto">
                 {t("voice.join_moves", { room: other.room.name })}
@@ -836,6 +846,7 @@ function InRoom({
       />
       {report.dialog}
       <About room={room} t={t} />
+      <Known room={room} />
       {overMax !== null && (
         <FormAlert
           regular
@@ -981,7 +992,7 @@ function RoomFailed({ refetch, retrying, t }: { refetch: () => void; retrying: b
 
 /**
  * A room the reader does not see, or that ended: that it ended, under its name where the call or the summary knows
- * it, and why the reader left it, if they did; or that it is not open to them.
+ * it, and why the reader left it, if they did; or that it is not open to them, unless why they left says so.
  */
 function Gone({
   id,
@@ -1032,7 +1043,9 @@ function Gone({
       )}
       {/* Why the room ended says that it ended; else the page says it alone. */}
       {end !== null && <Line>{endSentence(end, t)}</Line>}
-      {!endedHere && <FeedNotice lead>{t(ended ? "voice.ended" : "voice.unavailable")}</FeedNotice>}
+      {!endedHere && (ended || end === null || !isUnavailableEnd(end.end)) && (
+        <FeedNotice lead>{t(ended ? "voice.ended" : "voice.unavailable")}</FeedNotice>
+      )}
     </ScreenStack>
   );
 }
@@ -1093,10 +1106,14 @@ export function VoiceRoomScreen({
     if (end !== null) sawRoomEnd(end.roomId);
   }, [end]);
   const overMax = useOverMax(inIt ? state : null, t);
+  const gone = endedHere || endedByReader || (error instanceof ProblemError && error.status === 404);
+  const shown = inIt ? state.room : off || gone || error !== null ? undefined : room;
+  const known = useKnownPeopleWords("room", { blocks: shown?.blocks_participant, mutes: shown?.mutes_participant });
   const status = [
     ...(endSaid === null || inIt ? [] : [endSaid]),
     ...(inIt ? callStatus(state, t) : []),
     ...(overMax === null ? [] : [overMax.words]),
+    ...(known === null ? [] : [known]),
   ];
   const page = (() => {
     if (off) return <FeedNotice lead>{t("voice.off")}</FeedNotice>;
@@ -1115,8 +1132,7 @@ export function VoiceRoomScreen({
           t={t}
         />
       );
-    if (endedHere || endedByReader || (error instanceof ProblemError && error.status === 404))
-      return <Gone id={id} end={end} focus={moved === "left"} onBack={onBack} t={t} />;
+    if (gone) return <Gone id={id} end={end} focus={moved === "left"} onBack={onBack} t={t} />;
     if (error !== null)
       return (
         <ScreenStack>

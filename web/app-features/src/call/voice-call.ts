@@ -115,7 +115,7 @@ export const systemClock: Clock = {
 
 /**
  * Why a call ended: the reader left (`left`); the stream said the session was `removed` (its reason: `left`, `moved`,
- * `removed`, `blocked`…), `replaced` by another device, or the room `ended` (its reason: `host`, `empty`…); the server
+ * `removed`, `unavailable`…), `replaced` by another device, or the room `ended` (its reason: `host`, `empty`…); the server
  * dropped the session (`lost`: `heartbeat` when none went through for 45 seconds, `session` when it answered 404,
  * `stream` when it refused the stream); the reader joined another room (`switched`); the session of the app ended
  * (`signed_out`); the page went away (`unloaded`); or the audio could not go on (`failed`, with the audio's reason).

@@ -219,6 +219,13 @@ SELECT EXISTS (
   WHERE t.family_id = sqlc.arg(family_id) AND c.registration = 'first_party'
 ) AS first_party;
 
+-- GetTokenFamilyScope returns the scope of the token issued last in a token family.
+-- name: GetTokenFamilyScope :one
+SELECT scope FROM oauth_access_tokens
+WHERE family_id = sqlc.arg(family_id)
+ORDER BY issued_at DESC, id DESC
+LIMIT 1;
+
 -- RevokeTokensOfClient revokes every token of a client whose access or refresh token has not
 -- expired at revoked_at and that has no revocation yet.
 -- name: RevokeTokensOfClient :exec

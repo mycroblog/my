@@ -78,6 +78,91 @@ func (s *Service) endIfEmptyTx(ctx context.Context, tx uow.Tx, roomID string, at
 	return err
 }
 
+// keeperBlocks are the block relations of the participants of a room with those who may become
+// its host or a co-host, read before the transaction that decides (readKeeperBlocks), since the
+// ports of the relations take none.
+type keeperBlocks struct {
+	// read holds the participants whose relations were read.
+	read map[string]bool
+	// blocked holds, by candidate, the participants in a block relation, either way, with it.
+	blocked map[string]map[string]bool
+	// sessions are the sessions of the blocked participants, by participation.
+	sessions map[string]string
+	// rechecked reports that the caller reads the blocks of those who joined after the read once
+	// more after its commit (recheckBlocks), so that they do not fail it.
+	rechecked bool
+}
+
+// readKeeperBlocks reads the block relations of the participants ps with each of candidates.
+func (s *Service) readKeeperBlocks(ctx context.Context, ps []Participant, candidates ...string) (keeperBlocks, error) {
+	b := keeperBlocks{read: map[string]bool{}, blocked: map[string]map[string]bool{}, sessions: map[string]string{}}
+	ids := make([]string, len(ps))
+	for i, p := range ps {
+		ids[i], b.read[p.AccountID] = p.AccountID, true
+	}
+	for _, c := range candidates {
+		blocked, err := s.blockedAmong(ctx, c, ids)
+		if err != nil {
+			return keeperBlocks{}, err
+		}
+		b.blocked[c] = blocked
+		for _, p := range ps {
+			if !blocked[p.AccountID] {
+				continue
+			}
+			if b.sessions[p.ParticipationID], err = s.d.Heartbeats.current(ctx, p.ParticipationID); err != nil {
+				return keeperBlocks{}, err
+			}
+		}
+	}
+	return b, nil
+}
+
+// leaveBlockedTx takes the participants of a room in a block relation with keeper, its new host or
+// co-host, out of it (blocked, ADR-0100 §11, §18), and returns them, whose sessions the caller
+// forgets after the commit (forgetLeft). It leaves alone the participant except, "" for none. A
+// participant who joined after b was read fails it with ErrConflict, unless b.rechecked.
+func (s *Service) leaveBlockedTx(ctx context.Context, tx uow.Tx, roomID, keeper, except string, b keeperBlocks, at time.Time) ([]previous, error) {
+	blocked, read := b.blocked[keeper]
+	if !read {
+		return nil, ErrConflict
+	}
+	ps, err := s.d.Repository.Participants(ctx, tx, roomID)
+	if err != nil {
+		return nil, err
+	}
+	var left []previous
+	for _, p := range ps {
+		switch {
+		case p.AccountID == keeper, p.AccountID == except:
+			continue
+		case !b.read[p.AccountID] && !b.rechecked:
+			return nil, ErrConflict
+		case !blocked[p.AccountID]:
+			continue
+		}
+		l := previous{Participant: p, session: b.sessions[p.ParticipationID]}
+		did, err := s.endParticipationTx(ctx, tx, p, voice.BlockedInRoom, l.session, at)
+		if err != nil {
+			return nil, err
+		}
+		if did {
+			left = append(left, l)
+		}
+	}
+	return left, nil
+}
+
+// replaceHostTx makes next the host of a room for reason, and takes the participants in a block
+// relation with next out of it, as leaveBlockedTx does. leaving is the former host when the
+// caller ends its participation in tx for another reason, "" when it stays.
+func (s *Service) replaceHostTx(ctx context.Context, tx uow.Tx, roomID string, next Participant, reason voice.HostChangeReason, leaving string, b keeperBlocks, at time.Time) ([]previous, error) {
+	if err := s.changeHostTx(ctx, tx, roomID, next, reason, at); err != nil {
+		return nil, err
+	}
+	return s.leaveBlockedTx(ctx, tx, roomID, next.AccountID, leaving, b, at)
+}
+
 // changeHostTx makes accountID the host of a room for reason. A co-host who becomes the host
 // is no longer a co-host.
 func (s *Service) changeHostTx(ctx context.Context, tx uow.Tx, roomID string, next Participant, reason voice.HostChangeReason, at time.Time) error {
@@ -157,6 +242,11 @@ type evaluation struct {
 	endReason voice.EndReason
 	live      liveness
 	eligible  map[string]bool
+	// blocks are the block relations of the participants with the eligible co-hosts, next the new
+	// host, "" for none, and left the participants whom those with it took out.
+	blocks keeperBlocks
+	next   *string
+	left   *[]previous
 	// host is the host that the evaluation read before its transaction.
 	host string
 	// claimed holds the participations whose expired session the evaluation claimed
@@ -271,17 +361,45 @@ func (s *Service) evaluate(ctx context.Context, roomID string, sweep bool) error
 				s.releaseClaims(ctx, e)
 				return err
 			}
+			if e.blocks, err = s.readKeeperBlocks(ctx, ps, trueKeys(e.eligible)...); err != nil {
+				s.releaseClaims(ctx, e)
+				return err
+			}
 		}
 	}
 	err = s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, rec RoomRecord) error {
-		e.ended = map[string]bool{}
+		e.ended, e.next, e.left = map[string]bool{}, new(string), new([]previous)
 		return s.evaluateTx(ctx, tx, rec, e, now)
 	})
 	if err != nil {
 		e.ended = nil
 	}
 	s.releaseClaims(ctx, e)
-	return err
+	switch {
+	case errors.Is(err, ErrConflict):
+		// Somebody joined since the blocks with the next host were read: the next evaluation
+		// hands the room over.
+		return nil
+	case err != nil:
+		return err
+	}
+	s.forgetLeft(ctx, *e.left)
+	if *e.next == "" {
+		return nil
+	}
+	return s.recheckKeeper(ctx, roomID, *e.next)
+}
+
+// trueKeys returns the keys of m whose value is true, in order.
+func trueKeys(m map[string]bool) []string {
+	var out []string
+	for k, v := range m {
+		if v {
+			out = append(out, k)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // claimExpired claims (Heartbeats.claim) the expired sessions of the participations that the
@@ -408,14 +526,17 @@ func (s *Service) succeedTx(ctx context.Context, tx uow.Tx, roomID, host string,
 		return err
 	}
 	if next, ok := successorTx(ps, host, e.eligible); ok {
-		return s.changeHostTx(ctx, tx, roomID, next, voice.HostDisconnected, now)
+		*e.next = next.AccountID
+		*e.left, err = s.replaceHostTx(ctx, tx, roomID, next, voice.HostDisconnected, host, e.blocks, now)
+		return err
 	}
 	_, err = s.endRoomTx(ctx, tx, roomID, voice.EndHostDisconnected, "", now)
 	return err
 }
 
 // hostIneligible moves a room whose host lost the eligibility (ADR-0100 §2) to the earliest
-// eligible co-host, or ends it (host_ineligible). A host who is suspended or deleted also
+// eligible co-host, or ends it (host_ineligible); the participants in a block relation with the
+// new host leave (blocked, §18). A host who is suspended or deleted also
 // leaves (suspended, §11); otherwise the former host stays in the room.
 func (s *Service) hostIneligible(ctx context.Context, roomID, host string, suspended bool) error {
 	ps, err := s.d.Repository.Participants(ctx, nil, roomID)
@@ -426,6 +547,14 @@ func (s *Service) hostIneligible(ctx context.Context, roomID, host string, suspe
 	if err != nil {
 		return err
 	}
+	blocks, err := s.readKeeperBlocks(ctx, ps, trueKeys(eligible)...)
+	if err != nil {
+		return err
+	}
+	leaving := ""
+	if suspended {
+		leaving = host
+	}
 	sessions := map[string]string{}
 	for _, p := range ps {
 		if p.AccountID == host {
@@ -435,7 +564,10 @@ func (s *Service) hostIneligible(ctx context.Context, roomID, host string, suspe
 		}
 	}
 	now := s.now()
-	return s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, rec RoomRecord) error {
+	newHost := ""
+	var left []previous
+	err = s.roomTx(ctx, []string{roomID}, func(tx uow.Tx, rec RoomRecord) error {
+		newHost, left = "", nil
 		switch {
 		case rec.Head.State != voice.StateOpen:
 			return nil
@@ -452,7 +584,8 @@ func (s *Service) hostIneligible(ctx context.Context, roomID, host string, suspe
 			_, err := s.endRoomTx(ctx, tx, roomID, voice.EndHostIneligible, "", now)
 			return err
 		}
-		if err := s.changeHostTx(ctx, tx, roomID, next, voice.HostIneligible, now); err != nil {
+		newHost = next.AccountID
+		if left, err = s.replaceHostTx(ctx, tx, roomID, next, voice.HostIneligible, leaving, blocks, now); err != nil {
 			return err
 		}
 		if _, err := s.d.Repository.DeleteHostGrace(ctx, tx, roomID); err != nil {
@@ -470,4 +603,12 @@ func (s *Service) hostIneligible(ctx context.Context, roomID, host string, suspe
 		}
 		return s.endIfEmptyTx(ctx, tx, roomID, now)
 	})
+	if err != nil {
+		return err
+	}
+	s.forgetLeft(ctx, left)
+	if newHost == "" {
+		return nil
+	}
+	return s.recheckKeeper(ctx, roomID, newHost)
 }

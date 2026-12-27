@@ -27,9 +27,9 @@ import (
 type Notifications interface {
 	List(ctx context.Context, accountID string, q appnotification.Query) ([]notification.Notification, error)
 	// Get returns one of accountID's notifications as List would return it; ErrNotFound otherwise.
-	Get(ctx context.Context, accountID, id string, withoutModerator bool) (notification.Notification, error)
+	Get(ctx context.Context, accountID, id string, omit appnotification.Omit) (notification.Notification, error)
 	ReadMarker(ctx context.Context, accountID string) (notification.ReadMarker, error)
-	UnreadCount(ctx context.Context, accountID string, withoutModerator bool) (int64, error)
+	UnreadCount(ctx context.Context, accountID string, omit appnotification.Omit) (int64, error)
 	MarkRead(ctx context.Context, by appnotification.Reader, lastReadID string) (notification.ReadMarker, error)
 	// ReadOne marks one of the reader's notifications read on its own; ErrNotFound when it is not
 	// the reader's.
@@ -38,10 +38,9 @@ type Notifications interface {
 	ReadOf(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
 	Dismiss(ctx context.Context, accountID, notificationID string) error
 	// ReadSeveral and DismissSeveral are ReadOne and Dismiss of several notifications, all of them
-	// or none; ErrNotFound when one is not the account's, or is a moderator notification
-	// withoutModerator.
-	ReadSeveral(ctx context.Context, by appnotification.Reader, ids []string, withoutModerator bool) error
-	DismissSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error
+	// or none; ErrNotFound when one is not the account's, or omit leaves it out.
+	ReadSeveral(ctx context.Context, by appnotification.Reader, ids []string, omit appnotification.Omit) error
+	DismissSeveral(ctx context.Context, accountID string, ids []string, omit appnotification.Omit) error
 	// ErrorGroupOthers returns how many error groups an admin_error_group of the others folds.
 	ErrorGroupOthers(ctx context.Context, n notification.Notification) (int64, error)
 }
@@ -49,6 +48,17 @@ type Notifications interface {
 // reader is the viewer as the reader of its notifications.
 func (v Viewer) reader() appnotification.Reader {
 	return appnotification.Reader{AccountID: v.AccountID, TokenFamilyID: v.FamilyID}
+}
+
+// omit is what the client of the viewer does not get of its notifications: the moderator
+// notifications stay with the first-party clients, as administration does, whatever the user's
+// roles, and an event_blocked_attendee, which tells of a block, with the tokens that see the blocks.
+func (v Viewer) omit() appnotification.Omit { return NotificationsOmitted(v.FirstParty, v.Scope) }
+
+// NotificationsOmitted returns what a client, this server's own or not, does not get of the
+// notifications with a token of scope.
+func NotificationsOmitted(firstParty bool, scope identity.Scope) appnotification.Omit {
+	return appnotification.Omit{Moderator: !firstParty, BlockedAttendees: !seesBlocks(scope)}
 }
 
 // Severances reads the follows that a local account lost to a suspension (FR-717).
@@ -99,9 +109,8 @@ func (s *Server) ListNotifications(ctx context.Context, req ListNotificationsReq
 		body, headers := s.invalidParameter(ctx, "cursor")
 		return ListNotificationsdefaultApplicationProblemPlusJSONResponse{Body: body, Headers: headers, StatusCode: http.StatusBadRequest}, nil
 	}
-	// One more tells whether a next page exists. The moderator notifications stay with the
-	// first-party clients, as administration does, whatever the user's roles.
-	q := appnotification.Query{Limit: limit + 1, WithoutModerator: !v.FirstParty}
+	// One more tells whether a next page exists.
+	q := appnotification.Query{Limit: limit + 1, Omit: v.omit()}
 	if req.Params.Cursor != nil {
 		q.Before = *req.Params.Cursor
 	}
@@ -185,6 +194,10 @@ func (s *Server) newNotifications(ctx context.Context, viewer Viewer, ns []notif
 		return nil, err
 	}
 	events, err := s.notifiedEvents(ctx, viewer, ns)
+	if err != nil {
+		return nil, err
+	}
+	endedTitles, err := s.endedEventTitles(ctx, viewer, ns)
 	if err != nil {
 		return nil, err
 	}
@@ -404,6 +417,9 @@ func (s *Server) newNotifications(ctx context.Context, viewer Viewer, ns []notif
 			item.EventId = &id
 			if e, ok := events[id]; ok {
 				item.Event = &e
+			}
+			if title, ok := endedTitles[n.ID]; ok {
+				item.EventTitle = &title
 			}
 		}
 		if n.InteractionRequestID != "" {
@@ -799,7 +815,7 @@ func (s *Server) UpdateNotificationMarker(ctx context.Context, req UpdateNotific
 // newNotificationMarker presents the viewer's marker m, with its unread count, as the
 // NotificationMarker schema.
 func (s *Server) newNotificationMarker(ctx context.Context, v Viewer, m notification.ReadMarker) (NotificationMarker, error) {
-	n, err := s.o.Notifications.UnreadCount(ctx, v.AccountID, !v.FirstParty)
+	n, err := s.o.Notifications.UnreadCount(ctx, v.AccountID, v.omit())
 	if err != nil {
 		return NotificationMarker{}, fmt.Errorf("clientapi: the unread notifications of %s: %w", v.AccountID, err)
 	}
@@ -813,14 +829,14 @@ func (s *Server) newNotificationMarker(ctx context.Context, v Viewer, m notifica
 
 // GetNotification serves GET /api/v1/notifications/{id}: one of the viewer's notifications, as
 // ListNotifications presents it. A notification that is not the viewer's, is dismissed, or that
-// the list leaves out (a moderator notification for a third-party client, or one whose post the
+// the list leaves out (one that the viewer's client does not get, or one whose post the
 // viewer may not see or a hide filter matches) is a 404.
 func (s *Server) GetNotification(ctx context.Context, req GetNotificationRequestObject) (GetNotificationResponseObject, error) {
 	v, err := requireViewer(ctx)
 	if err != nil {
 		return nil, err
 	}
-	n, err := s.o.Notifications.Get(ctx, v.AccountID, req.Id, !v.FirstParty)
+	n, err := s.o.Notifications.Get(ctx, v.AccountID, req.Id, v.omit())
 	if err != nil && !errors.Is(err, appnotification.ErrNotFound) {
 		return nil, fmt.Errorf("clientapi: notification %s of %s: %w", req.Id, v.AccountID, err)
 	}
@@ -839,8 +855,8 @@ func (s *Server) GetNotification(ctx context.Context, req GetNotificationRequest
 }
 
 // ReadNotification serves POST /api/v1/notifications/{id}/read: it marks one of the viewer's
-// notifications read, wherever it is in the list. A moderator notification is a 404 to a
-// third-party client, which does not get it (ownNotification).
+// notifications read, wherever it is in the list. One that the viewer's client
+// does not get is a 404 (ownNotification).
 func (s *Server) ReadNotification(ctx context.Context, req ReadNotificationRequestObject) (ReadNotificationResponseObject, error) {
 	v, err := requireViewer(ctx)
 	if err != nil {
@@ -860,8 +876,8 @@ func (s *Server) ReadNotification(ctx context.Context, req ReadNotificationReque
 	return ReadNotification204Response{}, nil
 }
 
-// DismissNotification serves POST /api/v1/notifications/{id}/dismiss; a moderator notification is
-// a 404 to a third-party client, as for ReadNotification.
+// DismissNotification serves POST /api/v1/notifications/{id}/dismiss; one that the
+// viewer's client does not get is a 404, as for ReadNotification.
 func (s *Server) DismissNotification(ctx context.Context, req DismissNotificationRequestObject) (DismissNotificationResponseObject, error) {
 	v, err := requireViewer(ctx)
 	if err != nil {
@@ -885,7 +901,7 @@ func (s *Server) DismissNotification(ctx context.Context, req DismissNotificatio
 const maxNotificationIDs = 100
 
 // ReadNotifications serves POST /api/v1/notifications/read: ReadSeveral of several notifications, all of them or none.
-// A moderator notification is a 404 to a third-party client, as for one.
+// One that the viewer's client does not get is a 404, as for one.
 func (s *Server) ReadNotifications(ctx context.Context, req ReadNotificationsRequestObject) (ReadNotificationsResponseObject, error) {
 	v, err := requireViewer(ctx)
 	if err != nil {
@@ -894,7 +910,7 @@ func (s *Server) ReadNotifications(ctx context.Context, req ReadNotificationsReq
 	if req.Body == nil || len(req.Body.Ids) == 0 || len(req.Body.Ids) > maxNotificationIDs || slices.Contains(req.Body.Ids, "") {
 		return ReadNotificationsdefaultApplicationProblemPlusJSONResponse(s.fieldProblem(ctx, "ids", s.Localizer(ctx).ServerErrorsInvalidValue())), nil
 	}
-	err = s.o.Notifications.ReadSeveral(ctx, v.reader(), knownIDs(req.Body.Ids), !v.FirstParty)
+	err = s.o.Notifications.ReadSeveral(ctx, v.reader(), knownIDs(req.Body.Ids), v.omit())
 	if errors.Is(err, appnotification.ErrNotFound) {
 		body, headers := s.notFound(ctx)
 		return ReadNotificationsdefaultApplicationProblemPlusJSONResponse{Body: body, Headers: headers, StatusCode: http.StatusNotFound}, nil
@@ -906,7 +922,7 @@ func (s *Server) ReadNotifications(ctx context.Context, req ReadNotificationsReq
 }
 
 // DismissNotifications serves POST /api/v1/notifications/dismiss: DismissSeveral of several notifications, all of them or none.
-// A moderator notification is a 404 to a third-party client, as for one.
+// One that the viewer's client does not get is a 404, as for one.
 func (s *Server) DismissNotifications(ctx context.Context, req DismissNotificationsRequestObject) (DismissNotificationsResponseObject, error) {
 	v, err := requireViewer(ctx)
 	if err != nil {
@@ -915,7 +931,7 @@ func (s *Server) DismissNotifications(ctx context.Context, req DismissNotificati
 	if req.Body == nil || len(req.Body.Ids) == 0 || len(req.Body.Ids) > maxNotificationIDs || slices.Contains(req.Body.Ids, "") {
 		return DismissNotificationsdefaultApplicationProblemPlusJSONResponse(s.fieldProblem(ctx, "ids", s.Localizer(ctx).ServerErrorsInvalidValue())), nil
 	}
-	err = s.o.Notifications.DismissSeveral(ctx, v.AccountID, knownIDs(req.Body.Ids), !v.FirstParty)
+	err = s.o.Notifications.DismissSeveral(ctx, v.AccountID, knownIDs(req.Body.Ids), v.omit())
 	if errors.Is(err, appnotification.ErrNotFound) {
 		body, headers := s.notFound(ctx)
 		return DismissNotificationsdefaultApplicationProblemPlusJSONResponse{Body: body, Headers: headers, StatusCode: http.StatusNotFound}, nil
@@ -927,13 +943,13 @@ func (s *Server) DismissNotifications(ctx context.Context, req DismissNotificati
 }
 
 // ownNotification fails with appnotification.ErrNotFound when the client of v does not get the
-// notification id: a moderator notification, for a third-party client. A first-party client goes
-// on to the command, which decides by itself.
+// notification id. A client that gets every notification goes on to the command, which decides by
+// itself.
 func (s *Server) ownNotification(ctx context.Context, v Viewer, id string) error {
-	if v.FirstParty {
+	if v.omit() == (appnotification.Omit{}) {
 		return nil
 	}
-	_, err := s.o.Notifications.Get(ctx, v.AccountID, id, true)
+	_, err := s.o.Notifications.Get(ctx, v.AccountID, id, v.omit())
 	return err
 }
 

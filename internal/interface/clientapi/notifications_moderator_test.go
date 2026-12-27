@@ -14,13 +14,12 @@ import (
 	"github.com/mycroblog/my/internal/interface/clientapi"
 )
 
-// moderatorNotifications is fakeNotifications whose Get leaves the admin_report notifications out
-// when asked to leave the moderator notifications out, as appnotification.Service does.
+// moderatorNotifications is fakeNotifications whose Get leaves out what it is asked to, as appnotification.Service does.
 type moderatorNotifications struct{ *fakeNotifications }
 
-func (f moderatorNotifications) Get(ctx context.Context, accountID, id string, withoutModerator bool) (notification.Notification, error) {
-	n, err := f.fakeNotifications.Get(ctx, accountID, id, withoutModerator)
-	if err == nil && withoutModerator && n.Type == notification.TypeAdminReport {
+func (f moderatorNotifications) Get(ctx context.Context, accountID, id string, omit appnotification.Omit) (notification.Notification, error) {
+	n, err := f.fakeNotifications.Get(ctx, accountID, id, omit)
+	if err == nil && omit.Omits(n.Type) {
 		return notification.Notification{}, appnotification.ErrNotFound
 	}
 	return n, err

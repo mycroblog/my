@@ -12,6 +12,7 @@ import (
 	"github.com/mycroblog/my/internal/app/notification"
 	"github.com/mycroblog/my/internal/app/queue"
 	domainaccount "github.com/mycroblog/my/internal/domain/account"
+	"github.com/mycroblog/my/internal/interface/clientapi"
 	"github.com/mycroblog/my/internal/platform/config"
 )
 
@@ -71,9 +72,14 @@ func (p pushAudience) GrantActive(ctx context.Context, tokenFamilyID string) (bo
 	return p.a.Identity.TokenFamilyActive(ctx, tokenFamilyID)
 }
 
-// FirstParty implements notification.PushAudience.
-func (p pushAudience) FirstParty(ctx context.Context, tokenFamilyID string) (bool, error) {
-	return p.a.Identity.TokenFamilyFirstParty(ctx, tokenFamilyID)
+// Omit implements notification.PushAudience.
+func (p pushAudience) Omit(ctx context.Context, tokenFamilyID string) (notification.Omit, error) {
+	firstParty, err := p.a.Identity.TokenFamilyFirstParty(ctx, tokenFamilyID)
+	if err != nil {
+		return notification.Omit{}, err
+	}
+	scope, err := p.a.Identity.TokenFamilyScope(ctx, tokenFamilyID)
+	return clientapi.NotificationsOmitted(firstParty, scope), err
 }
 
 // Deactivated implements notification.PushAudience.

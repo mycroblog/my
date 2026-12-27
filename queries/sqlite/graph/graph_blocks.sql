@@ -208,3 +208,11 @@ LIMIT sqlc.arg(page_limit);
 -- name: GetBlocksVersion :one
 SELECT CAST(COALESCE((SELECT group_concat(b.id) FROM (SELECT id FROM blocks ORDER BY id DESC LIMIT 16) b), '') AS TEXT) AS newest_blocks,
   CAST(COALESCE((SELECT group_concat(r.block_id) FROM (SELECT block_id FROM block_retractions ORDER BY retracted_at DESC, block_id DESC LIMIT 16) r), '') AS TEXT) AS newest_retractions;
+
+-- ListBlocksBetween returns the blocks in force of an account of the JSON array blockers on an
+-- account of the JSON array blocked.
+-- name: ListBlocksBetween :many
+SELECT blocker_account_id, blocked_account_id, block_id FROM block_edges
+WHERE blocker_account_id IN (SELECT value FROM json_each(CAST(sqlc.arg(blockers) AS TEXT)))
+  AND blocked_account_id IN (SELECT value FROM json_each(CAST(sqlc.arg(blocked) AS TEXT)))
+ORDER BY blocked_account_id, blocker_account_id;

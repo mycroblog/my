@@ -16,6 +16,8 @@ Your browser asks for permission to use the microphone the first time; if you re
 of the browser.
 When you join, your name is listed for everyone who can see the room. You can be in one room at a time: joining another
 room leaves the first ("Move here").
+When someone you block or mute is in the room, the page says so before you join and while you are in it, but not who or
+how many. You can still join, and their voice is not turned off for you.
 
 In a room, people are "Speakers" or "Listeners", and the roles are Host, Co-host, Speaker, and Listener. While you
 speak, "Mute" turns your microphone off and "Unmute" turns it on again. "Raise hand" asks to speak when the room does not
@@ -31,7 +33,8 @@ On a phone or a tablet, a call in the browser or the installed web app ends when
 screen. Keep the page open during the call. The first call on the device tells you so.
 
 If your connection drops, the call shows "Reconnecting...". A call also ends when you join the same room from another
-device, when a host removes you, or when you and the host or a co-host block each other.
+device, when a host removes you, or when a block comes between you and the host or a co-host: the
+room then says only that you can no longer be in it.
 
 ## Starting a room
 

@@ -44,6 +44,16 @@ properties:
     type: array
     items:
       $ref: ./VoiceRoomParticipant.yaml
+  blocks_participant:
+    description: |
+      Whether the user blocks someone in the room; never who, nor how many. Needs `read:blocks` or
+      `write:blocks`, and is omitted without them.
+    type: boolean
+  mutes_participant:
+    description: |
+      Whether the user mutes someone in the room; never who, nor how many. Needs `read:mutes` or
+      `write:mutes`, and is omitted without them.
+    type: boolean
   can_speak:
     description: |
       Whether the user may become a speaker in the room now without raising a hand

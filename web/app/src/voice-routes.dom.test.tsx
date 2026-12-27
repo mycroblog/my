@@ -141,12 +141,12 @@ test("a room that comes again on the next page, its place moved by who joined, i
   expect(roomsIn(main().getByRole("list", { name: "Rooms open now" }))).toEqual(order);
 });
 
-test("before joining, the room shows its speakers and listeners, a participant the reader blocks marked, and that joining lists the reader", async () => {
+test("before joining, the room shows its speakers and listeners, a participant the reader blocks among them with no mark, and that joining lists the reader", async () => {
   await atRoom((fake) => fake.voice.roomId(0));
   expect(main().getByRole("heading", { level: 1 }).textContent).toBe("Morning coffee chat");
   expect(tiles("Speakers")).toEqual(["Sam Rivera, Host", "Mio 澪, Co-host", "Hana 花"]);
-  // The one the reader blocks stays in the list, marked.
-  expect(tiles("Listeners")).toEqual(["Marco", "ليلى Layla, Hand raised", "Ren 蓮", "Kai", "QuickDeals, Blocked"]);
+  // The one the reader blocks stays in the list, as everyone is.
+  expect(tiles("Listeners")).toEqual(["Marco", "ليلى Layla, Hand raised", "Ren 蓮", "Kai", "QuickDeals"]);
   expect(words(screen.getByRole("main"))).toContain(
     "When you join, your name shows in the list of participants for everyone who can see this room.",
   );
@@ -313,6 +313,16 @@ const ends: readonly (readonly [string, Parameters<FakeApi["voice"]["send"]>[0],
     "a host removed them",
     { event: "removed", data: { reason: "removed" } },
     "A host removed you from Morning coffee chat. You cannot join it again.",
+  ],
+  [
+    "they can no longer be in the room",
+    { event: "removed", data: { reason: "unavailable" } },
+    "You can no longer be in Morning coffee chat.",
+  ],
+  [
+    "a server of an earlier version names a block",
+    { event: "removed", data: { reason: "blocked" } },
+    "You can no longer be in Morning coffee chat.",
   ],
   [
     "another device took the call",

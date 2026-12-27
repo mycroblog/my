@@ -279,7 +279,7 @@ func (r voiceRetention) HeldAccountIDs(ctx context.Context) ([]string, error) {
 	return r.a.Moderation.HeldAccountIDs(ctx)
 }
 
-// voiceRelations reads the follows and blocks of the rooms from the graph module.
+// voiceRelations reads the follows, blocks and mutes of the rooms from the graph module.
 type voiceRelations struct{ a *App }
 
 func (r voiceRelations) Follows(ctx context.Context, followerID, followeeID string) (bool, error) {
@@ -299,6 +299,14 @@ func (r voiceRelations) Blocked(ctx context.Context, a, b string) (bool, error) 
 
 func (r voiceRelations) BlockedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
 	return r.a.Graph.BlockedAmong(ctx, accountID, ids)
+}
+
+func (r voiceRelations) BlocksAmong(ctx context.Context, accountID string, ids []string) (blocks, blockedBy map[string]bool, err error) {
+	return r.a.Graph.BlocksAmong(ctx, accountID, ids)
+}
+
+func (r voiceRelations) MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {
+	return r.a.Graph.MutedAmong(ctx, accountID, ids)
 }
 
 func (r voiceRelations) LocalFollowers(ctx context.Context, accountID, before string, limit int) ([]string, string, error) {

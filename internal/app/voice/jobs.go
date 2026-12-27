@@ -286,10 +286,13 @@ func (s *Service) RegisterJobs(reg *queue.JobHandlerRegistry, sched *queue.Sched
 // account in a room; the role changes of moderation.audit_recorded and the revisions of
 // voice_room_starters enqueue JobCheckHosts while rooms are open; and the blocks of
 // graph.blocked between two participants of the same room enqueue JobCheckBlock. Each enqueues
-// in the transaction of its event, and the job applies the change after the commit.
+// in the transaction of its event, and the job applies the change after the commit. The mutes and
+// the lifted blocks of a participant change nobody's place and only signal the room
+// (MarksChanged).
 func (s *Service) RegisterEligibilityProjectors(r *uow.Projectors) {
 	s.registerBlockProjector(r)
 	s.registerBlocksProjector(r)
+	s.registerMarksProjectors(r)
 	r.Register(moderation.EventAccountSuspensionChanged, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		ev := e.(moderation.AccountSuspensionChanged)
 		if !ev.Suspended {

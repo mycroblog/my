@@ -69,7 +69,7 @@ type Members interface {
 	PublicSummary(ctx context.Context) (bool, error)
 }
 
-// Relations reads the follows and blocks between accounts from the graph module; the
+// Relations reads the follows, blocks and mutes between accounts from the graph module; the
 // composition root implements it. Follows count only when accepted.
 type Relations interface {
 	// Follows reports whether followerID follows followeeID.
@@ -80,6 +80,11 @@ type Relations interface {
 	Following(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
 	// BlockedAmong returns which of ids are in a block relation, either way, with accountID.
 	BlockedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
+	// BlocksAmong returns, apart, which of ids accountID blocks and which block it.
+	BlocksAmong(ctx context.Context, accountID string, ids []string) (blocks, blockedBy map[string]bool, err error)
+	// MutedAmong returns which of ids accountID mutes now. A mute only shortens the list and marks
+	// a room: it never decides who sees one (ADR-0100 §18).
+	MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error)
 	// LocalFollowers returns a batch of the local accounts that follow accountID, newest follow
 	// first, after the cursor before ("" for the newest), of at most limit followers read, and
 	// the cursor of the next batch, "" after the last one.
@@ -697,6 +702,51 @@ func (s *Service) visibleAmongRooms(ctx context.Context, accountID string, views
 	out := make(map[string]bool, len(views))
 	for _, v := range views {
 		out[v.ID] = voice.CanSee(policyRoom(v), viewer, facts[v.ID])
+	}
+	return out, nil
+}
+
+// listedAmongRooms reports, by room, whether each room of views is in the list of accountID: one
+// that it sees and whose host it does not mute, unless it is in the room or invited to it
+// (ADR-0100 §18). A mute only shortens the list: it never decides who sees a room (voice.CanSee).
+func (s *Service) listedAmongRooms(ctx context.Context, accountID string, views []RoomView) (map[string]bool, error) {
+	viewer, m, err := s.viewer(ctx, accountID)
+	if err != nil {
+		return nil, err
+	}
+	facts, err := s.factsInRooms(ctx, views, viewer, m)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(views))
+	// muteable are the rooms that a mute of their host takes off the list, by host.
+	muteable := map[string][]string{}
+	var hosts []string
+	for _, v := range views {
+		f, host := facts[v.ID], v.Head.HostAccountID
+		out[v.ID] = voice.CanSee(policyRoom(v), viewer, f)
+		if !out[v.ID] || host == accountID || f.Participant || f.Invited {
+			continue
+		}
+		if muteable[host] == nil {
+			hosts = append(hosts, host)
+		}
+		muteable[host] = append(muteable[host], v.ID)
+	}
+	if len(hosts) == 0 {
+		return out, nil
+	}
+	muted, err := s.d.Relations.MutedAmong(ctx, accountID, hosts)
+	if err != nil {
+		return nil, err
+	}
+	for _, host := range hosts {
+		if !muted[host] {
+			continue
+		}
+		for _, id := range muteable[host] {
+			out[id] = false
+		}
 	}
 	return out, nil
 }

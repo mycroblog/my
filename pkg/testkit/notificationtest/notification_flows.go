@@ -600,7 +600,7 @@ func notificationReads(t *testing.T, e *notificationEnv) {
 
 	checkUnread := func(want int64) {
 		t.Helper()
-		if n, err := e.svc.UnreadCount(ctx, alice, false); err != nil || n != want {
+		if n, err := e.svc.UnreadCount(ctx, alice, appnotification.Omit{}); err != nil || n != want {
 			t.Errorf("UnreadCount = %d, %v; want %d", n, err, want)
 		}
 	}
@@ -643,7 +643,7 @@ func notificationReads(t *testing.T, e *notificationEnv) {
 	if got := e.list(t, alice); !reflect.DeepEqual(got, ns[1:]) {
 		t.Errorf("notifications = %+v, want %+v", got, ns[1:])
 	}
-	if n, err := e.svc.UnreadCount(ctx, bob, false); err != nil || n != 1 {
+	if n, err := e.svc.UnreadCount(ctx, bob, appnotification.Omit{}); err != nil || n != 1 {
 		t.Errorf("UnreadCount(bob) = %d, %v; want 1", n, err)
 	}
 }
@@ -728,7 +728,7 @@ func notificationReadsOutOfOrder(t *testing.T, e *notificationEnv) {
 }
 
 // notificationSeveral checks that several notifications are read and dismissed together, all or
-// none: one that is another account's, missing, or a moderator notification withoutModerator
+// none: one that is another account's, missing, or a moderator notification left out
 // refuses the whole list, and repeating a list, or an ID in it, changes nothing.
 func notificationSeveral(t *testing.T, e *notificationEnv) {
 	ctx := t.Context()
@@ -754,10 +754,10 @@ func notificationSeveral(t *testing.T, e *notificationEnv) {
 
 	type several struct {
 		name string
-		run  func(ctx context.Context, accountID string, ids []string, withoutModerator bool) error
+		run  func(ctx context.Context, accountID string, ids []string, omit appnotification.Omit) error
 	}
-	read, dismiss := several{"ReadSeveral", func(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
-		return e.svc.ReadSeveral(ctx, appnotification.Reader{AccountID: accountID}, ids, withoutModerator)
+	read, dismiss := several{"ReadSeveral", func(ctx context.Context, accountID string, ids []string, omit appnotification.Omit) error {
+		return e.svc.ReadSeveral(ctx, appnotification.Reader{AccountID: accountID}, ids, omit)
 	}}, several{"DismissSeveral", e.svc.DismissSeveral}
 	checkRead := func(want map[string]bool) {
 		t.Helper()
@@ -771,11 +771,11 @@ func notificationSeveral(t *testing.T, e *notificationEnv) {
 		for name, ids := range map[string][]string{
 			"with bob's": {newest, middle, other}, "with bob's first": {other, newest}, "with a missing one": {newest, e.IDs.NewID(), middle},
 		} {
-			if err := op.run(ctx, alice, ids, false); !errors.Is(err, appnotification.ErrNotFound) {
+			if err := op.run(ctx, alice, ids, appnotification.Omit{}); !errors.Is(err, appnotification.ErrNotFound) {
 				t.Errorf("%s %s = %v, want ErrNotFound", op.name, name, err)
 			}
 		}
-		if err := op.run(ctx, alice, []string{newest, report}, true); !errors.Is(err, appnotification.ErrNotFound) {
+		if err := op.run(ctx, alice, []string{newest, report}, appnotification.Omit{Moderator: true}); !errors.Is(err, appnotification.ErrNotFound) {
 			t.Errorf("%s of a moderator notification without them = %v, want ErrNotFound", op.name, err)
 		}
 	}
@@ -791,7 +791,7 @@ func notificationSeveral(t *testing.T, e *notificationEnv) {
 
 	// Reading two, one of them twice, and again.
 	for range 2 {
-		if err := read.run(ctx, alice, []string{newest, report, newest}, false); err != nil {
+		if err := read.run(ctx, alice, []string{newest, report, newest}, appnotification.Omit{}); err != nil {
 			t.Fatalf("ReadSeveral = %v", err)
 		}
 		checkRead(map[string]bool{report: true, newest: true, middle: false, oldest: false})
@@ -804,18 +804,18 @@ func notificationSeveral(t *testing.T, e *notificationEnv) {
 	if _, err := e.svc.MarkRead(ctx, appnotification.Reader{AccountID: alice}, oldest); err != nil {
 		t.Fatalf("MarkRead = %v", err)
 	}
-	if err := read.run(ctx, alice, []string{oldest}, true); err != nil {
+	if err := read.run(ctx, alice, []string{oldest}, appnotification.Omit{Moderator: true}); err != nil {
 		t.Errorf("ReadSeveral of one the marker passed = %v", err)
 	}
 	e.checkUnread(t, alice, 1)
-	if err := read.run(ctx, alice, []string{oldest, middle}, true); err != nil {
+	if err := read.run(ctx, alice, []string{oldest, middle}, appnotification.Omit{Moderator: true}); err != nil {
 		t.Errorf("ReadSeveral with one the marker passed = %v", err)
 	}
 	checkRead(map[string]bool{report: true, newest: true, middle: true, oldest: true})
 	e.checkUnread(t, alice, 0)
 
 	for range 2 {
-		if err := dismiss.run(ctx, alice, []string{report, oldest, oldest}, false); err != nil {
+		if err := dismiss.run(ctx, alice, []string{report, oldest, oldest}, appnotification.Omit{}); err != nil {
 			t.Fatalf("DismissSeveral = %v", err)
 		}
 		if got := e.list(t, alice); !reflect.DeepEqual(got, ns[1:3]) {
@@ -823,7 +823,7 @@ func notificationSeveral(t *testing.T, e *notificationEnv) {
 		}
 	}
 	// One dismissed before goes with one that is not.
-	if err := dismiss.run(ctx, alice, []string{oldest, middle}, true); err != nil {
+	if err := dismiss.run(ctx, alice, []string{oldest, middle}, appnotification.Omit{Moderator: true}); err != nil {
 		t.Errorf("DismissSeveral with a dismissed one = %v", err)
 	}
 	if got := e.list(t, alice); !reflect.DeepEqual(got, ns[1:2]) {
@@ -859,7 +859,7 @@ func notificationSeveralSignals(t *testing.T, e *notificationEnv) {
 		{2, 1}, {stream.MaxNotificationIDs, 1}, {stream.MaxNotificationIDs + 1, 2}, {len(ids), 3},
 	} {
 		e.reads.take()
-		if err := e.svc.ReadSeveral(t.Context(), appnotification.Reader{AccountID: alice}, ids[:tc.read], false); err != nil {
+		if err := e.svc.ReadSeveral(t.Context(), appnotification.Reader{AccountID: alice}, ids[:tc.read], appnotification.Omit{}); err != nil {
 			t.Fatalf("ReadSeveral of %d = %v", tc.read, err)
 		}
 		signals := e.reads.take()
@@ -888,7 +888,7 @@ func (e *notificationEnv) checkListed(t *testing.T, accountID, id string, want b
 
 func (e *notificationEnv) checkUnread(t *testing.T, accountID string, want int64) {
 	t.Helper()
-	if n, err := e.svc.UnreadCount(t.Context(), accountID, false); err != nil || n != want {
+	if n, err := e.svc.UnreadCount(t.Context(), accountID, appnotification.Omit{}); err != nil || n != want {
 		t.Errorf("UnreadCount(%s) = %d, %v; want %d", accountID, n, err, want)
 	}
 }
