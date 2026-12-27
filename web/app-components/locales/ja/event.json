@@ -32,15 +32,15 @@
     "description": "The kind of a place of an event, beside its glyph in the event's line of a list: a voice chat room, a place to meet in person, or a URL online."
   },
   "event.known_attendee": {
-    "defaultMessage": "{who, select, blocks {ブロックしている人が参加者の中にいます。} mutes {ミュートしている人が参加者の中にいます。} other {ブロックやミュートをしている人が参加者の中にいます。}}",
+    "defaultMessage": "{who, select, blocks {参加者の中に、あなたがブロックしている人がいます。} mutes {参加者の中に、あなたがミュートしている人がいます。} other {参加者の中に、あなたがブロックかミュートをしている人がいます。}}",
     "description": "On an event's page, over the reader's answer, before and after they answer: someone who answered going or maybe is an account they block (who: blocks), one they mute (mutes), or both kinds (other). It never says who nor how many."
   },
   "event.known_voter": {
-    "defaultMessage": "{who, select, blocks {ブロックしている人がこの日程調整に答えています。} mutes {ミュートしている人がこの日程調整に答えています。} other {ブロックやミュートをしている人がこの日程調整に答えています。}}",
+    "defaultMessage": "{who, select, blocks {答えた人の中に、あなたがブロックしている人がいます。} mutes {答えた人の中に、あなたがミュートしている人がいます。} other {答えた人の中に、あなたがブロックかミュートをしている人がいます。}}",
     "description": "As event.known_attendee, over the date poll of an event whose date is not fixed: someone who answered the poll."
   },
   "event.unlisted": {
-    "defaultMessage": "{of, select, poll {表示できない回答があります。} other {表示できない参加者がいます。}}",
+    "defaultMessage": "{of, select, poll {表示できない答えがあります。} other {表示できない参加者がいます。}}",
     "description": "Under the list of who goes to an event, or (of: poll) under its date poll, or alone where no one of them can be shown: the counts include someone who is not listed to the reader. It gives no reason and hints at none."
   }
 }

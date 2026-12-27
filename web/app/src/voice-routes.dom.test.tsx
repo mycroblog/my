@@ -315,6 +315,16 @@ const ends: readonly (readonly [string, Parameters<FakeApi["voice"]["send"]>[0],
     "A host removed you from Morning coffee chat. You cannot join it again.",
   ],
   [
+    "they can no longer be in the room",
+    { event: "removed", data: { reason: "unavailable" } },
+    "You can no longer be in Morning coffee chat.",
+  ],
+  [
+    "a server of an earlier version names a block",
+    { event: "removed", data: { reason: "blocked" } },
+    "You can no longer be in Morning coffee chat.",
+  ],
+  [
     "another device took the call",
     { event: "replaced", data: { reason: "replaced" } },
     "You joined Morning coffee chat on another device, so you left it on this one.",

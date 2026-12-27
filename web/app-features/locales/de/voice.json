@@ -223,10 +223,6 @@
     "defaultMessage": "Ausgabe {number}",
     "description": "A choice of the sound output in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
   },
-  "voice.end": {
-    "defaultMessage": "{kind, select, removed {{reason, select, removed {Ein Host hat dich aus {room} entfernt. Du kannst nicht erneut beitreten.} blocked {Du wurdest wegen einer Blockierung aus {room} entfernt.} suspended {Du wurdest aus {room} entfernt, weil dein Konto gesperrt wurde.} disconnected {Du wurdest aus {room} entfernt, weil die Verbindung abgebrochen ist.} other {Du bist nicht mehr in {room}.}}} replaced {Du bist {room} auf einem anderen Gerät beigetreten und hast es daher auf diesem verlassen.} ended {{reason, select, host {Der Host hat {room} beendet.} moderator {Ein Moderator hat {room} beendet.} time_limit {{room} hat sein Zeitlimit erreicht und wurde beendet.} disabled {{room} wurde beendet, weil der Sprachchat auf diesem Server ausgeschaltet wurde.} host_disconnected {{room} wurde beendet, weil der Host die Verbindung verloren hat.} other {{room} wurde beendet.}}} lost {Die Verbindung zu {room} ist abgebrochen.} other {Der Ton von {room} funktioniert nicht mehr, daher bist du nicht mehr darin.}}",
-    "description": "Why the reader is no longer in the voice chat room {room} (its name), on its page and in a toast on the other screens: {kind} removed (with {reason}: removed by a host, blocked, suspended, disconnected), replaced (joined on another device), ended (with {reason}: why the room ended), lost (the server dropped the session), or other (the sound failed)."
-  },
   "voice.end_close": {
     "defaultMessage": "Schließen",
     "description": "The button at the end of the toast that says why the reader is no longer in a voice chat room."

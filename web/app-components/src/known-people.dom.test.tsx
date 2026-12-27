@@ -18,7 +18,7 @@ function said(place: KnownPeoplePlace, people: KnownPeople): string[] {
 test("one sentence says that someone the reader blocks, mutes, or both, is there", () => {
   expect(said("event", { blocks: true })).toEqual(["Someone you block is among the attendees."]);
   expect(said("event", { blocks: false, mutes: true })).toEqual(["Someone you mute is among the attendees."]);
-  expect(said("poll", { blocks: true, mutes: true })).toEqual(["People you block or mute answered this poll."]);
+  expect(said("poll", { blocks: true, mutes: true })).toEqual(["Someone you block or mute answered this poll."]);
   expect(said("room", { blocks: true })).toEqual(["Someone you block is in this room."]);
 });
 
@@ -40,7 +40,7 @@ test("the confirmation of a block tells of the events for an account of this ser
     return screen.getAllByRole("paragraph").map((p) => p.textContent);
   };
   expect(lines(true)).toHaveLength(3);
-  expect(lines(true)[1]).toBe("You leave the upcoming events of theirs that you answered, and they leave yours.");
+  expect(lines(true)[1]).toBe("You leave their upcoming events, and they leave yours.");
   expect(lines(false)).toHaveLength(2);
   expect(lines(false).join(" ")).not.toContain("event");
 });

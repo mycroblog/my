@@ -4,11 +4,11 @@
     "description": "The question of the confirmation before blocking an account. handle is its @handle. The same words as profile.block_confirm_title."
   },
   "block.follows": {
-    "defaultMessage": "お互いのフォローが外れ、ブロックしている間は、どちらからもフォローできず、投稿も見られません。",
+    "defaultMessage": "お互いのフォローが解除され、どちらも相手をフォローしたり、相手の投稿を見たりできなくなります。",
     "description": "The first line of the confirmation before blocking an account: what happens to follows and posts."
   },
   "block.events": {
-    "defaultMessage": "答えていた相手の開始前のイベントから外れます。相手も、あなたのイベントから外れます。",
+    "defaultMessage": "あなたは相手のこれからのイベントから外れ、相手はあなたのイベントから外れます。",
     "description": "The second line of the confirmation before blocking an account of this server: in events that have not started, the reader's answers to events the account organizes or co-organizes are withdrawn, and so are the account's answers to the reader's events. Only accounts of this server answer events."
   },
   "block.undo": {
@@ -20,7 +20,7 @@
     "description": "The button of the confirmation before blocking an account that leaves it undone."
   },
   "block.confirm": {
-    "defaultMessage": "ブロックする",
+    "defaultMessage": "ブロック",
     "description": "The button of the confirmation that blocks the account."
   }
 }

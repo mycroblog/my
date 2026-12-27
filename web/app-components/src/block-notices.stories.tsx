@@ -4,11 +4,11 @@
 // locale; ja, else en), each once and without a reason or a name:
 //
 // - Two notifications of the server, without an account: that the reader can no longer attend an event, which leads
-//   nowhere, as they no longer see it; and that someone they block also goes to an event they answered, which leads to
+//   nowhere, as they no longer see it; and that someone they block joined the attendees of an event they answered, which leads to
 //   the event. Unread, read, with a title that wraps, and without the title of an event deleted since.
 // - The page of a voice chat room the reader can no longer be in, after its call ended so: one sentence.
 //
-// The words are placeholders of the feature's (appfeatures:notifications.kind.*, voice.end).
+// The words are those of the feature's (appfeatures:notifications.kind.*, voice.end).
 
 import { BackButton, Entry, FeedNotice, NoticeLine, ScreenStack, Stack, useLocale } from "@my/design-system";
 import { rootPx } from "@my/design-tokens";
@@ -21,7 +21,7 @@ const words = {
   en: {
     unread: "Unread",
     ended: (title: string) => `You can no longer attend ${title}`,
-    blocked: (title: string) => `Someone you block may also be at ${title}`,
+    blocked: (title: string) => `Someone you block is now among the attendees of ${title}`,
     untitled: "an event",
     title: "Winter meetup",
     long: "Winter meetup of everyone who reads, translates and reviews, and of those who only want the hot chocolate",
@@ -30,13 +30,13 @@ const words = {
   },
   ja: {
     unread: "未読",
-    ended: (title: string) => `${title} に参加できなくなりました`,
-    blocked: (title: string) => `ブロックしている人も ${title} に参加するかもしれません`,
+    ended: (title: string) => `「${title}」に参加できなくなりました`,
+    blocked: (title: string) => `あなたがブロックしている人が「${title}」の参加者に加わりました`,
     untitled: "イベント",
     title: "冬の集まり",
     long: "読む人・訳す人・校正する人と、ホットチョコレートだけ飲みに来る人のための、長い名前の冬の集まり",
     back: "通話",
-    room: "「朝のコーヒー」には参加できなくなりました。",
+    room: "「朝のコーヒー」に参加できなくなりました。",
   },
 } as const;
 

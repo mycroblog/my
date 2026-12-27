@@ -14,7 +14,9 @@ type T = ReturnType<typeof stringsIn>["t"];
 /** The sentence that says why the call in a room ended. */
 export function endSentence({ room, end }: RoomEnd, t: T): string {
   const kind = ["removed", "replaced", "ended", "lost"].includes(end.kind) ? end.kind : "other";
-  return t("voice.end", { kind, reason: end.reason, room });
+  // A server of an earlier version says `blocked`, which the reader must not learn (ADR-0100 §18).
+  const reason = end.reason === "blocked" ? "unavailable" : end.reason;
+  return t("voice.end", { kind, reason, room });
 }
 
 /** The toast of the call that ended, unless the reader is on its room's page (`pathname`); `onOpen` opens the room. */

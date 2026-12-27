@@ -4,11 +4,11 @@
     "description": "The question of the confirmation before blocking an account. handle is its @handle. The same words as profile.block_confirm_title."
   },
   "block.follows": {
-    "defaultMessage": "Follows between you end, and while the block lasts neither of you can follow the other or see their posts.",
+    "defaultMessage": "Follows between you end, and neither of you can follow the other or see their posts.",
     "description": "The first line of the confirmation before blocking an account: what happens to follows and posts."
   },
   "block.events": {
-    "defaultMessage": "You leave the upcoming events of theirs that you answered, and they leave yours.",
+    "defaultMessage": "You leave their upcoming events, and they leave yours.",
     "description": "The second line of the confirmation before blocking an account of this server: in events that have not started, the reader's answers to events the account organizes or co-organizes are withdrawn, and so are the account's answers to the reader's events. Only accounts of this server answer events."
   },
   "block.undo": {

@@ -223,10 +223,6 @@
     "defaultMessage": "輸出 {number}",
     "description": "A choice of the sound output in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
   },
-  "voice.end": {
-    "defaultMessage": "{kind, select, removed {{reason, select, removed {主持人已將你移出 {room}。你無法再次加入。} blocked {你因封鎖而被移出 {room}。} suspended {你因帳號被停權而被移出 {room}。} disconnected {你因連線中斷而被移出 {room}。} other {你已不在 {room} 中。}}} replaced {你在另一台裝置上加入了 {room}，所以已在這台裝置上離開。} ended {{reason, select, host {主持人已結束 {room}。} moderator {版主已結束 {room}。} time_limit {{room} 已達時間上限而結束。} disabled {由於此伺服器已關閉語音聊天，{room} 已結束。} host_disconnected {由於主持人連線中斷，{room} 已結束。} other {{room} 已結束。}}} lost {與 {room} 的連線已中斷。} other {{room} 的聲音已無法運作，所以你已不在其中。}}",
-    "description": "Why the reader is no longer in the voice chat room {room} (its name), on its page and in a toast on the other screens: {kind} removed (with {reason}: removed by a host, blocked, suspended, disconnected), replaced (joined on another device), ended (with {reason}: why the room ended), lost (the server dropped the session), or other (the sound failed)."
-  },
   "voice.end_close": {
     "defaultMessage": "關閉",
     "description": "The button at the end of the toast that says why the reader is no longer in a voice chat room."
