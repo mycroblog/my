@@ -305,7 +305,7 @@ func mediaPrefetchesUnderThePolicy(t *testing.T, e *mediaEnv) {
 
 // mediaEndsFailedPrefetches checks the outcomes of a file that cannot be had: a refused or
 // rejected one, and a gone media file, are done at once; a server that does not answer is retried
-// and done at the last run, except for an image that still lacks a blurhash, which is retried on.
+// and done at the last run, also for an image that still lacks a blurhash.
 func mediaEndsFailedPrefetches(t *testing.T, e *mediaEnv) {
 	p := newPrefetchEnv(t, e, nil)
 	for _, u := range []string{probeMissing, probeCorrupt} {
@@ -344,15 +344,16 @@ func mediaEndsFailedPrefetches(t *testing.T, e *mediaEnv) {
 	}
 
 	bare := p.imageOf(t, p.ids.NewID(), probeDown, "")
-	for _, attempt := range []int{1, appcontent.RemoteImagePrefetchAttempts, 9} {
-		if res := p.handler(t.Context(), p.job(t, bare.MediaID, attempt)); !res.IsRetry() {
-			t.Errorf("run %d of an image without a blurhash = %+v, want Retry", attempt, res)
+	for attempt := 1; attempt <= appcontent.RemoteImagePrefetchAttempts; attempt++ {
+		last := attempt == appcontent.RemoteImagePrefetchAttempts
+		if res := p.handler(t.Context(), p.job(t, bare.MediaID, attempt)); res.IsRetry() == last || res.IsDone() != last {
+			t.Errorf("run %d of an image without a blurhash = %+v, want Done only at the last", attempt, res)
 		}
 	}
 }
 
 // mediaRetriesPrefetchesNotKept checks that a copy that cannot be written is an error of this
-// server: the prefetch is retried, and fails at the last run so that the operators see it.
+// server: the prefetch is retried by the default policy, past the runs of a remote failure.
 func mediaRetriesPrefetchesNotKept(t *testing.T, e *mediaEnv) {
 	store := &flakyBlobs{Store: e.blobs, putFails: func(k string) bool { return strings.HasPrefix(k, "remote/") }}
 	p := newPrefetchEnv(t, e, store)
@@ -360,13 +361,10 @@ func mediaRetriesPrefetchesNotKept(t *testing.T, e *mediaEnv) {
 	if err := p.service.PrefetchRemoteImage(t.Context(), m.MediaID); err == nil || errors.Is(err, appcontent.ErrProxyUpstream) {
 		t.Errorf("PrefetchRemoteImage with a failing blob store = %v, want an error that is not ErrProxyUpstream", err)
 	}
-	for attempt := 1; attempt < appcontent.RemoteImagePrefetchAttempts; attempt++ {
+	for attempt := 1; attempt <= appcontent.RemoteImagePrefetchAttempts+1; attempt++ {
 		if res := p.handler(t.Context(), p.job(t, m.MediaID, attempt)); !res.IsRetry() {
 			t.Errorf("run %d with a failing blob store = %+v, want Retry", attempt, res)
 		}
-	}
-	if res := p.handler(t.Context(), p.job(t, m.MediaID, appcontent.RemoteImagePrefetchAttempts)); !res.IsFail() {
-		t.Errorf("the last run with a failing blob store = %+v, want Fail", res)
 	}
 	p.checkKept(t, "after the failed writes", m, false)
 }

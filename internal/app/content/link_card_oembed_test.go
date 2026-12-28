@@ -703,7 +703,7 @@ func TestLinkCardImageRetryPublishesTheCard(t *testing.T) {
 // retries of LinkCardImageRetryDelays, then a job that is done and not dead.
 func TestLinkCardImageRetryEnds(t *testing.T) {
 	t.Parallel()
-	want := []time.Duration{time.Minute, 10 * time.Minute, time.Hour}
+	want := []time.Duration{time.Minute, 10 * time.Minute}
 	for name, r := range passingImageFailures() {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

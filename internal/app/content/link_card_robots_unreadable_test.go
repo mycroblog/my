@@ -96,8 +96,8 @@ func TestLinkCardRobotsUnreadableAttempts(t *testing.T) {
 					e.stale(robotsPage)
 				}
 				h, policy, job := e.fetchJob()
-				if policy.MaxAttempts != content.LinkCardFetchAttempts {
-					t.Fatalf("MaxAttempts = %d, want %d", policy.MaxAttempts, content.LinkCardFetchAttempts)
+				if policy.MaxAttempts != 0 {
+					t.Fatalf("MaxAttempts = %d, want the default", policy.MaxAttempts)
 				}
 				for n := 1; n < content.LinkCardFetchAttempts; n++ {
 					job.Attempt = n

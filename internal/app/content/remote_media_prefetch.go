@@ -23,8 +23,8 @@ const (
 	JobPrefetchRemoteImage = "media.prefetch_remote_image"
 	// RemoteImagePrefetchAttempts is the number of runs of a JobPrefetchRemoteImage whose remote
 	// server does not answer. After the last the job ends without becoming a dead job: the proxy
-	// still fetches the file when a client asks for it. One that still has to read a blurhash,
-	// which nothing else would, is retried as a JobProbeRemoteImage is.
+	// still fetches the file when a client asks for it. A failure here is retried by the default
+	// policy.
 	RemoteImagePrefetchAttempts = 3
 	// RemoteImagePrefetchConcurrency is how many JobPrefetchRemoteImage a process runs at once; the
 	// others are postponed, so that slow servers never take every slot of worker_job_concurrency.
@@ -64,18 +64,15 @@ func (s *MediaService) handlePrefetchRemoteImage(ctx context.Context, j queue.Jo
 	default:
 		return queue.Postpone(remoteImagePrefetchWait + rand.N(2*remoteImagePrefetchWait)) //nolint:gosec // spreading jobs needs no cryptographic randomness
 	}
-	probing, err := s.prefetch(ctx, p.MediaID)
-	last := !probing && j.Attempt >= RemoteImagePrefetchAttempts
+	err := s.PrefetchRemoteImage(ctx, p.MediaID)
 	switch {
 	case err == nil:
 		return queue.Done()
-	case errors.Is(err, ErrProxyUpstream) && last:
+	case remoteImageEnds(ctx, err, j.Attempt >= RemoteImagePrefetchAttempts):
 		s.d.Logger.InfoContext(ctx, "remote image not prefetched", slog.String("media_id", p.MediaID), slog.Int("attempts", j.Attempt), slog.Any("error", err))
 		return queue.Done()
 	case errors.Is(err, ErrProxyUpstream):
 		return queue.RetryRemote(0, err)
-	case last && ctx.Err() == nil:
-		return queue.Fail(err)
 	}
 	return queue.Retry(0, err)
 }
@@ -91,46 +88,40 @@ func (s *MediaService) handlePrefetchRemoteImage(ctx context.Context, j queue.Jo
 // reached, answers with a 5xx status, or does not send the file within RemoteImagePrefetchTimeout,
 // and with another when a copy cannot be kept.
 func (s *MediaService) PrefetchRemoteImage(ctx context.Context, mediaID string) error {
-	_, err := s.prefetch(ctx, mediaID)
-	return err
-}
-
-// prefetch is PrefetchRemoteImage; probing tells that err came from reading the blurhash.
-func (s *MediaService) prefetch(ctx context.Context, mediaID string) (probing bool, err error) {
 	p := s.d.Proxy
 	if p == nil || p.d.Processor == nil {
-		return false, nil
+		return nil
 	}
 	m, err := s.d.Repository.FindRemoteMedia(ctx, mediaID)
 	switch {
 	case errors.Is(err, ErrNotFound):
-		return false, nil
+		return nil
 	case err != nil:
-		return false, err
+		return err
 	case m.DeclaredMediaType != content.MediaTypeImage:
-		return false, nil
+		return nil
 	}
 	if needsProbe(m) {
 		if served, err := s.probe(ctx, m, RemoteImagePrefetchTimeout); err != nil || !served {
-			return err != nil, err
+			return err
 		}
 	}
 	settings, err := p.d.Settings(ctx)
 	if err != nil {
-		return false, err
+		return err
 	}
 	if keeps, err := p.cacheable(ctx, m, settings.Policy); err != nil || !keeps {
-		return false, err
+		return err
 	}
 	pm, err := p.open(ctx, mediaID, ProxySmall, fetchMode{keep: p.keepNow, timeout: RemoteImagePrefetchTimeout})
 	switch {
 	case errors.Is(err, ErrNotFound):
 		s.d.Logger.DebugContext(ctx, "remote image not prefetched", slog.String("media_id", mediaID), slog.Any("error", err))
-		return false, nil
+		return nil
 	case err != nil:
-		return false, err
+		return err
 	}
-	return false, pm.Body.Close()
+	return pm.Body.Close()
 }
 
 // HomeReach tells what reaches the home timelines. *timeline.Service implements it.
