@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	appfederation "github.com/mycroblog/my/internal/app/federation"
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/pkg/testkit"
 )
@@ -56,6 +57,18 @@ func requestQueries(tracer *testkit.Tracer, clock heldClock, fn func()) int {
 	clock.at.Store(&now)
 	defer clock.at.Store(nil)
 	fn()
+	return queriesIn(tracer, serverTraces(tracer, fn), 0)
+}
+
+// rebuiltQueries is requestQueries for a request whose document the server keeps for
+// DocumentCacheTTL: the second run is at the end of that time, so that it builds the document again.
+func rebuiltQueries(tracer *testkit.Tracer, clock heldClock, fn func()) int {
+	now := clock.base.Now()
+	clock.at.Store(&now)
+	defer clock.at.Store(nil)
+	fn()
+	later := now.Add(appfederation.DocumentCacheTTL)
+	clock.at.Store(&later)
 	return queriesIn(tracer, serverTraces(tracer, fn), 0)
 }
 

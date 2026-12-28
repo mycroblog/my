@@ -524,9 +524,9 @@ func TestEmbeddedNotesReadNoReplies(t *testing.T) {
 		}
 		actor := "https://example.test/ap/actors/" + e.ids["alice"]
 		return map[string]int{
-			"the Create": requestQueries(tracer, clock, func() { e.fetch(post.URI + "/activity") }),
 			"the outbox": requestQueries(tracer, clock, func() { e.fetch(actor + "/outbox?page=true") }),
 			"featured":   requestQueries(tracer, clock, func() { e.fetch(actor + "/featured") }),
+			"the Create": rebuiltQueries(tracer, clock, func() { e.fetch(post.URI + "/activity") }),
 		}
 	}
 	without, with := counts(0), counts(6)
