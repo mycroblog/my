@@ -6,10 +6,10 @@
 // is the site's name, muted, in one line, over the title, strong, in at most two, over the description, muted, in the
 // lines the title leaves of three, so that the card keeps near the height of its square, in the page's language and
 // their own direction; the page's author, when its server confirms them, ends it, read "by" its name. It
-// opens the page in a new tab, and says so. Without an image it is its text alone. A sensitive post's card image is
-// covered as sensitive media is (media.tsx): the line above the card, outside the link, and the image's blurhash in its
-// place, nothing of it loaded until shown, a press on it showing it rather than opening the page. The
-// image has no border and blends into the surface; it is described by the page's own description of it, or is
+// opens the page in a new tab, and says so. Without an image, or with one that fails to load, it is its text alone. A
+// sensitive post's card image is covered as sensitive media is (media.tsx): the line above the card, outside the link,
+// and the image's blurhash in its place, nothing of it loaded until shown, a press on it showing it rather than opening
+// the page. The image has no border and blends into the surface; it is described by the page's own description of it, or is
 // decorative. The link is named by what it shows, in its order: the site, the title, the description, the author.
 
 import { cloneElement, useId, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
@@ -120,12 +120,12 @@ export type CardPicture = Pick<LinkCardProps, "image" | "size" | "sensitive" | "
 
 /**
  * A card, as one link: its picture above or beside its text, on the raised surface; a sensitive one covered, under the
- * line that shows it, outside the link. `link` is the link's element, with its address and how it opens; `after` what a
- * screen reader reads at the link's end.
+ * line that shows it, outside the link. A picture that fails to load leaves the card as one without it. `link` is the
+ * link's element, with its address and how it opens; `after` what a screen reader reads at the link's end.
  */
 export function CardFrame({
   link: element,
-  image,
+  image: given,
   size = "large",
   sensitive = false,
   defaultShown = false,
@@ -141,6 +141,9 @@ export function CardFrame({
   const { lang: reader, direction } = useReader(undefined);
   const { t } = stringsIn(reader);
   const [shown, setShown] = useState(defaultShown);
+  // The source that failed, so that a new source is tried again.
+  const [failed, setFailed] = useState<string>();
+  const image = given?.src === failed ? undefined : given;
   const id = useId();
   const coverable = sensitive && image !== undefined;
   const covered = coverable && !shown;
@@ -175,7 +178,23 @@ export function CardFrame({
             // Nothing of a covered image loads: its blurhash stands in for it.
             <Box as={<Blurhash hash={image.blurhash} />} display="block" full="both" className={s.image()} />
           ) : (
-            <Box as={<img src={image.src} alt={image.alt ?? ""} />} display="block" full="both" className={s.image()} />
+            <Box
+              as={
+                <img
+                  src={image.src}
+                  alt={image.alt ?? ""}
+                  onError={() => {
+                    // The line that covers the image goes with it: focus on it moves to the link, not to the page's top.
+                    if (document.activeElement?.getAttribute("aria-controls") === id)
+                      document.getElementById(id)?.focus();
+                    setFailed(image.src);
+                  }}
+                />
+              }
+              display="block"
+              full="both"
+              className={s.image()}
+            />
           )}
         </Box>
       )}
@@ -185,17 +204,19 @@ export function CardFrame({
       {after}
     </Layout>
   );
-  if (!coverable) return link;
+  if (!sensitive || given === undefined) return link;
   return (
     <Stack gap="media" dir={direction}>
-      <SensitiveLine
-        label={sensitiveLabel([{ kind: "image" }], t)}
-        shown={shown}
-        controls={id}
-        onToggle={() => {
-          setShown(!shown);
-        }}
-      />
+      {coverable && (
+        <SensitiveLine
+          label={sensitiveLabel([{ kind: "image" }], t)}
+          shown={shown}
+          controls={id}
+          onToggle={() => {
+            setShown(!shown);
+          }}
+        />
+      )}
       {link}
     </Stack>
   );

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { describe, expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { describe, expect, spyOn, test } from "bun:test";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { I18nProvider } from "react-aria-components";
@@ -143,5 +143,64 @@ describe("a sensitive card", () => {
 
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByRole("link", { name: /^Field Notes Baking rye at home/ })).not.toBeNull();
+  });
+});
+
+describe("a card whose image fails to load", () => {
+  const other = { ...undescribed, src: "https://my.example/proxy/oats.webp", alt: "A bowl of oats" };
+
+  test.each(["large", "small"] as const)("%s, it is its text alone, and nothing is asked for again", (size) => {
+    const fetched = spyOn(globalThis, "fetch");
+    try {
+      render(<LinkCard {...page} size={size} />);
+      fireEvent.error(screen.getByRole("img"));
+
+      expect(screen.queryByRole("img")).toBeNull();
+      expect(screen.queryByRole("presentation")).toBeNull();
+      expect(
+        screen.getByRole("link", { name: /^Field Notes Baking rye at home What three weeks/ }).getAttribute("href"),
+      ).toBe(page.href);
+      expect(asked()).toEqual([]);
+      expect(fetched).not.toHaveBeenCalled();
+    } finally {
+      fetched.mockRestore();
+    }
+  });
+
+  test("a new image is tried, and the failed one is not on a later render", () => {
+    const { rerender } = render(<LinkCard {...page} />);
+    fireEvent.error(screen.getByRole("img"));
+
+    rerender(<LinkCard {...page} title="Baking rye" />);
+    expect(screen.queryByRole("img")).toBeNull();
+
+    rerender(<LinkCard {...page} image={other} />);
+    expect(screen.getByRole("img", { name: "A bowl of oats" }).getAttribute("src")).toBe(other.src);
+  });
+
+  test("a sensitive one loses the line that covers it too, and focus on the line moves to the link", async () => {
+    const user = userEvent.setup();
+    render(<LinkCard {...page} sensitive />);
+    await user.tab();
+    await user.keyboard("{Enter}");
+    fireEvent.error(screen.getByRole("img"));
+
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: /^Field Notes Baking rye at home/ }));
+  });
+
+  test("a sensitive one leaves focus elsewhere where it is", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Elsewhere</button>
+        <LinkCard {...page} sensitive defaultShown />
+      </>,
+    );
+    await user.tab();
+    fireEvent.error(screen.getByRole("img"));
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Elsewhere" }));
   });
 });
