@@ -77,21 +77,21 @@ import {
   ConfirmDialog,
   dateFormat,
   FeedNotice,
-  Icon,
   IconButton,
   ImagesMove,
+  LinkButton,
   MenuButton,
   MenuGroup,
   MenuItem,
   ModalPresence,
+  NamedGlyph,
   Placeholder,
+  RowItem,
+  RowList,
   ScreenStack,
   TabRow,
   TextButton,
   TextLink,
-  LinkButton,
-  RowItem,
-  RowList,
   useLocale,
   useTimeZone,
 } from "@my/design-system";
@@ -176,7 +176,7 @@ function useShareProfile(account: Account, t: T): () => void {
 function ShareMore({ account, t }: { account: Account; t: T }) {
   const share = useShareProfile(account, t);
   return (
-    <MenuButton icon="more" label={t("profile.more")} tip>
+    <MenuButton icon="more" label={t("profile.more")}>
       <MenuGroup>
         <MenuItem id="share" icon="share" onAction={share}>
           {t("profile.share")}
@@ -711,11 +711,7 @@ function Head({
       name={<AccountName account={account} />}
       marks={
         <>
-          {account.locked && (
-            <span role="img" aria-label={t("profile.locked")}>
-              <Icon name="followers" place="caption" />
-            </span>
-          )}
+          {account.locked && <NamedGlyph icon="followers" label={t("profile.locked")} />}
           {account.bot && <Badge>{t("profile.bot")}</Badge>}
         </>
       }

@@ -5,7 +5,7 @@
 // and the screens change without a transition, but for what lets its images move: always (the profile's head), or
 // while a pointer is over an entry or a touch holds it. That a choice reaches the root is @my/platform's test.
 
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, jest, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Avatar } from "./avatar";
@@ -286,8 +286,17 @@ describe("an entry whose images move while it is hovered", () => {
     fireEvent.pointerDown(first, { pointerType: "touch" });
     expect(moves()).toEqual([true, false, true, false]);
 
-    fireEvent.pointerUp(first, { pointerType: "touch" });
-    expect(moves()).toEqual([false, false, false, false]);
+    jest.useFakeTimers();
+    try {
+      fireEvent.pointerUp(first, { pointerType: "touch" });
+      expect(moves()).toEqual([false, false, false, false]);
+    } finally {
+      // React Aria hears no mouse for 500 ms after a touch, in every test of the process: that ends here.
+      act(() => {
+        jest.advanceTimersByTime(500);
+      });
+      jest.useRealTimers();
+    }
   });
 
   test("a touch that the browser takes over for a scroll stills them", () => {

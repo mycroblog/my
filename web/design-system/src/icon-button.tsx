@@ -6,15 +6,13 @@
 // "1.3万"), from Intl.NumberFormat, so it needs no strings of its own. The name is the label and the count as shown,
 // so that what the reader sees is in it (WCAG 2.5.3); when the compact count rounds, the exact one is its description.
 // The visible count is hidden from assistive technology, which reads it in the name. A toggle (boost, favourite) is on by shape and the text color, with
-// no hue. Inside a surface marked with `markedSurface`, its hover steps a tone down so that it still shows. A glyph
-// whose action the reader may not know at sight (Add to calendar) shows its label in a tooltip while the pointer
-// rests on it or the keyboard focuses it; the tooltip repeats the name, so it describes nothing more.
+// no hue. Inside a surface marked with `markedSurface`, its hover steps a tone down so that it still shows. Its
+// label shows in a tooltip while the pointer rests on it or the keyboard focuses it (tooltip.tsx).
 
-import { Tooltip, TooltipTrigger } from "react-aria-components";
-import { ButtonBase, tooltipLook, type ButtonProps } from "./button";
+import { ButtonBase, type ButtonProps } from "./button";
 import { Icon, type IconName } from "./icons";
 import { useReader } from "./locale";
-import { usePreviewState } from "./preview";
+import { Tip } from "./tooltip";
 
 export type IconButtonProps = Omit<ButtonProps, "kind" | "size" | "children" | "aria-label"> & {
   /** The icon, by its meaning. */
@@ -29,58 +27,35 @@ export type IconButtonProps = Omit<ButtonProps, "kind" | "size" | "children" | "
   locale?: string | undefined;
   /** A finger's target, square, at every pointer, its glyph alone: the action of a row of a table (a date poll's). */
   square?: boolean | undefined;
-  /**
-   * Its label in a tooltip as the pointer rests on it or the keyboard focuses it: a glyph whose action the reader may
-   * not know at sight. A story's hover or keyboard focus (`Preview`) shows it open.
-   */
-  tip?: boolean | undefined;
 };
 
 /** The count as the button shows it, compact in `locale`: "1.2K", "1.3万". */
 export const compactCount = (n: number, locale: string) =>
   new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
-export function IconButton({
-  icon,
-  label,
-  count,
-  pressed,
-  locale,
-  square = false,
-  tip = false,
-  ...rest
-}: IconButtonProps) {
+export function IconButton({ icon, label, count, pressed, locale, square = false, ...rest }: IconButtonProps) {
   const { lang, direction } = useReader(locale);
-  const preview = usePreviewState();
   const shows = count !== undefined && count > 0;
   const shown = shows ? compactCount(count, lang) : "";
   const exact = shows ? new Intl.NumberFormat(lang).format(count) : "";
-  const button = (
-    <ButtonBase
-      {...rest}
-      dir={direction}
-      kind="icon"
-      size={square ? "square" : "icon"}
-      pressed={pressed}
-      tipped={tip}
-      aria-label={shows ? `${label}, ${shown}` : label}
-      aria-description={shown === exact ? undefined : exact}
-    >
-      <Icon name={icon} place="action" on={pressed ?? false} />
-      {shows && (
-        <span aria-hidden="true" lang={lang} className="tabular-nums">
-          {shown}
-        </span>
-      )}
-    </ButtonBase>
-  );
-  if (!tip) return button;
   return (
-    <TooltipTrigger delay={300} {...(preview === "hover" || preview === "focus-visible" ? { isOpen: true } : {})}>
-      {button}
-      <Tooltip className={tooltipLook} offset={8}>
-        <span dir={direction}>{label}</span>
-      </Tooltip>
-    </TooltipTrigger>
+    <Tip label={label}>
+      <ButtonBase
+        {...rest}
+        dir={direction}
+        kind="icon"
+        size={square ? "square" : "icon"}
+        pressed={pressed}
+        aria-label={shows ? `${label}, ${shown}` : label}
+        aria-description={shown === exact ? undefined : exact}
+      >
+        <Icon name={icon} place="action" on={pressed ?? false} />
+        {shows && (
+          <span aria-hidden="true" lang={lang} className="tabular-nums">
+            {shown}
+          </span>
+        )}
+      </ButtonBase>
+    </Tip>
   );
 }

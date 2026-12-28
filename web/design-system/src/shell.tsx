@@ -27,13 +27,14 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type ReactElement,
   type ReactNode,
   type RefObject,
 } from "react";
-import { Button as AriaButton, Link, Tooltip, TooltipTrigger } from "react-aria-components";
+import { Button as AriaButton, Link } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
-import { ButtonBase, heardPointerDown, pressTiming, tooltipLook } from "./button";
+import { ButtonBase, heardPointerDown, pressTiming } from "./button";
 import { Icon, type IconName } from "./icons";
 import { Box, Column, Row, Stack, type Gap } from "./layout";
 import { UnreadMark } from "./list";
@@ -41,6 +42,7 @@ import { useReader } from "./locale";
 import { MenuGroup, MenuItem, MenuSurface } from "./menu";
 import { Placeholder, type PlaceholderState } from "./placeholder";
 import { HeadcountMark, type Headcount } from "./voice";
+import { Tip, TipTarget, useBesidesTip } from "./tooltip";
 
 /**
  * Where a part of the frame sits: in the rail or sidebar, in the tab bar, floating over it, in the Menu (the one menu,
@@ -156,6 +158,8 @@ const nav = tv({
     end: "ms-auto items-center justify-center",
     // The frame's action where it only leads to what the screen holds (`FrameAction`'s `leads`).
     leads: "",
+    // The tooltip that names what is shown as its glyph alone.
+    tip: "",
   },
   variants: {
     place: {
@@ -183,6 +187,8 @@ const nav = tv({
         label: "sr-only desktop:not-sr-only desktop:truncate",
         corner: "inline-flex desktop:hidden",
         end: "hidden desktop:inline-flex",
+        // The sidebar shows the label itself.
+        tip: "desktop:hidden",
       },
       // In the tab bar a place is its glyph alone, as in the rail: a name too small to read is worse than none
       // (ADR-0110 §11), and the label names the place for assistive technology. The item is the bar's height and its
@@ -239,6 +245,57 @@ function EntryLabel({
     <span className={plain ? "" : nav({ place }).label()} aria-hidden={hidden ? "true" : undefined}>
       {children}
     </span>
+  );
+}
+
+/** The tooltip of what the frame shows as its glyph alone, as `as`: none where the frame shows its label. */
+function EntryTip({ place, as }: { place: Place; as: ReactElement<{ className?: unknown }> }) {
+  return <Box as={as} className={nav({ place }).tip()} />;
+}
+
+/**
+ * Names what the frame shows as its glyph alone in a tooltip: beside the rail, toward the content, and over the bars at
+ * the viewport's bottom.
+ */
+function FrameTip({ label, children }: { label: ReactNode; children: ReactNode }) {
+  const place = use(PlaceContext);
+  return (
+    <Tip
+      label={label}
+      placement={place === "side" ? "end" : "top"}
+      place={(bubble) => <EntryTip place={place} as={bubble} />}
+    >
+      {children}
+    </Tip>
+  );
+}
+
+/** A button of the frame inside a `FrameTip`, which repeats its name and so describes nothing. */
+function FrameButton(props: ComponentProps<typeof AriaButton>) {
+  const besidesTip = useBesidesTip();
+  return (
+    <AriaButton
+      {...props}
+      render={(own) => <button {...own} aria-describedby={besidesTip(own["aria-describedby"])} />}
+    />
+  );
+}
+
+/** A link of the frame inside a `FrameTip`, as `FrameButton`. */
+function FrameLink(props: ComponentProps<typeof Link>) {
+  const besidesTip = useBesidesTip();
+  return (
+    <Link
+      {...props}
+      render={(own) => {
+        const described = besidesTip(own["aria-describedby"]);
+        return "href" in own ? (
+          <a {...own} aria-describedby={described} />
+        ) : (
+          <span {...own} aria-describedby={described} />
+        );
+      }}
+    />
   );
 }
 
@@ -1113,11 +1170,6 @@ const stream = tv({
       "size-shell-stream rounded-full bg-surface shadow-[0_0_0_var(--shell-stream-ring)_var(--color-surface)]",
       "forced-color-adjust-none",
     ],
-    // Knocked out, as the call's bar's tooltip, while the pointer hovers the mark's target.
-    tip: [
-      "invisible rounded-control bg-text px-shell-inset py-shell-toast-inset font-sans text-caption text-surface",
-      "group-hover:visible",
-    ],
   },
   variants: {
     state: {
@@ -1145,36 +1197,25 @@ const streamShape: Record<StreamState, ReactNode> = {
 // Where the stream's mark stands: fixed over the screen, centred in the band the frame keeps above it (`--shell-gap`,
 // the main column's top padding), its end on the end of the frame's last column (the viewport's on a phone, the
 // main column's from `tablet`, the column beside it from `wide`), in a target of the least size that the pointer
-// hovers to read its tooltip, which hangs under it, its end on the mark's.
+// hovers to read its tooltip, which hangs under it.
 const streamPlace = tv({
   slots: {
     root: [
-      "group fixed top-[calc(env(safe-area-inset-top)+(var(--shell-gap)-var(--target-minimum))/2)] z-3",
+      "fixed top-[calc(env(safe-area-inset-top)+(var(--shell-gap)-var(--target-minimum))/2)] z-3",
       "flex size-[var(--target-minimum)] items-center justify-center",
       "end-[calc(var(--stream-end)-(var(--target-minimum)-var(--shell-stream))/2)] [--stream-end:var(--shell-edge)]",
       "tablet:[--stream-end:max(var(--shell-edge),calc((100%-var(--shell-rail)-var(--shell-gap)-var(--shell-column))/2))]",
       "desktop:[--stream-end:max(var(--shell-edge),calc((100%-var(--shell-sidebar)-var(--shell-gap-wide)-var(--shell-column))/2))]",
       "wide:[--stream-end:max(var(--shell-edge),calc((100%-var(--shell-sidebar)-2*var(--shell-gap-wide)-var(--shell-column)-var(--shell-aside))/2))]",
     ],
-    tip: "pointer-events-none absolute end-0 top-full mt-shell-item-gap w-max max-w-[var(--menu-min-width)]",
   },
 });
 
-/** The place of the stream's mark, as `as`, with its tooltip `tip` under it (streamPlace). */
-function StreamPlace({
-  as,
-  tip,
-  children,
-}: {
-  as: ReactElement<{ className?: unknown }>;
-  tip: ReactElement<{ className?: unknown }>;
-  children: ReactNode;
-}) {
-  const s = streamPlace();
+/** The place of the stream's mark, as `as` (streamPlace). */
+function StreamPlace({ as, children }: { as: ReactElement<{ className?: unknown }>; children: ReactNode }) {
   return (
-    <Box as={as} className={s.root()}>
+    <Box as={as} className={streamPlace().root()}>
       {children}
-      <Box as={tip} className={s.tip()} />
     </Box>
   );
 }
@@ -1196,18 +1237,13 @@ export function FrameStream({
 }) {
   const s = stream({ state });
   return (
-    <StreamPlace
-      as={<span role="img" aria-label={label} data-frame-stream={state} />}
-      tip={
-        <span className={s.tip()} aria-hidden="true">
-          {label}
-        </span>
-      }
-    >
-      <svg className={s.mark()} viewBox="0 0 10 10" aria-hidden="true">
-        {streamShape[state]}
-      </svg>
-    </StreamPlace>
+    <Tip label={label} placement="bottom">
+      <StreamPlace as={<TipTarget role="img" aria-label={label} {...{ "data-frame-stream": state }} />}>
+        <svg className={s.mark()} viewBox="0 0 10 10" aria-hidden="true">
+          {streamShape[state]}
+        </svg>
+      </StreamPlace>
+    </Tip>
   );
 }
 
@@ -1307,28 +1343,32 @@ export function FrameAction({
   const [open, setOpen] = useState(false);
   if (leads && place === "side")
     return (
-      <LeadEntry
-        as={
-          <AriaButton
-            className={`${entry()} cursor-pointer border-0 bg-transparent font-sans`}
-            aria-label={label}
-            onPress={onPress}
-            render={(props, { isHovered, isPressed, isFocusVisible }) => (
-              <button
-                {...props}
-                {...pressTiming(action, props.disabled)}
-                onPointerDown={heardPointerDown(props)}
-                aria-keyshortcuts={keyshortcuts}
-                data-hovered={isHovered || undefined}
-                data-pressed={isPressed || undefined}
-                data-focus-visible={isFocusVisible || undefined}
-              />
-            )}
-          />
-        }
-        glyph={<Icon name={icon} place="navigation" />}
-        label={label}
-      />
+      <FrameTip label={label}>
+        <LeadEntry
+          as={
+            <AriaButton
+              className={`${entry()} cursor-pointer border-0 bg-transparent font-sans`}
+              aria-label={label}
+              onPress={onPress}
+              render={(props, { isHovered, isPressed, isFocusVisible }) => (
+                <button
+                  {...props}
+                  {...pressTiming(action, props.disabled)}
+                  onPointerDown={heardPointerDown(props)}
+                  // The tooltip repeats the name: it describes nothing.
+                  aria-describedby={undefined}
+                  aria-keyshortcuts={keyshortcuts}
+                  data-hovered={isHovered || undefined}
+                  data-pressed={isPressed || undefined}
+                  data-focus-visible={isFocusVisible || undefined}
+                />
+              )}
+            />
+          }
+          glyph={<Icon name={icon} place="navigation" />}
+          label={label}
+        />
+      </FrameTip>
     );
   const button = (
     <ButtonBase
@@ -1347,7 +1387,9 @@ export function FrameAction({
       </Row>
     </ButtonBase>
   );
-  if (menu === undefined) return button;
+  // Floating with its label, it says it already.
+  const named = float && labelled ? button : <FrameTip label={label}>{button}</FrameTip>;
+  if (menu === undefined) return named;
   return (
     <div
       className="contents"
@@ -1357,7 +1399,7 @@ export function FrameAction({
       }}
     >
       <MenuSurface
-        trigger={button}
+        trigger={named}
         label={menu.label}
         longPress
         placement={float ? "top end" : "bottom start"}
@@ -1465,15 +1507,17 @@ export function NavItem({
   }
   return (
     <NavPlace>
-      <NavEntry
-        place={place}
-        as={<Link className={entry()} href={href} {...(current ? { "aria-current": "page" as const } : {})} />}
-        glyph={<Icon name={icon} place="navigation" on={current} />}
-        corner={shown === undefined ? undefined : countBadge(shown)}
-        label={label}
-        said={shown === undefined ? undefined : countLabel}
-        end={shown === undefined ? undefined : countBadge(shown)}
-      />
+      <FrameTip label={label}>
+        <NavEntry
+          place={place}
+          as={<FrameLink className={entry()} href={href} {...(current ? { "aria-current": "page" as const } : {})} />}
+          glyph={<Icon name={icon} place="navigation" on={current} />}
+          corner={shown === undefined ? undefined : countBadge(shown)}
+          label={label}
+          said={shown === undefined ? undefined : countLabel}
+          end={shown === undefined ? undefined : countBadge(shown)}
+        />
+      </FrameTip>
     </NavPlace>
   );
 }
@@ -1517,16 +1561,18 @@ export function NavMenu({
   const { lang } = useReader(undefined);
   const shown = count !== undefined && count > 0 ? countText(count, lang) : undefined;
   const trigger = (
-    <NavEntry
-      place={place}
-      as={<AriaButton className={`${entry()} cursor-pointer border-0 bg-transparent font-sans`} />}
-      glyph={<Icon name="menu" place="navigation" />}
-      corner={shown === undefined ? undefined : countBadge(shown)}
-      dot={shown === undefined && marked ? <span className={dot()} aria-hidden="true" /> : undefined}
-      label={label}
-      said={marked || shown !== undefined ? markLabel : undefined}
-      end={shown === undefined ? undefined : countBadge(shown)}
-    />
+    <FrameTip label={label}>
+      <NavEntry
+        place={place}
+        as={<FrameButton className={`${entry()} cursor-pointer border-0 bg-transparent font-sans`} />}
+        glyph={<Icon name="menu" place="navigation" />}
+        corner={shown === undefined ? undefined : countBadge(shown)}
+        dot={shown === undefined && marked ? <span className={dot()} aria-hidden="true" /> : undefined}
+        label={label}
+        said={marked || shown !== undefined ? markLabel : undefined}
+        end={shown === undefined ? undefined : countBadge(shown)}
+      />
+    </FrameTip>
   );
   return (
     <NavPlace>
@@ -1573,7 +1619,6 @@ const call = tv({
     // Turning on the sound the browser held back: a button of its glyph and its words wherever there is room for them.
     hear: "box-border inline-flex flex-none items-center justify-center gap-icon-button-gap",
     hearLabel: "",
-    tooltip: "max-w-[var(--menu-min-width)]",
   },
   variants: {
     place: {
@@ -1615,7 +1660,6 @@ const call = tv({
           "desktop:pointer-coarse:h-icon-button-touch",
         ],
         buttonLabel: "desktop:not-sr-only",
-        tooltip: "desktop:hidden",
       },
       tabs: {},
       float: {},
@@ -1657,7 +1701,6 @@ const callLook = tv({
       "cursor-pointer rounded-control border-0 bg-text font-sans text-caption font-label text-surface",
       "outline-hidden data-pressed:translate-y-press data-focus-visible:shadow-focus",
     ],
-    tooltip: tooltipLook,
     // The room's glyph while the call connects again: a spinner of its size.
     spinner: [
       "box-border size-icon-action rounded-full border-spinner border-solid border-spinner-track border-t-current",
@@ -1693,8 +1736,7 @@ function CallPart({
     | "button"
     | "buttonLabel"
     | "hear"
-    | "hearLabel"
-    | "tooltip";
+    | "hearLabel";
   as: ReactElement<{ className?: unknown }>;
   /** The browser holds the room's sound back, and hearing is a part of the bar. */
   held?: boolean | undefined;
@@ -1763,7 +1805,7 @@ export function CallBar({
   const look = callLook();
   const held = hear !== undefined;
   const hearing = hear !== undefined && (
-    <CallPart part="hear" held as={<AriaButton className={look.hear()} onPress={hear.onPress} />}>
+    <CallPart part="hear" held as={<FrameButton className={look.hear()} onPress={hear.onPress} />}>
       <Icon name="hear" place="action" />
       <CallPart part="hearLabel" as={<span />}>
         {hear.label}
@@ -1771,7 +1813,7 @@ export function CallBar({
     </CallPart>
   );
   const link = (
-    <CallPart part="room" as={<Link className={look.room()} href={href} />}>
+    <CallPart part="room" as={<FrameLink className={look.room()} href={href} />}>
       <CallPart part="glyph" as={<span />}>
         {busy ? <span className={look.spinner()} aria-hidden="true" /> : <Icon name="live" place="action" />}
       </CallPart>
@@ -1817,16 +1859,19 @@ export function CallBar({
     >
       {place === "dock" && hearing}
       {place === "side" ? (
-        <TooltipTrigger delay={300}>
+        <FrameTip
+          label={
+            <>
+              <Box as="span" display="block" className="font-label" dir="auto">
+                {room}
+              </Box>
+              {count !== undefined && `${count.label} · `}
+              <bdi>{detail}</bdi>
+            </>
+          }
+        >
           {link}
-          <CallPart part="tooltip" as={<Tooltip className={look.tooltip()} placement="end" offset={8} />}>
-            <Box as="span" display="block" className="font-label" dir="auto">
-              {room}
-            </Box>
-            {count !== undefined && `${count.label} · `}
-            <bdi>{detail}</bdi>
-          </CallPart>
-        </TooltipTrigger>
+        </FrameTip>
       ) : (
         link
       )}
@@ -1837,24 +1882,28 @@ export function CallBar({
         </CallPart>
       )}
       <CallPart part="actions" as={<span />}>
-        {place !== "dock" && hearing}
+        {place !== "dock" && hear !== undefined && <FrameTip label={hear.label}>{hearing}</FrameTip>}
         {onMic !== undefined && (
-          <CallPart
-            part="button"
-            as={<AriaButton className={look.button()} onPress={onMic} data-on={muted || undefined} />}
-          >
-            <Icon name="microphone" place="action" on={muted === true} />
+          <FrameTip label={micLabel}>
+            <CallPart
+              part="button"
+              as={<FrameButton className={look.button()} onPress={onMic} data-on={muted || undefined} />}
+            >
+              <Icon name="microphone" place="action" on={muted === true} />
+              <CallPart part="buttonLabel" as={<span />}>
+                {micLabel}
+              </CallPart>
+            </CallPart>
+          </FrameTip>
+        )}
+        <FrameTip label={leaveLabel}>
+          <CallPart part="button" as={<FrameButton className={look.button()} onPress={onLeave} />}>
+            <Icon name="leave" place="action" />
             <CallPart part="buttonLabel" as={<span />}>
-              {micLabel}
+              {leaveLabel}
             </CallPart>
           </CallPart>
-        )}
-        <CallPart part="button" as={<AriaButton className={look.button()} onPress={onLeave} />}>
-          <Icon name="leave" place="action" />
-          <CallPart part="buttonLabel" as={<span />}>
-            {leaveLabel}
-          </CallPart>
-        </CallPart>
+        </FrameTip>
       </CallPart>
     </CallPart>
   );

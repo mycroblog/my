@@ -108,7 +108,7 @@ test("a tip shows its label in a tooltip as the keyboard focuses it, and names t
   render(
     <>
       <button type="button">Before</button>
-      <IconButton icon="addToCalendar" label="Add to calendar" tip />
+      <IconButton icon="addToCalendar" label="Add to calendar" />
     </>,
   );
   const button = screen.getByRole("button", { name: "Add to calendar" });
@@ -135,7 +135,7 @@ test("a tip shows its label in a tooltip as the pointer rests on it", async () =
   render(
     <>
       <p>Elsewhere</p>
-      <IconButton icon="addToCalendar" label="Add to calendar" tip />
+      <IconButton icon="addToCalendar" label="Add to calendar" />
     </>,
   );
   // React Aria opens a tooltip on hover once the pointer has moved on the page.

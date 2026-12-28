@@ -9,7 +9,7 @@
 // and truncates at its end.
 
 import type { ReactNode } from "react";
-import { Box, Excerpt, Faces, Icon, Row, Stack, Stamp, UnreadMark, useLocale } from "@my/design-system";
+import { Box, Excerpt, Faces, Icon, NamedGlyph, Row, Stack, Stamp, UnreadMark, useLocale } from "@my/design-system";
 
 /** The first three of a conversation's people as faces in a row (avatars at a row's size), each a little over the next. */
 export function ConversationFaces({ children }: { children: readonly ReactNode[] }) {
@@ -193,9 +193,7 @@ export function ConversationReply({
             <Icon name="direct" place="caption" />
           </Row>
         ) : (
-          <Row as="span" inline rigid role="img" aria-label={visibility}>
-            <Icon name="direct" place="caption" />
-          </Row>
+          <NamedGlyph icon="direct" label={visibility} />
         )}
         <Box as="bdi" shrink lines={1}>
           {to}

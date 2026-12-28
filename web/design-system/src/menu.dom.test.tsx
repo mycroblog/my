@@ -461,6 +461,10 @@ test("a long press opens the menu, and its release neither closes it nor runs th
     expect(screen.getByRole("menu", { name: "Reactions" })).not.toBeNull();
     expect(likes).toEqual([]);
   } finally {
+    // React Aria hears no mouse for 500 ms after a touch, in every test of the process: that ends here.
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
     jest.useRealTimers();
   }
 });

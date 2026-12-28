@@ -73,14 +73,14 @@ export function EventMenu({
   );
   if (!managesEvent(event))
     return (
-      <MenuButton icon="more" label={t("events.more")} tip open={open} onOpenChange={onOpenChange}>
+      <MenuButton icon="more" label={t("events.more")} open={open} onOpenChange={onOpenChange}>
         {share}
         {report}
       </MenuButton>
     );
   const organizer = event.viewer.organizer;
   return (
-    <MenuButton icon="more" label={t("events.more")} tip open={open} onOpenChange={onOpenChange}>
+    <MenuButton icon="more" label={t("events.more")} open={open} onOpenChange={onOpenChange}>
       {share}
       <MenuGroup>
         <MenuItem id="edit" icon="edit" href={eventEditPath(event.id)}>

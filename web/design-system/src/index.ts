@@ -460,3 +460,4 @@ export { RelativeTime, type RelativeTimeProps } from "./time";
 export { dateFormat, instantAt, TimeZoneProvider, timeZoneName, useTimeZone, wallTime, type WallTime } from "./zone";
 // The app's router reaches the links of the parts through React Aria's RouterProvider, which the app places.
 export { I18nProvider, RouterProvider as NavigationProvider, useLocale } from "react-aria-components";
+export { NamedGlyph } from "./tooltip";
