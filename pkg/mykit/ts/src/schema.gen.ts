@@ -3014,9 +3014,11 @@ export interface paths {
          * @description Registers the browser's push subscription (`PushSubscription.toJSON()`, subscribed with
          *     the instance's `push_server_key`) for the user's notifications of the `alerts` types,
          *     replacing the grant's earlier subscription and any subscription with the same endpoint.
-         *     Sending it again with other `alerts` changes the types. With `notifications_read`, the
+         *     Sending it again with other `alerts` changes the types. With `alerts_except`, it takes every
+         *     type but those, the ones that later versions add included. With `notifications_read`, the
          *     subscription is also told when the user reads notifications on another device. The endpoint must be an
-         *     `https` URL; an invalid endpoint, key, or type is a 422 that names the property. A 404
+         *     `https` URL; an invalid endpoint or key is a 422 that names the property; a type that the server
+         *     does not know is left out. A 404
          *     means that the instance sends no Web Push (`Instance.push_server_key` is omitted).
          */
         put: operations["putPushSubscription"];
@@ -16438,6 +16440,9 @@ export interface components {
              *     - `translation`: the translation of statuses through this server (`translateStatus`).
              *     - `web_push_notifications_read`: a Web Push subscription can ask to be told when the user reads
              *       notifications on another device (`PushSubscriptionRequest.notifications_read`).
+             *     - `web_push_every_type`: a Web Push subscription can ask for every notification type
+             *       (`PushSubscriptionRequest.alerts_except`), and `alerts` can name types that the server does
+             *       not know.
              */
             features: string[];
             /**
@@ -18963,8 +18968,17 @@ export interface components {
              * @description The push service URL of the browser's subscription.
              */
             endpoint: string;
-            /** @description The notification types that are pushed, in a stable order. */
+            /**
+             * @description The notification types that are pushed, in a stable order: those of the request without the
+             *     ones that the server does not know or the client does not get. With `alerts_except`, every
+             *     type that is pushed now.
+             */
             alerts: components["schemas"]["NotificationType"][];
+            /**
+             * @description The types that a subscription to every type leaves out, in a stable order, with those that the
+             *     server does not know; omitted when the subscription is to the types of `alerts` alone.
+             */
+            alerts_except?: string[];
             /** @description Whether a message is pushed when the user reads notifications on another device. */
             notifications_read: boolean;
             /**
@@ -18986,10 +19000,20 @@ export interface components {
             endpoint: string;
             keys: components["schemas"]["PushSubscriptionKeys"];
             /**
-             * @description The notification types to push, each at most once; empty pushes none. A third-party
-             *     client's subscription leaves out the moderator notification types.
+             * @description The notification types to push, each at most once; empty pushes none. A type that the server
+             *     does not know is left out while `Instance.features` lists `web_push_every_type`; a server
+             *     without it refuses the request. A third-party client's subscription leaves out the moderator
+             *     notification types.
              */
             alerts: components["schemas"]["NotificationType"][];
+            /**
+             * @description Subscribes to every notification type but these, whatever `alerts` names: also to the types
+             *     that later versions of the server add, without subscribing again. Empty leaves out none;
+             *     omitted, `alerts` tells the types. A type that the server does not know is kept, and left out
+             *     once the server has it. The types that the client does not get are not pushed. Offered while
+             *     `Instance.features` lists `web_push_every_type`; a server without it ignores the member.
+             */
+            alerts_except?: string[];
             /**
              * @description Whether to push a message when the user reads notifications on another device, whatever
              *     `alerts` names; false when omitted, also when the subscription had it. The message tells the

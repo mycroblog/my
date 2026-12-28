@@ -32,7 +32,7 @@ type PushFactory func(t *testing.T) PushHarness
 // PushSubscriptionContract verifies the Web Push subscriptions of a database adapter together
 // with the notification module's PushService (FR-206): one subscription per grant and per
 // endpoint, the alerts in a stable order, changing the alerts of a grant's browser in place,
-// the subscriptions that take a type, deleting the subscription of a grant, and the push job,
+// the subscriptions that take a type, those that take every type but some, deleting the subscription of a grant, and the push job,
 // which sends to a subscription that takes the type while its grant is active, sends nothing
 // once the subscription is gone, and deletes a subscription that the push service reports gone
 // or whose grant has ended.
@@ -44,6 +44,7 @@ func PushSubscriptionContract(t *testing.T, newHarness PushFactory) {
 	}{
 		{"KeepsOneSubscriptionPerGrantAndEndpoint", pushSubscriptions},
 		{"ListsTheSubscriptionsOfAType", pushSubscriptionIDs},
+		{"TakesEveryTypeButTheExceptions", pushEveryType},
 		{"RejectsInvalidSubscriptions", pushRejects},
 		{"SendsOnlyToLiveSubscriptions", pushJobs},
 	}
@@ -231,6 +232,76 @@ func pushSubscriptionIDs(t *testing.T, e *pushEnv) {
 	}
 }
 
+// pushEveryType checks a subscription to every type: it takes also a type that this version does not
+// know, but none of its exceptions, which are kept when they are unknown, and go with it.
+func pushEveryType(t *testing.T, e *pushEnv) {
+	const addedLater, exceptLater = notification.Type("added_later"), notification.Type("poke")
+	family, endpoint := testkit.NamedID("family-every"), "https://push.example.net/every"
+	subscribe := func(except ...notification.Type) notification.PushSubscription {
+		t.Helper()
+		s, err := e.svc.Subscribe(t.Context(), appnotification.SubscribeInput{
+			AccountID: contractPushAcct, TokenFamilyID: family, Endpoint: endpoint, KeyP256DH: contractPushP256DH, KeyAuth: contractPushAuth,
+			Alerts: []notification.Type{notification.TypeMention}, EveryType: true, Except: except,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := e.ofFamily(t, family); !reflect.DeepEqual(got, s) {
+			t.Errorf("FindPushSubscriptionOfFamily = %+v, want %+v", got, s)
+		}
+		return s
+	}
+	takes := func(typ notification.Type) bool {
+		t.Helper()
+		var one []string
+		var several map[string][]string
+		if err := e.h.UnitOfWork.Tx(t.Context(), func(tx uow.Tx) (err error) {
+			if one, err = e.h.Push.PushSubscriptionIDs(t.Context(), tx, contractPushAcct, typ); err != nil {
+				return err
+			}
+			several, err = e.h.Push.PushSubscriptionIDsOf(t.Context(), tx, []string{contractPushAcct}, typ)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if len(one) != len(several[contractPushAcct]) {
+			t.Errorf("%s: PushSubscriptionIDs = %v, PushSubscriptionIDsOf = %v", typ, one, several)
+		}
+		return len(one) == 1
+	}
+	check := func(want map[notification.Type]bool) {
+		t.Helper()
+		for typ, w := range want {
+			if got := takes(typ); got != w {
+				t.Errorf("takes %s = %v, want %v", typ, got, w)
+			}
+		}
+	}
+	first := subscribe(exceptLater, notification.TypeBoost)
+	if want := []notification.Type{notification.TypeBoost, exceptLater}; !reflect.DeepEqual(first.Except, want) {
+		t.Errorf("exceptions = %v, want %v", first.Except, want)
+	}
+	check(map[notification.Type]bool{notification.TypeMention: true, notification.TypeFollow: true, addedLater: true, notification.TypeBoost: false, exceptLater: false})
+
+	// Registering again replaces the exceptions, and naming the types ends taking every type.
+	if again := subscribe(); again.ID != first.ID {
+		t.Errorf("ID = %s after the change, want %s", again.ID, first.ID)
+	}
+	check(map[notification.Type]bool{notification.TypeBoost: true, exceptLater: true})
+	e.subscribe(t, family, endpoint, notification.TypeFollow, exceptLater)
+	got, _ := e.ofFamily(t, family)
+	if got.EveryType || !reflect.DeepEqual(got.Alerts, []notification.Type{notification.TypeFollow}) {
+		t.Errorf("subscription = %+v, want follow alone, without the unknown type", got)
+	}
+	check(map[notification.Type]bool{notification.TypeFollow: true, notification.TypeMention: false, addedLater: false})
+
+	subscribe(notification.TypeBoost)
+	if err := e.svc.Unsubscribe(t.Context(), family); err != nil {
+		t.Fatal(err)
+	}
+	check(map[notification.Type]bool{notification.TypeMention: false})
+}
+
 func pushRejects(t *testing.T, e *pushEnv) {
 	cases := []struct {
 		name string
@@ -241,7 +312,7 @@ func pushRejects(t *testing.T, e *pushEnv) {
 		{"relative endpoint", appnotification.SubscribeInput{Endpoint: "/push", KeyP256DH: contractPushP256DH, KeyAuth: contractPushAuth}, notification.ErrInvalidPushEndpoint},
 		{"short key", appnotification.SubscribeInput{Endpoint: "https://push.example.net/1", KeyP256DH: "BCVx", KeyAuth: contractPushAuth}, notification.ErrInvalidPushKey},
 		{"short auth", appnotification.SubscribeInput{Endpoint: "https://push.example.net/1", KeyP256DH: contractPushP256DH, KeyAuth: "BTBZ"}, notification.ErrInvalidPushKey},
-		{"unknown type", appnotification.SubscribeInput{Endpoint: "https://push.example.net/1", KeyP256DH: contractPushP256DH, KeyAuth: contractPushAuth, Alerts: []notification.Type{"poke"}}, notification.ErrInvalidType},
+		{"exception that is no name", appnotification.SubscribeInput{Endpoint: "https://push.example.net/1", KeyP256DH: contractPushP256DH, KeyAuth: contractPushAuth, EveryType: true, Except: []notification.Type{"Poke!"}}, notification.ErrInvalidPushExceptions},
 	}
 	for _, tc := range cases {
 		tc.in.AccountID, tc.in.TokenFamilyID = contractPushAcct, testkit.NamedID("family")

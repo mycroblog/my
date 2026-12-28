@@ -99,4 +99,5 @@ type PushSubscription struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 	NotificationsRead  bool
+	EveryType          bool
 }

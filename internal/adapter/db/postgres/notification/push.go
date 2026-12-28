@@ -24,13 +24,16 @@ func (r *Repository) SavePushSubscription(ctx context.Context, tx uow.Tx, s noti
 	if err := q.DeletePushSubscriptionAlertsReplacedBy(ctx, replaced); err != nil {
 		return postgres.Wrap(err, "delete replaced push subscription alerts")
 	}
+	if err := q.DeletePushSubscriptionExceptionsReplacedBy(ctx, notificationgen.DeletePushSubscriptionExceptionsReplacedByParams(replaced)); err != nil {
+		return postgres.Wrap(err, "delete replaced push subscription exceptions")
+	}
 	if err := q.DeletePushSubscriptionsReplacedBy(ctx, notificationgen.DeletePushSubscriptionsReplacedByParams(replaced)); err != nil {
 		return postgres.Wrap(err, "delete replaced push subscriptions")
 	}
 	err = q.InsertPushSubscription(ctx, notificationgen.InsertPushSubscriptionParams{
 		ID: s.ID, AccountID: s.AccountID, OauthTokenFamilyID: s.TokenFamilyID, Endpoint: s.Endpoint,
 		KeyP256dh: s.KeyP256DH, KeyAuth: s.KeyAuth, CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
-		NotificationsRead: s.NotificationsRead,
+		NotificationsRead: s.NotificationsRead, EveryType: s.EveryType,
 	})
 	if err != nil {
 		return postgres.Wrap(err, "insert push subscription")
@@ -39,6 +42,12 @@ func (r *Repository) SavePushSubscription(ctx context.Context, tx uow.Tx, s noti
 		err := q.InsertPushSubscriptionAlert(ctx, notificationgen.InsertPushSubscriptionAlertParams{SubscriptionID: s.ID, NotificationType: string(t)})
 		if err != nil {
 			return postgres.Wrap(err, "insert push subscription alert")
+		}
+	}
+	for _, t := range s.Except {
+		err := q.InsertPushSubscriptionException(ctx, notificationgen.InsertPushSubscriptionExceptionParams{SubscriptionID: s.ID, NotificationType: string(t)})
+		if err != nil {
+			return postgres.Wrap(err, "insert push subscription exception")
 		}
 	}
 	return nil
@@ -52,6 +61,9 @@ func (r *Repository) DeletePushSubscription(ctx context.Context, tx uow.Tx, id s
 	}
 	if err := q.DeletePushSubscriptionAlerts(ctx, id); err != nil {
 		return false, postgres.Wrap(err, "delete push subscription alerts")
+	}
+	if err := q.DeletePushSubscriptionExceptions(ctx, id); err != nil {
+		return false, postgres.Wrap(err, "delete push subscription exceptions")
 	}
 	rows, err := q.DeletePushSubscription(ctx, id)
 	if err != nil {
@@ -88,22 +100,37 @@ func (r *Repository) FindPushSubscriptionOfFamily(ctx context.Context, tokenFami
 	return r.pushSubscription(ctx, row)
 }
 
-// pushSubscription reads the alerts of row and puts them in the order of notification.Types.
+// pushSubscription reads the alerts of row, in the order of notification.Types, or the exceptions of
+// one that takes every type.
 func (r *Repository) pushSubscription(ctx context.Context, row notificationgen.PushSubscription) (notification.PushSubscription, error) {
 	types, err := r.db.reader().ListPushSubscriptionAlerts(ctx, row.ID)
 	if err != nil {
 		return notification.PushSubscription{}, postgres.Wrap(err, "list push subscription alerts")
 	}
-	alerts := make([]notification.Type, len(types))
-	for i, t := range types {
-		alerts[i] = notification.Type(t)
-	}
-	alerts, _ = notification.NormalizeAlerts(alerts)
-	return notification.PushSubscription{
+	sub := notification.PushSubscription{
 		ID: row.ID, AccountID: row.AccountID, TokenFamilyID: row.OauthTokenFamilyID, Endpoint: row.Endpoint,
-		KeyP256DH: row.KeyP256dh, KeyAuth: row.KeyAuth, Alerts: alerts, NotificationsRead: row.NotificationsRead,
+		KeyP256DH: row.KeyP256dh, KeyAuth: row.KeyAuth, Alerts: notification.NormalizeAlerts(notificationTypes(types)),
+		NotificationsRead: row.NotificationsRead, EveryType: row.EveryType,
 		CreatedAt: postgres.UTC(row.CreatedAt), UpdatedAt: postgres.UTC(row.UpdatedAt),
-	}, nil
+	}
+	if !sub.EveryType {
+		return sub, nil
+	}
+	except, err := r.db.reader().ListPushSubscriptionExceptions(ctx, row.ID)
+	if err != nil {
+		return notification.PushSubscription{}, postgres.Wrap(err, "list push subscription exceptions")
+	}
+	sub.Except, err = notification.NormalizeExceptions(notificationTypes(except))
+	return sub, err
+}
+
+// notificationTypes returns stored names as types.
+func notificationTypes(names []string) []notification.Type {
+	out := make([]notification.Type, len(names))
+	for i, name := range names {
+		out[i] = notification.Type(name)
+	}
+	return out
 }
 
 // PushSubscriptionIDsOf implements notification.PushRepository.

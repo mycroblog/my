@@ -60,6 +60,7 @@ var featureOptions = map[string]func(*clientapi.Options){
 	"tips":                        func(o *clientapi.Options) { o.Tips = &fakeTips{} },
 	"web_push":                    func(o *clientapi.Options) { o.Push = featurePush{key: "BPublicKey"} },
 	"web_push_notifications_read": func(o *clientapi.Options) { o.Push = featurePush{key: "BPublicKey"} },
+	"web_push_every_type":         func(o *clientapi.Options) { o.Push = featurePush{key: "BPublicKey"} },
 	"translation": func(o *clientapi.Options) {
 		o.Translations = featureTranslations{providers: []translation.Provider{featureProvider}}
 	},
@@ -143,7 +144,7 @@ func TestInstanceFeatures(t *testing.T) {
 		{"supporters disabled", []func(*clientapi.Options){func(o *clientapi.Options) { o.Supporters = featureSupporters{on: false} }}, nil},
 		{"tips enabled", []func(*clientapi.Options){featureOptions["tips"]}, []string{"tips"}},
 		{"tips disabled", []func(*clientapi.Options){func(o *clientapi.Options) { o.Tips = &fakeTips{disabled: true} }}, nil},
-		{"web push with a key", []func(*clientapi.Options){featureOptions["web_push"]}, []string{"web_push", "web_push_notifications_read"}},
+		{"web push with a key", []func(*clientapi.Options){featureOptions["web_push"]}, []string{"web_push", "web_push_notifications_read", "web_push_every_type"}},
 		{"web push without a key", []func(*clientapi.Options){func(o *clientapi.Options) { o.Push = featurePush{} }}, nil},
 		{"a translation provider", []func(*clientapi.Options){featureOptions["translation"]}, []string{"translation"}},
 		{"no translation provider", []func(*clientapi.Options){func(o *clientapi.Options) {
@@ -170,6 +171,7 @@ func TestInstanceFeaturesAgreeWithTheirFields(t *testing.T) {
 		"tips":                        func(i clientapi.Instance) bool { return i.TipsEnabled },
 		"web_push":                    func(i clientapi.Instance) bool { return i.PushServerKey != nil && *i.PushServerKey != "" },
 		"web_push_notifications_read": func(i clientapi.Instance) bool { return i.PushServerKey != nil && *i.PushServerKey != "" },
+		"web_push_every_type":         func(i clientapi.Instance) bool { return i.PushServerKey != nil && *i.PushServerKey != "" },
 		"translation":                 func(i clientapi.Instance) bool { return len(i.Translation.Providers) > 0 },
 	}
 	for _, f := range clientapi.Features() {

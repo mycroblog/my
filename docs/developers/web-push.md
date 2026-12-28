@@ -7,6 +7,20 @@ An app can have the server push the user's notifications to a device with standa
 `PUT /api/v1/push/subscription` (scope `push`), naming the notification types in `alerts`. Each grant has one
 subscription, which ends when the grant ends or the push service reports it gone.
 
+## Choosing the types
+
+While `features` lists `web_push_every_type`, one request works whatever types the server knows:
+
+- `alerts` can name types that the server does not know. It leaves them out, and `alerts` of the answer lists the types
+  that are pushed.
+- `alerts_except` subscribes to every type but the ones it names, and `alerts` of the request then does not matter. A type
+  that a later version of the server adds is pushed without subscribing again, unless `alerts_except` names it: the server
+  keeps the names it does not know. An empty list leaves out nothing. Expect messages of a `type` that your app does not
+  know, and show their `title`.
+
+Types that your app does not get, because it is a third-party client or its token lacks a scope, are never pushed, however
+you subscribe. A server without `web_push_every_type` answers `422` to a type it does not know and ignores `alerts_except`.
+
 ## The message
 
 The server sends one message for each new notification of a type the subscription takes. Its body is encrypted with

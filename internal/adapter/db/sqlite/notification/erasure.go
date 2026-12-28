@@ -45,7 +45,7 @@ func (r *Repository) EraseNotificationsOf(ctx context.Context, tx uow.Tx, accoun
 	if err := q.EraseNotificationSettingsOf(ctx, accountID); err != nil {
 		return 0, sqlite.Wrap(err, "erase notification settings")
 	}
-	if err := sqlite.RunSteps(ctx, accountID, "erase push subscriptions", q.ErasePushSubscriptionAlertsOf, q.ErasePushSubscriptionsOf); err != nil {
+	if err := sqlite.RunSteps(ctx, accountID, "erase push subscriptions", q.ErasePushSubscriptionAlertsOf, q.ErasePushSubscriptionExceptionsOf, q.ErasePushSubscriptionsOf); err != nil {
 		return 0, err
 	}
 	viewer, err := q.EraseNotificationExclusionsAsViewer(ctx, notificationgen.EraseNotificationExclusionsAsViewerParams{AccountID: accountID, Lim: lim})
