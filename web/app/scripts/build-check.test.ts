@@ -120,6 +120,13 @@ test("an admin, moderation or settings screen in a chunk an entry imports static
   );
 });
 
+test("the landing page in a chunk an entry imports statically is a problem", () => {
+  write("assets/shared.js.map", JSON.stringify({ sources: ["../../web/app/src/shell/landing.tsx"] }));
+  const problems = buildProblems(dir);
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toStartWith("assets/shared.js, which index.html loads with the page, holds shell/landing.tsx: ");
+});
+
 test("a build in which no source map names a screen is a problem: the check would pass whatever the chunks hold", () => {
   rmSync(join(dir, "assets/profile.js.map"));
   const problems = buildProblems(dir);
