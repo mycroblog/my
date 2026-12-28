@@ -83,6 +83,10 @@
     "defaultMessage": "{at} von {length}",
     "description": "What a screen reader reads for the time of an attached sound in a post, in place of the visible 0:07 / 3:12: at is how far it has played, length its whole length, both as a player shows them (0:07, 3:12)."
   },
+  "media.audio_position": {
+    "defaultMessage": "Wiedergabeposition",
+    "description": "The screen reader's name of the bar of an attached sound in a post that shows how far it has played and moves it; its value is read as media.audio_time."
+  },
   "media.audio": {
     "defaultMessage": "Audio",
     "description": "What an attached sound without a description is called, in the row that plays it."

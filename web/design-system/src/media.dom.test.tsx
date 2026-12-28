@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, test } from "bun:test";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { I18nProvider } from "react-aria-components";
@@ -49,6 +49,23 @@ const inLocale = (locale: string, node: ReactNode) => render(<I18nProvider local
 
 /** A video or a sound has no role to find it by: the players of the document, in its order. */
 const players = <K extends "video" | "audio">(kind: K) => Array.from(document.getElementsByTagName(kind));
+
+/** The bar of the document's one sound. */
+const position = () => screen.getByRole<HTMLInputElement>("slider", { name: "Playback position" });
+
+/** The document's one sound has loaded: its file's length, and how far the browser can seek in it. */
+const loads = ({ duration, seekableTo }: { duration: number; seekableTo: number }) => {
+  const [player] = players("audio");
+  if (player === undefined) throw new Error("no sound is drawn");
+  Object.defineProperty(player, "readyState", { configurable: true, value: 1 });
+  Object.defineProperty(player, "duration", { configurable: true, value: duration });
+  Object.defineProperty(player, "seekable", {
+    configurable: true,
+    value: { length: 1, start: () => 0, end: () => seekableTo },
+  });
+  fireEvent.loadedMetadata(player);
+  return player;
+};
 
 /** Every address the document would have the browser fetch from the media's server. */
 const asked = () =>
@@ -185,7 +202,7 @@ describe("each kind of media", () => {
     // It says what a press does by its name, not by a state.
     expect(play.hasAttribute("aria-pressed")).toBe(false);
     expect(screen.getByText("Rain on a tin roof")).not.toBeNull();
-    expect(screen.getByText("0:00 of 3:12")).not.toBeNull();
+    expect(position().getAttribute("aria-valuetext")).toBe("0:00 of 3:12");
     const [player] = players("audio");
     expect(player?.getAttribute("src")).toBe("https://m.example/s.mp3");
     expect(player?.preload).toBe("none");
@@ -201,6 +218,49 @@ describe("each kind of media", () => {
 
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Pause audio" }));
     expect(screen.queryByRole("button", { name: "Play audio" })).toBeNull();
+  });
+
+  test("the bar of a sound moves its position before it plays, and says it as a time", () => {
+    render(<AudioRow item={sound} />);
+    const [player] = players("audio");
+
+    fireEvent.change(position(), { target: { value: "96" } });
+
+    expect(player?.currentTime).toBe(96);
+    expect(position().getAttribute("aria-valuetext")).toBe("1:36 of 3:12");
+    expect(screen.getByText("1:36 / 3:12")).not.toBeNull();
+  });
+
+  test("a sound of an unknown length takes its file's once it loads, and its position moves from then on", () => {
+    render(<AudioRow item={{ ...sound, duration: undefined }} />);
+    expect(position().disabled).toBe(true);
+
+    loads({ duration: 61, seekableTo: 61 });
+
+    expect(position().disabled).toBe(false);
+    expect(position().max).toBe("61");
+    expect(position().getAttribute("aria-valuetext")).toBe("0:00 of 1:01");
+  });
+
+  test("the position of a sound stays the reader's to move while its file begins to load", () => {
+    render(<AudioRow item={sound} />);
+    const [player] = players("audio");
+    if (player === undefined) throw new Error("no sound is drawn");
+
+    fireEvent.progress(player);
+
+    expect(position().disabled).toBe(false);
+  });
+
+  test("a sound the browser cannot seek shows its position, which the reader cannot move", () => {
+    render(<AudioRow item={sound} />);
+
+    const player = loads({ duration: 192, seekableTo: 0 });
+    player.currentTime = 48;
+    fireEvent.timeUpdate(player);
+
+    expect(position().disabled).toBe(true);
+    expect(position().getAttribute("aria-valuetext")).toBe("0:48 of 3:12");
   });
 
   test("a sound without a description says its kind", () => {
@@ -248,7 +308,7 @@ describe("each kind of media", () => {
     expect(screen.getByRole("button", { name: "画像を開く: A ridge at dawn" })).not.toBeNull();
     expect(screen.getByRole("button", { name: "動画を再生: Waves at dusk" })).not.toBeNull();
     expect(screen.getByRole("button", { name: "音声を再生" })).not.toBeNull();
-    expect(screen.getByText("3:12 中 0:00")).not.toBeNull();
+    expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toBe("3:12 中 0:00");
     expect(screen.getByRole("link", { name: /^添付ファイルを開く/ })).not.toBeNull();
   });
 

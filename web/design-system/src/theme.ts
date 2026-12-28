@@ -204,6 +204,10 @@ const theme = {
     // A mark's padding around an action-sized glyph, so that its disc is as large as one around a caption-sized glyph.
     "media-mark-glyph": "calc(0.375em - (var(--icon-action) - var(--icon-caption)) / 2)",
     "media-track": "0.1875rem",
+    "media-thumb": "0.75rem",
+    "media-thumb-half": "0.375rem",
+    // Half of the thumb a browser draws on a range input (16 px).
+    "media-seek-reach": "0.5rem",
     "media-line": "calc((var(--control-timeline-height) - 1lh) / 2)",
     "viewer-bar": ref("--viewer-bar"),
     "viewer-inset": ref("--viewer-inset"),
