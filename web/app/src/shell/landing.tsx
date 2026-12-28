@@ -41,7 +41,6 @@ import {
   ServerMark,
   useLocale,
 } from "@my/design-system";
-import { useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useStrings } from "../locale";
 import type { MessageId } from "../messages.gen";
@@ -59,16 +58,6 @@ import {
 import { everyFeature, FeatureTiles, type Feature } from "./landing-tiles";
 import { pageServer, wordmark } from "./pages";
 import { placeOf } from "./places";
-
-/** The address of the landing page for everyone. */
-const landingPath = "/landing";
-
-/**
- * Whether the router shows the landing page's own route (routes/landing.tsx), by the matches it renders, not by its
- * location, as the welcome step's (`useShowsWelcome`): the page stays outside the frame until the next screen is there.
- */
-export const useShowsLanding = () =>
-  useRouterState({ select: (state) => state.matches.at(-1)?.routeId === landingPath });
 
 /** What the account part of the landing page offers in a registration mode. */
 export type AccountOffer = {
