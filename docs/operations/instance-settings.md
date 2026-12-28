@@ -696,8 +696,8 @@ Until one is set, the built-in mycroblog images are used, and clearing one bring
   The files of earlier revisions stay, so emails already sent keep their logo.
 - With an icon set, the HTML shell links its PNG favicons, its SVG, and its 180 px `apple-touch-icon`, the Web App Manifest lists
   its 512 px, 192 px, maskable, and SVG icons in that order (other fediverse servers take the first one as this server's icon),
-  and `/apple-touch-icon.png` returns the 180 px version. The shell's ETag changes with the images, and the shell's shared cache
-  lasts a few minutes as with the theme. An installed app picks up a new icon on Android when Chrome next checks the manifest;
+  and `/apple-touch-icon.png` returns the 180 px version, `/favicon.ico` the 32 and 48 px ones. The shell's ETag
+  changes with the images, and the shell's shared cache lasts a few minutes as with the theme. An installed app picks up a new icon on Android when Chrome next checks the manifest;
   on desktops the app keeps its old icon until it is installed again.
 - `GET /api/v1/instance` returns `icon`, `logo`, and `logo_dark` with the URL of the SVG, the URL and size of each PNG version,
   and the revision; each is left out while the built-in image is in use.

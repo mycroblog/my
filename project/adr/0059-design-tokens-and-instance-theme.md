@@ -163,6 +163,7 @@ instance モジュールが持つ。テーブルの形は `schema/09-instance/<d
   外枠の ETag にブランドのリビジョンを足す。
 - **固定のパス**: iOS などは `link` がなくても `/apple-touch-icon.png` を探し、ほかのクライアントは `/favicon.ico` を探すことがある。
   アイコンがあるときは `/apple-touch-icon.png` を管理者の 180 px の版で返す（`no-cache` と ETag で再検証、`cacheRevalidate` と同じ）。
+  `/favicon.ico` は管理者のアイコンの `favicon-32` と `favicon-48` の PNG をそのまま収めた ICO で、アイコンがないときは組み込みのアイコンで返す（1 時間キャッシュしてよい）。
 - **Web App Manifest**: `icons` を `pwa-512`・`pwa-192`・`maskable-512`・SVG（`sizes: "any"`）の順にする（最初を PNG にするのは、Misskey が最初のアイコンをサーバーのアイコンにするため）。
   インストール済みの PWA は、Android では Chrome が manifest を確かめたときに替わるが、デスクトップの Chrome はアイコンを替えない（入れ直すまで古いアイコン）。
 - **リンクプレビュー**: `og:image` の順に、`preview_image` と `thumbnail` の次・組み込みの画像の前として `preview-1200x630` を入れる（ADR-0028 §2）。

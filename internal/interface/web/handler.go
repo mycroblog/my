@@ -84,8 +84,8 @@ type Options struct {
 	// Brands returns the instance's own icon and logos (ADR-0059). The shell, the manifest, and
 	// /apple-touch-icon.png use the icon's files instead of the build's, the runtime config names
 	// the logos, and link previews fall back to the logo's preview image before the built-in one.
-	// It is called per request, so that a change applies without a restart; nil means the
-	// built-in images.
+	// It is called per request, but for /favicon.ico, which is made from the icon and kept for
+	// FaviconKeep, so that a change applies without a restart; nil means the built-in images.
 	Brands func(ctx context.Context) (instance.Brands, error)
 	// BrandFile returns the record of a file of a brand revision, current or not, for PathBrand,
 	// and the BrandOpener that reads its content, or false when there is none; nil serves no brand
@@ -124,7 +124,8 @@ type Options struct {
 	// (ADR-0057). It is called per request, so that a change applies without a restart; nil
 	// reads every setting as its default, which denies search engines and AI.
 	Settings func(ctx context.Context) (instance.Settings, error)
-	// Now returns the current time, for the expiry of security.txt; nil means time.Now.
+	// Now returns the current time, for the expiry of security.txt and of the kept /favicon.ico; nil
+	// means time.Now.
 	Now func() time.Time
 
 	// NotFound writes the 404 response of the server, for paths the web client does not own.
@@ -162,7 +163,7 @@ const (
 )
 
 // Handler serves the web client. Its ServeHTTP serves the shell at SPA routes, and the
-// files at the root of the build (sw.js, icon.svg).
+// files at the root of the build (sw.js, icon.svg) and /favicon.ico.
 type Handler struct {
 	o    Options
 	tags entryTags
@@ -191,6 +192,8 @@ type Handler struct {
 	previewVersion string
 	// brandFiles keeps the content of the brand files served.
 	brandFiles *brandCache
+	// favicon keeps the /favicon.ico made from the brand icon.
+	favicon faviconCache
 }
 
 // localizedDocuments are the documents that depend on the default locale, and the instance
@@ -676,6 +679,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if name := strings.TrimPrefix(p, "/"); name != "" && !strings.Contains(name, "/") {
+		if name == faviconPath {
+			h.serveFavicon(w, r)
+			return
+		}
 		if name == appleTouchIconPath && h.serveAppleTouchIcon(w, r) {
 			return
 		}
@@ -772,6 +779,11 @@ func (h *Handler) webManifest(w http.ResponseWriter, r *http.Request) {
 // fail answers a document that cannot be rendered with 500 after logging it.
 func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	h.o.Logger.ErrorContext(r.Context(), "web: render failed", slog.Any("error", err))
+	internalError(w)
+}
+
+// internalError answers 500, which no cache keeps.
+func internalError(w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store")
 	http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 }
