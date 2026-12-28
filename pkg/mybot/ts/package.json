@@ -34,7 +34,7 @@
   },
   "dependencies": {
     "@mycroblog/mykit": "workspace:*",
-    "croner": "11.2.0"
+    "croner": "11.2.1"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
