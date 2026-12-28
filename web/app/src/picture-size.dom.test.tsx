@@ -13,7 +13,7 @@ import { createAppData, watchServer } from "@my/app-data";
 import { createFakeApi, fakeOrigin, type FakeOptions } from "@my/e2e/fake";
 import { createClient } from "@mycroblog/mykit";
 import { screen, within } from "@testing-library/react";
-import { main, renderApp } from "./test/app";
+import { main, renderApp, type TestApp } from "./test/app";
 import { feedOf, postOf } from "./test/posts";
 import type { FakeApp } from "./test/server";
 
@@ -82,16 +82,22 @@ test("with no choice kept, a post's pictures are drawn as before: a video plays 
   expect(pictures(await yukis(tide))).toEqual([`Play video: ${dusk}`, "Open video"]);
 });
 
-test("Small, chosen in the display settings, makes the posts' pictures tiles with no reload, a tile opens the viewer at its picture, and Large puts the box back", async () => {
+/** Chooses `size` in the display settings, and returns how many requests the app had sent before it. */
+async function choose(app: TestApp, on: { sent: string[] }, size: "Small" | "Large"): Promise<number> {
+  const row = await main().findByRole<HTMLSelectElement>("combobox", { name: "Images and videos in posts" });
+  const before = on.sent.length;
+  await app.user.selectOptions(row, size);
+  return before;
+}
+
+test("Small, chosen in the display settings, makes the posts' pictures tiles with no reload, and Large puts the box back", async () => {
   forgetting();
   const on = recording({ viewer: "hana" });
   const app = await renderApp("/", { on });
   expect(pictures(await yukis(tide))).toEqual([`Play video: ${dusk}`, "Open video"]);
 
   await app.navigate("/settings/display");
-  const row = () => main().findByRole<HTMLSelectElement>("combobox", { name: "Images and videos in posts" });
-  const before = on.sent.length;
-  await app.user.selectOptions(await row(), "Small");
+  const before = await choose(app, on, "Small");
 
   // A screen the app had not read yet, which it asks the server for: the post's thread draws tiles too.
   await app.navigate(app.fake.postPath("yuki-walk"));
@@ -100,9 +106,25 @@ test("Small, chosen in the display settings, makes the posts' pictures tiles wit
   await app.navigate("/");
 
   // The video is a tile that opens it: nothing plays in the timeline.
-  const video = await yukis(tide);
-  expect(pictures(video)).toEqual([`Open video: ${dusk}`]);
+  expect(pictures(await yukis(tide))).toEqual([`Open video: ${dusk}`]);
   expect(pictures(await yukis(walk))).toEqual([ridge, sea, loaf].map((alt) => `Open image: ${alt}`));
+
+  await app.navigate("/settings/display");
+  await choose(app, on, "Large");
+  await app.navigate("/");
+  expect(pictures(await yukis(tide))).toEqual([`Play video: ${dusk}`, "Open video"]);
+
+  // The app went on asking the server (the thread): nothing it sent says the choice.
+  expect(on.sent.length).toBeGreaterThan(before);
+  expect(carrying(on.sent.slice(before))).toEqual([]);
+});
+
+test("a tile opens the viewer at its picture, a video's too, and no request says the choice", async () => {
+  forgetting();
+  const on = recording({ viewer: "hana" });
+  const app = await renderApp("/settings/display", { on });
+  const before = await choose(app, on, "Small");
+  await app.navigate("/");
 
   await app.user.click(within(await yukis(walk)).getByRole("button", { name: `Open image: ${sea}` }));
   const media = within(await screen.findByRole("dialog", { name: "Media" }));
@@ -110,20 +132,12 @@ test("Small, chosen in the display settings, makes the posts' pictures tiles wit
   expect(media.getByRole("paragraph").textContent).toBe(sea);
   await app.user.keyboard("{Escape}");
 
-  const tile = within(video).getByRole("button", { name: `Open video: ${dusk}` });
+  const tile = within(await yukis(tide)).getByRole("button", { name: `Open video: ${dusk}` });
   await app.user.click(tile);
   const whole = within(await screen.findByRole("dialog", { name: "Media" }));
   expect(whole.getByRole("paragraph").textContent).toBe(dusk);
   await app.user.click(whole.getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog", { name: "Media" })).toBeNull();
   expect(app.focused()).toBe(tile);
-
-  await app.navigate("/settings/display");
-  await app.user.selectOptions(await row(), "Large");
-  await app.navigate("/");
-  expect(pictures(await yukis(tide))).toEqual([`Play video: ${dusk}`, "Open video"]);
-
-  // The app went on asking the server (the thread): nothing it sent says the choice.
-  expect(on.sent.length).toBeGreaterThan(before);
   expect(carrying(on.sent.slice(before))).toEqual([]);
 });
