@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -40,6 +41,7 @@ type prefetchNet struct {
 	bounds   map[string]time.Duration
 	entered  chan string
 	gate     chan struct{}
+	down     atomic.Bool // every request is answered with 503
 }
 
 func (n *prefetchNet) Do(ctx context.Context, req *kernel.HTTPRequest) (*kernel.HTTPResponse, error) {
@@ -48,6 +50,8 @@ func (n *prefetchNet) Do(ctx context.Context, req *kernel.HTTPRequest) (*kernel.
 	n.boundsMu.Unlock()
 	res, err := n.probeNet.Do(ctx, req)
 	switch {
+	case n.down.Load():
+		return &kernel.HTTPResponse{StatusCode: http.StatusServiceUnavailable, Header: http.Header{}, URL: req.URL, Body: http.NoBody}, nil
 	case strings.HasPrefix(req.URL, prefetchSlow):
 		n.entered <- req.URL
 		select {
@@ -125,12 +129,19 @@ type prefetchEnv struct {
 	proxy           *appcontent.MediaProxy
 	service         *appcontent.MediaService
 	handler         queue.Handler
+	jobHandlers     *queue.JobHandlerRegistry
 	previews, blobs *boundWatch
 }
 
 // newPrefetchEnv returns a prefetchEnv whose copies go to store, the environment's blob storage
-// when nil.
+// when nil. Its proxy remembers no failures.
 func newPrefetchEnv(t *testing.T, e *mediaEnv, store blob.Store) *prefetchEnv {
+	t.Helper()
+	return newPrefetchEnvWith(t, e, store, nil)
+}
+
+// newPrefetchEnvWith is newPrefetchEnv with a proxy that remembers the failures in kv.
+func newPrefetchEnvWith(t *testing.T, e *mediaEnv, store blob.Store, kv kernel.KeyValueStore) *prefetchEnv {
 	t.Helper()
 	if store == nil {
 		store = e.blobs
@@ -149,7 +160,7 @@ func newPrefetchEnv(t *testing.T, e *mediaEnv, store blob.Store) *prefetchEnv {
 			defer p.mu.Unlock()
 			return p.settings, nil
 		},
-		UnitOfWork: e.h.UnitOfWork, Blobs: watchedBlobs{store, p.blobs}, Clock: e.clock, Outbox: p.outbox, ProfileImages: e.referrers,
+		UnitOfWork: e.h.UnitOfWork, Blobs: watchedBlobs{store, p.blobs}, Clock: e.clock, KV: kv, Outbox: p.outbox, ProfileImages: e.referrers,
 		Keys: [][]byte{bytes.Repeat([]byte("k"), 32)}, BaseURL: "https://social.example",
 		Processor: watchedPreviews{watch: p.previews},
 	})
@@ -169,7 +180,7 @@ func newPrefetchEnv(t *testing.T, e *mediaEnv, store blob.Store) *prefetchEnv {
 	if !ok {
 		t.Fatalf("RegisterJobs registers no handler of %s", appcontent.JobPrefetchRemoteImage)
 	}
-	p.handler = h
+	p.handler, p.jobHandlers = h, reg
 	return p
 }
 

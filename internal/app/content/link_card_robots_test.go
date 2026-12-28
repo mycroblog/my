@@ -933,6 +933,8 @@ type robotsCardRepo struct {
 	cards   map[string]domain.LinkCard
 	media   map[string]domain.LinkCardMedia
 	deleted int
+	// upsertErr fails every write of a card.
+	upsertErr error
 }
 
 func (r *robotsCardRepo) setLink(id, u string) {
@@ -997,6 +999,9 @@ func (r *robotsCardRepo) FindLinkCard(_ context.Context, u string) (domain.LinkC
 func (r *robotsCardRepo) UpsertLinkCard(_ context.Context, _ uow.Tx, c domain.LinkCard) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.upsertErr != nil {
+		return r.upsertErr
+	}
 	r.cards[c.URL] = c
 	return nil
 }
