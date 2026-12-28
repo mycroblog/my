@@ -9,6 +9,7 @@
 //   - no chunk that an entry loads with the page holds the code of an admin, moderation or settings screen, which loads
 //     as the screen opens (@my/app-features, settings/screen.tsx and staff/screen.tsx): told by the sources that the
 //     chunks' source maps name, which the build checked is made with;
+//   - nor the landing page (web/app, shell/landing.tsx), which loads with the routes that show it, told the same way;
 //   - no entry loads more scripts with the page than its budget (entryScripts): each is a request of a first visit;
 //   - neither the auth nor the payment entry loads the app's chunk with the page;
 //   - no chunk imports itself through others: a module of such a cycle can run before what it needs.
@@ -33,6 +34,9 @@ const lexicalMarker = "data-lexical-editor";
 
 /** A source of the features' settings or staff's screens, as a source map names it; the group is its path. */
 const screenSource = /(?:^|\/)app-features\/src\/((?:settings|staff)\/.+)$/;
+
+/** The landing page's source, as a source map names it. */
+const landingSource = /(?:^|\/)app\/src\/(shell\/landing\.tsx)$/;
 
 /**
  * The sources among them that are no screen, which the app loads with the page: the lists of the entries, the loaders
@@ -166,19 +170,22 @@ function eagerLexicalProblems(dir: string): string[] {
   return problems;
 }
 
-/** The admin, moderation and settings screens' sources in the script at `file` of the build in `dir`, by its map. */
+/**
+ * The sources of the landing page and of the admin, moderation and settings screens in the script at `file` of the
+ * build in `dir`, by its map.
+ */
 function screensIn(dir: string, file: string): string[] {
   const map = join(dir, `${file}.map`);
   // A script of the bundler's own (its runtime) has no source, and no map.
   if (!existsSync(map)) return [];
   const { sources } = JSON.parse(readFileSync(map, "utf8")) as { sources: string[] };
   return sources.flatMap((source) => {
-    const path = screenSource.exec(source)?.[1];
+    const path = (screenSource.exec(source) ?? landingSource.exec(source))?.[1];
     return path === undefined || shellSources.has(path) || loaderSource.test(path) ? [] : [path];
   });
 }
 
-/** The admin, moderation and settings screens whose code an entry of the build in `dir` loads with the page. */
+/** The landing page and the admin, moderation and settings screens whose code an entry loads with the page. */
 function eagerScreenProblems(dir: string): string[] {
   const manifest = readManifest(dir);
   const problems = Object.entries(manifest)
@@ -280,6 +287,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   console.log(
-    `the build in ${dir} carries the license of each font and npm package, keeps Lexical and the admin and settings screens out of the entries, and each entry's scripts within its budget, the app out of the auth and payment pages, and has no import cycle`,
+    `the build in ${dir} carries the license of each font and npm package, keeps Lexical, the landing page and the admin and settings screens out of the entries, and each entry's scripts within its budget, the app out of the auth and payment pages, and has no import cycle`,
   );
 }

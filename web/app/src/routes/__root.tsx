@@ -17,13 +17,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RouterContext } from "../router";
 import { isArticleEditor } from "../shell/article";
 import { useFocusOnNavigation } from "../shell/heading";
-import { Landing, useShowsLanding } from "../shell/landing";
 import { navigationPaths } from "../shell/places";
 import { NotFound } from "../shell/not-found";
 import { ClosedPage, MaintenancePage, pageServer } from "../shell/pages";
 import { useScreenScroll } from "../shell/scroll";
 import { isSharePage } from "../shell/share";
 import { Shell } from "../shell/shell";
+import { useShowsLanding } from "../shell/shows-landing";
 import { useThemePreviewSheet } from "../shell/theme-preview";
 import { useNarrowViewport } from "../shell/viewport";
 import { useShowsWelcome } from "../shell/welcome";
@@ -115,19 +115,16 @@ function ServerPage({ signedIn, pathname, children }: { signedIn: boolean; pathn
 }
 
 /**
- * The screen at `pathname` in the app's shell; for a visitor at /, the landing page in its place, unless the server is
- * one person's, whose operator's profile is its first page while it can be shown (ADR-0152 §7); at /landing, the landing
- * page for everyone.
+ * The screen at `pathname` in the app's shell; the landing page, at / for a visitor and at /landing for everyone, stands
+ * without it.
  */
 function Screens({ pathname, signedIn, serverName }: { pathname: string; signedIn: boolean; serverName: string }) {
   // The query as the address wrote it, read again as it changes.
   useRouterState({ select: (state) => state.location.searchStr });
   const { query } = Route.useRouteContext();
-  const operator = useInstance()?.single_user_account;
   const narrow = useNarrowViewport();
   const welcome = useShowsWelcome();
-  const landing = useShowsLanding();
-  if (!signedIn && pathname === "/" && operator === undefined) return <Landing serverName={serverName} />;
+  const landing = useShowsLanding(signedIn);
   if (landing) return <Outlet />;
   // The welcome step of a signed-in reader is a page of its own; a visitor is asked to sign in, in the shell.
   if (signedIn && welcome) return <Outlet />;
