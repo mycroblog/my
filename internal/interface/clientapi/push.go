@@ -36,12 +36,23 @@ func (s *Server) notFoundProblem(ctx context.Context) problem {
 	return problem{Body: body, Headers: headers, StatusCode: http.StatusNotFound}
 }
 
-func (s *Server) newPushSubscription(sub notification.PushSubscription) PushSubscription {
-	alerts := make([]NotificationType, len(sub.Alerts))
-	for i, t := range sub.Alerts {
-		alerts[i] = NotificationType(t)
+// newPushSubscription presents sub to v, whose client is told only of the types that it gets.
+func (s *Server) newPushSubscription(v Viewer, sub notification.PushSubscription) PushSubscription {
+	alerts := []NotificationType{}
+	for _, t := range notification.Types {
+		if sub.Alerted(t) && !v.omit().Omits(t) {
+			alerts = append(alerts, NotificationType(t))
+		}
 	}
-	return PushSubscription{Id: sub.ID, Endpoint: sub.Endpoint, Alerts: alerts, NotificationsRead: sub.NotificationsRead, ServerKey: s.pushServerKey()}
+	out := PushSubscription{Id: sub.ID, Endpoint: sub.Endpoint, Alerts: alerts, NotificationsRead: sub.NotificationsRead, ServerKey: s.pushServerKey()}
+	if sub.EveryType {
+		except := make([]string, len(sub.Except))
+		for i, t := range sub.Except {
+			except[i] = string(t)
+		}
+		out.AlertsExcept = &except
+	}
+	return out
 }
 
 // GetPushSubscription serves GET /api/v1/push/subscription.
@@ -61,7 +72,7 @@ func (s *Server) GetPushSubscription(ctx context.Context, _ GetPushSubscriptionR
 		return nil, fmt.Errorf("clientapi: the push subscription of %s: %w", v.FamilyID, err)
 	}
 	cache := cacheNoStore
-	return GetPushSubscription200JSONResponse{Body: s.newPushSubscription(sub), Headers: GetPushSubscription200ResponseHeaders{CacheControl: &cache}}, nil
+	return GetPushSubscription200JSONResponse{Body: s.newPushSubscription(v, sub), Headers: GetPushSubscription200ResponseHeaders{CacheControl: &cache}}, nil
 }
 
 // PutPushSubscription serves PUT /api/v1/push/subscription.
@@ -85,6 +96,12 @@ func (s *Server) PutPushSubscription(ctx context.Context, req PutPushSubscriptio
 		}
 		in.Alerts = append(in.Alerts, notification.Type(t))
 	}
+	if b.AlertsExcept != nil {
+		in.EveryType = true
+		for _, t := range *b.AlertsExcept {
+			in.Except = append(in.Except, notification.Type(t))
+		}
+	}
 	sub, err := s.o.Push.Subscribe(ctx, in)
 	property := ""
 	switch {
@@ -94,8 +111,8 @@ func (s *Server) PutPushSubscription(ctx context.Context, req PutPushSubscriptio
 		property = "endpoint"
 	case errors.Is(err, notification.ErrInvalidPushKey):
 		property = "keys"
-	case errors.Is(err, notification.ErrInvalidType):
-		property = "alerts"
+	case errors.Is(err, notification.ErrInvalidPushExceptions):
+		property = "alerts_except"
 	case err != nil:
 		return nil, fmt.Errorf("clientapi: register the push subscription of %s: %w", v.FamilyID, err)
 	}
@@ -104,7 +121,7 @@ func (s *Server) PutPushSubscription(ctx context.Context, req PutPushSubscriptio
 			s.fieldProblem(ctx, property, s.Localizer(ctx).ServerErrorsInvalidValue())), nil
 	}
 	cache := cacheNoStore
-	return PutPushSubscription200JSONResponse{Body: s.newPushSubscription(sub), Headers: PutPushSubscription200ResponseHeaders{CacheControl: &cache}}, nil
+	return PutPushSubscription200JSONResponse{Body: s.newPushSubscription(v, sub), Headers: PutPushSubscription200ResponseHeaders{CacheControl: &cache}}, nil
 }
 
 // DeletePushSubscription serves DELETE /api/v1/push/subscription.

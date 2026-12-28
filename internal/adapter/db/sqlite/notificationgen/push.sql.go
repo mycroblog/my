@@ -54,6 +54,31 @@ func (q *Queries) DeletePushSubscriptionAlertsReplacedBy(ctx context.Context, ar
 	return err
 }
 
+const deletePushSubscriptionExceptions = `-- name: DeletePushSubscriptionExceptions :exec
+DELETE FROM push_subscription_exceptions WHERE subscription_id = ?
+`
+
+func (q *Queries) DeletePushSubscriptionExceptions(ctx context.Context, subscriptionID string) error {
+	_, err := q.db.ExecContext(ctx, deletePushSubscriptionExceptions, subscriptionID)
+	return err
+}
+
+const deletePushSubscriptionExceptionsReplacedBy = `-- name: DeletePushSubscriptionExceptionsReplacedBy :exec
+DELETE FROM push_subscription_exceptions WHERE subscription_id IN (
+  SELECT s.id FROM push_subscriptions s
+  WHERE s.oauth_token_family_id = ?1 OR s.endpoint = ?2)
+`
+
+type DeletePushSubscriptionExceptionsReplacedByParams struct {
+	OauthTokenFamilyID string
+	Endpoint           string
+}
+
+func (q *Queries) DeletePushSubscriptionExceptionsReplacedBy(ctx context.Context, arg DeletePushSubscriptionExceptionsReplacedByParams) error {
+	_, err := q.db.ExecContext(ctx, deletePushSubscriptionExceptionsReplacedBy, arg.OauthTokenFamilyID, arg.Endpoint)
+	return err
+}
+
 const deletePushSubscriptionsReplacedBy = `-- name: DeletePushSubscriptionsReplacedBy :exec
 DELETE FROM push_subscriptions
 WHERE oauth_token_family_id = ?1 OR endpoint = ?2
@@ -79,6 +104,16 @@ func (q *Queries) ErasePushSubscriptionAlertsOf(ctx context.Context, accountID s
 	return err
 }
 
+const erasePushSubscriptionExceptionsOf = `-- name: ErasePushSubscriptionExceptionsOf :exec
+DELETE FROM push_subscription_exceptions WHERE subscription_id IN (
+  SELECT s.id FROM push_subscriptions s WHERE s.account_id = ?)
+`
+
+func (q *Queries) ErasePushSubscriptionExceptionsOf(ctx context.Context, accountID string) error {
+	_, err := q.db.ExecContext(ctx, erasePushSubscriptionExceptionsOf, accountID)
+	return err
+}
+
 const erasePushSubscriptionsOf = `-- name: ErasePushSubscriptionsOf :exec
 DELETE FROM push_subscriptions WHERE account_id = ?
 `
@@ -89,7 +124,7 @@ func (q *Queries) ErasePushSubscriptionsOf(ctx context.Context, accountID string
 }
 
 const getPushSubscription = `-- name: GetPushSubscription :one
-SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read
+SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read, every_type
 FROM push_subscriptions WHERE id = ?
 `
 
@@ -106,12 +141,13 @@ func (q *Queries) GetPushSubscription(ctx context.Context, id string) (PushSubsc
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.NotificationsRead,
+		&i.EveryType,
 	)
 	return i, err
 }
 
 const getPushSubscriptionOfTokenFamily = `-- name: GetPushSubscriptionOfTokenFamily :one
-SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read
+SELECT id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read, every_type
 FROM push_subscriptions WHERE oauth_token_family_id = ?
 `
 
@@ -128,13 +164,14 @@ func (q *Queries) GetPushSubscriptionOfTokenFamily(ctx context.Context, oauthTok
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.NotificationsRead,
+		&i.EveryType,
 	)
 	return i, err
 }
 
 const insertPushSubscription = `-- name: InsertPushSubscription :exec
-INSERT INTO push_subscriptions (id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO push_subscriptions (id, account_id, oauth_token_family_id, endpoint, key_p256dh, key_auth, created_at, updated_at, notifications_read, every_type)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertPushSubscriptionParams struct {
@@ -147,6 +184,7 @@ type InsertPushSubscriptionParams struct {
 	CreatedAt          int64
 	UpdatedAt          int64
 	NotificationsRead  int64
+	EveryType          int64
 }
 
 func (q *Queries) InsertPushSubscription(ctx context.Context, arg InsertPushSubscriptionParams) error {
@@ -160,6 +198,7 @@ func (q *Queries) InsertPushSubscription(ctx context.Context, arg InsertPushSubs
 		arg.CreatedAt,
 		arg.UpdatedAt,
 		arg.NotificationsRead,
+		arg.EveryType,
 	)
 	return err
 }
@@ -176,6 +215,21 @@ type InsertPushSubscriptionAlertParams struct {
 
 func (q *Queries) InsertPushSubscriptionAlert(ctx context.Context, arg InsertPushSubscriptionAlertParams) error {
 	_, err := q.db.ExecContext(ctx, insertPushSubscriptionAlert, arg.SubscriptionID, arg.NotificationType)
+	return err
+}
+
+const insertPushSubscriptionException = `-- name: InsertPushSubscriptionException :exec
+INSERT INTO push_subscription_exceptions (subscription_id, notification_type) VALUES (?, ?)
+ON CONFLICT (subscription_id, notification_type) DO NOTHING
+`
+
+type InsertPushSubscriptionExceptionParams struct {
+	SubscriptionID   string
+	NotificationType string
+}
+
+func (q *Queries) InsertPushSubscriptionException(ctx context.Context, arg InsertPushSubscriptionExceptionParams) error {
+	_, err := q.db.ExecContext(ctx, insertPushSubscriptionException, arg.SubscriptionID, arg.NotificationType)
 	return err
 }
 
@@ -206,10 +260,39 @@ func (q *Queries) ListPushSubscriptionAlerts(ctx context.Context, subscriptionID
 	return items, nil
 }
 
+const listPushSubscriptionExceptions = `-- name: ListPushSubscriptionExceptions :many
+SELECT notification_type FROM push_subscription_exceptions WHERE subscription_id = ? ORDER BY notification_type
+`
+
+func (q *Queries) ListPushSubscriptionExceptions(ctx context.Context, subscriptionID string) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listPushSubscriptionExceptions, subscriptionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var notification_type string
+		if err := rows.Scan(&notification_type); err != nil {
+			return nil, err
+		}
+		items = append(items, notification_type)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPushSubscriptionIDsForAlert = `-- name: ListPushSubscriptionIDsForAlert :many
 SELECT s.id FROM push_subscriptions s
-JOIN push_subscription_alerts a ON a.subscription_id = s.id
-WHERE s.account_id = ?1 AND a.notification_type = ?2
+WHERE s.account_id = ?1 AND (
+  EXISTS (SELECT 1 FROM push_subscription_alerts a WHERE a.subscription_id = s.id AND a.notification_type = ?2)
+  OR s.every_type = 1 AND NOT EXISTS (
+    SELECT 1 FROM push_subscription_exceptions e WHERE e.subscription_id = s.id AND e.notification_type = ?2))
 ORDER BY s.id
 `
 
@@ -245,8 +328,10 @@ func (q *Queries) ListPushSubscriptionIDsForAlert(ctx context.Context, arg ListP
 
 const listPushSubscriptionIDsForAlertOf = `-- name: ListPushSubscriptionIDsForAlertOf :many
 SELECT s.account_id, s.id FROM push_subscriptions s
-JOIN push_subscription_alerts a ON a.subscription_id = s.id
-WHERE s.account_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT))) AND a.notification_type = ?2
+WHERE s.account_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT))) AND (
+  EXISTS (SELECT 1 FROM push_subscription_alerts a WHERE a.subscription_id = s.id AND a.notification_type = ?2)
+  OR s.every_type = 1 AND NOT EXISTS (
+    SELECT 1 FROM push_subscription_exceptions e WHERE e.subscription_id = s.id AND e.notification_type = ?2))
 ORDER BY s.account_id, s.id
 `
 

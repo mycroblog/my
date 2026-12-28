@@ -26,7 +26,7 @@ import (
 // uses the SSRF-guarded kernel.HTTPClient (ADR-0019 §1).
 
 // PushRepository is the persistence of the Web Push subscriptions (push_subscriptions and
-// push_subscription_alerts). The database adapters' notification repositories
+// push_subscription_alerts, push_subscription_exceptions). The database adapters' notification repositories
 // implement it and pass notificationtest.PushSubscriptionContract.
 type PushRepository interface {
 	// SavePushSubscription stores s with its alerts, replacing the subscription of the same
@@ -355,7 +355,11 @@ type SubscribeInput struct {
 	Endpoint      string
 	KeyP256DH     string
 	KeyAuth       string
-	Alerts        []notification.Type
+	// Alerts are the types to push; those that are not notification types are left out. EveryType
+	// asks for every type but Except instead (notification.PushSubscription).
+	Alerts    []notification.Type
+	EveryType bool
+	Except    []notification.Type
 	// NotificationsRead asks for a message when the account reads notifications on another device.
 	NotificationsRead bool
 }
@@ -363,20 +367,25 @@ type SubscribeInput struct {
 // Subscribe registers the subscription of the grant tokenFamilyID, replacing the grant's
 // earlier subscription and any other subscription with the same endpoint. It fails with
 // ErrPushUnavailable when Web Push is off, notification.ErrInvalidPushEndpoint,
-// notification.ErrInvalidPushKey, or notification.ErrInvalidType.
+// notification.ErrInvalidPushKey, or notification.ErrInvalidPushExceptions.
 func (s *PushService) Subscribe(ctx context.Context, in SubscribeInput) (notification.PushSubscription, error) {
 	if s.d.Sender == nil {
 		return notification.PushSubscription{}, ErrPushUnavailable
-	}
-	alerts, ok := notification.NormalizeAlerts(in.Alerts)
-	if !ok {
-		return notification.PushSubscription{}, notification.ErrInvalidType
 	}
 	p256dh, auth := notification.NormalizePushKeys(in.KeyP256DH, in.KeyAuth)
 	now := s.d.Clock.Now()
 	sub := notification.PushSubscription{
 		ID: s.d.IDs.NewID(), AccountID: in.AccountID, TokenFamilyID: in.TokenFamilyID, Endpoint: in.Endpoint,
-		KeyP256DH: p256dh, KeyAuth: auth, Alerts: alerts, NotificationsRead: in.NotificationsRead, CreatedAt: now, UpdatedAt: now,
+		KeyP256DH: p256dh, KeyAuth: auth, NotificationsRead: in.NotificationsRead, CreatedAt: now, UpdatedAt: now,
+	}
+	if in.EveryType {
+		except, err := notification.NormalizeExceptions(in.Except)
+		if err != nil {
+			return notification.PushSubscription{}, err
+		}
+		sub.EveryType, sub.Except, sub.Alerts = true, except, []notification.Type{}
+	} else {
+		sub.Alerts = notification.NormalizeAlerts(in.Alerts)
 	}
 	if err := sub.Validate(); err != nil {
 		return notification.PushSubscription{}, err

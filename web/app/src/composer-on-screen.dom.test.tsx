@@ -702,30 +702,48 @@ test(
 
 // Reply, quote, edit and a draft of the list.
 
-test(
-  "a reply, a quote and an edit open the dialog on Home, and the composer stays as it was",
+/**
+ * Opens the dialog `name` from Home by `open`, which is given Home's timeline, and closes it: the composer stays as it
+ * was. Each way in is a test of its own, as each draws Home and a dialog.
+ */
+const opensDialogOnHome = (name: string, open: (app: TestApp, feed: HTMLElement) => Promise<void>) =>
   writing(async () => {
     const { app, text } = await home();
-    const feed = main().getByRole("feed", { name: "Home timeline" });
-    // A post anyone may boost, and so quote.
-    const [first] = within(feed)
-      .getAllByRole("article")
-      .filter((post) => within(post).queryAllByRole("button", { name: "Boost" }).length === 1);
-    if (first === undefined) throw new Error("test: Home has no post to boost");
-    const closed = async () => {
-      await app.user.keyboard("{Escape}");
-      await noDialog();
-    };
+    await open(app, main().getByRole("feed", { name: "Home timeline" }));
+    await composerOf(name);
+    await app.user.keyboard("{Escape}");
+    await noDialog();
+    expect(standingNow()).toHaveLength(1);
+    expect(heldBy(text)).toBe("");
+  });
 
-    await app.user.click(within(first).getByRole("button", { name: "Reply" }));
-    await composerOf("Reply");
-    await closed();
+/** The first post of `feed` that anyone may boost, and so quote. */
+const boostable = (feed: HTMLElement) => {
+  const [first] = within(feed)
+    .getAllByRole("article")
+    .filter((post) => within(post).queryAllByRole("button", { name: "Boost" }).length === 1);
+  if (first === undefined) throw new Error("test: Home has no post to boost");
+  return first;
+};
 
-    await app.user.click(within(first).getByRole("button", { name: "Boost" }));
+test(
+  "a reply opens the dialog on Home, and the composer stays as it was",
+  opensDialogOnHome("Reply", async (app, feed) => {
+    await app.user.click(within(boostable(feed)).getByRole("button", { name: "Reply" }));
+  }),
+);
+
+test(
+  "a quote opens the dialog on Home, and the composer stays as it was",
+  opensDialogOnHome("Quote", async (app, feed) => {
+    await app.user.click(within(boostable(feed)).getByRole("button", { name: "Boost" }));
     await app.user.click(await screen.findByRole("menuitem", { name: "Quote" }));
-    await composerOf("Quote");
-    await closed();
+  }),
+);
 
+test(
+  "an edit opens the dialog on Home, and the composer stays as it was",
+  opensDialogOnHome("Edit post", async (app, feed) => {
     const [own] = within(feed)
       .getAllByRole("article", { name: "Yuki 雪" })
       .filter((post) => !post.textContent.includes(" boosted"));
@@ -733,11 +751,6 @@ test(
     await app.user.click(within(own).getByRole("button", { name: "More" }));
     const more = await screen.findByRole("menu", { name: "More" });
     await app.user.click(await within(more).findByRole("menuitem", { name: "Edit" }));
-    await composerOf("Edit post");
-    await closed();
-
-    expect(standingNow()).toHaveLength(1);
-    expect(heldBy(text)).toBe("");
   }),
 );
 

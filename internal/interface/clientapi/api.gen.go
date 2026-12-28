@@ -13550,6 +13550,9 @@ type Instance struct {
 	// - `translation`: the translation of statuses through this server (`translateStatus`).
 	// - `web_push_notifications_read`: a Web Push subscription can ask to be told when the user reads
 	//   notifications on another device (`PushSubscriptionRequest.notifications_read`).
+	// - `web_push_every_type`: a Web Push subscription can ask for every notification type
+	//   (`PushSubscriptionRequest.alerts_except`), and `alerts` can name types that the server does
+	//   not know.
 	Features []string `json:"features"`
 
 	// Federation How the instance federates with other servers, so that clients offer only the
@@ -16930,8 +16933,14 @@ type ProfileField struct {
 
 // PushSubscription The Web Push subscription of a grant.
 type PushSubscription struct {
-	// Alerts The notification types that are pushed, in a stable order.
+	// Alerts The notification types that are pushed, in a stable order: those of the request without the
+	// ones that the server does not know or the client does not get. With `alerts_except`, every
+	// type that is pushed now.
 	Alerts []NotificationType `json:"alerts"`
+
+	// AlertsExcept The types that a subscription to every type leaves out, in a stable order, with those that the
+	// server does not know; omitted when the subscription is to the types of `alerts` alone.
+	AlertsExcept *[]string `json:"alerts_except,omitempty"`
 
 	// Endpoint The push service URL of the browser's subscription.
 	Endpoint string `json:"endpoint"`
@@ -16960,9 +16969,18 @@ type PushSubscriptionKeys struct {
 
 // PushSubscriptionRequest A browser's push subscription and the notification types to push to it.
 type PushSubscriptionRequest struct {
-	// Alerts The notification types to push, each at most once; empty pushes none. A third-party
-	// client's subscription leaves out the moderator notification types.
+	// Alerts The notification types to push, each at most once; empty pushes none. A type that the server
+	// does not know is left out while `Instance.features` lists `web_push_every_type`; a server
+	// without it refuses the request. A third-party client's subscription leaves out the moderator
+	// notification types.
 	Alerts []NotificationType `json:"alerts"`
+
+	// AlertsExcept Subscribes to every notification type but these, whatever `alerts` names: also to the types
+	// that later versions of the server add, without subscribing again. Empty leaves out none;
+	// omitted, `alerts` tells the types. A type that the server does not know is kept, and left out
+	// once the server has it. The types that the client does not get are not pushed. Offered while
+	// `Instance.features` lists `web_push_every_type`; a server without it ignores the member.
+	AlertsExcept *[]string `json:"alerts_except,omitempty"`
 
 	// Endpoint The push service URL (`PushSubscription.endpoint`), an `https` URL.
 	Endpoint string `json:"endpoint"`

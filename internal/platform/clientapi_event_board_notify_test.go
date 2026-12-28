@@ -73,16 +73,25 @@ func (e *eventBoardEnv) apiNotifications(user string) []clientapi.Notification {
 // open its messages.
 func (e *eventBoardEnv) subscribePush(user string, alerts ...string) (*ecdh.PrivateKey, []byte) {
 	e.t.Helper()
+	return e.putPushSubscription(user, map[string]any{"alerts": alerts})
+}
+
+// subscribePushExcept is subscribePush to every type but except.
+func (e *eventBoardEnv) subscribePushExcept(user string, except ...string) (*ecdh.PrivateKey, []byte) {
+	e.t.Helper()
+	return e.putPushSubscription(user, map[string]any{"alerts": []string{}, "alerts_except": except})
+}
+
+// putPushSubscription registers body, completed with an endpoint and keys, for the token of user.
+func (e *eventBoardEnv) putPushSubscription(user string, body map[string]any) (*ecdh.PrivateKey, []byte) {
+	e.t.Helper()
 	ua, err := ecdh.P256().GenerateKey(nil)
 	if err != nil {
 		e.t.Fatal(err)
 	}
 	auth := []byte("0123456789abcdef")
-	body := map[string]any{
-		"endpoint": "https://push.example.net/send/" + user,
-		"keys":     map[string]string{"p256dh": base64.RawURLEncoding.EncodeToString(ua.PublicKey().Bytes()), "auth": base64.RawURLEncoding.EncodeToString(auth)},
-		"alerts":   alerts,
-	}
+	body["endpoint"] = "https://push.example.net/send/" + user
+	body["keys"] = map[string]string{"p256dh": base64.RawURLEncoding.EncodeToString(ua.PublicKey().Bytes()), "auth": base64.RawURLEncoding.EncodeToString(auth)}
 	if res := e.send(user, http.MethodPut, "/push/subscription", body, nil, nil); res.StatusCode != http.StatusOK {
 		e.t.Fatalf("PUT /push/subscription as %s = %s", user, e.outcome(res))
 	}

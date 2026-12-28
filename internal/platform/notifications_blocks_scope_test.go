@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,6 +37,9 @@ func TestEventBlockedAttendeeNeedsAScopeOfBlocks(t *testing.T) {
 		"narrow": "read:notifications write:notifications read:statuses push",
 		"reads":  "read:notifications read:statuses push read:blocks",
 		"writes": "read:notifications read:statuses push write:blocks",
+		// Those that subscribe to every type.
+		"every-narrow": "read:notifications read:statuses push",
+		"every-reads":  "read:notifications read:statuses push read:blocks",
 	}
 	srv := httptest.NewServer(e.h)
 	t.Cleanup(srv.Close)
@@ -47,11 +51,19 @@ func TestEventBlockedAttendeeNeedsAScopeOfBlocks(t *testing.T) {
 		issued := issueTokens(t, e.app, e.userIDs["gina"], scope)
 		e.tokens[name] = issued.AccessToken
 		streams[name] = openTimelineStream(streamCtx, t, &timelineAPI{spec: e.spec}, srv, timelineUser{token: issued.AccessToken}, "/streaming")
-		e.subscribePush(name, string(blocked), string(followed))
+		every := strings.HasPrefix(name, "every-")
+		if every {
+			e.subscribePushExcept(name, string(clientapi.NotificationTypeMention))
+		} else {
+			e.subscribePush(name, string(blocked), string(followed))
+		}
 		var sub clientapi.PushSubscription
 		e.send(name, http.MethodGet, "/push/subscription", nil, nil, &sub)
-		if got := slices.Contains(sub.Alerts, blocked); got != (name != "narrow") || !slices.Contains(sub.Alerts, followed) {
+		if got := slices.Contains(sub.Alerts, blocked); got == strings.HasSuffix(name, "narrow") || !slices.Contains(sub.Alerts, followed) {
 			t.Errorf("%s: the subscription has the alerts %v", name, sub.Alerts)
+		}
+		if every {
+			continue
 		}
 		// The type stays out also when the subscription asks for it, as one made before the grant
 		// was narrowed.
@@ -86,7 +98,9 @@ func TestEventBlockedAttendeeNeedsAScopeOfBlocks(t *testing.T) {
 
 	every, without := []clientapi.NotificationType{followed, blocked, followed}, []clientapi.NotificationType{followed, followed}
 	var id string
-	for name, want := range map[string][]clientapi.NotificationType{"reads": every, "writes": every, "narrow": without} {
+	for name, want := range map[string][]clientapi.NotificationType{
+		"reads": every, "writes": every, "narrow": without, "every-reads": every, "every-narrow": without,
+	} {
 		var got []clientapi.NotificationType
 		for path := "/notifications?limit=1"; path != ""; {
 			var page clientapi.NotificationPage

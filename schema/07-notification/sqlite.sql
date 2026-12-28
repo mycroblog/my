@@ -156,7 +156,8 @@ CREATE TABLE notification_deleted_statuses (
 -- grant (the token family that registered it) and per push service endpoint; registering
 -- either again replaces the row. key_p256dh and key_auth are the browser's keys in unpadded
 -- base64url (RFC 8291 §3). notifications_read asks for a message when the account reads
--- notifications on another device.
+-- notifications on another device. every_type takes every notification type but those of
+-- push_subscription_exceptions, and the subscription then has no push_subscription_alerts.
 CREATE TABLE push_subscriptions (
   id TEXT NOT NULL PRIMARY KEY,
   account_id TEXT NOT NULL,
@@ -166,7 +167,8 @@ CREATE TABLE push_subscriptions (
   key_auth TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
-  notifications_read INTEGER NOT NULL DEFAULT 0 CHECK (notifications_read IN (0, 1))
+  notifications_read INTEGER NOT NULL DEFAULT 0 CHECK (notifications_read IN (0, 1)),
+  every_type INTEGER NOT NULL DEFAULT 0 CHECK (every_type IN (0, 1))
 ) STRICT;
 CREATE UNIQUE INDEX push_subscriptions_endpoint ON push_subscriptions (endpoint);
 CREATE UNIQUE INDEX push_subscriptions_oauth_token_family_id ON push_subscriptions (oauth_token_family_id);
@@ -189,6 +191,15 @@ CREATE TABLE push_subscription_alerts (
     'event_invited', 'event_schedule_confirmed', 'event_changed', 'event_canceled', 'event_reminder', 'event_started',
     'event_room_unavailable', 'event_board_posted', 'event_blocked_attendee', 'event_attendance_ended'
   )),
+  PRIMARY KEY (subscription_id, notification_type)
+) STRICT;
+
+-- Current value: the notification types that a subscription to every type leaves out. A type that
+-- this version does not know is kept, so that it stays left out once a later one adds it: no CHECK
+-- lists the types.
+CREATE TABLE push_subscription_exceptions (
+  subscription_id TEXT NOT NULL,
+  notification_type TEXT NOT NULL,
   PRIMARY KEY (subscription_id, notification_type)
 ) STRICT;
 

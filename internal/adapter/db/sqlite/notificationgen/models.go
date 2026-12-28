@@ -99,4 +99,5 @@ type PushSubscription struct {
 	CreatedAt          int64
 	UpdatedAt          int64
 	NotificationsRead  int64
+	EveryType          int64
 }

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/mycroblog/my/api"
+	"github.com/mycroblog/my/internal/domain/notification"
 	"github.com/mycroblog/my/internal/interface/clientapi"
 	"github.com/mycroblog/my/internal/interface/clientapi/apitest"
 )
@@ -32,16 +33,21 @@ func TestServeOpenAPI(t *testing.T) {
 }
 
 // TestPushAlertsHoldEveryNotificationType checks that a push subscription can name every value of
-// NotificationType: a new type past the limit needs a higher maxItems (#4172).
+// NotificationType, to push it or to leave it out: a new type past the limit needs a higher maxItems (#4172).
 func TestPushAlertsHoldEveryNotificationType(t *testing.T) {
 	schemas := apitest.Load(t).Doc().Components.Schemas
 	types := len(schemas["NotificationType"].Value.Enum)
-	limit := schemas["PushSubscriptionRequest"].Value.Properties["alerts"].Value.MaxItems
-	if types == 0 || limit == nil {
-		t.Fatalf("%d notification types and maxItems %v of alerts, want both", types, limit)
+	for _, name := range []string{"alerts", "alerts_except"} {
+		limit := schemas["PushSubscriptionRequest"].Value.Properties[name].Value.MaxItems
+		if types == 0 || limit == nil {
+			t.Fatalf("%d notification types and maxItems %v of %s, want both", types, limit, name)
+		}
+		if uint64(types) > *limit {
+			t.Errorf("PushSubscriptionRequest.%s takes %d items, fewer than the %d values of NotificationType: raise its maxItems", name, *limit, types)
+		}
 	}
-	if uint64(types) > *limit {
-		t.Errorf("PushSubscriptionRequest.alerts takes %d items, fewer than the %d values of NotificationType: raise its maxItems", *limit, types)
+	if limit := schemas["PushSubscriptionRequest"].Value.Properties["alerts_except"].Value.MaxItems; *limit != notification.MaxPushExceptions {
+		t.Errorf("maxItems of alerts_except = %d, want MaxPushExceptions, %d", *limit, notification.MaxPushExceptions)
 	}
 }
 

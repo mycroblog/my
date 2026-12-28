@@ -89,7 +89,8 @@ func openPush(t *testing.T, body []byte, ua *ecdh.PrivateKey, auth []byte) []byt
 }
 
 // TestWebPush drives Web Push end to end on the real database with the inline queue: the
-// server key in the instance, registering the subscription of a grant with its alerts, also every type, the
+// server key in the instance, registering the subscription of a grant with its alerts, also every type and
+// ones the server does not know, the
 // encrypted message of a mention in the recipient's locale, no message for a type the
 // subscription does not take, and the deletion of a subscription that the push service
 // reports gone.
@@ -181,6 +182,49 @@ func TestWebPush(t *testing.T) {
 	slices.Sort(every)
 	if len(every) == 0 || !slices.Equal(got, every) {
 		t.Errorf("alerts = %v, want every type %v", got, every)
+	}
+
+	// A type that the server does not know is left out of the alerts and kept among the exceptions.
+	for _, tc := range []struct{ body, alerts, except string }{
+		{`["poke","mention"]`, `["mention"]`, `null`},
+		{`["poke"]`, `[]`, `null`},
+		{`[],"alerts_except":["poke","mention","mention"]`, ``, `["mention","poke"]`},
+		{`["mention"],"alerts_except":[]`, ``, `[]`},
+	} {
+		body := strings.Replace(subscribe, `["mention","mention"]`, tc.body, 1)
+		for _, req := range []struct{ method, body string }{{http.MethodPut, body}, {http.MethodGet, ""}} {
+			res := send(req.method, "/api/v1/push/subscription", req.body)
+			if res.StatusCode != http.StatusOK {
+				t.Fatalf("%s with alerts %s = %d, want 200", req.method, tc.body, res.StatusCode)
+			}
+			sub = clientapi.PushSubscription{}
+			if err := json.NewDecoder(res.Body).Decode(&sub); err != nil {
+				t.Fatal(err)
+			}
+			want := tc.alerts
+			if want == "" { // every type but the exceptions that the server knows
+				types := 0
+				for _, v := range every {
+					if !strings.Contains(tc.except, `"`+v+`"`) {
+						types++
+						if !slices.Contains(sub.Alerts, clientapi.NotificationType(v)) {
+							t.Errorf("%s with alerts %s: %s is not pushed", req.method, tc.body, v)
+						}
+					}
+				}
+				if len(sub.Alerts) != types {
+					t.Errorf("%s with alerts %s: %d types pushed, want %d", req.method, tc.body, len(sub.Alerts), types)
+				}
+			} else if got, _ := json.Marshal(sub.Alerts); string(got) != want {
+				t.Errorf("%s with alerts %s = %s, want %s", req.method, tc.body, got, want)
+			}
+			if got, _ := json.Marshal(sub.AlertsExcept); string(got) != tc.except {
+				t.Errorf("%s with alerts %s: alerts_except = %s, want %s", req.method, tc.body, got, tc.except)
+			}
+		}
+	}
+	if res := send(http.MethodPut, "/api/v1/push/subscription", strings.Replace(subscribe, `["mention","mention"]`, `[],"alerts_except":["Poke!"]`, 1)); res.StatusCode != http.StatusUnprocessableEntity {
+		t.Errorf("PUT with an exception that is no name = %d, want 422", res.StatusCode)
 	}
 
 	res = send(http.MethodPut, "/api/v1/push/subscription", subscribe)

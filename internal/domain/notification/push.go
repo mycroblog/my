@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -31,8 +32,14 @@ type PushSubscription struct {
 	// (RFC 8291 §3), in unpadded base64url as PushSubscription.toJSON returns them.
 	KeyP256DH string
 	KeyAuth   string
-	// Alerts are the notification types pushed to the subscription, in the order of Types.
+	// Alerts are the notification types pushed to the subscription, in the order of Types; none
+	// with EveryType.
 	Alerts []Type
+	// EveryType takes every notification type but Except, those that a later version adds
+	// included. Except is sorted and can hold types that this version does not know, so that they
+	// stay left out once one does (push_subscription_exceptions).
+	EveryType bool
+	Except    []Type
 	// NotificationsRead asks for a message when the account reads notifications on another
 	// device.
 	NotificationsRead bool
@@ -44,6 +51,12 @@ type PushSubscription struct {
 // MaxPushEndpointBytes is the longest endpoint URL a subscription accepts.
 const MaxPushEndpointBytes = 2048
 
+// MaxPushExceptions is how many types a subscription to every type can leave out.
+const MaxPushExceptions = 128
+
+// typeName is what the name of a notification type looks like, also of one added later.
+var typeName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
+
 var (
 	// ErrInvalidPushEndpoint reports an endpoint that is not an absolute https URL of at most
 	// MaxPushEndpointBytes.
@@ -51,27 +64,47 @@ var (
 	// ErrInvalidPushKey reports a p256dh key that is not an uncompressed P-256 point, or an auth
 	// secret that is not 16 bytes, in base64url.
 	ErrInvalidPushKey = errors.New("notification: the push subscription keys are invalid")
+	// ErrInvalidPushExceptions reports more than MaxPushExceptions exceptions, or one that cannot
+	// be the name of a notification type.
+	ErrInvalidPushExceptions = errors.New("notification: the exceptions of the push subscription are invalid")
 )
 
-// NormalizeAlerts returns the valid types of alerts without duplicates, in the order of Types,
-// and false when one of them is not a notification type.
-func NormalizeAlerts(alerts []Type) ([]Type, bool) {
+// NormalizeAlerts returns the notification types of alerts without duplicates, in the order of
+// Types, leaving out what is not one: a client may name a type that only a later version knows.
+func NormalizeAlerts(alerts []Type) []Type {
 	out := make([]Type, 0, len(alerts))
 	for _, t := range Types {
 		if slices.Contains(alerts, t) {
 			out = append(out, t)
 		}
 	}
-	for _, t := range alerts {
-		if !t.Valid() {
-			return nil, false
-		}
+	return out
+}
+
+// NormalizeExceptions returns types sorted and without duplicates, those that are not notification
+// types included. It fails with ErrInvalidPushExceptions.
+func NormalizeExceptions(types []Type) ([]Type, error) {
+	if len(types) > MaxPushExceptions {
+		return nil, ErrInvalidPushExceptions
 	}
-	return out, true
+	out := make([]Type, 0, len(types))
+	for _, t := range types {
+		if !typeName.MatchString(string(t)) {
+			return nil, ErrInvalidPushExceptions
+		}
+		out = append(out, t)
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
 }
 
 // Alerted reports whether the subscription takes notifications of type t.
-func (s PushSubscription) Alerted(t Type) bool { return slices.Contains(s.Alerts, t) }
+func (s PushSubscription) Alerted(t Type) bool {
+	if s.EveryType {
+		return !slices.Contains(s.Except, t)
+	}
+	return slices.Contains(s.Alerts, t)
+}
 
 // Validate checks the invariants of a subscription, after NormalizePushKeys.
 func (s PushSubscription) Validate() error {
@@ -84,8 +117,11 @@ func (s PushSubscription) Validate() error {
 	if _, _, err := DecodePushKeys(s.KeyP256DH, s.KeyAuth); err != nil {
 		return err
 	}
-	if norm, ok := NormalizeAlerts(s.Alerts); !ok || !slices.Equal(norm, s.Alerts) {
+	if !slices.Equal(NormalizeAlerts(s.Alerts), s.Alerts) || s.EveryType && len(s.Alerts) > 0 {
 		return ErrInvalidType
+	}
+	if norm, err := NormalizeExceptions(s.Except); err != nil || !slices.Equal(norm, s.Except) || !s.EveryType && len(s.Except) > 0 {
+		return ErrInvalidPushExceptions
 	}
 	return nil
 }

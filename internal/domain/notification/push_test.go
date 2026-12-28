@@ -21,15 +21,27 @@ const (
 )
 
 func TestNormalizeAlerts(t *testing.T) {
-	got, ok := notification.NormalizeAlerts([]notification.Type{notification.TypeMention, notification.TypeFollow, notification.TypeMention})
-	if want := []notification.Type{notification.TypeFollow, notification.TypeMention}; !ok || !slices.Equal(got, want) {
-		t.Errorf("NormalizeAlerts = %v, %v; want %v", got, ok, want)
+	got := notification.NormalizeAlerts([]notification.Type{notification.TypeMention, "poke", notification.TypeFollow, notification.TypeMention})
+	if want := []notification.Type{notification.TypeFollow, notification.TypeMention}; !slices.Equal(got, want) {
+		t.Errorf("NormalizeAlerts = %v, want %v", got, want)
 	}
-	if got, ok := notification.NormalizeAlerts(nil); !ok || len(got) != 0 {
-		t.Errorf("NormalizeAlerts(nil) = %v, %v", got, ok)
+	if got := notification.NormalizeAlerts(nil); len(got) != 0 {
+		t.Errorf("NormalizeAlerts(nil) = %v", got)
 	}
-	if _, ok := notification.NormalizeAlerts([]notification.Type{"poke"}); ok {
-		t.Error("NormalizeAlerts accepted an unknown type")
+}
+
+func TestNormalizeExceptions(t *testing.T) {
+	got, err := notification.NormalizeExceptions([]notification.Type{"poke", notification.TypeMention, notification.TypeFollow, "poke"})
+	if want := []notification.Type{notification.TypeFollow, notification.TypeMention, "poke"}; err != nil || !slices.Equal(got, want) {
+		t.Errorf("NormalizeExceptions = %v, %v; want %v", got, err, want)
+	}
+	for name, types := range map[string][]notification.Type{
+		"empty name": {""}, "not a name": {"Poke!"}, "long name": {notification.Type(strings.Repeat("a", 65))},
+		"too many": slices.Repeat([]notification.Type{"poke"}, notification.MaxPushExceptions+1),
+	} {
+		if _, err := notification.NormalizeExceptions(types); !errors.Is(err, notification.ErrInvalidPushExceptions) {
+			t.Errorf("%s: NormalizeExceptions = %v, want ErrInvalidPushExceptions", name, err)
+		}
 	}
 }
 
@@ -59,6 +71,10 @@ func TestPushSubscriptionValidate(t *testing.T) {
 		{"unsorted alerts", func(s *notification.PushSubscription) {
 			s.Alerts = []notification.Type{notification.TypeMention, notification.TypeFollow}
 		}, notification.ErrInvalidType},
+		{"alerts beside every type", func(s *notification.PushSubscription) { s.EveryType = true }, notification.ErrInvalidType},
+		{"exceptions without every type", func(s *notification.PushSubscription) {
+			s.Except = []notification.Type{notification.TypeFollow}
+		}, notification.ErrInvalidPushExceptions},
 	}
 	for _, tc := range cases {
 		s := valid
@@ -72,5 +88,13 @@ func TestPushSubscriptionValidate(t *testing.T) {
 	}
 	if !valid.Alerted(notification.TypeMention) || valid.Alerted(notification.TypeBoost) {
 		t.Error("Alerted")
+	}
+	every := valid
+	every.Alerts, every.EveryType, every.Except = nil, true, []notification.Type{notification.TypeMention, "poke"}
+	if err := every.Validate(); err != nil {
+		t.Errorf("Validate of every type = %v", err)
+	}
+	if every.Alerted(notification.TypeMention) || every.Alerted("poke") || !every.Alerted(notification.TypeBoost) || !every.Alerted("added_later") {
+		t.Error("Alerted of every type")
 	}
 }
