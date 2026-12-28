@@ -3,9 +3,10 @@
 // The media of an entry (a post's attachments), with no border and the corners of a control. The pictures (images,
 // GIFs and videos) share one box 16:9 of its width up to a height at the full width, so that the next entry shows on
 // the same screen at PC: one alone, two side by side, three or four in a grid of two by two. A sound is a row of its
-// own under them, a play button, its description and its length; a file of a kind the client cannot show is a link
-// to it. As a preview (in a quoted post), each picture is a small tile in a row, so that what is embedded never
-// outweighs what carries it, and nothing in it plays or opens; a video's and a GIF's carry their marks at its size.
+// own under them, a play button, its description, a bar that shows and moves its position, and its length; a file of a
+// kind the client cannot show is a link to it. As a preview (in a quoted post), each picture is a small tile in a row,
+// so that what is embedded never outweighs what carries it, and nothing in it plays or opens; a video's and a GIF's
+// carry their marks at its size.
 //
 // Where the reader chose small pictures on this device (picture-size.tsx), each picture is a tile instead of the box,
 // in one row from the start of the text, in the post's order: a quarter of the column less the row's three gaps and
@@ -34,7 +35,16 @@
 // each its blurhash alone, and over them Show follows the line's words directly, so that it stays by the tiles, which
 // end short of the column.
 
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { Button as AriaButton } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Blurhash } from "./blurhash";
@@ -198,8 +208,13 @@ const audio = tv({
     root: "rounded-control bg-surface-raised py-disclosure-padding pe-embed ps-disclosure-padding",
     name: "text-body",
     meta: "text-caption text-muted-text tabular-nums",
-    track: "h-media-track rounded-full bg-surface-raised-pressed",
+    // Never `rounded-full`: that is 50%, a circle's, and turns a wide bar into an ellipse.
+    track: "h-media-track rounded-control bg-[color-mix(in_oklab,currentColor_35%,transparent)]",
     done: "bg-text",
+    // Not drawn, over the bar and the room around it: a press or a drag there lands on the control itself.
+    seek: "peer cursor-pointer opacity-0 disabled:cursor-default",
+    // The outline is what shows of it with forced colors.
+    thumb: "rounded-full bg-text outline-1 -outline-offset-1 outline-text peer-focus-visible:shadow-focus",
   },
 });
 
@@ -670,7 +685,41 @@ function Tiles({
   );
 }
 
-/** A sound: a play button, its description (or its kind) over its progress and its length. */
+const SEEK_PLACE = {
+  // Past each end by half the thumb a browser gives the input, so that a press puts the drawn thumb under the pointer;
+  // a finger's target tall on a touch screen.
+  input: [
+    "absolute -inset-x-media-seek-reach top-1/2 m-0 h-control-timeline w-auto -translate-y-1/2",
+    "pointer-coarse:h-icon-button-touch",
+  ].join(" "),
+  // Its middle at the end of the played part, on the side the reading direction gives.
+  thumb: [
+    "pointer-events-none absolute inset-y-0 my-auto -ms-media-thumb-half size-media-thumb",
+    "start-[calc(var(--media-played)*100%)]",
+  ].join(" "),
+} as const;
+
+/** The input that moves a sound's position, over its bar. */
+function SeekInput({ className, ...rest }: ComponentProps<"input"> & { className: string }) {
+  return <input {...rest} type="range" className={`${className} ${SEEK_PLACE.input}`} />;
+}
+
+/** The thumb of a sound's bar, at `share` of it (0 to 1). */
+function SeekThumb({ className, share }: { className: string; share: number }) {
+  return (
+    <span
+      className={`${className} ${SEEK_PLACE.thumb}`}
+      style={{ "--media-played": share } as CSSProperties}
+      aria-hidden="true"
+    />
+  );
+}
+
+/**
+ * A sound: a play button, its description (or its kind) over its position and its length. The position is a slider,
+ * before the sound plays too; where it cannot move (a length nobody knows yet, a source the browser cannot seek), the
+ * bar shows it alone, without a thumb.
+ */
 export function AudioRow({ item, locale }: { item: MediaItem; locale?: string | undefined }) {
   const { lang, direction } = useReader(locale);
   const { t } = stringsIn(lang);
@@ -678,7 +727,20 @@ export function AudioRow({ item, locale }: { item: MediaItem; locale?: string | 
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
-  const length = item.duration ?? 0;
+  // What the file itself says once it loads, over what the server recorded.
+  const [loaded, setLoaded] = useState<number>();
+  const [fixed, setFixed] = useState(false);
+  const length = loaded ?? item.duration ?? 0;
+  const share = length > 0 ? Math.min(1, at / length) : 0;
+  const seeks = length > 0 && !fixed;
+  const measure = (el: HTMLAudioElement) => {
+    // Until its metadata is here (HAVE_NOTHING, 0), a source says nothing of where it can be sought.
+    if (el.readyState === 0) return;
+    if (Number.isFinite(el.duration) && el.duration > 0) setLoaded(el.duration);
+    // A source served without ranges can be sought to its start alone.
+    const { seekable } = el;
+    setFixed(seekable.length === 0 || seekable.end(seekable.length - 1) <= 0);
+  };
   return (
     <Row align="center" gap="entry-caption" className={s.root()} dir={direction}>
       {/* One button whose name says what it does now: Play, or Pause while it plays; no toggle state besides. */}
@@ -698,17 +760,31 @@ export function AudioRow({ item, locale }: { item: MediaItem; locale?: string | 
         </Box>
         <Row as="span" align="center" gap="entry-caption" className={s.meta()}>
           <Icon name="audio" place="caption" />
-          <Box as="span" anchor clip grow className={s.track()} aria-hidden="true">
-            <Box
-              as={<Pin as="span" insetBlock="0" start="0" />}
-              share={length > 0 ? at / length : 0}
-              className={s.done()}
+          <Row as="span" anchor grow align="center">
+            <Box as="span" display="block" full clip className={s.track()} aria-hidden="true">
+              <Box as="span" display="block" full="block" share={share} className={s.done()} />
+            </Box>
+            <SeekInput
+              className={s.seek()}
+              aria-label={t("media.audio_position")}
+              aria-valuetext={t("media.audio_time", { at: playTime(at), length: playTime(length) })}
+              min={0}
+              max={length > 0 ? length : 1}
+              step="any"
+              value={Math.min(at, length)}
+              disabled={!seeks}
+              onChange={(e) => {
+                const to = e.currentTarget.valueAsNumber;
+                // Before the sound loads, the browser keeps it as where playing starts.
+                if (ref.current !== null) ref.current.currentTime = to;
+                setAt(to);
+              }}
             />
-          </Box>
+            {seeks && <SeekThumb className={s.thumb()} share={share} />}
+          </Row>
           <span aria-hidden="true">
             {playTime(at)} / {playTime(length)}
           </span>
-          <span className="sr-only">{t("media.audio_time", { at: playTime(at), length: playTime(length) })}</span>
         </Row>
       </Stack>
       <audio
@@ -720,6 +796,15 @@ export function AudioRow({ item, locale }: { item: MediaItem; locale?: string | 
         }}
         onPause={() => {
           setPlaying(false);
+        }}
+        onLoadedMetadata={(e) => {
+          measure(e.currentTarget);
+        }}
+        onDurationChange={(e) => {
+          measure(e.currentTarget);
+        }}
+        onProgress={(e) => {
+          measure(e.currentTarget);
         }}
         onTimeUpdate={(e) => {
           setAt(e.currentTarget.currentTime);

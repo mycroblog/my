@@ -7,6 +7,7 @@
 // small (#4213): a tile each, a quarter of the column wide and 4:3, in one row from the column's start; in a narrow
 // column a tile with its kind's mark leaves ALT out; covered, each tile is its blurhash in its place, under a line
 // whose Show follows its words; and in a post the row starts where the text starts.
+// A sound's bar: a line of one height whose thumb stands where a press put it, in either direction (#4306).
 // A video that plays shows whole in the box its still filled, and in the browser's full screen (#4251).
 
 import { expectNoComputedViolations, setTheme } from "../axe";
@@ -551,4 +552,41 @@ test("a video taller than wide plays whole in the box of its still, and in the b
 
   await player.evaluate((video) => video.requestFullscreen());
   await expect(player).toHaveCSS("object-fit", "contain");
+});
+
+test("a press on a sound's bar puts its thumb there, and the bar is as long whatever it shows", async ({
+  page,
+  open,
+}) => {
+  const position = page.getByRole("slider");
+  // Neither the line before the input nor the thumb after it has a role: the input is read in their place.
+  const drawn = () =>
+    position.evaluate((input: HTMLInputElement) => {
+      const line = input.previousElementSibling?.getBoundingClientRect();
+      const thumb = input.nextElementSibling?.getBoundingClientRect();
+      if (line === undefined || thumb === undefined) throw new Error("the bar draws a line and a thumb");
+      return {
+        line: { left: line.left, right: line.right, width: line.width, height: line.height },
+        middle: line.top + line.height / 2,
+        thumb: thumb.left + thumb.width / 2,
+        share: input.valueAsNumber / Number(input.max),
+      };
+    });
+
+  for (const locale of ["en", "ar-XB"] as const)
+    await test.step(locale, async () => {
+      await open("design-system-media--audio-and-file", { locale });
+      const before = await drawn();
+      const start = locale === "en" ? before.line.left : before.line.right;
+      expect(Math.abs(before.thumb - start)).toBeLessThanOrEqual(slack);
+
+      // A quarter of the way from the left, which is three quarters of the sound where the page reads from the right.
+      const x = before.line.left + before.line.width / 4;
+      await page.mouse.click(x, before.middle);
+      await expect(position).not.toHaveValue("0");
+      const after = await drawn();
+      expect(Math.abs(after.thumb - x)).toBeLessThanOrEqual(1);
+      expect(after.line).toEqual(before.line);
+      expect(after.share).toBeCloseTo(locale === "en" ? 0.25 : 0.75, 1);
+    });
 });

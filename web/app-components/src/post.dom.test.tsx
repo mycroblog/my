@@ -981,7 +981,7 @@ describe("every kind of media", () => {
     expect(part.getByRole("button", { name: "Open GIF" })).not.toBeNull();
     expect(part.getByRole("button", { name: "Play audio" })).not.toBeNull();
     expect(part.getByText("Rain")).not.toBeNull();
-    expect(part.getByText("0:00 of 3:12")).not.toBeNull();
+    expect(part.getByRole("slider").getAttribute("aria-valuetext")).toBe("0:00 of 3:12");
     const file = part.getByRole<HTMLAnchorElement>("link", { name: /^slides\.key/ });
     expect(file.getAttribute("href")).toBe("https://files.example.org/slides.key");
     expect(file.target).toBe("_blank");

@@ -243,7 +243,7 @@ describe("small: a tile for each picture", () => {
     small([picture, sound, file]);
 
     expect(buttons()).toEqual(named(["Open image: A ridge at dawn", "Play audio"]));
-    expect(screen.getByText("0:00 of 3:12")).not.toBeNull();
+    expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toBe("0:00 of 3:12");
     expect(screen.getByRole("link", { name: /^slides\.key files\.example\.org/ })).not.toBeNull();
   });
 
