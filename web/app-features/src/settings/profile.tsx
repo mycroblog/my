@@ -34,8 +34,8 @@ import {
   Avatar,
   Badge,
   Excerpt,
-  Icon,
   LinkButton,
+  NamedGlyph,
   SettingRow,
   SettingsList,
   SettingsScreen,
@@ -87,11 +87,7 @@ function OwnProfile({ account, t }: { account: CredentialAccount; t: T }) {
       name={<AccountName account={account} />}
       marks={
         <>
-          {account.locked && (
-            <span role="img" aria-label={t("profile.locked")}>
-              <Icon name="followers" place="caption" />
-            </span>
-          )}
+          {account.locked && <NamedGlyph icon="followers" label={t("profile.locked")} />}
           {account.bot && <Badge>{t("profile.bot")}</Badge>}
         </>
       }

@@ -15,6 +15,10 @@
     "defaultMessage": "下へ移動",
     "description": "An icon button of a row of the list that orders the navigation's places (a place, or the divider): moves the row one place down the list. Its name and its tooltip."
   },
+  "nav_order.drag": {
+    "defaultMessage": "ドラッグして並べ替え",
+    "description": "The tooltip of the handle at the start of a row of the list that orders the navigation's places: what dragging it does."
+  },
   "nav_order.phone_menu": {
     "defaultMessage": "モバイルではメニュー",
     "description": "Where a phone's Menu starts among the places before the divider (a phone's tab bar holds five): the words of a dashed rule over the sixth place, in the list that orders the navigation (Settings); assistive technology reads them after each such place's name. The places are in the sidebar on a wider screen, in the Menu on a phone."

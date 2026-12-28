@@ -73,7 +73,7 @@ test("the stream's mark is a dot at the top right in its state's color, with no 
 
         // A pointer that hovers it shows its label.
         await mark.hover();
-        await expect.poll(() => shownTexts(mark)).toEqual([label]);
+        await expect(page.getByRole("tooltip")).toHaveText(label);
       });
     }
   }

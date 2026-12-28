@@ -9,19 +9,13 @@
 
 import { motion } from "@my/design-tokens";
 import { createContext, use, type ComponentProps, type ReactNode } from "react";
-import {
-  Button as AriaButton,
-  Link as AriaLink,
-  Tooltip,
-  TooltipTrigger,
-  type ButtonProps as AriaButtonProps,
-} from "react-aria-components";
+import { Button as AriaButton, Link as AriaLink, type ButtonProps as AriaButtonProps } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Icon, type IconName } from "./icons";
 import { Box, Pin, Row, Spoken, type Gap, type RowProps } from "./layout";
-import { useReader } from "./locale";
 import { timePress } from "./measure";
 import { usePreviewState } from "./preview";
+import { Tip, useBesidesTip } from "./tooltip";
 
 export type ButtonKind = "primary" | "secondary" | "quiet";
 /**
@@ -240,7 +234,6 @@ export function ButtonBase({
   "aria-description": description,
   "data-action": action,
   touch,
-  tipped = false,
   children,
   ...rest
 }: Omit<ButtonProps, "kind" | "size"> & {
@@ -249,10 +242,9 @@ export function ButtonBase({
   pressed?: boolean | undefined;
   /** What assistive technology reads after the name (an icon button's exact count). */
   "aria-description"?: string | undefined;
-  /** The trigger of a tooltip that repeats its name (an icon button's): the tooltip describes nothing more. */
-  tipped?: boolean | undefined;
 }) {
   const preview = usePreviewState();
+  const besidesTip = useBesidesTip();
   const s = button({ kind, size, busy });
   return (
     <Row
@@ -270,7 +262,7 @@ export function ButtonBase({
               aria-pressed={pressed}
               aria-keyshortcuts={keyshortcuts}
               aria-description={description}
-              aria-describedby={tipped ? undefined : props["aria-describedby"]}
+              aria-describedby={besidesTip(props["aria-describedby"])}
               aria-busy={busy || undefined}
               data-hovered={isHovered || preview === "hover" || undefined}
               data-pressed={isPressed || preview === "pressed" || undefined}
@@ -314,21 +306,16 @@ export function LinkButton({ href, kind = "secondary", size = "form", children }
   );
 }
 
-/** A tooltip's look: the text's color as its fill, caption-sized, as the frame's call bar has it (shell.tsx). */
-export const tooltipLook = "rounded-control bg-text px-shell-inset py-shell-toast-inset text-caption text-surface";
-
 /**
  * A link to another page drawn as an icon button, square and a finger's target at every pointer, its glyph alone:
  * the creating action at the end of an area's heading (Create an event, Open a room), named by `label`, which a
- * tooltip shows as the pointer rests on it or the keyboard focuses it; the tooltip repeats the name, so it describes
- * nothing more. A story's hover or keyboard focus (`Preview`) shows it open.
+ * tooltip shows (tooltip.tsx).
  */
 export function IconLink({ href, icon, label }: { href: string; icon: IconName; label: string }) {
-  const { direction } = useReader(undefined);
   const preview = usePreviewState();
   const s = button({ kind: "icon", size: "square" });
   return (
-    <TooltipTrigger delay={300} {...(preview === "hover" || preview === "focus-visible" ? { isOpen: true } : {})}>
+    <Tip label={label}>
       <Row
         {...arrangement("icon", "square")}
         as={
@@ -336,7 +323,7 @@ export function IconLink({ href, icon, label }: { href: string; icon: IconName; 
             href={href}
             aria-label={label}
             className={`${s.base()} no-underline`}
-            // The tooltip repeats the name: it describes nothing, as an icon button's (`tipped`).
+            // The tooltip repeats the name: it describes nothing, as an icon button's.
             render={(props: object, { isHovered, isFocusVisible }: { isHovered: boolean; isFocusVisible: boolean }) => (
               <a
                 {...props}
@@ -350,10 +337,7 @@ export function IconLink({ href, icon, label }: { href: string; icon: IconName; 
       >
         <Icon name={icon} place="action" />
       </Row>
-      <Tooltip className={tooltipLook} offset={8}>
-        <span dir={direction}>{label}</span>
-      </Tooltip>
-    </TooltipTrigger>
+    </Tip>
   );
 }
 

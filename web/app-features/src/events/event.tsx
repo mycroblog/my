@@ -324,7 +324,7 @@ function useCalendar(writes: EventWrites, say: Say, t: T) {
   };
   return {
     result,
-    button: <IconButton icon="addToCalendar" label={t("events.calendar")} tip busy={busy} onPress={download} />,
+    button: <IconButton icon="addToCalendar" label={t("events.calendar")} busy={busy} onPress={download} />,
   };
 }
 

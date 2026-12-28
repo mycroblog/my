@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, test } from "bun:test";
-import { isInaccessible, render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Button } from "@my/design-system";
 import { FrameStream } from "./shell";
@@ -29,9 +29,7 @@ test.each(states)("the stream's mark while %s is an image named by its label, wh
   render(<FrameStream state={state} label={labels[state]} />);
 
   const mark = screen.getByRole("img", { name: labels[state] });
-  // The label is also the tooltip shown on hover, which assistive technology does not hear a second time.
-  const tooltip = within(mark).getByText(labels[state]);
-  expect(isInaccessible(tooltip)).toBe(true);
+  expect(mark.textContent).toBe("");
   expect(screen.getAllByRole("img")).toHaveLength(1);
 });
 

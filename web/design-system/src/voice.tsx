@@ -26,6 +26,7 @@ import { Icon, icons, type IconName } from "./icons";
 import { Box, Pin, Row, Spoken, Stack } from "./layout";
 import { useGuard } from "./voice-hands";
 import { MicrophoneLevel, type WatchLevel } from "./voice-level";
+import { Tip, TipTarget } from "./tooltip";
 
 /** Where a participant's tile sits: on the stage (who may speak), or in the list of listeners, compact. */
 export type ParticipantSize = "stage" | "listener";
@@ -94,12 +95,27 @@ export type ParticipantTileProps = {
   onPress?: (() => void) | undefined;
 };
 
-/** A badge knocked out of the text's color on a corner of the avatar, its glyph in its on shape when `on`. */
-function Badge({ size, icon, on = false }: { size: ParticipantSize; icon: IconName; on?: boolean }) {
+/**
+ * A badge knocked out of the text's color on a corner of the avatar, its glyph in its on shape when `on`; a tooltip
+ * shows `label`, which the tile's name says to assistive technology.
+ */
+function Badge({
+  size,
+  icon,
+  label,
+  on = false,
+}: {
+  size: ParticipantSize;
+  icon: IconName;
+  label: string;
+  on?: boolean;
+}) {
   return (
-    <Row as="span" inline rigid align="center" justify="center" className={tile({ size }).badge()}>
-      <Icon name={icon} place="caption" on={on} />
-    </Row>
+    <Tip label={label}>
+      <Row as={<TipTarget />} inline rigid align="center" justify="center" className={tile({ size }).badge()}>
+        <Icon name={icon} place="caption" on={on} />
+      </Row>
+    </Tip>
   );
 }
 
@@ -134,12 +150,12 @@ export function ParticipantTile({ name, src, size, self, role, speaking, muted, 
             top={size === "stage" ? "0" : "voice-badge-rise"}
             end={size === "stage" ? "0" : "voice-badge-reach"}
           >
-            <Badge size={size} icon="hand" />
+            <Badge size={size} icon="hand" label={hand} />
           </Pin>
         )}
         {muted !== undefined && (
           <Pin as="span" bottom="0" end="0">
-            <Badge size={size} icon="microphone" on />
+            <Badge size={size} icon="microphone" label={muted} on />
           </Pin>
         )}
       </Box>
@@ -318,7 +334,7 @@ export type Headcount = {
 
 /**
  * How many are in a room: the people's glyph and the figure, the same wherever a room shows it (its title, its line
- * in a list, the call's bar), heard as its label.
+ * in a list, the call's bar), heard as its label, which a tooltip shows.
  */
 export function HeadcountMark({
   count,
@@ -332,15 +348,17 @@ export function HeadcountMark({
 }) {
   const s = headcount();
   return (
-    <Row as="span" inline rigid align="center" gap="hair" className={s.root()}>
-      <Row as="span" inline className={s.glyph()} aria-hidden="true">
-        <Icon name={glyph} place={place} />
+    <Tip label={count.label}>
+      <Row as={<TipTarget />} inline rigid align="center" gap="hair" className={s.root()}>
+        <Row as="span" inline className={s.glyph()} aria-hidden="true">
+          <Icon name={glyph} place={place} />
+        </Row>
+        <span className={s.figure()} aria-hidden="true">
+          {count.shown}
+        </span>
+        <Spoken>{count.label}</Spoken>
       </Row>
-      <span className={s.figure()} aria-hidden="true">
-        {count.shown}
-      </span>
-      <Spoken>{count.label}</Spoken>
-    </Row>
+    </Tip>
   );
 }
 

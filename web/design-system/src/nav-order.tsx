@@ -29,6 +29,7 @@ import { Icon, type IconName } from "./icons";
 import { Box, Layers, Row, Spoken, Stack } from "./layout";
 import { stringsIn, useReader } from "./locale";
 import { SaveControlContext } from "./save-state";
+import { Tip } from "./tooltip";
 
 /** The id of the divider in an order: the places after it are in the Menu. */
 export const navOrderDivider = "divider";
@@ -203,7 +204,6 @@ export function NavOrder({ label, about, places, order, onChange, save }: NavOrd
       <IconButton
         icon="moveUp"
         label={t("nav_order.up")}
-        tip
         square
         isDisabled={i === 0}
         data-move="up"
@@ -214,7 +214,6 @@ export function NavOrder({ label, about, places, order, onChange, save }: NavOrd
       <IconButton
         icon="moveDown"
         label={t("nav_order.down")}
-        tip
         square
         isDisabled={i === shown.length - 1}
         data-move="down"
@@ -226,9 +225,11 @@ export function NavOrder({ label, about, places, order, onChange, save }: NavOrd
   );
 
   const handle = (
-    <ButtonBase kind="icon" size="icon" slot="drag">
-      <Icon name="drag" place="action" />
-    </ButtonBase>
+    <Tip label={t("nav_order.drag")}>
+      <ButtonBase kind="icon" size="icon" slot="drag">
+        <Icon name="drag" place="action" />
+      </ButtonBase>
+    </Tip>
   );
 
   return (

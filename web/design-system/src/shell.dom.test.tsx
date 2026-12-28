@@ -679,14 +679,19 @@ test("the dock holds the tab bar under its name, the call's bar, the primary act
   expect(screen.getByRole("status").textContent).toContain("A newer version of the app is ready.");
 });
 
-test("the stream's dot is named by its state, and its tooltip says the same without saying it twice", () => {
+test("the stream's dot is named by its state, and its tooltip says the same without saying it twice", async () => {
+  const user = userEvent.setup();
   render(
     <Frame>
+      <p>Elsewhere</p>
       <FrameStream state="reconnecting" label="Reconnecting…" />
     </Frame>,
   );
 
   const dot = screen.getByRole("img", { name: "Reconnecting…" });
   expect(dot.getAttribute("data-frame-stream")).toBe("reconnecting");
-  expect(within(dot).getByText("Reconnecting…").getAttribute("aria-hidden")).toBe("true");
+  await user.hover(screen.getByText("Elsewhere"));
+  await user.hover(dot);
+  expect((await screen.findByRole("tooltip", {}, { timeout: 3000 })).textContent).toBe("Reconnecting…");
+  expect(dot.hasAttribute("aria-describedby")).toBe(false);
 });

@@ -20,6 +20,7 @@ import { Icon, type IconName } from "./icons";
 import { Box, Row, Stack } from "./layout";
 import { useReader } from "./locale";
 import { Preview, usePreviewState } from "./preview";
+import { NamedGlyph, TipsBelow } from "./tooltip";
 import { ImagesMove } from "./reduced-motion";
 import { actionJoint } from "./sentence";
 import { ActionScope } from "./shortcuts";
@@ -419,7 +420,7 @@ const stamp = tv({
 });
 
 export type StampProps = {
-  /** The glyph before the time (the visibility), by its meaning, and what it alone says for assistive technology. */
+  /** The glyph before the time (the visibility), by its meaning, and what it alone says (`NamedGlyph`). */
   glyph?: { icon: IconName; label: string } | undefined;
   /** The moment, as a Date or an ISO 8601 string. */
   date: Date | string;
@@ -465,11 +466,7 @@ export function Stamp({ glyph, date, href, tall, edited, reach = false }: StampP
     );
   return (
     <Row as="span" rigid align="center" gap="entry-caption" className={s.root()}>
-      {glyph !== undefined && (
-        <Row as="span" rigid role="img" aria-label={glyph.label}>
-          <Icon name={glyph.icon} place="caption" />
-        </Row>
-      )}
+      {glyph !== undefined && <NamedGlyph icon={glyph.icon} label={glyph.label} />}
       {edited === undefined ? (
         linked
       ) : (
@@ -493,7 +490,7 @@ export function Stamp({ glyph, date, href, tall, edited, reach = false }: StampP
 
 /**
  * A row of icon buttons close together at the start, and `end` (more) at the row's end; the buttons that do not fit (large
- * counts, as a right-to-left locale writes them) go on a next line.
+ * counts, as a right-to-left locale writes them) go on a next line. Their tooltips stand under them, off the text above.
  */
 export function ActionRow({
   lang,
@@ -507,12 +504,14 @@ export function ActionRow({
   // The row reaches as far past the body as a tile's inline padding, so that the first glyph lines up with the body.
   return (
     <Row wrap bleedInline="icon-button-inline" gap="entry-action" lang={lang}>
-      {children}
-      {end !== undefined && (
-        <Row as="span" push="end" rigid>
-          {end}
-        </Row>
-      )}
+      <TipsBelow>
+        {children}
+        {end !== undefined && (
+          <Row as="span" push="end" rigid>
+            {end}
+          </Row>
+        )}
+      </TipsBelow>
     </Row>
   );
 }

@@ -252,6 +252,13 @@ export const focusRing = { gap: 2, width: 2, halo: 3, haloShare: 0.35 } as const
  */
 export const press = { shade: "#000000", hover: 0.1, pressed: 0.2, shift: 1, disabledOpacity: 0.4 } as const;
 
+/**
+ * The tooltip that names an icon: how long the pointer rests on the icon before it shows, so that a pointer that only
+ * passes, or that a scroll leaves over an icon, opens none; how long it stays once the pointer has left, enough to
+ * reach the tooltip itself, both in ms; and how far it stands from the icon, in px.
+ */
+export const tooltip = { delay: 500, closeDelay: 200, offset: 8 } as const;
+
 /** A motion: its duration in ms, its easing, and whether it stands `still` or keeps turning with reduced motion. */
 export type Motion = { duration: number; ease: string; reduced: "still" | "turn" };
 

@@ -134,7 +134,7 @@ function WithShare() {
   const actions = (main: ReactNode) => (
     <>
       {main}
-      <MenuButton icon="more" label={w.more} tip>
+      <MenuButton icon="more" label={w.more}>
         <MenuGroup>
           <MenuItem id="share" icon="share">
             {w.share}

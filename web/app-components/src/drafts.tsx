@@ -14,7 +14,9 @@ import {
   DateTimeField,
   FieldError,
   Icon,
+  type IconName,
   instantAt,
+  NamedGlyph,
   PressRow,
   Row,
   Spoken,
@@ -24,7 +26,6 @@ import {
   useLocale,
   useTimeZone,
   wallTime,
-  type IconName,
 } from "@my/design-system";
 import { useId, type ReactNode } from "react";
 
@@ -151,19 +152,12 @@ export function DraftRow({ lead, text, blank, warning, lang, marks, saved, openL
         </Box>
         <Row as="span" wrap align="center" gapX="entry-avatar" gapY="0" text="caption" tone="muted">
           {marks.map((m) => (
-            <Row
+            <NamedGlyph
               key={m.icon}
-              as="span"
-              inline
-              align="center"
-              gap="screen-tab-gap"
-              role="img"
-              aria-label={m.label}
-              title={m.label}
-            >
-              <Icon name={m.icon} place="caption" />
-              {m.count !== undefined && m.count > 1 && <span aria-hidden="true">{m.count}</span>}
-            </Row>
+              icon={m.icon}
+              label={m.label}
+              count={m.count !== undefined && m.count > 1 ? m.count : undefined}
+            />
           ))}
           <span>{saved}</span>
         </Row>

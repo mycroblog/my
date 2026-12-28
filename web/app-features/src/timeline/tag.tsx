@@ -87,7 +87,7 @@ function TagMore({ name, shown }: { name: string; shown: string }) {
   const { t } = stringsIn(useLocale().locale);
   const share = useShare();
   return (
-    <MenuButton icon="more" label={t("timeline.tag_more")} tip>
+    <MenuButton icon="more" label={t("timeline.tag_more")}>
       <MenuGroup>
         <MenuItem
           id="share"

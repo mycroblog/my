@@ -76,6 +76,7 @@ import { Box, Column, Row } from "./layout";
 import { Placeholder } from "./placeholder";
 import { stringsIn, useReader } from "./locale";
 import { motionReduced } from "./reduced-motion";
+import { Tip } from "./tooltip";
 
 /** An emoji the picker offers: a Unicode one, with its skin tones if it has them, or a custom one, as its image. */
 export type PickerEmoji =
@@ -571,18 +572,27 @@ function ToneButton({
 }) {
   const s = picker();
   const id = useId();
+  const named = `${labels.tone}: ${labels.tones[tone] ?? ""}`;
   return (
     <MenuTrigger>
-      <Row
-        as={<AriaButton aria-label={`${labels.tone}: ${labels.tones[tone] ?? ""}`} />}
-        inline
-        rigid
-        align="center"
-        justify="center"
-        className={s.tone()}
-      >
-        <span aria-hidden="true">{hands[tone]}</span>
-      </Row>
+      <Tip label={named} placement="top">
+        <Row
+          as={
+            <AriaButton
+              aria-label={named}
+              // The tooltip repeats the name: it describes nothing.
+              render={(props) => <button {...props} aria-describedby={undefined} />}
+            />
+          }
+          inline
+          rigid
+          align="center"
+          justify="center"
+          className={s.tone()}
+        >
+          <span aria-hidden="true">{hands[tone]}</span>
+        </Row>
+      </Tip>
       <Popover placement="bottom end" offset={4} className="outline-hidden">
         <div className={s.menu()}>
           {/* React Aria names the menu by its button, whose name says the tone in use too: its own label names it. */}
@@ -890,25 +900,29 @@ export function EmojiPicker({
       </Row>
       <Row as={<Toolbar aria-label={t("emoji_picker.categories")} />} even>
         {sections.map((section) => (
-          <Row
-            key={section.id}
-            as={
-              <AriaButton
-                aria-label={section.label}
-                {...(shown === section.id ? { "aria-current": "true" as const } : {})}
-                isDisabled={typed || (!searching && !layout.firstCellOf.has(section.id))}
-                render={(props) => <button {...props} onPointerDown={heardPointerDown(props)} />}
-                onPress={() => {
-                  go(section.id);
-                }}
-              />
-            }
-            align="center"
-            justify="center"
-            className={s.tab()}
-          >
-            <Icon name={section.icon} place="action" />
-          </Row>
+          <Tip key={section.id} label={section.label} placement="top">
+            <Row
+              as={
+                <AriaButton
+                  aria-label={section.label}
+                  {...(shown === section.id ? { "aria-current": "true" as const } : {})}
+                  isDisabled={typed || (!searching && !layout.firstCellOf.has(section.id))}
+                  render={(props) => (
+                    // The tooltip repeats the name: it describes nothing.
+                    <button {...props} onPointerDown={heardPointerDown(props)} aria-describedby={undefined} />
+                  )}
+                  onPress={() => {
+                    go(section.id);
+                  }}
+                />
+              }
+              align="center"
+              justify="center"
+              className={s.tab()}
+            >
+              <Icon name={section.icon} place="action" />
+            </Row>
+          </Tip>
         ))}
       </Row>
       <PickerGrid
