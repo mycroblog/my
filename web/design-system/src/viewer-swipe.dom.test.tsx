@@ -251,6 +251,8 @@ test("a second finger springs the picture back, and nothing closes", async () =>
   ]);
 
   expect(calls.closes).toBe(0);
+  // React Aria hears no mouse for 500 ms after a touch, in every test of the process: that ends here.
+  await new Promise((resolve) => setTimeout(resolve, 510));
 });
 
 test("with reduced motion nothing translates: the viewer fades by the share, and a release past the distance closes at once", async () => {
