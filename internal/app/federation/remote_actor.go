@@ -522,7 +522,7 @@ func (r *RemoteActors) publicKey(ctx context.Context, k appaccount.Key) (PublicK
 	if err != nil {
 		return PublicKey{}, fmt.Errorf("owner of key %s: %w", k.KeyID, err)
 	}
-	return PublicKey{KeyID: k.KeyID, Owner: owner.Account.URI, Key: pub}, nil
+	return PublicKey{KeyID: k.KeyID, Owner: owner.Account.URI, OwnerAccountID: owner.Account.ID, Key: pub}, nil
 }
 
 // RegisterJobs registers the handlers of JobRefreshActor, JobRefreshActors, and

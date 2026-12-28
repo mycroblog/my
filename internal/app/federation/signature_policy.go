@@ -104,6 +104,8 @@ type PublicKey struct {
 	KeyID string
 	// Owner is the URI of the actor that owns the key.
 	Owner string
+	// OwnerAccountID is the account of Owner, "" when the resolver does not tell it.
+	OwnerAccountID string
 	// Key is *rsa.PublicKey or ed25519.PublicKey.
 	Key crypto.PublicKey
 }
@@ -174,6 +176,8 @@ type VerifiedSignature struct {
 	KeyID  string
 	// Owner is the actor that owns the key; the inbox compares it with the activity's actor.
 	Owner string
+	// OwnerAccountID is the account of Owner, "" when the key's resolver does not tell it.
+	OwnerAccountID string
 }
 
 // SignatureVerifier applies the receive profile of ADR-0006 (§4, §6):
@@ -262,7 +266,7 @@ func (v *SignatureVerifier) VerifyWaiting(ctx context.Context, r *SignedRequest,
 	if verr != nil {
 		return nil, v.unauthorized(r, verr), nil
 	}
-	return &VerifiedSignature{Scheme: sig.Scheme, KeyID: sig.KeyID, Owner: key.Owner}, nil, nil
+	return &VerifiedSignature{Scheme: sig.Scheme, KeyID: sig.KeyID, Owner: key.Owner, OwnerAccountID: key.OwnerAccountID}, nil, nil
 }
 
 // ResolveLater enqueues the fetch of the owner of keyID, when the resolver fetches at all.
