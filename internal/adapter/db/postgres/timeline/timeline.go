@@ -442,7 +442,11 @@ func (r *Repository) ListHome(ctx context.Context, hq apptimeline.HomeQuery) ([]
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.reader().ListHomeEntries(ctx, timelinegen.ListHomeEntriesParams{
+	q := r.db.plannedReader()
+	if hq.JustAdded {
+		q = r.db.reader()
+	}
+	rows, err := q.ListHomeEntries(ctx, timelinegen.ListHomeEntriesParams{
 		Viewer: hq.ViewerAccountID, Before: postgres.ToNullString(hq.Before), WindowFloor: postgres.ToNullString(hq.Floor), Now: hq.Now,
 		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 	})

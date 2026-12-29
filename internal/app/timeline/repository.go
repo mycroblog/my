@@ -176,6 +176,9 @@ type HomeQuery struct {
 	Window
 	// Floor bounds the read window: only entries with an ID at or above it; "" for no bound.
 	Floor string
+	// JustAdded says that Floor is an entry that has just been added, so that the window holds
+	// few entries: an adapter may then save the work of planning the read for the viewer.
+	JustAdded bool
 }
 
 // LocalQuery selects a page of the local timeline.
