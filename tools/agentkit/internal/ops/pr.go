@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -43,14 +44,18 @@ type criterion struct {
 	Checked bool
 }
 
-// acceptanceCriteria returns the checklist under the issue's "Acceptance criteria" heading, each item with its
-// checked state.
+// criteriaHeadings are the headings, in lower case, an issue has its acceptance criteria under: the one /new-issue
+// writes, the issue form's, and its Japanese.
+var criteriaHeadings = []string{"done when", "acceptance criteria", "受け入れ基準"}
+
+// acceptanceCriteria returns the checklist under the issue's criteriaHeadings, each item with its checked state.
 func acceptanceCriteria(body string) []criterion {
 	var out []criterion
 	in := false
 	for _, l := range strings.Split(body, "\n") {
 		if strings.HasPrefix(l, "#") {
-			in = strings.Contains(strings.ToLower(l), "acceptance criteria") || strings.Contains(l, "受け入れ基準")
+			heading := strings.ToLower(l)
+			in = slices.ContainsFunc(criteriaHeadings, func(h string) bool { return strings.Contains(heading, h) })
 			continue
 		}
 		if m := reCheckbox.FindStringSubmatch(l); in && m != nil {
