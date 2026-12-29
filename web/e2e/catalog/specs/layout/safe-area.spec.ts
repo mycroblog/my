@@ -37,17 +37,17 @@ test("on a phone the timeline starts under the system's bar, and passes under a 
 }) => {
   await open(home, { width: 390, height: 800 });
   const main = page.getByRole("main");
-  const first = page.getByRole("article").first();
-  const [mainTop, firstTop] = [await topOf(main), await topOf(first)];
-  expect(mainTop).toBe(0);
+  const announced = page.getByRole("link", { name: "2 unread announcements", exact: true });
+  await expect.poll(() => topOf(main)).toBe(0);
+  const before = await topOf(announced);
 
   await barOver(page, inset);
   await expect.poll(() => topOf(main)).toBe(inset);
-  expect(await topOf(first)).toBe(firstTop + inset);
+  await expect.poll(() => topOf(announced)).toBe(before + inset);
 
   await scrollTo(page, 600);
   await expect.poll(() => postAt(page, inset + 20)).toBe(true);
-  expect(await postAt(page, inset - 5)).toBe(false);
+  await expect.poll(() => postAt(page, inset - 5)).toBe(false);
 });
 
 test("on a phone the composer's screen keeps its head clear of the system's bar", async ({ page, open }) => {
@@ -56,7 +56,8 @@ test("on a phone the composer's screen keeps its head clear of the system's bar"
   await page.getByRole("button", { name: "New post", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect.poll(() => topOf(dialog)).toBe(0);
-  expect(await topOf(dialog.getByRole("heading").first())).toBeGreaterThanOrEqual(inset);
+  const title = dialog.getByRole("heading", { name: "New post", exact: true });
+  await expect.poll(() => topOf(title)).toBeGreaterThanOrEqual(inset);
 });
 
 test("the sidebar is held under the system's bar as the page scrolls", async ({ page, open }) => {
@@ -71,9 +72,12 @@ test("the sidebar is held under the system's bar as the page scrolls", async ({ 
 
 test("the composer kept on Home is held under the system's bar", async ({ page, open }) => {
   await open("screens-composer-on-screen--at-rest", { width: pc, height: 800 });
-  await barOver(page, inset);
-  const hold = page.locator("[data-composer-on-screen]");
+  const composer = page.getByRole("region", { name: "New post", exact: true });
   await scrollTo(page, 600);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
-  await expect.poll(() => topOf(hold)).toBe(inset);
+  // Held at the viewport's top, a little of its own surface over it.
+  await expect.poll(() => topOf(composer)).toBeLessThan(inset);
+  const held = await topOf(composer);
+  await barOver(page, inset);
+  await expect.poll(() => topOf(composer)).toBe(held + inset);
 });

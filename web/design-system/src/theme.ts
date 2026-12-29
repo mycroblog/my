@@ -231,6 +231,8 @@ const theme = {
     "emoji-picker-search-start": "calc(var(--control-timeline-padding-inline) * 2 + var(--icon-action))",
     dialog: ref("--dialog-padding"),
     // The bottom padding of a sheet from the viewport's bottom edge: a dialog's, clear of the device's safe area.
+    // What the system's bar covers at the display's top (styles.css).
+    "safe-top": "var(--safe-top, 0px)",
     "dialog-safe-bottom": "calc(var(--dialog-padding) + env(safe-area-inset-bottom))",
     "dialog-gap": ref("--dialog-gap"),
     "dialog-row": ref("--dialog-row-gap"),
