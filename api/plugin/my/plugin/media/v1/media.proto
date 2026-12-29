@@ -10,6 +10,7 @@ syntax = "proto3";
 // gRPC, never JSON, over TLS with ALPN h2, or h2c on a Unix socket or plain TCP. The calls are half-duplex: the server
 // sends a head and the body in chunks, then closes its side; the plugin then answers with its head, and with a part and
 // its chunks for each output. Placeholder streams the same head and chunks, and the plugin answers with one message.
+// Frame streams as Remux does, with one output.
 //
 // A chunk holds 1 MiB at most, and a message 2 MiB. The server does not trust the output: it detects the format of each
 // one from its content, checks it with its own decoders and the same limits as an upload, and checks that it fits its
@@ -50,6 +51,17 @@ service MediaService {
   // OUTPUT_AV_COVER and its chunks when the file embeds a cover picture (ID3 APIC, MP4 covr). The server reads the body
   // up to limits.max_bytes, and the cover up to its own limit of an image.
   rpc Remux(stream RemuxRequest) returns (stream RemuxResponse);
+  // Frame makes a still image of a video: one frame that stands for it, the first or a better one near the start, turned
+  // as the video plays. The server makes the poster of a remote video that declares none from it, and its blurhash. It
+  // calls Frame in a job, never in a request, and only on a plugin of videos that declared DescribeResponse.frames, so
+  // implementing it is optional. The video comes from another server and passed no check but that of its size and its
+  // container (MP4 or WebM): its codec may be any, and OUTCOME_UNSUPPORTED_CODEC refuses it. It lasts
+  // plugin_media_video_timeout at most.
+  //
+  // The server sends FrameRequest.head first, then the file in chunks, then closes its side. The plugin answers
+  // FrameResponse.head; with OUTCOME_OK, it then sends the part OUTPUT_FRAME, a JPEG or a PNG, and its chunks. The frame
+  // is within head.box, and keeps the aspect ratio of the video. The server reads limits.max_bytes at most.
+  rpc Frame(stream FrameRequest) returns (stream FrameResponse);
   // Describe says which formats of images Process accepts beyond JPEG, PNG, GIF, and WebP, which it always accepts, and
   // which video codecs Remux converts to H.264. The server asks the plugin of images for input_formats and the plugin of
   // videos for input_video_codecs, and ignores the other field of each answer. It reads FORMAT_AVIF, FORMAT_HEIC, and
@@ -73,6 +85,8 @@ message DescribeResponse {
   // The video codecs that Remux converts to H.264, beyond H.264, VP8, VP9, and AV1, which it copies. A file of such a
   // codec reaches Remux only from the plugin of videos that declared it, in an MP4 or a QuickTime movie.
   repeated VideoCodec input_video_codecs = 2;
+  // Whether Frame is implemented. The server reads it from the plugin of videos only.
+  bool frames = 3;
 }
 
 // Video codecs that only a plugin converts.
@@ -240,6 +254,44 @@ message RemuxResult {
   Outcome outcome = 1;
 }
 
+message FrameRequest {
+  oneof message {
+    // The first message, and only the first.
+    FrameHead head = 1;
+    // A piece of the file, 1 MiB at most, in order after the head.
+    bytes chunk = 2;
+  }
+}
+
+message FrameHead {
+  // The limits that the frame must pass, as an image.
+  Limits limits = 1;
+  // The box of the frame, which it is scaled down to fit.
+  Box box = 2;
+  // The length of the file, which the chunks add up to.
+  int64 size = 3;
+}
+
+message FrameResponse {
+  oneof message {
+    // The first message, and only the first.
+    FrameResult head = 1;
+    // The start of the frame, which its chunks follow.
+    Part part = 2;
+    // A piece of the frame, 1 MiB at most.
+    bytes chunk = 3;
+  }
+}
+
+message FrameResult {
+  // Anything but a value below, an empty head included, is a temporary failure. With anything but OUTCOME_OK, the server
+  // reads no further.
+  Outcome outcome = 1;
+  // The dimensions of the video as it plays, after its rotation and before the frame is scaled.
+  int32 width = 2;
+  int32 height = 3;
+}
+
 // What one output is, before its chunks.
 message Part {
   Output output = 1;
@@ -268,6 +320,8 @@ enum Output {
   OUTPUT_AV_BODY = 7;
   // The cover picture embedded in the input of Remux, which the server checks as an image later.
   OUTPUT_AV_COVER = 8;
+  // The still image that Frame makes of a video: a JPEG or a PNG.
+  OUTPUT_FRAME = 9;
 }
 
 enum Format {

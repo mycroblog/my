@@ -12,6 +12,7 @@
 // gRPC, never JSON, over TLS with ALPN h2, or h2c on a Unix socket or plain TCP. The calls are half-duplex: the server
 // sends a head and the body in chunks, then closes its side; the plugin then answers with its head, and with a part and
 // its chunks for each output. Placeholder streams the same head and chunks, and the plugin answers with one message.
+// Frame streams as Remux does, with one output.
 //
 // A chunk holds 1 MiB at most, and a message 2 MiB. The server does not trust the output: it detects the format of each
 // one from its content, checks it with its own decoders and the same limits as an upload, and checks that it fits its
@@ -47,6 +48,8 @@ const (
 	MediaServicePlaceholderProcedure = "/my.plugin.media.v1.MediaService/Placeholder"
 	// MediaServiceRemuxProcedure is the procedure name of the MediaService's Remux RPC.
 	MediaServiceRemuxProcedure = "/my.plugin.media.v1.MediaService/Remux"
+	// MediaServiceFrameProcedure is the procedure name of the MediaService's Frame RPC.
+	MediaServiceFrameProcedure = "/my.plugin.media.v1.MediaService/Frame"
 	// MediaServiceDescribeProcedure is the procedure name of the MediaService's Describe RPC.
 	MediaServiceDescribeProcedure = "/my.plugin.media.v1.MediaService/Describe"
 )
@@ -71,6 +74,13 @@ var (
 			StreamType: connect.StreamTypeBidi,
 			Schema:     v1.File_my_plugin_media_v1_media_proto.Services().ByName("MediaService").Methods().ByName("Remux"),
 			Procedure:  MediaServiceRemuxProcedure,
+		}
+	})
+	mediaServiceFrameSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeBidi,
+			Schema:     v1.File_my_plugin_media_v1_media_proto.Services().ByName("MediaService").Methods().ByName("Frame"),
+			Procedure:  MediaServiceFrameProcedure,
 		}
 	})
 	mediaServiceDescribeSpec = sync.OnceValue(func() connect.Spec {
@@ -115,6 +125,17 @@ type MediaServiceClient interface {
 	// OUTPUT_AV_COVER and its chunks when the file embeds a cover picture (ID3 APIC, MP4 covr). The server reads the body
 	// up to limits.max_bytes, and the cover up to its own limit of an image.
 	Remux(context.Context) (MediaServiceRemuxClientStream, error)
+	// Frame makes a still image of a video: one frame that stands for it, the first or a better one near the start, turned
+	// as the video plays. The server makes the poster of a remote video that declares none from it, and its blurhash. It
+	// calls Frame in a job, never in a request, and only on a plugin of videos that declared DescribeResponse.frames, so
+	// implementing it is optional. The video comes from another server and passed no check but that of its size and its
+	// container (MP4 or WebM): its codec may be any, and OUTCOME_UNSUPPORTED_CODEC refuses it. It lasts
+	// plugin_media_video_timeout at most.
+	//
+	// The server sends FrameRequest.head first, then the file in chunks, then closes its side. The plugin answers
+	// FrameResponse.head; with OUTCOME_OK, it then sends the part OUTPUT_FRAME, a JPEG or a PNG, and its chunks. The frame
+	// is within head.box, and keeps the aspect ratio of the video. The server reads limits.max_bytes at most.
+	Frame(context.Context) (MediaServiceFrameClientStream, error)
 	// Describe says which formats of images Process accepts beyond JPEG, PNG, GIF, and WebP, which it always accepts, and
 	// which video codecs Remux converts to H.264. The server asks the plugin of images for input_formats and the plugin of
 	// videos for input_video_codecs, and ignores the other field of each answer. It reads FORMAT_AVIF, FORMAT_HEIC, and
@@ -240,6 +261,42 @@ func (s MediaServiceRemuxClientStream) Close() error {
 	return s.stream.Close()
 }
 
+// MediaServiceFrameClientStream is the client stream for the MediaService's Frame RPC.
+type MediaServiceFrameClientStream struct {
+	stream connect.ClientStream
+}
+
+// SendHeaders opens the stream and flushes the request headers without a message. The first Send or
+// Receive does this implicitly.
+func (s MediaServiceFrameClientStream) SendHeaders() error {
+	return s.stream.SendHeaders()
+}
+
+// Send sends a request message to the server.
+func (s MediaServiceFrameClientStream) Send(req *v1.FrameRequest) error {
+	return s.stream.Send(req)
+}
+
+// CloseSend closes the request side of the stream.
+func (s MediaServiceFrameClientStream) CloseSend() error {
+	return s.stream.CloseSend()
+}
+
+// Receive returns the next response message from the server.
+func (s MediaServiceFrameClientStream) Receive() (*v1.FrameResponse, error) {
+	var res v1.FrameResponse
+	if err := s.stream.Receive(&res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
+// stream abandoned before io.EOF.
+func (s MediaServiceFrameClientStream) Close() error {
+	return s.stream.Close()
+}
+
 // MediaServiceHandler is an implementation of the my.plugin.media.v1.MediaService service.
 type MediaServiceHandler interface {
 	// Process re-encodes an image into its variants, as the server's own processor does. The same input and head give the
@@ -273,6 +330,17 @@ type MediaServiceHandler interface {
 	// OUTPUT_AV_COVER and its chunks when the file embeds a cover picture (ID3 APIC, MP4 covr). The server reads the body
 	// up to limits.max_bytes, and the cover up to its own limit of an image.
 	Remux(context.Context, MediaServiceRemuxServerStream) error
+	// Frame makes a still image of a video: one frame that stands for it, the first or a better one near the start, turned
+	// as the video plays. The server makes the poster of a remote video that declares none from it, and its blurhash. It
+	// calls Frame in a job, never in a request, and only on a plugin of videos that declared DescribeResponse.frames, so
+	// implementing it is optional. The video comes from another server and passed no check but that of its size and its
+	// container (MP4 or WebM): its codec may be any, and OUTCOME_UNSUPPORTED_CODEC refuses it. It lasts
+	// plugin_media_video_timeout at most.
+	//
+	// The server sends FrameRequest.head first, then the file in chunks, then closes its side. The plugin answers
+	// FrameResponse.head; with OUTCOME_OK, it then sends the part OUTPUT_FRAME, a JPEG or a PNG, and its chunks. The frame
+	// is within head.box, and keeps the aspect ratio of the video. The server reads limits.max_bytes at most.
+	Frame(context.Context, MediaServiceFrameServerStream) error
 	// Describe says which formats of images Process accepts beyond JPEG, PNG, GIF, and WebP, which it always accepts, and
 	// which video codecs Remux converts to H.264. The server asks the plugin of images for input_formats and the plugin of
 	// videos for input_video_codecs, and ignores the other field of each answer. It reads FORMAT_AVIF, FORMAT_HEIC, and
@@ -294,6 +362,7 @@ func RegisterMediaServiceHandler(server *connect.Server, svc MediaServiceHandler
 		connect.Method{Spec: mediaServiceProcessSpec(), Handler: adapter.process},
 		connect.Method{Spec: mediaServicePlaceholderSpec(), Handler: adapter.placeholder},
 		connect.Method{Spec: mediaServiceRemuxSpec(), Handler: adapter.remux},
+		connect.Method{Spec: mediaServiceFrameSpec(), Handler: adapter.frame},
 		connect.Method{Spec: mediaServiceDescribeSpec(), Handler: adapter.describe},
 	)
 }
@@ -360,6 +429,30 @@ func (s MediaServiceRemuxServerStream) Send(res *v1.RemuxResponse) error {
 	return s.stream.Send(res)
 }
 
+// MediaServiceFrameServerStream is the server stream for the MediaService's Frame RPC.
+type MediaServiceFrameServerStream struct {
+	stream connect.ServerStream
+}
+
+// Receive returns the next request message from the client.
+func (s MediaServiceFrameServerStream) Receive() (*v1.FrameRequest, error) {
+	var req v1.FrameRequest
+	if err := s.stream.Receive(&req); err != nil {
+		return nil, err
+	}
+	return &req, nil
+}
+
+// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
+func (s MediaServiceFrameServerStream) SendHeaders() error {
+	return s.stream.SendHeaders()
+}
+
+// Send sends a response message to the client.
+func (s MediaServiceFrameServerStream) Send(res *v1.FrameResponse) error {
+	return s.stream.Send(res)
+}
+
 // UnimplementedMediaServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedMediaServiceHandler struct{}
 
@@ -373,6 +466,10 @@ func (UnimplementedMediaServiceHandler) Placeholder(context.Context, MediaServic
 
 func (UnimplementedMediaServiceHandler) Remux(context.Context, MediaServiceRemuxServerStream) error {
 	return connect.NewError(connect.CodeUnimplemented, "my.plugin.media.v1.MediaService.Remux is not implemented")
+}
+
+func (UnimplementedMediaServiceHandler) Frame(context.Context, MediaServiceFrameServerStream) error {
+	return connect.NewError(connect.CodeUnimplemented, "my.plugin.media.v1.MediaService.Frame is not implemented")
 }
 
 func (UnimplementedMediaServiceHandler) Describe(context.Context, *v1.DescribeRequest) (*v1.DescribeResponse, error) {
@@ -407,6 +504,14 @@ func (c *mediaServiceClient) Remux(ctx context.Context) (MediaServiceRemuxClient
 	return MediaServiceRemuxClientStream{stream: stream}, nil
 }
 
+func (c *mediaServiceClient) Frame(ctx context.Context) (MediaServiceFrameClientStream, error) {
+	stream, err := c.client.CallClientStream(ctx, mediaServiceFrameSpec())
+	if err != nil {
+		return MediaServiceFrameClientStream{}, err
+	}
+	return MediaServiceFrameClientStream{stream: stream}, nil
+}
+
 func (c *mediaServiceClient) Describe(ctx context.Context, req *v1.DescribeRequest) (*v1.DescribeResponse, error) {
 	var res v1.DescribeResponse
 	if err := c.client.CallUnary(ctx, mediaServiceDescribeSpec(), req, &res); err != nil {
@@ -431,6 +536,10 @@ func (h mediaServiceHandler) placeholder(ctx context.Context, _ connect.Spec, st
 
 func (h mediaServiceHandler) remux(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	return h.svc.Remux(ctx, MediaServiceRemuxServerStream{stream: stream})
+}
+
+func (h mediaServiceHandler) frame(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	return h.svc.Frame(ctx, MediaServiceFrameServerStream{stream: stream})
 }
 
 func (h mediaServiceHandler) describe(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {

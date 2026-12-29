@@ -239,11 +239,12 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 
 検証（2026-11-05）: Unix ソケットの h2c で 100 MiB を 1 MiB のチャンクで往復し、mTLS の h2 で bearer 付きの 32 MiB を往復した。`context` の期限で `deadline_exceeded` になる。grpc-go へも双方向で届く。
 
-**委譲するのは `Process`・`Remux` と、画像の `Placeholder` だけ** とし、`Inspect`・`InspectAV`・`Preview` は組み込みの `media/native` のままにする。組み込みが拒む画像を受け付ける範囲は、下の入力の形式で決める。
+**委譲するのは `Process`・`Remux` と、任意の `Placeholder`・`Frame` だけ** とし、`Inspect`・`InspectAV`・`Preview` は組み込みの `media/native` のままにする。組み込みが拒む画像を受け付ける範囲は、下の入力の形式で決める。
 
 - `Inspect`・`InspectAV` はアップロードの要求の中で動き、`Preview` はメディアプロキシの読み取りの経路で動く。どれも遅延を許す経路ではない
 - 重い変換という #2220 の目的は `Process` と `Remux` で足りる。`Preview` はプラグインとの出力の違いが問題にならない小さな変種である
 - 任意の `Placeholder` はリモートの画像の blurhash を読むジョブだけが呼ぶ。遅延を許し、縮小しながら復号できるプラグインのほうが安い。`unimplemented` なら次の `Describe` まで組み込みで作る
+- 任意の `Frame` は動画の 1 フレームを返す（ADR-0005 §10）。`Describe` の `frames` で申告したときだけジョブが呼ぶ。縮小と blurhash は組み込みが作る
 - adapter は `Options` で組み込みの `media.Processor` を受け、`internal/platform` が組み立てる。adapter 同士の import は要らない
 
 **kind はファイルの種類ごとに 3 つに分ける。** 画像は `media_image`、映像のトラックを持つファイルは `media_video`、音声だけのファイルは `media_audio` で、それぞれに設定（`media_image` など。値は `native` か `plugin`）と宛先（`plugin_media_<kind>_*`）、期限、同時の呼び出しのセマフォを持つ。
@@ -251,7 +252,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 - 重い動画だけを GPU のあるマシンへ送り、画像はサーバーの中に残す、という分け方ができる。期限とセマフォが別なので、遅い動画が画像の処理を待たせない
 - 振り分けはサーバーがする。`Process` は `media_image` へ送る。`Remux` は組み込みの `InspectAV` が先に読んだ `AVKind` で `media_video` か `media_audio` へ送り、`RemuxHead.kind` に載せる。プラグインはこの値を信じてよく、`my` は出力を自分で読み直す（下の出力の検査）
 - `plugin` を選んでいない種類は組み込みの `media/native` が処理する。1 つのプラグインに全部を任せるときは、3 つの宛先に同じアドレスを書く
-- proto のサービスは 1 つ（`MediaService`）のままにする。画像のプラグインは `Process` だけ、動画と音声のプラグインは `Remux` だけを実装すればよい
+- proto のサービスは 1 つ（`MediaService`）のままにする。必須は、画像のプラグインが `Process`、動画と音声が `Remux` だけ
 
 **出力の検査（ADR-0019 §8）:** `media.Sniff`・`SniffAV` で形式を判定し、ポートが定める形式（`Still` の large は JPEG か PNG、small と medium は WebP など）と `part` の宣言の両方に合うこと、組み込みの `Inspect`・`InspectAV` が同じ `Limits` で通すこと、箱の寸法に収まることを確かめる。動く出力を受け付けるかは、入力ではなく出力から読んだフレーム数が 2 以上かで決める。`ContentType` と `Extension` はプラグインの値を使わず判定した形式から決める。合わない出力は `ErrCorrupt`、大きすぎる出力は `ErrTooLarge` で、`media.Rejected` により組み込みの拒否と同じくメディアの失敗になる。運搬の失敗は組み込みの一時的な失敗と同じく再試行する。
 
