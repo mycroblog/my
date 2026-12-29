@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/instance"
@@ -194,6 +195,39 @@ func TestMediaProxyCache(t *testing.T) {
 	if n := hits.Load(); n != 3 {
 		t.Errorf("all: the remote server got %d requests in total, want 3", n)
 	}
+}
+
+// movedClock is the system clock, moved ahead by a test.
+type movedClock struct{ ahead atomic.Int64 }
+
+func (c *movedClock) Now() time.Time { return time.Now().Add(time.Duration(c.ahead.Load())) }
+
+// After RemoteMediaFailureLimit failed fetches of a file, the proxy goes on answering 502 and asks
+// the remote server again only once RemoteMediaGiveUpTTL has passed.
+func TestMediaProxyGivesUpAFailingFile(t *testing.T) {
+	t.Parallel()
+	remote, hits, _ := remoteServer(t)
+	cfg := loadConfig(t, map[string]string{
+		"MY_DATABASE_URL": newDatabase(t, true), "MY_PROFILE": "development", "MY_HTTP_ALLOW_PRIVATE_NETWORKS": "true",
+	})
+	clock := &movedClock{}
+	s := startApp(t, cfg, platform.AppOptions{Clock: clock}, platform.ServeOptions{}, nil)
+	path := recordRemote(t, s.app, remote.URL+"/error.png")
+	get := func(when string, want int32) {
+		t.Helper()
+		resp, _ := s.do(t, http.MethodGet, path, nil)
+		if resp.StatusCode != http.StatusBadGateway || resp.Header.Get("Cache-Control") != "no-store" || hits.Load() != want {
+			t.Errorf("%s: %d Cache-Control %q after %d requests to the remote server, want 502 no-store after %d",
+				when, resp.StatusCode, resp.Header.Get("Cache-Control"), hits.Load(), want)
+		}
+	}
+	for i := range int32(content.RemoteMediaFailureLimit) {
+		get("below the limit", i+1)
+	}
+	get("given up", content.RemoteMediaFailureLimit)
+	get("given up", content.RemoteMediaFailureLimit)
+	clock.ahead.Add(int64(content.RemoteMediaGiveUpTTL + time.Second))
+	get("after the hour", content.RemoteMediaFailureLimit+1)
 }
 
 // The media proxy fetches nothing from a suspended domain, nor, under federation_scope allowlist,

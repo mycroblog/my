@@ -21,6 +21,10 @@ import (
 // its dimensions when they are undeclared (ADR-0005 §10): payload {"media_id": "..."}.
 const JobProbeRemoteImage = "media.probe_remote_image"
 
+// RemoteImageProbeAttempts is the number of runs of a JobProbeRemoteImage whose remote server does
+// not answer. After the last the job ends without a blurhash and without becoming a dead job.
+const RemoteImageProbeAttempts = RemoteImagePrefetchAttempts
+
 type probeRemoteImagePayload struct {
 	MediaID string `json:"media_id"`
 }
@@ -49,7 +53,8 @@ func probeRemoteImageJob(mediaID string) queue.NewJob {
 }
 
 // handleProbeRemoteImage runs a JobProbeRemoteImage: a remote server that does not answer is
-// retried by the default policy, as a remote failure; nothing else is retried but a failure here.
+// retried up to RemoteImageProbeAttempts runs, unless the media proxy gave the file up; nothing else
+// is retried but a failure here, by the default policy.
 func (s *MediaService) handleProbeRemoteImage(ctx context.Context, j queue.Job) queue.Result {
 	var p probeRemoteImagePayload
 	if err := json.Unmarshal(j.Payload, &p); err != nil || p.MediaID == "" {
@@ -57,12 +62,22 @@ func (s *MediaService) handleProbeRemoteImage(ctx context.Context, j queue.Job) 
 	}
 	err := s.ProbeRemoteImage(ctx, p.MediaID)
 	switch {
+	case remoteImageEnds(ctx, err, j.Attempt >= RemoteImageProbeAttempts):
+		s.d.Logger.InfoContext(ctx, "remote image not probed", slog.String("media_id", p.MediaID), slog.Int("attempts", j.Attempt), slog.Any("error", err))
+		return queue.Done()
 	case errors.Is(err, ErrProxyUpstream):
 		return queue.RetryRemote(0, err)
 	case err != nil:
 		return queue.Retry(0, err)
 	}
 	return queue.Done()
+}
+
+// remoteImageEnds reports whether a job that reads a remote image ends with err, a failure of the
+// remote server: at its last run, or when the media proxy gave the file up, which outlasts the
+// job's next runs. A run that was stopped proves nothing about the server.
+func remoteImageEnds(ctx context.Context, err error, last bool) bool {
+	return errors.Is(err, ErrProxyUpstream) && ctx.Err() == nil && (last || errors.Is(err, errRemoteMediaGivenUp))
 }
 
 // ProbeRemoteImage reads a remote attachment image that declares no blurhash through the media

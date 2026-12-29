@@ -233,6 +233,7 @@ func TestProfilePageServesHTML(t *testing.T) {
 		{"Mastodon", "/@alice", acceptMastodon, http.StatusFound, false, []string{"Accept"}},
 		{"Mastodon, missing account", "/@nobody", acceptMastodon, http.StatusNotFound, false, []string{"Accept"}},
 		{"SPA route", "/home", acceptBrowser, http.StatusOK, true, []string{"Accept"}},
+		{"favicon", "/favicon.ico", "image/avif,image/webp,*/*;q=0.8", http.StatusOK, true, []string{"Accept"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

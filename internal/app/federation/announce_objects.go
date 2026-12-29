@@ -53,20 +53,25 @@ func (o *Objects) Announce(ctx context.Context, req Requester, id string) (Objec
 		return Object{}, err
 	}
 	var statusLimits appcontent.AuthorRestrictions
+	var status appcontent.StatusFacts
 	if st.IsLocal {
+		if status, err = o.statusFacts(ctx, st); err != nil {
+			return Object{}, err
+		}
 		if statusLimits, err = o.d.Statuses.AuthorRestrictions(ctx, st.AuthorAccountID); err != nil {
 			return Object{}, err
 		}
 	}
-	// The boost is judged as a status of its booster. CanView in object fetches serves only this
-	// server's statuses, so a remote boosted status is not judged again.
-	boost := appcontent.Status{AuthorAccountID: b.BoosterAccountID, IsLocal: true, Visibility: b.Visibility}
+	// The boost is judged as a status of its booster, neither a reply nor a board post. CanView in
+	// object fetches serves only this server's statuses, so a remote boosted status is not judged
+	// again.
+	boost := appcontent.StatusFacts{AuthorAccountID: b.BoosterAccountID, AuthorIsLocal: true, Visibility: b.Visibility}
 	mayView := func(req Requester) (bool, error) {
 		ok, err := o.canView(ctx, req, boost, appcontent.Revision{}, boosterLimits)
 		if err != nil || !ok || !st.IsLocal {
 			return ok, err
 		}
-		return o.canView(ctx, req, st, rev, statusLimits)
+		return o.canView(ctx, req, status, rev, statusLimits)
 	}
 	ok, err := mayView(req)
 	if err != nil {

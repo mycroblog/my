@@ -108,7 +108,7 @@ func (a *App) newObjects(cfg *config.Config) *federation.Objects {
 		// Authorized fetch (FR-408) is the instance setting, or the allowlist, which requires it
 		// (ADR-0159 §2), read per request.
 		Settings: authorizedFetch{a},
-		Host:     cfg.Host, AccountDomain: cfg.AccountDomain, Logger: a.Logger,
+		Host:     cfg.Host, AccountDomain: cfg.AccountDomain, Logger: a.Logger, Clock: a.Clock,
 	})
 }
 

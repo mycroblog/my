@@ -11,10 +11,12 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appcontent "github.com/mycroblog/my/internal/app/content"
+	appfederation "github.com/mycroblog/my/internal/app/federation"
 	"github.com/mycroblog/my/internal/app/identity"
 	appmoderation "github.com/mycroblog/my/internal/app/moderation"
 	domcontent "github.com/mycroblog/my/internal/domain/content"
@@ -33,7 +35,8 @@ import (
 func TestLocalCustomEmoji(t *testing.T) {
 	t.Parallel()
 	cfg := loadConfig(t, map[string]string{"MY_DATABASE_URL": newDatabase(t, true), "MY_WEB_ORIGIN": webOrigin, "MY_QUEUE": "inline"})
-	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler)})
+	clock := laterClock{steadyClock: newSteadyClock(), ahead: &atomic.Int64{}}
+	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), Clock: clock})
 	if err != nil {
 		t.Fatalf("NewApp: %v", err)
 	}
@@ -180,6 +183,8 @@ func TestLocalCustomEmoji(t *testing.T) {
 	if code, _ := ap("/ap/emojis/" + emoji.Id); code != http.StatusNotFound {
 		t.Errorf("GET a disabled emoji = %d, want 404", code)
 	}
+	// The Note is served as it was built for a while (appfederation.DocumentCacheTTL).
+	clock.ahead.Add(int64(appfederation.DocumentCacheTTL))
 	if _, note := ap("/ap/objects/" + post.Status.ID); emojiTag(note) != nil {
 		t.Errorf("the Note carries a disabled emoji: %v", note["tag"])
 	}

@@ -50,7 +50,7 @@ type MediaFactory func(t *testing.T, opts uow.Options) MediaHarness
 // proxy's remote media cache, written after the response and never for a file over the limit,
 // cut short, or whose write fails or is cut by shutdown, with its cleanup, the probe of remote attachment images without a
 // blurhash and the posters of remote videos, the prefetch of remote images with its outcomes and
-// bounds, the work list of blob deletions that leaves no
+// bounds, the attempts of both jobs, the files given up after failures in a row, the work list of blob deletions that leaves no
 // blob of a failed or losing write and retries failed deletions, the blobs deleted together in
 // batches of which only those that failed are tried again, and the bytes that the local uploads keep, and the video job that stores its remuxed file from a temporary file it releases.
 func MediaFlows(t *testing.T, newHarness MediaFactory) {
@@ -94,6 +94,9 @@ func MediaFlows(t *testing.T, newHarness MediaFactory) {
 		{"PrefetchesOnlyWhatThePolicyKeeps", mediaPrefetchesUnderThePolicy},
 		{"EndsFailedPrefetches", mediaEndsFailedPrefetches},
 		{"RetriesPrefetchesNotKept", mediaRetriesPrefetchesNotKept},
+		{"EndsJobsOnlyOnRemoteFailures", mediaEndsJobsOnlyOnRemoteFailures},
+		{"GivesUpFailingFilesInJobsAndProxy", mediaGivesUpFailingFiles},
+		{"ServesCopiesOfFilesGivenUp", mediaServesCopiesOfFilesGivenUp},
 		{"BoundsTheFetchOfPrefetches", mediaBoundsPrefetchFetches},
 		{"BoundsTheFetchOfReaders", mediaBoundsReaderFetches},
 		{"ServesExpiredCopiesWhileFetchingAgain", mediaServesExpiredCopies},

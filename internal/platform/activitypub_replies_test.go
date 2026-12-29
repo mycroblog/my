@@ -11,10 +11,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
+	appfederation "github.com/mycroblog/my/internal/app/federation"
 	"github.com/mycroblog/my/internal/app/identity"
 	domcontent "github.com/mycroblog/my/internal/domain/content"
 	"github.com/mycroblog/my/internal/interface/clientapi"
@@ -27,13 +29,20 @@ import (
 type repliesEnv struct {
 	*statusesClient
 	network *relayNet
+	clock   laterClock
 }
+
+// expireDocuments moves the clock past the time that a built Note is served for, so that the next
+// fetch of a post shows its replies as they are now.
+func (e *repliesEnv) expireDocuments() { e.clock.ahead.Add(int64(appfederation.DocumentCacheTTL)) }
 
 func newRepliesEnv(t *testing.T, dialect, databaseURL string) *repliesEnv {
 	t.Helper()
 	network := &relayNet{docs: map[string][]byte{}}
 	env := map[string]string{"MY_QUEUE": "inline", "MY_DATABASE": dialect, "MY_DATABASE_URL": databaseURL}
-	return &repliesEnv{statusesClient: newStatusesClientWith(t, env, platform.AppOptions{HTTPClient: network}, "alice", "bob"), network: network}
+	clock := laterClock{steadyClock: newSteadyClock(), ahead: &atomic.Int64{}}
+	opts := platform.AppOptions{HTTPClient: network, Clock: clock}
+	return &repliesEnv{statusesClient: newStatusesClientWith(t, env, opts, "alice", "bob"), network: network, clock: clock}
 }
 
 // onBothDialects runs fn on a new SQLite and on a new PostgreSQL database.
@@ -210,6 +219,7 @@ func TestRepliesListWhatAVisitorSees(t *testing.T) {
 		if _, err := e.app.Graph.Block(t.Context(), e.ids["alice"], e.ids["zoe"]); err != nil {
 			t.Fatal(err)
 		}
+		e.expireDocuments()
 		// A block is between two accounts, and a visitor is neither: the reply stays.
 		listed := []appcontent.Status{first, unlisted, remote, blocked}
 		check("after them", listed...)
@@ -269,6 +279,7 @@ func TestHeldRepliesAreNotListed(t *testing.T) {
 				t.Fatalf("%s %s = %d", action, r.Id, res.StatusCode)
 			}
 		}
+		e.expireDocuments()
 		want := []appcontent.Status{own, held, local}
 		slices.SortFunc(want, func(a, b appcontent.Status) int { return strings.Compare(a.ID, b.ID) })
 		check("once answered", want...)
@@ -373,6 +384,7 @@ func TestRepliesPages(t *testing.T) {
 			switch n {
 			case 0, 5:
 				// Up to 5 replies, the Note holds them all.
+				e.expireDocuments()
 				if got, w := e.fetch(post.URI)["replies"], repliesOf(post, repliesPage(post, "", "", replies)); !reflect.DeepEqual(got, w) {
 					t.Errorf("the Note's replies with %d = %v, want %v", n, got, w)
 				}
@@ -381,6 +393,7 @@ func TestRepliesPages(t *testing.T) {
 			}
 			replies = append(replies, e.reply("bob", domcontent.VisibilityPublic, post))
 		}
+		e.expireDocuments()
 		full := repliesPage(post, firstPage, after(replies[39]), replies[:40])
 		checkDoc(t, "the collection", e.fetch(iri), repliesOf(post, full))
 		checkDoc(t, "the first page", e.fetch(firstPage), full)
@@ -511,9 +524,9 @@ func TestEmbeddedNotesReadNoReplies(t *testing.T) {
 		}
 		actor := "https://example.test/ap/actors/" + e.ids["alice"]
 		return map[string]int{
-			"the Create": requestQueries(tracer, clock, func() { e.fetch(post.URI + "/activity") }),
 			"the outbox": requestQueries(tracer, clock, func() { e.fetch(actor + "/outbox?page=true") }),
 			"featured":   requestQueries(tracer, clock, func() { e.fetch(actor + "/featured") }),
+			"the Create": rebuiltQueries(tracer, clock, func() { e.fetch(post.URI + "/activity") }),
 		}
 	}
 	without, with := counts(0), counts(6)

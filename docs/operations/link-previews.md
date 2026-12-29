@@ -211,7 +211,7 @@ When the Open Graph, X Card, and JSON-LD data of a page give no title or no imag
 
 ### Missing images and refetches
 
-- An image that cannot be fetched for a passing reason (the connection, a timeout, or a `5xx` other than `503`, which [pauses the host](#limits-per-host)) leaves the card without it at first. The job tries the image alone again after 1 minute, 10 minutes, and 1 hour, and then ends; it does not become a failed job.
+- An image that cannot be fetched for a passing reason (the connection, a timeout, or a `5xx` other than `503`, which [pauses the host](#limits-per-host)) leaves the card without it at first. The job tries the image alone again after 1 minute and 10 minutes, and then ends; it does not become a failed job.
 - A card is fetched again when a new post links its URL 14 days after the last fetch, or 24 hours after it when the card has no image.
 - To have a card fetched before that, [ask for it](#fetching-a-card-again).
 
@@ -248,7 +248,7 @@ The name in `robots.txt` is `my-linkcard`, in any case. Without a group of that 
 | More than 5 redirects | No file: fetches | 24 hours |
 
 - The URL of the page is checked before it is requested, whatever the visibility of the post. So is each URL it redirects to, against the `robots.txt` of that URL's origin, and a redirect to a refused URL ends there: the server does not request it and makes no card.
-- A URL that `robots.txt` disallows is not fetched again for 24 hours, like any other failure of a page. When the file only could not be read, the server tries the page again an hour later, up to the limit of the job's attempts, and then leaves the post without a card. The job's error names the status or the network failure.
+- A URL that `robots.txt` disallows is not fetched again for 24 hours, like any other failure of a page. When the file only could not be read, the server tries the page again an hour later, 3 times in all, and then leaves the post without a card. The job's error names the status or the network failure.
 - An image is checked the same way against its own origin. A disallowed image leaves a card without an image. When the file only could not be read, an image recorded earlier stays, and a new image is left out until the next refetch.
 - A [refetch](#missing-images-and-refetches) removes the card when `robots.txt` disallows its URL. When the file only could not be read, the card stays.
 - The server does not go through its cards to recheck them, so a site that changes its rules loses a card at that card's next refetch.

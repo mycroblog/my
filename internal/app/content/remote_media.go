@@ -167,6 +167,9 @@ type ProxyDeps struct {
 	UnitOfWork uow.UnitOfWork
 	Blobs      blob.Store
 	Clock      kernel.Clock
+	// KV remembers the files whose fetches keep failing (RemoteMediaFailureLimit), for every process;
+	// nil remembers none.
+	KV kernel.KeyValueStore
 	// Outbox takes the JobPrefetchRemoteImage that refreshes an expired copy which a reader was
 	// served; without it an expired copy is not served.
 	Outbox queue.Outbox
@@ -382,7 +385,9 @@ type ProxiedMedia struct {
 // remote media file, when its domain's media are rejected, when the HTTPClient refuses its
 // destination, when the remote server answers with a 4xx status, and when the content is not
 // in an allowed format or is larger than the limit; it fails with ErrProxyUpstream when the
-// remote server cannot be reached or answers with a 5xx status.
+// remote server cannot be reached or answers with a 5xx status, and, without a request to it, for
+// RemoteMediaGiveUpTTL after RemoteMediaFailureLimit such failures in a row. A copy that is kept is
+// served all the same.
 func (p *MediaProxy) Open(ctx context.Context, mediaID, variant, sig string) (*ProxiedMedia, error) {
 	notFound := func(why string) error {
 		return fmt.Errorf("proxy media %s/%s: %s: %w", mediaID, variant, why, ErrNotFound)
@@ -450,6 +455,7 @@ func (p *MediaProxy) open(ctx context.Context, mediaID string, variant ProxyVari
 	if cache {
 		return p.openCached(ctx, m, settings.CacheTTL, mode)
 	}
+	mode.paced = mode.reader
 	return p.relay(ctx, m, settings.CacheTTL, mode)
 }
 
@@ -663,6 +669,11 @@ func (p *MediaProxy) relay(ctx context.Context, m content.RemoteMedia, maxAge ti
 		}
 		return &ProxiedMedia{ContentType: f.contentType, Length: int64(len(data)), MaxAge: maxAge, Body: io.NopCloser(bytes.NewReader(data))}, nil
 	}
+	if mode.paced {
+		// The reads go at the reader's pace, so a body cut short may be no fault of the server.
+		f.watch.end = nil
+		f.failures.succeeded(ctx)
+	}
 	return &ProxiedMedia{ContentType: f.contentType, Length: f.length, MaxAge: maxAge, Body: f.body}, nil
 }
 
@@ -699,6 +710,9 @@ type fetchedMedia struct {
 	// body reads the whole file and fails past the size limit of its kind; the caller closes
 	// it.
 	body *limitedBody
+	// watch is what body reads from, which records in failures how the reads end.
+	watch    *watchedBody
+	failures *remoteMediaFailures
 }
 
 // fetchMode is how the media proxy fetches a file and keeps its copies.
@@ -713,23 +727,41 @@ type fetchMode struct {
 	// response starts is fetched within ReaderImageTimeout, and an expired small variant that still
 	// exists is served.
 	reader bool
+	// paced tells that the reader reads the body from the remote server as it comes.
+	paced bool
 }
 
 // ReaderImageTimeout bounds the fetch of an image that a reader waits for, its headers and its body.
 const ReaderImageTimeout = 10 * time.Second
 
 // fetch requests a remote media file as request does, within timeout (fetchMode.timeout) until the
-// body is closed. A body cut by it fails as one whose server stopped answering.
+// body is closed. A body cut by it fails as one whose server stopped answering. It requests nothing
+// while the file is given up, and records a failure of the remote server, also one while the body is
+// read, and the end of the failures once the body is read whole.
 func (p *MediaProxy) fetch(ctx context.Context, m content.RemoteMedia, timeout time.Duration) (*fetchedMedia, error) {
-	if timeout <= 0 {
-		return p.request(ctx, m)
-	}
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	f, err := p.request(ctx, m)
+	failures, err := p.failuresOf(ctx, m)
 	if err != nil {
-		cancel()
 		return nil, err
 	}
+	rctx, cancel := ctx, context.CancelFunc(func() {})
+	if timeout > 0 {
+		rctx, cancel = context.WithTimeout(ctx, timeout)
+	}
+	f, err := p.request(rctx, m)
+	if err != nil {
+		cancel()
+		failures.failed(ctx, err)
+		return nil, err
+	}
+	f.failures = failures
+	f.watch = &watchedBody{r: f.body.r, end: func(err error) {
+		if err == nil {
+			failures.succeeded(ctx)
+			return
+		}
+		failures.failed(ctx, readError(m, err))
+	}}
+	f.body.r = f.watch
 	f.body.c = &cancelCloser{Closer: f.body.c, cancel: cancel}
 	return f, nil
 }

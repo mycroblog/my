@@ -829,6 +829,24 @@ func (s *Service) BlocksBetween(ctx context.Context, tx uow.Tx, blockers, blocke
 	return s.d.Repository.BlocksBetween(ctx, tx, blockers, blocked)
 }
 
+// BlocksEitherWay returns whether accountID blocks otherID and whether otherID blocks accountID, as
+// Relationship does, with one query and nothing else of their relationship.
+func (s *Service) BlocksEitherWay(ctx context.Context, accountID, otherID string) (blocking, blockedBy bool, err error) {
+	pair := []string{accountID, otherID}
+	edges, err := s.d.Repository.BlocksBetween(ctx, nil, pair, pair)
+	if err != nil {
+		return false, false, err
+	}
+	for _, e := range edges {
+		if e.BlockerAccountID == accountID {
+			blocking = true
+		} else {
+			blockedBy = true
+		}
+	}
+	return blocking, blockedBy, nil
+}
+
 // MutedAmong returns which of the accounts ids accountID mutes now, a mute that has expired left
 // out. It reads the relations for all of ids at once.
 func (s *Service) MutedAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {

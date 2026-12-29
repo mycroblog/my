@@ -17,6 +17,7 @@ import (
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	appgraph "github.com/mycroblog/my/internal/app/graph"
+	"github.com/mycroblog/my/internal/app/kernel"
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/domain/federation"
 )
@@ -94,6 +95,12 @@ type ObjectGraph interface {
 	Relationship(ctx context.Context, accountID, targetID string) (appgraph.Relationship, error)
 }
 
+// blockReader is an ObjectGraph that reads the blocks between two accounts without the rest of
+// their relationship, as *appgraph.Service does.
+type blockReader interface {
+	BlocksEitherWay(ctx context.Context, accountID, otherID string) (blocking, blockedBy bool, err error)
+}
+
 // ProfileTimeline lists an author's posts as a viewer may see them; *apptimeline.Service
 // implements it.
 type ProfileTimeline interface {
@@ -164,6 +171,9 @@ type ObjectsDeps struct {
 	AccountDomain string
 	// Logger logs the signatures that do not verify; nil means slog.Default().
 	Logger *slog.Logger
+	// Clock tells the age of the documents of public and unlisted statuses that Objects keeps
+	// (DocumentCacheTTL, DocumentCacheEntries); nil keeps none and builds each one it serves.
+	Clock kernel.Clock
 }
 
 // Objects serves the ActivityPub documents of local statuses and the collections made of them
@@ -173,6 +183,8 @@ type ObjectsDeps struct {
 type Objects struct {
 	d     ObjectsDeps
 	notes notes
+	// documents keeps the documents of public and unlisted statuses; nil without a Clock.
+	documents *documentCache
 }
 
 // NewObjects returns Objects on d.
@@ -186,7 +198,11 @@ func NewObjects(d ObjectsDeps) *Objects {
 	if d.AccountDomain == "" {
 		d.AccountDomain = d.Host
 	}
-	return &Objects{d: d, notes: notes{parts: d.Reader, graph: d.Graph, quotes: d.Quotes, conversations: d.Conversations, host: d.Host, accountDomain: d.AccountDomain}}
+	o := &Objects{d: d, notes: notes{parts: d.Reader, graph: d.Graph, quotes: d.Quotes, conversations: d.Conversations, host: d.Host, accountDomain: d.AccountDomain}}
+	if d.Clock != nil {
+		o.documents = newDocumentCache(d.Clock)
+	}
+	return o
 }
 
 // AuthorizedFetch reports whether authorized fetch (FR-408, ADR-0006 §31) is on: GETs of
@@ -313,7 +329,10 @@ func (o *Objects) requester(ctx context.Context, v *VerifiedSignature) (Requeste
 	if suspended {
 		return Requester{Refused: true}, nil
 	}
-	req := Requester{Domain: domain, Origin: owner.Origin()}
+	req := Requester{Domain: domain, AccountID: v.OwnerAccountID, Origin: owner.Origin()}
+	if req.AccountID != "" {
+		return req, nil
+	}
 	switch a, err := o.d.Accounts.FindByURI(ctx, string(owner)); {
 	case err == nil:
 		req.AccountID = a.Account.ID
@@ -354,7 +373,8 @@ func signer(v *VerifiedSignature) (federation.IRI, bool) {
 
 // Object is the answer to a GET of an object IRI.
 type Object struct {
-	// Document is the JSON body: the object, or a Tombstone when Gone.
+	// Document is the JSON body: the object, or a Tombstone when Gone. Other requests may share it:
+	// it must not be changed.
 	Document []byte
 	// Gone reports a deleted object, served with 410 Gone.
 	Gone bool
@@ -392,7 +412,11 @@ func (o *Objects) PageStatusURI(ctx context.Context, statusID string) (string, e
 	if err != nil {
 		return "", err
 	}
-	ok, err := o.canView(ctx, Requester{}, st, rev, restrictions)
+	facts, err := o.statusFacts(ctx, st)
+	if err != nil {
+		return "", err
+	}
+	ok, err := o.canView(ctx, Requester{}, facts, rev, restrictions)
 	if err != nil {
 		return "", err
 	}
@@ -423,7 +447,11 @@ func (o *Objects) object(ctx context.Context, req Requester, statusID string, ac
 	if err != nil {
 		return Object{}, err
 	}
-	ok, err := o.canView(ctx, req, st, rev, restrictions)
+	facts, err := o.statusFacts(ctx, st)
+	if err != nil {
+		return Object{}, err
+	}
+	ok, err := o.canView(ctx, req, facts, rev, restrictions)
 	if err != nil {
 		return Object{}, err
 	}
@@ -432,72 +460,92 @@ func (o *Objects) object(ctx context.Context, req Requester, statusID string, ac
 	}
 	out := Object{Gone: deleted, Public: req.Anonymous()}
 	if !out.Public {
-		if out.Public, err = o.canView(ctx, Requester{}, st, rev, restrictions); err != nil {
+		if out.Public, err = o.canView(ctx, Requester{}, facts, rev, restrictions); err != nil {
 			return Object{}, err
 		}
 	}
-	id := federation.IRI(st.URI)
-	if activity {
-		id = createURI(st)
-	}
 	if deleted {
+		id := federation.IRI(st.URI)
+		if activity {
+			id = createURI(st)
+		}
 		out.Document, err = json.Marshal(federation.TombstoneOf(id).TopLevel())
 		return out, err
 	}
-	author, err := o.d.Accounts.FindByID(ctx, st.AuthorAccountID)
-	if err != nil {
-		return Object{}, fmt.Errorf("author of status %s: %w", statusID, err)
-	}
-	actor := federation.IRI(author.Account.URI)
 	vis := appcontent.EffectiveVisibility(st.Visibility, restrictions)
-	note, err := o.notes.note(ctx, st, rev, author, vis, updatedOf(rev))
+	build := func(ctx context.Context) (builtDocument, error) { return o.build(ctx, st, rev, vis, activity) }
+	var doc builtDocument
+	if o.documents != nil && cacheable(vis) {
+		key := documentKey{statusID: st.ID, revisionID: rev.ID, visibility: vis, activity: activity}
+		doc, err = o.documents.document(ctx, key, build)
+	} else {
+		doc, err = build(ctx)
+	}
 	if err != nil {
 		return Object{}, err
 	}
-	out.URL = note.URL
-	if note.Replies != nil && !activity {
+	out.Document, out.URL = doc.body, doc.url
+	return out, nil
+}
+
+// build returns the document of the live local status st as of rev, addressed by the effective
+// visibility vis: its Create when activity is set, and else its Note with its first replies. It is
+// the same for every requester.
+func (o *Objects) build(ctx context.Context, st appcontent.Status, rev appcontent.Revision, vis appcontent.Visibility, activity bool) (builtDocument, error) {
+	author, err := o.d.Accounts.FindByID(ctx, st.AuthorAccountID)
+	if err != nil {
+		return builtDocument{}, fmt.Errorf("author of status %s: %w", st.ID, err)
+	}
+	note, err := o.notes.note(ctx, st, rev, author, vis, updatedOf(rev))
+	if err != nil {
+		return builtDocument{}, err
+	}
+	out := builtDocument{url: note.URL}
+	if activity {
+		out.body, err = createOf(st, federation.IRI(author.Account.URI), note).Marshal()
+		return out, err
+	}
+	if note.Replies != nil {
 		if note, err = o.embedReplies(ctx, note, st.ID); err != nil {
-			return Object{}, err
+			return builtDocument{}, err
 		}
 	}
-	if activity {
-		out.Document, err = createOf(st, actor, note).Marshal()
-	} else {
-		out.Document, err = json.Marshal(note.TopLevel())
-	}
+	out.body, err = json.Marshal(note.TopLevel())
 	return out, err
 }
 
-// canView decides with appcontent.CanView whether req may see st. The relation is aggregated
-// over the requester's domain: the signer's own blocks with the author, then, only when they
-// are needed, whether an account on the domain is mentioned or actively follows the author.
-// Facts only ever widen what CanView grants, so reading them lazily decides the same.
-func (o *Objects) canView(ctx context.Context, req Requester, st appcontent.Status, rev appcontent.Revision, restrictions appcontent.AuthorRestrictions) (bool, error) {
+// statusFacts reads what canView needs to know of the local status st, whoever asks for it.
+func (o *Objects) statusFacts(ctx context.Context, st appcontent.Status) (appcontent.StatusFacts, error) {
 	facts := appcontent.StatusFacts{AuthorAccountID: st.AuthorAccountID, AuthorIsLocal: st.IsLocal, Visibility: st.Visibility}
+	var err error
 	if u, ok := o.d.Statuses.(unpublishedStatuses); ok {
-		var err error
 		if facts.Unpublished, err = u.Unpublished(ctx, st); err != nil {
-			return false, err
+			return appcontent.StatusFacts{}, err
 		}
 	}
-	var err error
 	if facts.Board, err = boardFacts(ctx, o.d.Statuses, st); err != nil {
+		return appcontent.StatusFacts{}, err
+	}
+	return facts, nil
+}
+
+// canView decides with appcontent.CanView whether req may see the status of facts, as of rev. The
+// relation is aggregated over the requester's domain: the signer's own blocks with the author,
+// then, only when they are needed, whether an account on the domain is mentioned or actively
+// follows the author. Facts only ever widen what CanView grants, so reading them lazily decides
+// the same. It reads nothing for an anonymous requester.
+func (o *Objects) canView(ctx context.Context, req Requester, facts appcontent.StatusFacts, rev appcontent.Revision, restrictions appcontent.AuthorRestrictions) (bool, error) {
+	if req.Anonymous() {
+		anon := appcontent.Viewer{Kind: appcontent.ViewerAnonymous}
+		return appcontent.CanView(appcontent.ContextObjectFetch, anon, facts, restrictions, appcontent.Relation{}), nil
+	}
+	viewer := appcontent.Viewer{Kind: appcontent.ViewerRemote, AccountID: req.AccountID}
+	rel, err := o.signerBlocks(ctx, req.AccountID, facts.AuthorAccountID)
+	if err != nil {
 		return false, err
 	}
-	viewer := appcontent.Viewer{Kind: appcontent.ViewerAnonymous}
-	var rel appcontent.Relation
-	if !req.Anonymous() {
-		viewer = appcontent.Viewer{Kind: appcontent.ViewerRemote, AccountID: req.AccountID}
-		if req.AccountID != "" {
-			r, err := o.d.Graph.Relationship(ctx, req.AccountID, st.AuthorAccountID)
-			if err != nil {
-				return false, err
-			}
-			rel.Blocking, rel.BlockedBy = r.Blocking, r.BlockedBy
-		}
-	}
-	if ok := appcontent.CanView(appcontent.ContextObjectFetch, viewer, facts, restrictions, rel); ok || req.Anonymous() {
-		return ok, nil
+	if appcontent.CanView(appcontent.ContextObjectFetch, viewer, facts, restrictions, rel) {
+		return true, nil
 	}
 	if rel.Mentioned, err = o.d.Accounts.AnyOnDomain(ctx, req.Domain, rev.MentionedAccountIDs); err != nil {
 		return false, err
@@ -505,7 +553,7 @@ func (o *Objects) canView(ctx context.Context, req Requester, st appcontent.Stat
 	if appcontent.CanView(appcontent.ContextObjectFetch, viewer, facts, restrictions, rel) {
 		return true, nil
 	}
-	follows, err := o.followerOnDomain(ctx, st.AuthorAccountID, req.Domain)
+	follows, err := o.followerOnDomain(ctx, facts.AuthorAccountID, req.Domain)
 	if err != nil {
 		return false, err
 	}
@@ -513,6 +561,20 @@ func (o *Objects) canView(ctx context.Context, req Requester, st appcontent.Stat
 		rel.Follow = appcontent.FollowActive
 	}
 	return appcontent.CanView(appcontent.ContextObjectFetch, viewer, facts, restrictions, rel), nil
+}
+
+// signerBlocks returns the blocks between the signer's account, "" when this server does not know
+// it, and the author: alone when Graph can, from their whole relationship otherwise.
+func (o *Objects) signerBlocks(ctx context.Context, accountID, authorID string) (appcontent.Relation, error) {
+	if accountID == "" {
+		return appcontent.Relation{}, nil
+	}
+	if b, ok := o.d.Graph.(blockReader); ok {
+		blocking, blockedBy, err := b.BlocksEitherWay(ctx, accountID, authorID)
+		return appcontent.Relation{Blocking: blocking, BlockedBy: blockedBy}, err
+	}
+	r, err := o.d.Graph.Relationship(ctx, accountID, authorID)
+	return appcontent.Relation{Blocking: r.Blocking, BlockedBy: r.BlockedBy}, err
 }
 
 // followerOnDomain reports whether an account on domain actively follows the author.
