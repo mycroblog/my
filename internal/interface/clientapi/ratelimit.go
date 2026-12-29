@@ -79,7 +79,7 @@ func (s *Server) clientKey(r *http.Request) string {
 // the limit it returns limited and the 429 problem with its Retry-After, which the handler
 // returns as its default response:
 //
-//	if p, h, limited := s.LimitProblem(ctx, PostLimit, v.AccountID); limited {
+//	if p, h, limited := s.LimitProblem(ctx, s.o.PostLimit, v.AccountID); limited {
 //		return CreateStatusdefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 //	}
 //

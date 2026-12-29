@@ -308,7 +308,7 @@ and visitors who are not signed in see none of them.
 - A user who sees an event can save it as an iCalendar (`.ics`) file to add to their own calendar. The file names only
   the places that user sees, so an address kept for the approved attendees never appears in it. There is no calendar
   subscription address.
-- A user creates at most 10 events an hour, and an event sends at most 100 invitations an hour.
+- By default, a user creates at most 10 events an hour, and an event sends at most 100 invitations an hour ([`rate_limit_event_creations`](../reference/configuration.md#rate_limit_event_creations), [`rate_limit_event_invitations`](../reference/configuration.md#rate_limit_event_invitations)).
 - Users can report an event, and moderators can cancel one; suspending or deleting an organizer cancels the organizer's
   events that have not started ([moderation](moderation.md#events)). Who answered and who was invited is kept for
   `event_records_retention_days` after the event, and so are the votes on its candidate dates and the posts on its

@@ -23,7 +23,7 @@ post:
     actor's `Update` goes to the user's followers as a profile change does. An alias alone
     changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
     `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-    limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
+    limited by default to 30 fetches per account every 5 minutes (429 with `Retry-After`).
 
     A handle or URL that leads to no account, the URL of something that is not an actor, the
     instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an

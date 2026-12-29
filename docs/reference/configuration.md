@@ -117,6 +117,16 @@ An instance setting that has never been set reads as its default, which is defin
 | [`valkey_url`](#valkey_url) | `MY_VALKEY_URL` | none | when `kv = valkey` or `stream = valkey` | yes |
 | [`valkey_tls_ca_file`](#valkey_tls_ca_file) | `MY_VALKEY_TLS_CA_FILE` | none | no | no |
 | [`valkey_key_prefix`](#valkey_key_prefix) | `MY_VALKEY_KEY_PREFIX` | `my:` | no | no |
+| [`rate_limit_anonymous_requests`](#rate_limit_anonymous_requests) | `MY_RATE_LIMIT_ANONYMOUS_REQUESTS` | `300` | no | no |
+| [`rate_limit_account_requests`](#rate_limit_account_requests) | `MY_RATE_LIMIT_ACCOUNT_REQUESTS` | `1500` | no | no |
+| [`rate_limit_posts`](#rate_limit_posts) | `MY_RATE_LIMIT_POSTS` | `300` | no | no |
+| [`rate_limit_media_uploads`](#rate_limit_media_uploads) | `MY_RATE_LIMIT_MEDIA_UPLOADS` | `30` | no | no |
+| [`rate_limit_post_searches`](#rate_limit_post_searches) | `MY_RATE_LIMIT_POST_SEARCHES` | `30` | no | no |
+| [`rate_limit_remote_lookups`](#rate_limit_remote_lookups) | `MY_RATE_LIMIT_REMOTE_LOOKUPS` | `30` | no | no |
+| [`rate_limit_reports`](#rate_limit_reports) | `MY_RATE_LIMIT_REPORTS` | `30` | no | no |
+| [`rate_limit_event_creations`](#rate_limit_event_creations) | `MY_RATE_LIMIT_EVENT_CREATIONS` | `10` | no | no |
+| [`rate_limit_event_invitations`](#rate_limit_event_invitations) | `MY_RATE_LIMIT_EVENT_INVITATIONS` | `100` | no | no |
+| [`rate_limit_voice_invitations`](#rate_limit_voice_invitations) | `MY_RATE_LIMIT_VOICE_INVITATIONS` | `100` | no | no |
 | [`stream`](#stream) | `MY_STREAM` | `hub` | no | no |
 | [`stream_postgres_url`](#stream_postgres_url) | `MY_STREAM_POSTGRES_URL` | value of `database_url` | no | yes |
 | [`stream_sns_topic_arn`](#stream_sns_topic_arn) | `MY_STREAM_SNS_TOPIC_ARN` | none | when `stream = sns` | no |
@@ -996,6 +1006,86 @@ Prefix of every key that this server writes to `valkey_url`, so that several ins
 
 - Environment variable: `MY_VALKEY_KEY_PREFIX`
 - Default: `my:`
+- Required: no
+
+### `rate_limit_anonymous_requests`
+
+Most client API requests without a valid access token that one client IP address (an IPv6 /64) may make in 5 minutes. More are refused with `429` and `Retry-After`.
+
+- Environment variable: `MY_RATE_LIMIT_ANONYMOUS_REQUESTS`
+- Default: `300`
+- Required: no
+
+### `rate_limit_account_requests`
+
+Most client API requests that one account may make in 5 minutes, across all of its apps and browsers. More are refused with `429` and `Retry-After`.
+
+- Environment variable: `MY_RATE_LIMIT_ACCOUNT_REQUESTS`
+- Default: `1500`
+- Required: no
+
+### `rate_limit_posts`
+
+Most posts that one account may publish in 3 hours: statuses, articles, published drafts, and the posts of event boards together. More are refused with `429` and `Retry-After`.
+
+- Environment variable: `MY_RATE_LIMIT_POSTS`
+- Default: `300`
+- Required: no
+
+### `rate_limit_media_uploads`
+
+Most media files that one account may upload in 30 minutes. More are refused with `429` and `Retry-After`.
+
+- Environment variable: `MY_RATE_LIMIT_MEDIA_UPLOADS`
+- Default: `30`
+- Required: no
+
+### `rate_limit_post_searches`
+
+Most full-text searches of posts that one account may make in 5 minutes. More are refused with `429` and `Retry-After`.
+
+- Environment variable: `MY_RATE_LIMIT_POST_SEARCHES`
+- Default: `30`
+- Required: no
+
+### `rate_limit_remote_lookups`
+
+Most accounts and posts that one account may have the server fetch from other servers, by looking them up, in 5 minutes. More are refused with `429` and `Retry-After`.
+
+- Environment variable: `MY_RATE_LIMIT_REMOTE_LOOKUPS`
+- Default: `30`
+- Required: no
+
+### `rate_limit_reports`
+
+Most reports that one account may file in an hour. More are refused with `429` and `Retry-After`.
+
+- Environment variable: `MY_RATE_LIMIT_REPORTS`
+- Default: `30`
+- Required: no
+
+### `rate_limit_event_creations`
+
+Most events that one account may create in an hour. More are refused with `429` and `Retry-After`.
+
+- Environment variable: `MY_RATE_LIMIT_EVENT_CREATIONS`
+- Default: `10`
+- Required: no
+
+### `rate_limit_event_invitations`
+
+Most invitations that one event may send in an hour. More are refused with `429` and `Retry-After`.
+
+- Environment variable: `MY_RATE_LIMIT_EVENT_INVITATIONS`
+- Default: `100`
+- Required: no
+
+### `rate_limit_voice_invitations`
+
+Most invitations that one voice chat room may send in an hour. More are refused with `429` and `Retry-After`.
+
+- Environment variable: `MY_RATE_LIMIT_VOICE_INVITATIONS`
+- Default: `100`
 - Required: no
 
 ### `stream`

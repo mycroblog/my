@@ -63,7 +63,7 @@ func (s *Server) SearchStatuses(ctx context.Context, req SearchStatusesRequestOb
 		}
 		cursor = *c
 	}
-	if p, h, limited := s.LimitProblem(ctx, StatusSearchLimit, v.AccountID); limited {
+	if p, h, limited := s.LimitProblem(ctx, s.o.StatusSearchLimit, v.AccountID); limited {
 		return SearchStatusesdefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 	}
 	page, err := s.o.FullTextSearch.Search(ctx, cv, search.Query{Text: req.Params.Q, Cursor: cursor, Limit: limit})

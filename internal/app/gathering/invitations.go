@@ -69,7 +69,7 @@ func (s *Service) Invite(ctx context.Context, byAccountID, id, accountID string)
 	if !ok || v.Coorganizes(accountID) {
 		return Invitation{}, ErrInvalidInvitee
 	}
-	if err := s.take(ctx, InvitationLimit, id); err != nil {
+	if err := s.take(ctx, s.d.InvitationLimit, id); err != nil {
 		return Invitation{}, err
 	}
 	inv := Invitation{ID: s.d.IDs.NewID(), GatheringID: id, InviteeAccountID: accountID, InvitedByAccountID: byAccountID, InvitedAt: s.now()}

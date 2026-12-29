@@ -52,8 +52,8 @@ post:
     unrestricted user who may create events (the instance setting `event_creators`, or the
     `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
     place needs the voice chat on and a user who may host its rooms: a 422
-    `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-    (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+    `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+    an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
     the past are a 422.
   tags: [events]
   security:

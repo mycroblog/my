@@ -60,6 +60,9 @@ var _ clientapi.StreamRouter = clientAPIRouter{}
 // setUpClientAPI registers the client API on every module, and makes the data of the webhook
 // messages the admin API's representation (ADR-0060). It comes after every module it serves.
 func (a *App) setUpClientAPI(cfg *config.Config, version string, accountLimit kernel.Limit) {
+	if accountLimit.Max == 0 {
+		accountLimit = clientapi.AccountLimit.WithMax(cfg.RateLimits.AccountRequests)
+	}
 	api := clientapi.New(clientapi.Options{
 		Host: cfg.Host, Origin: cfg.ServerOrigin(), ResourceMetadataURL: cfg.ServerOrigin() + oauth.PathProtectedResourceMetadata, WebOrigin: cfg.WebOrigin, SoftwareVersion: version, SourceURL: config.VersionedSourceURL(cfg.SourceURL, version), StatusPageURL: cfg.StatusPageURL, Instance: a.Instance,
 		// The health endpoint of the uptime monitors (ADR-0088 §15).
@@ -143,7 +146,13 @@ func (a *App) setUpClientAPI(cfg *config.Config, version string, accountLimit ke
 		Payments: a.paymentsAPI(),
 		// The answers to the requests with an Idempotency-Key (ADR-0028 §18), which the KV cleanup purges.
 		Idempotency: a.KV, IdempotencySecret: a.Instance.IdempotencyKey,
-		RateLimiter: a.RateLimiter, AccountLimit: accountLimit, ClientLimit: clientLimits(func(ctx context.Context) (map[string]int64, error) {
+		AnonymousLimit:    clientapi.AnonymousLimit.WithMax(cfg.RateLimits.AnonymousRequests),
+		PostLimit:         clientapi.PostLimit.WithMax(cfg.RateLimits.Posts),
+		UploadLimit:       clientapi.UploadLimit.WithMax(cfg.RateLimits.MediaUploads),
+		StatusSearchLimit: clientapi.StatusSearchLimit.WithMax(cfg.RateLimits.PostSearches),
+		ResolveLimit:      clientapi.ResolveLimit.WithMax(cfg.RateLimits.RemoteLookups),
+		ReportLimit:       clientapi.ReportLimit.WithMax(cfg.RateLimits.Reports),
+		RateLimiter:       a.RateLimiter, AccountLimit: accountLimit, ClientLimit: clientLimits(func(ctx context.Context) (map[string]int64, error) {
 			s, err := a.Instance.Settings(ctx)
 			return s.OAuthClientRateLimits(), err
 		}, a.Clock, a.Logger),

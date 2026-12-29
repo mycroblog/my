@@ -24229,7 +24229,7 @@ type ClientInterface interface {
 	// actor's `Update` goes to the user's followers as a profile change does. An alias alone
 	// changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
 	// `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-	// limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
+	// limited by default to 30 fetches per account every 5 minutes (429 with `Retry-After`).
 	//
 	// A handle or URL that leads to no account, the URL of something that is not an actor, the
 	// instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
@@ -24250,7 +24250,7 @@ type ClientInterface interface {
 	// actor's `Update` goes to the user's followers as a profile change does. An alias alone
 	// changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
 	// `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-	// limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
+	// limited by default to 30 fetches per account every 5 minutes (429 with `Retry-After`).
 	//
 	// A handle or URL that leads to no account, the URL of something that is not an actor, the
 	// instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
@@ -24399,8 +24399,8 @@ type ClientInterface interface {
 	// from its server: a handle through WebFinger, a URL directly. Only accounts
 	// whose handle WebFinger confirms are returned; a handle or URL that does not lead to one
 	// is a 404. Resolving needs an access token (anonymous requests get the 401 of
-	// `/api/v1/problems/unauthenticated`) and is limited to 30 fetches per account every
-	// 5 minutes (429 with `Retry-After`); finding a known account is not limited. While the
+	// `/api/v1/problems/unauthenticated`) and is limited by default to 30 fetches per
+	// account every 5 minutes (429 with `Retry-After`); finding a known account is not limited. While the
 	// instance takes nothing in from other servers (`Instance.federation.mode` `off` or
 	// `outbound`), only the known accounts are found: resolving one that the instance does
 	// not know, or one that is a 404 as above, is a 403 `/api/v1/problems/federation-restricted`,
@@ -28814,8 +28814,8 @@ type ClientInterface interface {
 	// unrestricted user who may create events (the instance setting `event_creators`, or the
 	// `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
 	// place needs the voice chat on and a user who may host its rooms: a 422
-	// `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-	// (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+	// `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+	// an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
 	// the past are a 422.
 	//
 	// Takes any type of body and a specified content type.
@@ -28831,8 +28831,8 @@ type ClientInterface interface {
 	// unrestricted user who may create events (the instance setting `event_creators`, or the
 	// `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
 	// place needs the voice chat on and a user who may host its rooms: a 422
-	// `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-	// (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+	// `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+	// an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
 	// the past are a 422.
 	//
 	// Takes a body of the `application/json` content type.
@@ -29122,8 +29122,8 @@ type ClientInterface interface {
 	// `/api/v1/problems/event-already-invited`, also after a revocation). A 422
 	// `/api/v1/problems/event-invalid-invitee` for a user who is not a local, active user, organizes
 	// the event, is in a block relation with the organizer or a co-organizer, or whom the user may
-	// not see (moderation hides the profile); nothing is stored then. An event sends at
-	// most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
+	// not see (moderation hides the profile); nothing is stored then. By default an event sends
+	// at most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -29137,8 +29137,8 @@ type ClientInterface interface {
 	// `/api/v1/problems/event-already-invited`, also after a revocation). A 422
 	// `/api/v1/problems/event-invalid-invitee` for a user who is not a local, active user, organizes
 	// the event, is in a block relation with the organizer or a co-organizer, or whom the user may
-	// not see (moderation hides the profile); nothing is stored then. An event sends at
-	// most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
+	// not see (moderation hides the profile); nothing is stored then. By default an event sends
+	// at most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -30887,7 +30887,7 @@ type ClientInterface interface {
 	// exist or is the user's own (`account_id`), when a post is not the account's or the
 	// user may not see it (`status_ids`), when `rule_ids` cite a rule that is not in effect
 	// or the category is not `violation`, or when the comment is too long. Reports are
-	// limited to 30 per hour per account (429 beyond).
+	// limited by default to 30 per hour per account (429 beyond).
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -30902,7 +30902,7 @@ type ClientInterface interface {
 	// exist or is the user's own (`account_id`), when a post is not the account's or the
 	// user may not see it (`status_ids`), when `rule_ids` cite a rule that is not in effect
 	// or the category is not `violation`, or when the comment is too long. Reports are
-	// limited to 30 per hour per account (429 beyond).
+	// limited by default to 30 per hour per account (429 beyond).
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -30988,7 +30988,7 @@ type ClientInterface interface {
 	//
 	// Only signed-in users can look a status up (anonymous requests get the 401 of
 	// `/api/v1/problems/unauthenticated`). Fetching an unknown status shares the limit of
-	// `lookupAccount`'s `resolve`, 30 fetches per account every 5 minutes (429 with
+	// `lookupAccount`'s `resolve`, by default 30 fetches per account every 5 minutes (429 with
 	// `Retry-After`); finding a known one is not limited. While the instance takes nothing in from
 	// other servers (`Instance.federation.mode` `off` or `outbound`), only the known statuses are
 	// found: an unknown one is a 403 `/api/v1/problems/federation-restricted`, and nothing is
@@ -31023,7 +31023,7 @@ type ClientInterface interface {
 	// The query is part of the URL, so a reverse proxy or CDN in front of the server may log it. The
 	// server itself writes it to no log or trace, and the response is `private, no-store`.
 	//
-	// Past 30 searches in 5 minutes by one account, in addition to the limit of the API as a whole,
+	// Past the limit of searches by one account (by default 30 in 5 minutes), in addition to the limit of the API as a whole,
 	// the response is a 429 with `Retry-After`.
 	//
 	// Corresponds with GET /statuses/search (the `SearchStatuses` operationId).
@@ -31958,7 +31958,7 @@ type ClientInterface interface {
 	// without asking. A user is invited to a room once (a 409 `/api/v1/problems/voice-already-invited`,
 	// also after a revocation). A 422 `/api/v1/problems/voice-invalid-invitee` for a user who is not
 	// a local, active user, is the host or the user, is in a block relation with the host or a
-	// co-host, or was removed from the room. A room sends at most 100 invitations an hour (a 429
+	// co-host, or was removed from the room. By default a room sends at most 100 invitations an hour (a 429
 	// with `Retry-After`). A 403 `/api/v1/problems/voice-not-host-or-cohost` for a participant who is neither the host nor a co-host.
 	//
 	// Takes any type of body and a specified content type.
@@ -31973,7 +31973,7 @@ type ClientInterface interface {
 	// without asking. A user is invited to a room once (a 409 `/api/v1/problems/voice-already-invited`,
 	// also after a revocation). A 422 `/api/v1/problems/voice-invalid-invitee` for a user who is not
 	// a local, active user, is the host or the user, is in a block relation with the host or a
-	// co-host, or was removed from the room. A room sends at most 100 invitations an hour (a 429
+	// co-host, or was removed from the room. By default a room sends at most 100 invitations an hour (a 429
 	// with `Retry-After`). A 403 `/api/v1/problems/voice-not-host-or-cohost` for a participant who is neither the host nor a co-host.
 	//
 	// Takes a body of the `application/json` content type.
@@ -32206,7 +32206,7 @@ func (c *Client) ListAccountAliases(ctx context.Context, reqEditors ...RequestEd
 // actor's `Update` goes to the user's followers as a profile change does. An alias alone
 // changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
 // `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-// limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
+// limited by default to 30 fetches per account every 5 minutes (429 with `Retry-After`).
 //
 // A handle or URL that leads to no account, the URL of something that is not an actor, the
 // instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
@@ -32237,7 +32237,7 @@ func (c *Client) AddAccountAliasWithBody(ctx context.Context, contentType string
 // actor's `Update` goes to the user's followers as a profile change does. An alias alone
 // changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
 // `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-// limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
+// limited by default to 30 fetches per account every 5 minutes (429 with `Retry-After`).
 //
 // A handle or URL that leads to no account, the URL of something that is not an actor, the
 // instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
@@ -32456,8 +32456,8 @@ func (c *Client) ResendVerificationEmail(ctx context.Context, reqEditors ...Requ
 // from its server: a handle through WebFinger, a URL directly. Only accounts
 // whose handle WebFinger confirms are returned; a handle or URL that does not lead to one
 // is a 404. Resolving needs an access token (anonymous requests get the 401 of
-// `/api/v1/problems/unauthenticated`) and is limited to 30 fetches per account every
-// 5 minutes (429 with `Retry-After`); finding a known account is not limited. While the
+// `/api/v1/problems/unauthenticated`) and is limited by default to 30 fetches per
+// account every 5 minutes (429 with `Retry-After`); finding a known account is not limited. While the
 // instance takes nothing in from other servers (`Instance.federation.mode` `off` or
 // `outbound`), only the known accounts are found: resolving one that the instance does
 // not know, or one that is a 404 as above, is a 403 `/api/v1/problems/federation-restricted`,
@@ -40331,8 +40331,8 @@ func (c *Client) ListEvents(ctx context.Context, params *ListEventsParams, reqEd
 // unrestricted user who may create events (the instance setting `event_creators`, or the
 // `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
 // place needs the voice chat on and a user who may host its rooms: a 422
-// `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-// (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+// `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+// an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
 // the past are a 422.
 //
 // Takes any type of body and a specified content type.
@@ -40358,8 +40358,8 @@ func (c *Client) CreateEventWithBody(ctx context.Context, contentType string, bo
 // unrestricted user who may create events (the instance setting `event_creators`, or the
 // `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
 // place needs the voice chat on and a user who may host its rooms: a 422
-// `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-// (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+// `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+// an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
 // the past are a 422.
 //
 // Takes a body of the `application/json` content type.
@@ -40889,8 +40889,8 @@ func (c *Client) ListEventInvitations(ctx context.Context, id EventId, params *L
 // `/api/v1/problems/event-already-invited`, also after a revocation). A 422
 // `/api/v1/problems/event-invalid-invitee` for a user who is not a local, active user, organizes
 // the event, is in a block relation with the organizer or a co-organizer, or whom the user may
-// not see (moderation hides the profile); nothing is stored then. An event sends at
-// most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
+// not see (moderation hides the profile); nothing is stored then. By default an event sends
+// at most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
 //
 // Takes any type of body and a specified content type.
 //
@@ -40914,8 +40914,8 @@ func (c *Client) InviteToEventWithBody(ctx context.Context, id EventId, contentT
 // `/api/v1/problems/event-already-invited`, also after a revocation). A 422
 // `/api/v1/problems/event-invalid-invitee` for a user who is not a local, active user, organizes
 // the event, is in a block relation with the organizer or a co-organizer, or whom the user may
-// not see (moderation hides the profile); nothing is stored then. An event sends at
-// most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
+// not see (moderation hides the profile); nothing is stored then. By default an event sends
+// at most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -44074,7 +44074,7 @@ func (c *Client) ListOwnReports(ctx context.Context, params *ListOwnReportsParam
 // exist or is the user's own (`account_id`), when a post is not the account's or the
 // user may not see it (`status_ids`), when `rule_ids` cite a rule that is not in effect
 // or the category is not `violation`, or when the comment is too long. Reports are
-// limited to 30 per hour per account (429 beyond).
+// limited by default to 30 per hour per account (429 beyond).
 //
 // Takes any type of body and a specified content type.
 //
@@ -44099,7 +44099,7 @@ func (c *Client) CreateReportWithBody(ctx context.Context, contentType string, b
 // exist or is the user's own (`account_id`), when a post is not the account's or the
 // user may not see it (`status_ids`), when `rule_ids` cite a rule that is not in effect
 // or the category is not `violation`, or when the comment is too long. Reports are
-// limited to 30 per hour per account (429 beyond).
+// limited by default to 30 per hour per account (429 beyond).
 //
 // Takes a body of the `application/json` content type.
 //
@@ -44245,7 +44245,7 @@ func (c *Client) CreateStatus(ctx context.Context, params *CreateStatusParams, b
 //
 // Only signed-in users can look a status up (anonymous requests get the 401 of
 // `/api/v1/problems/unauthenticated`). Fetching an unknown status shares the limit of
-// `lookupAccount`'s `resolve`, 30 fetches per account every 5 minutes (429 with
+// `lookupAccount`'s `resolve`, by default 30 fetches per account every 5 minutes (429 with
 // `Retry-After`); finding a known one is not limited. While the instance takes nothing in from
 // other servers (`Instance.federation.mode` `off` or `outbound`), only the known statuses are
 // found: an unknown one is a 403 `/api/v1/problems/federation-restricted`, and nothing is
@@ -44290,7 +44290,7 @@ func (c *Client) LookupStatus(ctx context.Context, params *LookupStatusParams, r
 // The query is part of the URL, so a reverse proxy or CDN in front of the server may log it. The
 // server itself writes it to no log or trace, and the response is `private, no-store`.
 //
-// Past 30 searches in 5 minutes by one account, in addition to the limit of the API as a whole,
+// Past the limit of searches by one account (by default 30 in 5 minutes), in addition to the limit of the API as a whole,
 // the response is a 429 with `Retry-After`.
 //
 // Corresponds with GET /statuses/search (the `SearchStatuses` operationId).
@@ -46005,7 +46005,7 @@ func (c *Client) ListVoiceInvitations(ctx context.Context, id VoiceRoomId, param
 // without asking. A user is invited to a room once (a 409 `/api/v1/problems/voice-already-invited`,
 // also after a revocation). A 422 `/api/v1/problems/voice-invalid-invitee` for a user who is not
 // a local, active user, is the host or the user, is in a block relation with the host or a
-// co-host, or was removed from the room. A room sends at most 100 invitations an hour (a 429
+// co-host, or was removed from the room. By default a room sends at most 100 invitations an hour (a 429
 // with `Retry-After`). A 403 `/api/v1/problems/voice-not-host-or-cohost` for a participant who is neither the host nor a co-host.
 //
 // Takes any type of body and a specified content type.
@@ -46030,7 +46030,7 @@ func (c *Client) InviteToVoiceRoomWithBody(ctx context.Context, id VoiceRoomId, 
 // without asking. A user is invited to a room once (a 409 `/api/v1/problems/voice-already-invited`,
 // also after a revocation). A 422 `/api/v1/problems/voice-invalid-invitee` for a user who is not
 // a local, active user, is the host or the user, is in a block relation with the host or a
-// co-host, or was removed from the room. A room sends at most 100 invitations an hour (a 429
+// co-host, or was removed from the room. By default a room sends at most 100 invitations an hour (a 429
 // with `Retry-After`). A 403 `/api/v1/problems/voice-not-host-or-cohost` for a participant who is neither the host nor a co-host.
 //
 // Takes a body of the `application/json` content type.
@@ -67988,7 +67988,7 @@ type ClientWithResponsesInterface interface {
 	// actor's `Update` goes to the user's followers as a profile change does. An alias alone
 	// changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
 	// `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-	// limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
+	// limited by default to 30 fetches per account every 5 minutes (429 with `Retry-After`).
 	//
 	// A handle or URL that leads to no account, the URL of something that is not an actor, the
 	// instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
@@ -68009,7 +68009,7 @@ type ClientWithResponsesInterface interface {
 	// actor's `Update` goes to the user's followers as a profile change does. An alias alone
 	// changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
 	// `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-	// limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
+	// limited by default to 30 fetches per account every 5 minutes (429 with `Retry-After`).
 	//
 	// A handle or URL that leads to no account, the URL of something that is not an actor, the
 	// instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
@@ -68162,8 +68162,8 @@ type ClientWithResponsesInterface interface {
 	// from its server: a handle through WebFinger, a URL directly. Only accounts
 	// whose handle WebFinger confirms are returned; a handle or URL that does not lead to one
 	// is a 404. Resolving needs an access token (anonymous requests get the 401 of
-	// `/api/v1/problems/unauthenticated`) and is limited to 30 fetches per account every
-	// 5 minutes (429 with `Retry-After`); finding a known account is not limited. While the
+	// `/api/v1/problems/unauthenticated`) and is limited by default to 30 fetches per
+	// account every 5 minutes (429 with `Retry-After`); finding a known account is not limited. While the
 	// instance takes nothing in from other servers (`Instance.federation.mode` `off` or
 	// `outbound`), only the known accounts are found: resolving one that the instance does
 	// not know, or one that is a 404 as above, is a 403 `/api/v1/problems/federation-restricted`,
@@ -72965,8 +72965,8 @@ type ClientWithResponsesInterface interface {
 	// unrestricted user who may create events (the instance setting `event_creators`, or the
 	// `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
 	// place needs the voice chat on and a user who may host its rooms: a 422
-	// `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-	// (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+	// `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+	// an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
 	// the past are a 422.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -72982,8 +72982,8 @@ type ClientWithResponsesInterface interface {
 	// unrestricted user who may create events (the instance setting `event_creators`, or the
 	// `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
 	// place needs the voice chat on and a user who may host its rooms: a 422
-	// `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-	// (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+	// `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+	// an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
 	// the past are a 422.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -73299,8 +73299,8 @@ type ClientWithResponsesInterface interface {
 	// `/api/v1/problems/event-already-invited`, also after a revocation). A 422
 	// `/api/v1/problems/event-invalid-invitee` for a user who is not a local, active user, organizes
 	// the event, is in a block relation with the organizer or a co-organizer, or whom the user may
-	// not see (moderation hides the profile); nothing is stored then. An event sends at
-	// most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
+	// not see (moderation hides the profile); nothing is stored then. By default an event sends
+	// at most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -73314,8 +73314,8 @@ type ClientWithResponsesInterface interface {
 	// `/api/v1/problems/event-already-invited`, also after a revocation). A 422
 	// `/api/v1/problems/event-invalid-invitee` for a user who is not a local, active user, organizes
 	// the event, is in a block relation with the organizer or a co-organizer, or whom the user may
-	// not see (moderation hides the profile); nothing is stored then. An event sends at
-	// most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
+	// not see (moderation hides the profile); nothing is stored then. By default an event sends
+	// at most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -75214,7 +75214,7 @@ type ClientWithResponsesInterface interface {
 	// exist or is the user's own (`account_id`), when a post is not the account's or the
 	// user may not see it (`status_ids`), when `rule_ids` cite a rule that is not in effect
 	// or the category is not `violation`, or when the comment is too long. Reports are
-	// limited to 30 per hour per account (429 beyond).
+	// limited by default to 30 per hour per account (429 beyond).
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -75229,7 +75229,7 @@ type ClientWithResponsesInterface interface {
 	// exist or is the user's own (`account_id`), when a post is not the account's or the
 	// user may not see it (`status_ids`), when `rule_ids` cite a rule that is not in effect
 	// or the category is not `violation`, or when the comment is too long. Reports are
-	// limited to 30 per hour per account (429 beyond).
+	// limited by default to 30 per hour per account (429 beyond).
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -75321,7 +75321,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Only signed-in users can look a status up (anonymous requests get the 401 of
 	// `/api/v1/problems/unauthenticated`). Fetching an unknown status shares the limit of
-	// `lookupAccount`'s `resolve`, 30 fetches per account every 5 minutes (429 with
+	// `lookupAccount`'s `resolve`, by default 30 fetches per account every 5 minutes (429 with
 	// `Retry-After`); finding a known one is not limited. While the instance takes nothing in from
 	// other servers (`Instance.federation.mode` `off` or `outbound`), only the known statuses are
 	// found: an unknown one is a 403 `/api/v1/problems/federation-restricted`, and nothing is
@@ -75358,7 +75358,7 @@ type ClientWithResponsesInterface interface {
 	// The query is part of the URL, so a reverse proxy or CDN in front of the server may log it. The
 	// server itself writes it to no log or trace, and the response is `private, no-store`.
 	//
-	// Past 30 searches in 5 minutes by one account, in addition to the limit of the API as a whole,
+	// Past the limit of searches by one account (by default 30 in 5 minutes), in addition to the limit of the API as a whole,
 	// the response is a 429 with `Retry-After`.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -76385,7 +76385,7 @@ type ClientWithResponsesInterface interface {
 	// without asking. A user is invited to a room once (a 409 `/api/v1/problems/voice-already-invited`,
 	// also after a revocation). A 422 `/api/v1/problems/voice-invalid-invitee` for a user who is not
 	// a local, active user, is the host or the user, is in a block relation with the host or a
-	// co-host, or was removed from the room. A room sends at most 100 invitations an hour (a 429
+	// co-host, or was removed from the room. By default a room sends at most 100 invitations an hour (a 429
 	// with `Retry-After`). A 403 `/api/v1/problems/voice-not-host-or-cohost` for a participant who is neither the host nor a co-host.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -76400,7 +76400,7 @@ type ClientWithResponsesInterface interface {
 	// without asking. A user is invited to a room once (a 409 `/api/v1/problems/voice-already-invited`,
 	// also after a revocation). A 422 `/api/v1/problems/voice-invalid-invitee` for a user who is not
 	// a local, active user, is the host or the user, is in a block relation with the host or a
-	// co-host, or was removed from the room. A room sends at most 100 invitations an hour (a 429
+	// co-host, or was removed from the room. By default a room sends at most 100 invitations an hour (a 429
 	// with `Retry-After`). A 403 `/api/v1/problems/voice-not-host-or-cohost` for a participant who is neither the host nor a co-host.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -108211,7 +108211,7 @@ func (c *ClientWithResponses) ListAccountAliasesWithResponse(ctx context.Context
 // actor's `Update` goes to the user's followers as a profile change does. An alias alone
 // changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
 // `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-// limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
+// limited by default to 30 fetches per account every 5 minutes (429 with `Retry-After`).
 //
 // A handle or URL that leads to no account, the URL of something that is not an actor, the
 // instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
@@ -108238,7 +108238,7 @@ func (c *ClientWithResponses) AddAccountAliasWithBodyWithResponse(ctx context.Co
 // actor's `Update` goes to the user's followers as a profile change does. An alias alone
 // changes nothing else. `acct` is a handle or a URL, resolved to the account's actor as
 // `GET /accounts/lookup?resolve=true` resolves it: WebFinger and the fetch of the actor,
-// limited to 30 fetches per account every 5 minutes (429 with `Retry-After`).
+// limited by default to 30 fetches per account every 5 minutes (429 with `Retry-After`).
 //
 // A handle or URL that leads to no account, the URL of something that is not an actor, the
 // instance actor, and the user itself are a 422 `/api/v1/problems/invalid-alias`; so is an
@@ -108433,8 +108433,8 @@ func (c *ClientWithResponses) ResendVerificationEmailWithResponse(ctx context.Co
 // from its server: a handle through WebFinger, a URL directly. Only accounts
 // whose handle WebFinger confirms are returned; a handle or URL that does not lead to one
 // is a 404. Resolving needs an access token (anonymous requests get the 401 of
-// `/api/v1/problems/unauthenticated`) and is limited to 30 fetches per account every
-// 5 minutes (429 with `Retry-After`); finding a known account is not limited. While the
+// `/api/v1/problems/unauthenticated`) and is limited by default to 30 fetches per
+// account every 5 minutes (429 with `Retry-After`); finding a known account is not limited. While the
 // instance takes nothing in from other servers (`Instance.federation.mode` `off` or
 // `outbound`), only the known accounts are found: resolving one that the instance does
 // not know, or one that is a 404 as above, is a 403 `/api/v1/problems/federation-restricted`,
@@ -115312,8 +115312,8 @@ func (c *ClientWithResponses) ListEventsWithResponse(ctx context.Context, params
 // unrestricted user who may create events (the instance setting `event_creators`, or the
 // `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
 // place needs the voice chat on and a user who may host its rooms: a 422
-// `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-// (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+// `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+// an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
 // the past are a 422.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -115335,8 +115335,8 @@ func (c *ClientWithResponses) CreateEventWithBodyWithResponse(ctx context.Contex
 // unrestricted user who may create events (the instance setting `event_creators`, or the
 // `create_events` permission): a 403 `/api/v1/problems/event-not-eligible` otherwise. A `voice`
 // place needs the voice chat on and a user who may host its rooms: a 422
-// `/api/v1/problems/event-voice-unavailable` otherwise. A user creates at most 10 events an hour
-// (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
+// `/api/v1/problems/event-voice-unavailable` otherwise. By default a user creates at most 10 events
+// an hour (a 429 with `Retry-After`). Invalid settings, a URL other than `http` or `https`, and a date in
 // the past are a 422.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -115796,8 +115796,8 @@ func (c *ClientWithResponses) ListEventInvitationsWithResponse(ctx context.Conte
 // `/api/v1/problems/event-already-invited`, also after a revocation). A 422
 // `/api/v1/problems/event-invalid-invitee` for a user who is not a local, active user, organizes
 // the event, is in a block relation with the organizer or a co-organizer, or whom the user may
-// not see (moderation hides the profile); nothing is stored then. An event sends at
-// most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
+// not see (moderation hides the profile); nothing is stored then. By default an event sends
+// at most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -115817,8 +115817,8 @@ func (c *ClientWithResponses) InviteToEventWithBodyWithResponse(ctx context.Cont
 // `/api/v1/problems/event-already-invited`, also after a revocation). A 422
 // `/api/v1/problems/event-invalid-invitee` for a user who is not a local, active user, organizes
 // the event, is in a block relation with the organizer or a co-organizer, or whom the user may
-// not see (moderation hides the profile); nothing is stored then. An event sends at
-// most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
+// not see (moderation hides the profile); nothing is stored then. By default an event sends
+// at most 100 invitations an hour (a 429 with `Retry-After`). A 403 `/api/v1/problems/event-not-organizer` for a user who neither organizes nor co-organizes the event. A 409 `/api/v1/problems/event-closed` for a canceled event.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -118563,7 +118563,7 @@ func (c *ClientWithResponses) ListOwnReportsWithResponse(ctx context.Context, pa
 // exist or is the user's own (`account_id`), when a post is not the account's or the
 // user may not see it (`status_ids`), when `rule_ids` cite a rule that is not in effect
 // or the category is not `violation`, or when the comment is too long. Reports are
-// limited to 30 per hour per account (429 beyond).
+// limited by default to 30 per hour per account (429 beyond).
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -118584,7 +118584,7 @@ func (c *ClientWithResponses) CreateReportWithBodyWithResponse(ctx context.Conte
 // exist or is the user's own (`account_id`), when a post is not the account's or the
 // user may not see it (`status_ids`), when `rule_ids` cite a rule that is not in effect
 // or the category is not `violation`, or when the comment is too long. Reports are
-// limited to 30 per hour per account (429 beyond).
+// limited by default to 30 per hour per account (429 beyond).
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -118712,7 +118712,7 @@ func (c *ClientWithResponses) CreateStatusWithResponse(ctx context.Context, para
 //
 // Only signed-in users can look a status up (anonymous requests get the 401 of
 // `/api/v1/problems/unauthenticated`). Fetching an unknown status shares the limit of
-// `lookupAccount`'s `resolve`, 30 fetches per account every 5 minutes (429 with
+// `lookupAccount`'s `resolve`, by default 30 fetches per account every 5 minutes (429 with
 // `Retry-After`); finding a known one is not limited. While the instance takes nothing in from
 // other servers (`Instance.federation.mode` `off` or `outbound`), only the known statuses are
 // found: an unknown one is a 403 `/api/v1/problems/federation-restricted`, and nothing is
@@ -118755,7 +118755,7 @@ func (c *ClientWithResponses) LookupStatusWithResponse(ctx context.Context, para
 // The query is part of the URL, so a reverse proxy or CDN in front of the server may log it. The
 // server itself writes it to no log or trace, and the response is `private, no-store`.
 //
-// Past 30 searches in 5 minutes by one account, in addition to the limit of the API as a whole,
+// Past the limit of searches by one account (by default 30 in 5 minutes), in addition to the limit of the API as a whole,
 // the response is a 429 with `Retry-After`.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -120250,7 +120250,7 @@ func (c *ClientWithResponses) ListVoiceInvitationsWithResponse(ctx context.Conte
 // without asking. A user is invited to a room once (a 409 `/api/v1/problems/voice-already-invited`,
 // also after a revocation). A 422 `/api/v1/problems/voice-invalid-invitee` for a user who is not
 // a local, active user, is the host or the user, is in a block relation with the host or a
-// co-host, or was removed from the room. A room sends at most 100 invitations an hour (a 429
+// co-host, or was removed from the room. By default a room sends at most 100 invitations an hour (a 429
 // with `Retry-After`). A 403 `/api/v1/problems/voice-not-host-or-cohost` for a participant who is neither the host nor a co-host.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -120271,7 +120271,7 @@ func (c *ClientWithResponses) InviteToVoiceRoomWithBodyWithResponse(ctx context.
 // without asking. A user is invited to a room once (a 409 `/api/v1/problems/voice-already-invited`,
 // also after a revocation). A 422 `/api/v1/problems/voice-invalid-invitee` for a user who is not
 // a local, active user, is the host or the user, is in a block relation with the host or a
-// co-host, or was removed from the room. A room sends at most 100 invitations an hour (a 429
+// co-host, or was removed from the room. By default a room sends at most 100 invitations an hour (a 429
 // with `Retry-After`). A 403 `/api/v1/problems/voice-not-host-or-cohost` for a participant who is neither the host nor a co-host.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).

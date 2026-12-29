@@ -54,7 +54,7 @@ func (s *Service) Invite(ctx context.Context, byAccountID, roomID, accountID str
 	case !errors.Is(err, ErrNotFound):
 		return Invitation{}, err
 	}
-	d, err := s.d.RateLimiter.Take(ctx, InvitationLimit, roomID)
+	d, err := s.d.RateLimiter.Take(ctx, s.d.InvitationLimit, roomID)
 	if err != nil {
 		return Invitation{}, err
 	}

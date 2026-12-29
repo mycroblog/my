@@ -110,7 +110,7 @@ func (a *App) setUpVoice(cfg *config.Config, repo appvoice.Repository) error {
 	a.VoiceRooms = appvoice.NewService(appvoice.Deps{
 		FanOutSize: a.fanOutSize,
 		Repository: repo, UnitOfWork: a.UnitOfWork, Outbox: outbox, Clock: a.Clock, IDs: a.IDs, Heartbeats: heartbeats,
-		RateLimiter: a.RateLimiter, Transport: transport, Members: voiceMembers{a}, Relations: voiceRelations{a},
+		RateLimiter: a.RateLimiter, InvitationLimit: appvoice.InvitationLimit.WithMax(cfg.RateLimits.VoiceInvitations), Transport: transport, Members: voiceMembers{a}, Relations: voiceRelations{a},
 		Streams: a.Streams, Emojis: voiceEmojis{a}, Notifier: a.voiceNotifier, Posts: a.Content, Host: cfg.Host,
 		Retention: voiceRetention{a}, Config: c, Logger: a.Logger,
 		// A one-person server posts the start post of a room of the local users as private (ADR-0152 §5).

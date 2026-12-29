@@ -70,6 +70,21 @@ const (
 	OTLPAuthGoogle = "google"
 )
 
+// RateLimits holds the most events in the window of each rate limit that the operator may change; the windows are
+// fixed (ADR-0019 §5).
+type RateLimits struct {
+	AnonymousRequests int64
+	AccountRequests   int64
+	Posts             int64
+	MediaUploads      int64
+	PostSearches      int64
+	RemoteLookups     int64
+	Reports           int64
+	EventCreations    int64
+	EventInvitations  int64
+	VoiceInvitations  int64
+}
+
 // Config is the validated configuration. Adapter fields hold the adapter name.
 type Config struct {
 	Host          string
@@ -176,6 +191,8 @@ type Config struct {
 	MediaUploadBudgetBytes int64
 	MediaMaxVideoDuration  time.Duration
 	MediaMaxAudioDuration  time.Duration
+	// RateLimits are the rate_limit_* settings.
+	RateLimits RateLimits
 	// CustomEmojiMaxBytes bounds the image of a local custom emoji as uploaded.
 	CustomEmojiMaxBytes int64
 	// RemoteCustomEmojiMaxBytes bounds the image of a remote custom emoji that the media proxy
@@ -524,6 +541,16 @@ func (c *Config) LogValue() slog.Value {
 		slog.Duration("media_max_video_duration", c.MediaMaxVideoDuration),
 		slog.Duration("media_max_audio_duration", c.MediaMaxAudioDuration),
 		slog.Int64("custom_emoji_max_bytes", c.CustomEmojiMaxBytes),
+		slog.Int64("rate_limit_anonymous_requests", c.RateLimits.AnonymousRequests),
+		slog.Int64("rate_limit_account_requests", c.RateLimits.AccountRequests),
+		slog.Int64("rate_limit_posts", c.RateLimits.Posts),
+		slog.Int64("rate_limit_media_uploads", c.RateLimits.MediaUploads),
+		slog.Int64("rate_limit_post_searches", c.RateLimits.PostSearches),
+		slog.Int64("rate_limit_remote_lookups", c.RateLimits.RemoteLookups),
+		slog.Int64("rate_limit_reports", c.RateLimits.Reports),
+		slog.Int64("rate_limit_event_creations", c.RateLimits.EventCreations),
+		slog.Int64("rate_limit_event_invitations", c.RateLimits.EventInvitations),
+		slog.Int64("rate_limit_voice_invitations", c.RateLimits.VoiceInvitations),
 		slog.Int64("remote_custom_emoji_max_bytes", c.RemoteCustomEmojiMaxBytes),
 		slog.String("kv", c.KV),
 		slog.String("valkey_url", redact(c.ValkeyURL != "")),

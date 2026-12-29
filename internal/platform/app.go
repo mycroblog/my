@@ -653,7 +653,7 @@ func NewApp(ctx context.Context, cfg *config.Config, opts AppOptions) (_ *App, e
 	if err := a.setUpVoice(cfg, repos.voice); err != nil {
 		return nil, err
 	}
-	a.setUpGathering(repos.gatherings, repos.statuses)
+	a.setUpGathering(cfg, repos.gatherings, repos.statuses)
 	if err := a.setUpFinance(ctx, cfg, repos.finance, opts); err != nil {
 		return nil, err
 	}

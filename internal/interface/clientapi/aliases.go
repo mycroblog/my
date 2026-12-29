@@ -77,7 +77,7 @@ func (s *Server) AddAccountAlias(ctx context.Context, req AddAccountAliasRequest
 			}
 			return invalid, nil
 		}
-		if p, h, limited := s.LimitProblem(ctx, ResolveLimit, v.AccountID); limited {
+		if p, h, limited := s.LimitProblem(ctx, s.o.ResolveLimit, v.AccountID); limited {
 			return AddAccountAliasdefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 		}
 		if alias, found, err = s.resolve(ctx, acct); err != nil {
