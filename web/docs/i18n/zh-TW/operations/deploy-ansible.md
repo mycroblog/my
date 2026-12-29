@@ -235,13 +235,13 @@ Google Cloud Storage 也能以 HMAC 金鑰回應 S3 API：`blob: s3`、`blob_s3_
 
 伺服器把日誌寫入 journal：`journalctl -u my`（搭配 `my_sfu` 時還有 `-u my-worker` 和 `-u my-sfu`）。
 
-<!-- source: upgrade ea31bb2ae55b -->
+<!-- source: upgrade 8c05c91a3491 -->
 ## 升級
 
 請閱讀版本說明，然後把 `my_version` 改為新版本（[略過版本](database.md#skipping-releases)說明哪些版本可以略過），並檢查升級會做什麼。下面的指令會用已安裝的設定執行新版本的 `my upgrade -dry-run`，印出它將套用的 SQL 與將執行的資料升級步驟，不做其他任何變更：
 
 ```sh
-ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+ansible-playbook site.yml --ask-vault-pass -e '{"my_upgrade_dry_run": true}'
 ```
 
 然後照常執行 playbook。當 `my_version` 與執行中的版本不同時，它會依照[升級](database.md#upgrading)進行。只有在執行中的伺服器無法與升級並行繼續執行時，它才會進入[維護模式](maintenance.md)，並印出下列哪些條件成立，或者都不成立：
@@ -251,7 +251,7 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 - 新版本的 `my upgrade -dry-run` 列出要執行的資料升級步驟，或會刪除資料表或欄位的計畫，或者無法判斷；
 - 資料庫是 SQLite，它的封存與單一寫入者需要停止伺服器。
 
-設定 `my_upgrade_maintenance: true`（或 `-e my_upgrade_maintenance=true`）可以強制進入維護模式。之後執行會：
+設定 `my_upgrade_maintenance: true`（或 `-e '{"my_upgrade_maintenance": true}'`）可以強制進入維護模式。之後執行會：
 
 1. 僅在維護模式下：透過 systemd drop-in `/etc/systemd/system/my.service.d/maintenance.conf`，以維護模式重新啟動伺服器；該檔案在重新開機後仍會保留。
 2. 把 `my_data_dir`（含 SQLite 資料庫與媒體）封存為 `/var/backups/my/my-<previous>-to-<new>.tar.gz`，並傾印 PostgreSQL。不進入維護模式時，傾印仍然一致，而在這段期間被刪除的媒體檔案不會被封存。
@@ -261,7 +261,7 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 
 不論 `tls` 如何設定，維護模式都會在 `listen`（未設定 `listen` 時為 `:8080`）上提供純 HTTP，所以在 `tls = acme` 時，升級期間 443 連接埠上沒有任何回應（[由伺服器提供 HTTPS](running.md#serving-https-from-the-server)）；使用 [Caddy](#caddy) 時，則由維護頁面回應。
 
-計畫刻意刪除資料表或欄位的版本會在其發行說明中寫明。除非給出 `-allow-destructive`，`my upgrade` 會拒絕這樣的計畫：先用 `my_upgrade_dry_run` 閱讀計畫，然後只對這一次升級使用 `-e my_upgrade_allow_destructive=true` 執行，而不要在清單中設定它。該升級會像上面一樣進入維護模式，並先進行備份。
+計畫刻意刪除資料表或欄位的版本會在其發行說明中寫明。除非給出 `-allow-destructive`，`my upgrade` 會拒絕這樣的計畫：先用 `my_upgrade_dry_run` 閱讀計畫，然後只對這一次升級使用 `-e '{"my_upgrade_allow_destructive": true}'` 執行，而不要在清單中設定它。該升級會像上面一樣進入維護模式，並先進行備份。
 
 如果 `my upgrade` 失敗，執行會連同它的輸出和備份的名稱一起停止，伺服器仍執行著先前的版本：升級進入了維護模式時，它仍處於維護模式，否則照常執行。請排除原因後再次執行 playbook：已經完成的步驟會發現沒有事情可做。如果 `my_version` 已經在執行，這次執行不會動到伺服器。
 

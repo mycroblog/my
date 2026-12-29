@@ -332,7 +332,7 @@ the installed configuration, prints the SQL it would apply and the data upgrade 
 else:
 
 ```sh
-ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+ansible-playbook site.yml --ask-vault-pass -e '{"my_upgrade_dry_run": true}'
 ```
 
 Then run the playbook as usual. When `my_version` differs from the running release, it follows
@@ -345,7 +345,7 @@ go on beside the upgrade, and prints which of these held, or that none did:
   does not tell;
 - the database is SQLite, whose archive and single writer need the server stopped.
 
-Set `my_upgrade_maintenance: true` (or `-e my_upgrade_maintenance=true`) to enter it anyway. The run then:
+Set `my_upgrade_maintenance: true` (or `-e '{"my_upgrade_maintenance": true}'`) to enter it anyway. The run then:
 
 1. Only with the maintenance mode: restarts the server in it, through the systemd drop-in
    `/etc/systemd/system/my.service.d/maintenance.conf`, which a reboot keeps.
@@ -364,8 +364,8 @@ The maintenance mode serves plain HTTP on `listen`, or `:8080` when `listen` is 
 
 A release whose plan drops a table or a column on purpose says so in its notes. `my upgrade` refuses such a plan
 unless it is given `-allow-destructive`: read the plan with `my_upgrade_dry_run`, then run that one upgrade with
-`-e my_upgrade_allow_destructive=true` rather than setting it in the inventory. The upgrade enters the maintenance mode
-and takes the backup first, as above.
+`-e '{"my_upgrade_allow_destructive": true}'` rather than setting it in the inventory. The upgrade enters the
+maintenance mode and takes the backup first, as above.
 
 If `my upgrade` fails, the run stops with its output, the backup's name, and the server on the previous release, in the
 maintenance mode when the upgrade entered it and running as before otherwise. Fix the cause and run the playbook again:
