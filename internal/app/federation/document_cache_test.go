@@ -15,7 +15,6 @@ import (
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	appfederation "github.com/mycroblog/my/internal/app/federation"
-	"github.com/mycroblog/my/pkg/testkit"
 )
 
 const cachedID = "0192f3b0-0000-7000-8000-000000000500"
@@ -34,7 +33,7 @@ var (
 // documents: Parts runs once for each.
 type cacheWorld struct {
 	*objWorld
-	clock                        *testkit.Clock
+	clock                        *movingClock
 	builds, reads, restrictReads atomic.Int64
 	// hold, when set, keeps every build open until it is closed or the context of the build ends.
 	hold chan struct{}
@@ -43,7 +42,7 @@ type cacheWorld struct {
 }
 
 func newCacheWorld() *cacheWorld {
-	return &cacheWorld{objWorld: newObjWorld(), clock: testkit.NewClock(objNow)}
+	return &cacheWorld{objWorld: newObjWorld(), clock: &movingClock{t: objNow}}
 }
 
 func (w *cacheWorld) ObjectStatus(ctx context.Context, id string) (appcontent.Status, appcontent.Revision, bool, error) {

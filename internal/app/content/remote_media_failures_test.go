@@ -19,7 +19,6 @@ import (
 	"github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/kernel"
 	domain "github.com/mycroblog/my/internal/domain/content"
-	"github.com/mycroblog/my/pkg/testkit"
 )
 
 // giveUpURL is the remote file of the tests of files given up.
@@ -44,7 +43,7 @@ func answerFile(context.Context) (int, io.Reader, error) {
 // answer a test changes. It is the HTTPClient of the proxy.
 type giveUpEnv struct {
 	t     *testing.T
-	clock *testkit.Clock
+	clock *robotsClock
 	repo  proxyRepo
 	proxy *content.MediaProxy
 
@@ -53,10 +52,10 @@ type giveUpEnv struct {
 	hits   map[string]int
 }
 
-func newGiveUpEnv(t *testing.T, kv func(kernel.Clock) kernel.KeyValueStore) *giveUpEnv {
+func newGiveUpEnv(t *testing.T, kv func(*robotsClock) kernel.KeyValueStore) *giveUpEnv {
 	t.Helper()
 	e := &giveUpEnv{
-		t: t, clock: testkit.NewClock(time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)),
+		t: t, clock: &robotsClock{now: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)},
 		repo: proxyRepo{files: map[string]domain.RemoteMedia{}}, hits: map[string]int{},
 	}
 	e.add(pngID, giveUpURL)
@@ -75,7 +74,9 @@ func newGiveUpEnv(t *testing.T, kv func(kernel.Clock) kernel.KeyValueStore) *giv
 	return e
 }
 
-func memoryKV(c kernel.Clock) kernel.KeyValueStore { return testkit.NewKeyValueStore(c) }
+func memoryKV(c *robotsClock) kernel.KeyValueStore {
+	return &robotsKV{clock: c, entries: map[string]robotsKVEntry{}}
+}
 
 func (e *giveUpEnv) Do(ctx context.Context, req *kernel.HTTPRequest) (*kernel.HTTPResponse, error) {
 	e.mu.Lock()
@@ -201,7 +202,10 @@ func TestMediaProxyCountsFilesCutShort(t *testing.T) {
 func TestMediaProxyKeepsTheFailuresOfAURL(t *testing.T) {
 	t.Parallel()
 	var kv kernel.KeyValueStore
-	e := newGiveUpEnv(t, func(c kernel.Clock) kernel.KeyValueStore { kv = testkit.NewKeyValueStore(c); return kv })
+	e := newGiveUpEnv(t, func(c *robotsClock) kernel.KeyValueStore {
+		kv = &robotsKV{clock: c, entries: map[string]robotsKVEntry{}}
+		return kv
+	})
 	sum := sha256.Sum256([]byte(giveUpURL))
 	key := hex.EncodeToString(sum[:])
 	for _, want := range []string{"1", "2", "3"} {
@@ -356,9 +360,9 @@ func (downKV) DeleteExpired(context.Context, int) (int64, error) { return 0, err
 // fetch every time and serve the file.
 func TestMediaProxyFetchesWithoutAStore(t *testing.T) {
 	t.Parallel()
-	for name, kv := range map[string]func(kernel.Clock) kernel.KeyValueStore{
-		"a failing store": func(kernel.Clock) kernel.KeyValueStore { return downKV{} },
-		"no store":        func(kernel.Clock) kernel.KeyValueStore { return nil },
+	for name, kv := range map[string]func(*robotsClock) kernel.KeyValueStore{
+		"a failing store": func(*robotsClock) kernel.KeyValueStore { return downKV{} },
+		"no store":        func(*robotsClock) kernel.KeyValueStore { return nil },
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
