@@ -179,7 +179,7 @@ func TestRemoteVideoPosters(t *testing.T) {
 			}{{"", 1280, 720}, {prefetchBlurhash, 640, 480}} {
 				m := got[i]
 				if m.PreviewUrl == nil || m.Blurhash == nil || *m.Blurhash == "" || want.blurhash != "" && *m.Blurhash != want.blurhash ||
-					m.Meta.Width == nil || int(*m.Meta.Width) != want.width || m.Meta.Height == nil || int(*m.Meta.Height) != want.height {
+					m.Meta.Width == nil || *m.Meta.Width != want.width || m.Meta.Height == nil || *m.Meta.Height != want.height {
 					t.Errorf("video %d = %+v, want a preview_url, a blurhash (declared %q), and %d×%d", i, m, want.blurhash, want.width, want.height)
 					continue
 				}

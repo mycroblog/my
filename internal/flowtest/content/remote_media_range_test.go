@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/content"
@@ -441,7 +442,7 @@ func TestMediaProxyChecksTheLengthOfParts(t *testing.T) {
 			body := numbered(mp4Start)
 			_, got, err := openAltered(t, body, func(r *kernel.HTTPResponse) {
 				r.Header.Del("Content-Length")
-				r.Body = io.NopCloser(io.MultiReader(bytes.NewReader(body[500:500+tc.length]), iotest{tc.end}))
+				r.Body = io.NopCloser(io.MultiReader(bytes.NewReader(body[500:500+tc.length]), iotest.ErrReader(tc.end)))
 			})
 			if tc.length < 10 && err == nil {
 				t.Errorf("a part of %d of 10 bytes was read as %q without an error", tc.length, got)

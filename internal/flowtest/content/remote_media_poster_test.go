@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/mycroblog/my/internal/app/blob"
 	"github.com/mycroblog/my/internal/app/content"
@@ -37,48 +36,41 @@ func TestMediaProxyServesStoredPosters(t *testing.T) {
 	still := testkit.FixturePNG(4, 3, false)
 	for _, tc := range []struct {
 		name string
-		edit func(e *proxyEnv, g *mediaGate, blobs *testkit.MemoryBlobStore, sig *string)
+		edit func(e *rangeEnv, g *mediaGate, blobs *testkit.MemoryBlobStore, sig *string)
 		want error
 	}{
-		{"served", func(*proxyEnv, *mediaGate, *testkit.MemoryBlobStore, *string) {}, nil},
-		{"no signature", func(_ *proxyEnv, _ *mediaGate, _ *testkit.MemoryBlobStore, sig *string) { *sig = "" }, content.ErrNotFound},
-		{"the signature of the video", func(e *proxyEnv, _ *mediaGate, _ *testkit.MemoryBlobStore, sig *string) {
+		{"served", func(*rangeEnv, *mediaGate, *testkit.MemoryBlobStore, *string) {}, nil},
+		{"no signature", func(_ *rangeEnv, _ *mediaGate, _ *testkit.MemoryBlobStore, sig *string) { *sig = "" }, content.ErrNotFound},
+		{"the signature of the video", func(e *rangeEnv, _ *mediaGate, _ *testkit.MemoryBlobStore, sig *string) {
 			*sig = signature(t, e.proxy, content.ProxyFull)
 		}, content.ErrNotFound},
-		{"a rejected owner", func(e *proxyEnv, _ *mediaGate, _ *testkit.MemoryBlobStore, _ *string) { e.rej["remote.example"] = true }, content.ErrNotFound},
-		{"a rejected host", func(e *proxyEnv, _ *mediaGate, _ *testkit.MemoryBlobStore, _ *string) { e.rej["cdn.example"] = true }, content.ErrNotFound},
-		{"the federation mode", func(_ *proxyEnv, g *mediaGate, _ *testkit.MemoryBlobStore, _ *string) { g.open = false }, content.ErrNotFound},
-		{"a missing blob", func(_ *proxyEnv, _ *mediaGate, blobs *testkit.MemoryBlobStore, _ *string) {
+		{"a rejected owner", func(e *rangeEnv, _ *mediaGate, _ *testkit.MemoryBlobStore, _ *string) { e.rej["remote.example"] = true }, content.ErrNotFound},
+		{"a rejected host", func(e *rangeEnv, _ *mediaGate, _ *testkit.MemoryBlobStore, _ *string) { e.rej["cdn.example"] = true }, content.ErrNotFound},
+		{"the federation mode", func(_ *rangeEnv, g *mediaGate, _ *testkit.MemoryBlobStore, _ *string) { g.open = false }, content.ErrNotFound},
+		{"a missing blob", func(_ *rangeEnv, _ *mediaGate, blobs *testkit.MemoryBlobStore, _ *string) {
 			if err := blobs.Delete(t.Context(), key); err != nil {
 				t.Fatal(err)
 			}
 		}, content.ErrNotFound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			e, gate := newProxyEnv(t), &mediaGate{open: true}
-			clock := testkit.NewClock(time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC))
-			blobs := testkit.NewMemoryBlobStore(clock)
+			gate := &mediaGate{open: true}
+			var blobs *testkit.MemoryBlobStore
+			e := newRangeEnv(t, func(e *rangeEnv, d *content.ProxyDeps) {
+				blobs = testkit.NewMemoryBlobStore(e.clock)
+				d.Federation, d.Blobs = gate, blobs
+			})
 			if _, err := blobs.Put(t.Context(), key, bytes.NewReader(still), blob.PutOptions{ContentType: "image/png"}); err != nil {
 				t.Fatal(err)
 			}
+			e.remote.Set(rangeURL, testkit.RemoteFile{Body: numbered(mp4Start), ContentType: "video/mp4"})
 			e.repo.files[remoteMP] = domain.RemoteMedia{
-				MediaID: remoteMP, OwnerAccountID: ownerID, RemoteURL: "https://cdn.example/v.mp4", DeclaredMediaType: domain.MediaTypeVideo,
+				MediaID: remoteMP, OwnerAccountID: ownerID, RemoteURL: rangeURL, DeclaredMediaType: domain.MediaTypeVideo,
 				Purpose: domain.PurposeAttachment, PosterBlobKey: key,
 			}
-			proxy, err := content.NewMediaProxy(content.ProxyDeps{
-				Repository: e.repo, HTTP: e.http, Accounts: domains{ownerID: "remote.example"}, Policy: e.rej, Federation: gate, Blobs: blobs, Clock: clock,
-				Settings: func(context.Context) (content.ProxySettings, error) {
-					return content.ProxySettings{Policy: content.RemoteMediaCacheNone, CacheTTL: time.Hour}, nil
-				},
-				Keys: [][]byte{bytes.Repeat([]byte("k"), 32)}, BaseURL: "https://social.example/", Processor: stubPreview{},
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			e.proxy = proxy
-			sig := signature(t, proxy, content.ProxySmall)
+			sig := signature(t, e.proxy, content.ProxySmall)
 			tc.edit(e, gate, blobs, &sig)
-			m, err := proxy.Open(t.Context(), remoteMP, string(content.ProxySmall), sig)
+			m, err := e.proxy.Open(t.Context(), remoteMP, string(content.ProxySmall), sig)
 			if !errors.Is(err, tc.want) {
 				t.Errorf("Open = %v, want %v", err, tc.want)
 			}
@@ -92,7 +84,7 @@ func TestMediaProxyServesStoredPosters(t *testing.T) {
 					t.Errorf("the federation mode was asked about %v, want the owner", gate.owners)
 				}
 			}
-			if n := len(e.http.requests); n != 0 {
+			if n := len(e.remote.Requests(rangeURL)); n != 0 {
 				t.Errorf("%d requests to the remote server, want none", n)
 			}
 		})
