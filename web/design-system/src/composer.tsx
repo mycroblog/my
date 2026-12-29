@@ -17,7 +17,8 @@
 //
 // On a phone the frame is as tall as the viewport less the keyboard: `--keyboard-inset` where the app measures it
 // (Safari's visualViewport), else `env(keyboard-inset-height)` where the browser overlays the keyboard; Chrome on Android
-// resizes the viewport itself (`interactive-widget=resizes-content`).
+// resizes the viewport itself (`interactive-widget=resizes-content`). Where Safari moves the page's top over the
+// display's edge, by `--viewport-top`, the frame is that much lower (modal.tsx) and shorter.
 
 import { breakpoint } from "@my/design-tokens";
 import {
@@ -47,7 +48,7 @@ const frame = tv({
   slots: {
     panel: [
       "relative box-border flex flex-col gap-entry bg-surface font-sans text-body text-text outline-hidden",
-      "h-[calc(100dvh-var(--keyboard-inset,env(keyboard-inset-height,0px)))] px-shell-edge pt-entry-line",
+      "h-[calc(100dvh-var(--viewport-top,0px)-var(--keyboard-inset,env(keyboard-inset-height,0px)))] px-shell-edge pt-entry-line",
     ],
     body: "flex min-h-0 flex-1 flex-col gap-entry overflow-y-auto",
     // The row with Post keeps clear of the bottom safe area (the home indicator) while the keyboard is closed, and

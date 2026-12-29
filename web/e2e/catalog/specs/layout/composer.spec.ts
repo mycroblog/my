@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // AttachmentList and PollSettings (composer.tsx): the rows of a post's images, and a poll's settings; the emoji
-// button at the end of the text's first line; a suggestion's name and handle on its one line; and a notice's action.
+// button at the end of the text's first line; a suggestion's name and handle on its one line; a notice's action; and
+// the composer's screen on a phone whose keyboard moved the viewport.
 
 import { expectNoComputedViolations } from "../axe";
 import {
@@ -139,4 +140,24 @@ test("a notice's short action keeps its words on one line at the minimum width",
   await expect(action).toBeVisible();
   const lines = await atRest(() => linesOf(action));
   expect(lines).toBe(1);
+});
+
+test("on a phone the composer's screen takes what the display shows: from the viewport's offset to the keyboard", async ({
+  page,
+  open,
+}) => {
+  await open("screens-timeline--normal", { width: 390, height: 800 });
+  await page.getByRole("button", { name: "New post", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const screen = async () => {
+    const { top, bottom } = await boxOf(dialog);
+    return { top: Math.round(top), bottom: Math.round(bottom) };
+  };
+  await expect.poll(screen).toEqual({ top: 0, bottom: 800 });
+  // As the app's root sets them from Safari's visual viewport (keyboard-inset.ts), which Chromium does not move.
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("--viewport-top", "60px");
+    document.documentElement.style.setProperty("--keyboard-inset", "260px");
+  });
+  await expect.poll(screen).toEqual({ top: 60, bottom: 540 });
 });
