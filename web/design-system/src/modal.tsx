@@ -100,9 +100,9 @@ export function ModalPresence({ onExited, children }: { onExited?: (() => void) 
  * Where a modal's panel stands over the viewport:
  * - `center`: in its middle, a dialog's most width at most, a margin from its edges (a confirmation).
  * - `sheet`: on its bottom edge at its full width, room above it showing the page; `sheet-above-keyboard` keeps its
- *   bottom above the software keyboard where one is open.
- * - `screen`: under `tablet` the whole of it, a screen of its own; from `tablet` at its top, in its middle, the room
- *   of the composer above and below, the overlay scrolling with what the panel holds.
+ *   bottom above the software keyboard where one is open, and its top on the display (`--viewport-top`).
+ * - `screen`: under `tablet` what the display shows of it (`--viewport-top`), a screen of its own; from `tablet` at
+ *   its top, in its middle, the room of the composer above and below, the overlay scrolling with what the panel holds.
  * - `cover`: the whole of it at every width (the media viewer).
  */
 type ModalPlace = "center" | "sheet" | "sheet-above-keyboard" | "screen" | "cover";
@@ -111,9 +111,9 @@ const sheetOverlay = "fixed inset-0 box-border flex flex-col justify-end pt-shel
 const OVERLAY: Record<ModalPlace, string> = {
   center: "fixed inset-0 box-border flex items-center justify-center p-dialog-margin",
   sheet: sheetOverlay,
-  "sheet-above-keyboard": `${sheetOverlay} pb-[var(--keyboard-inset,env(keyboard-inset-height,0px))]`,
+  "sheet-above-keyboard": `${sheetOverlay} top-[var(--viewport-top,0px)] pb-[var(--keyboard-inset,env(keyboard-inset-height,0px))]`,
   screen: [
-    "fixed inset-0 box-border grid items-start overflow-y-auto",
+    "fixed inset-0 box-border grid items-start overflow-y-auto max-tablet:top-[var(--viewport-top,0px)]",
     "tablet:justify-items-center tablet:px-dialog-margin tablet:pt-composer-top tablet:pb-composer-bottom",
   ].join(" "),
   cover: "fixed inset-0",

@@ -36,12 +36,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   staticData: { scroll: "top" },
 });
 
-/** Keeps `--keyboard-inset` at the height the software keyboard covers, where the platform measures it (Safari). */
+/**
+ * Keeps `--keyboard-inset` at the height the software keyboard covers, and `--viewport-top` at the height of the page
+ * it moves over the display's top edge, where the platform measures them (Safari).
+ */
 function useKeyboardInset() {
   useEffect(
     () =>
-      watchKeyboardInset((inset) => {
-        document.documentElement.style.setProperty("--keyboard-inset", `${String(inset)}px`);
+      watchKeyboardInset(({ bottom, top }) => {
+        const { style } = document.documentElement;
+        style.setProperty("--keyboard-inset", `${String(bottom)}px`);
+        style.setProperty("--viewport-top", `${String(top)}px`);
       }),
     [],
   );
