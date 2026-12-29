@@ -329,7 +329,7 @@ los directorios del host.
 
 El servidor escribe sus registros en el journal: `journalctl -u my` (y `-u my-worker`, `-u my-sfu` con `my_sfu`).
 
-<!-- source: upgrade ea31bb2ae55b -->
+<!-- source: upgrade 8c05c91a3491 -->
 ## Actualizar
 
 Lee las notas de la versión y luego cambia `my_version` a la versión nueva ([Saltarse versiones](database.md#skipping-releases)
@@ -337,7 +337,7 @@ indica cuáles puedes saltarte) y comprueba lo que haría la actualización. Est
 la configuración instalada, muestra el SQL que aplicaría y los pasos de actualización de datos que ejecutaría, y no cambia nada más:
 
 ```sh
-ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+ansible-playbook site.yml --ask-vault-pass -e '{"my_upgrade_dry_run": true}'
 ```
 
 Después ejecuta el playbook como de costumbre. Cuando `my_version` difiere de la versión en ejecución, sigue
@@ -351,7 +351,7 @@ no se cumplió ninguna:
   una tabla o una columna, o no permite saberlo;
 - la base de datos es SQLite, cuyo archivo y único escritor necesitan el servidor detenido.
 
-Establece `my_upgrade_maintenance: true` (o `-e my_upgrade_maintenance=true`) para entrar de todos modos. Después, la
+Establece `my_upgrade_maintenance: true` (o `-e '{"my_upgrade_maintenance": true}'`) para entrar de todos modos. Después, la
 ejecución:
 
 1. Solo con el modo de mantenimiento: reinicia el servidor en él, mediante el drop-in de systemd
@@ -367,7 +367,7 @@ El modo de mantenimiento sirve HTTP sin cifrar en `listen`, o en `:8080` cuando 
 `tls = acme` nada responde en el puerto 443 durante la actualización
 ([Servir HTTPS desde el servidor](running.md#serving-https-from-the-server)); con [Caddy](#caddy), la página de mantenimiento sí.
 
-Una versión cuyo plan elimina a propósito una tabla o una columna lo dice en sus notas. `my upgrade` rechaza ese plan si no recibe `-allow-destructive`: lee el plan con `my_upgrade_dry_run` y luego ejecuta esa única actualización con `-e my_upgrade_allow_destructive=true`, en lugar de definirlo en el inventario. La actualización entra en el modo de mantenimiento y hace primero la copia de seguridad, como arriba.
+Una versión cuyo plan elimina a propósito una tabla o una columna lo dice en sus notas. `my upgrade` rechaza ese plan si no recibe `-allow-destructive`: lee el plan con `my_upgrade_dry_run` y luego ejecuta esa única actualización con `-e '{"my_upgrade_allow_destructive": true}'`, en lugar de definirlo en el inventario. La actualización entra en el modo de mantenimiento y hace primero la copia de seguridad, como arriba.
 
 Si `my upgrade` falla, la ejecución se detiene con su salida, el nombre de la copia de seguridad y el servidor con la versión anterior:
 en modo de mantenimiento si la actualización entró en él, y funcionando como antes si no. Corrige la causa y ejecuta el playbook de nuevo: los pasos que se completaron no encuentran nada que hacer. Una ejecución

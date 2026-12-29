@@ -235,13 +235,13 @@ Google Cloud Storage は HMAC キーで S3 API にも応答します。`blob: s3
 
 サーバーはジャーナルにログを書きます: `journalctl -u my`（`my_sfu` のときは `-u my-worker`、`-u my-sfu` も）。
 
-<!-- source: upgrade ea31bb2ae55b -->
+<!-- source: upgrade 8c05c91a3491 -->
 ## アップグレード
 
 リリースノートを読んでから、`my_version` を新しいリリースに変え（飛ばしてよいリリースは[リリースを飛ばす](database.md#skipping-releases)にあります）、アップグレードが何をするかを確認します。次のコマンドは、インストール済みの設定で新しいリリースの `my upgrade -dry-run` を実行し、適用する SQL と実行するデータアップグレードの手順を表示して、それ以外は何も変えません。
 
 ```sh
-ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+ansible-playbook site.yml --ask-vault-pass -e '{"my_upgrade_dry_run": true}'
 ```
 
 そのあと、いつもどおり playbook を実行します。`my_version` が動いているリリースと違うときは、[アップグレード](database.md#upgrading)の手順に従います。[メンテナンスモード](maintenance.md)に入るのは、動いているサーバーがアップグレードと並んで動き続けられないときだけです。次のどれが当てはまったか、あるいはどれも当てはまらなかったかを表示します。
@@ -251,7 +251,7 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 - 新しいリリースの `my upgrade -dry-run` が、実行するデータアップグレードの手順か、テーブルや列を削除する計画を示す。または、それを判断できない。
 - データベースが SQLite である。そのアーカイブと単一の書き手のために、サーバーを止める必要があります。
 
-それでもメンテナンスモードに入るには、`my_upgrade_maintenance: true`（または `-e my_upgrade_maintenance=true`）を設定します。そのあと実行は次のことをします。
+それでもメンテナンスモードに入るには、`my_upgrade_maintenance: true`（または `-e '{"my_upgrade_maintenance": true}'`）を設定します。そのあと実行は次のことをします。
 
 1. メンテナンスモードのときだけ、systemd のドロップイン `/etc/systemd/system/my.service.d/maintenance.conf` を通じて、サーバーをメンテナンスモードで再起動します。このドロップインは再起動後も残ります。
 2. SQLite のデータベースとメディアを含む `my_data_dir` を、`/var/backups/my/my-<previous>-to-<new>.tar.gz` としてアーカイブし、PostgreSQL をダンプします。メンテナンスモードでなくてもダンプは一貫しており、その間に消えたメディアのファイルはアーカイブに含まれません。
@@ -261,7 +261,7 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 
 メンテナンスモードは、`tls` の値にかかわらず、`listen`（`listen` が未設定なら `:8080`）で平文の HTTP を提供します。そのため `tls = acme` では、アップグレード中はポート 443 で何も応答しません（[サーバーから HTTPS を提供する](running.md#serving-https-from-the-server)）。[Caddy](#caddy) があれば、メンテナンスページが応答します。
 
-計画が意図してテーブルや列を削除するリリースは、リリースノートにそう書いています。`my upgrade` は `-allow-destructive` が与えられない限り、そうした計画を拒否します。`my_upgrade_dry_run` で計画を読んでから、その1回のアップグレードだけを `-e my_upgrade_allow_destructive=true` で実行してください。インベントリには設定しないでください。このアップグレードは、上と同じようにメンテナンスモードに入り、先にバックアップを取ります。
+計画が意図してテーブルや列を削除するリリースは、リリースノートにそう書いています。`my upgrade` は `-allow-destructive` が与えられない限り、そうした計画を拒否します。`my_upgrade_dry_run` で計画を読んでから、その1回のアップグレードだけを `-e '{"my_upgrade_allow_destructive": true}'` で実行してください。インベントリには設定しないでください。このアップグレードは、上と同じようにメンテナンスモードに入り、先にバックアップを取ります。
 
 `my upgrade` が失敗すると、実行はその出力とバックアップの名前を示して止まり、サーバーは前のリリースのままです。アップグレードがメンテナンスモードに入っていればメンテナンスモードにとどまり、そうでなければこれまでどおり動き続けます。原因を直して、もう一度 playbook を実行してください。完了した手順には、やることが残っていません。`my_version` がすでに動いている実行は、サーバーに触れません。
 

@@ -235,13 +235,13 @@ Google Cloud Storage 也可以通过 HMAC 密钥应答 S3 API：`blob: s3`、`bl
 
 服务器把日志写入 journal：`journalctl -u my`（配合 `my_sfu` 时还有 `-u my-worker` 和 `-u my-sfu`）。
 
-<!-- source: upgrade ea31bb2ae55b -->
+<!-- source: upgrade 8c05c91a3491 -->
 ## 升级
 
 请阅读发布说明，然后把 `my_version` 改为新版本（[跳过版本](database.md#skipping-releases)说明哪些版本可以跳过），并检查升级会做什么。下面的命令会用已安装的配置运行新版本的 `my upgrade -dry-run`，打印它将应用的 SQL 和将运行的数据升级步骤，不做其他任何更改：
 
 ```sh
-ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+ansible-playbook site.yml --ask-vault-pass -e '{"my_upgrade_dry_run": true}'
 ```
 
 然后照常运行 playbook。当 `my_version` 与正在运行的版本不同时，它会按照[升级](database.md#upgrading)进行。只有在正在运行的服务器无法与升级并行继续运行时，它才会进入[维护模式](maintenance.md)，并打印下列哪些条件成立，或者都不成立：
@@ -251,7 +251,7 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 - 新版本的 `my upgrade -dry-run` 列出了要运行的数据升级步骤，或者会删除表或列的计划，或者无法判断；
 - 数据库是 SQLite，它的归档和单一写入者需要停止服务器。
 
-设置 `my_upgrade_maintenance: true`（或 `-e my_upgrade_maintenance=true`）可以强制进入维护模式。之后运行会：
+设置 `my_upgrade_maintenance: true`（或 `-e '{"my_upgrade_maintenance": true}'`）可以强制进入维护模式。之后运行会：
 
 1. 仅在维护模式下：通过 systemd drop-in `/etc/systemd/system/my.service.d/maintenance.conf`，以维护模式重启服务器；该文件在重启系统后仍然保留。
 2. 把 `my_data_dir`（含 SQLite 数据库和媒体）归档为 `/var/backups/my/my-<previous>-to-<new>.tar.gz`，并转储 PostgreSQL。不进入维护模式时，转储仍然是一致的，而在此期间被删除的媒体文件不会被归档。
@@ -261,7 +261,7 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 
 无论 `tls` 如何设置，维护模式都会在 `listen`（未设置 `listen` 时为 `:8080`）上提供纯 HTTP，所以在 `tls = acme` 时，升级期间 443 端口上没有任何应答（[由服务器提供 HTTPS](running.md#serving-https-from-the-server)）；使用 [Caddy](#caddy) 时，则由维护页面应答。
 
-计划有意删除表或列的版本会在其发布说明中写明。除非给出 `-allow-destructive`，`my upgrade` 会拒绝这样的计划：先用 `my_upgrade_dry_run` 阅读计划，然后只对这一次升级使用 `-e my_upgrade_allow_destructive=true` 运行，而不要在清单中设置它。该升级会像上面一样进入维护模式，并先进行备份。
+计划有意删除表或列的版本会在其发布说明中写明。除非给出 `-allow-destructive`，`my upgrade` 会拒绝这样的计划：先用 `my_upgrade_dry_run` 阅读计划，然后只对这一次升级使用 `-e '{"my_upgrade_allow_destructive": true}'` 运行，而不要在清单中设置它。该升级会像上面一样进入维护模式，并先进行备份。
 
 如果 `my upgrade` 失败，运行会连同它的输出和备份的名称一起停止，服务器仍运行着之前的版本：升级进入了维护模式时，它仍处于维护模式，否则照常运行。请排除原因后再次运行 playbook：已经完成的步骤会发现没有事情可做。如果 `my_version` 已经在运行，这次运行不会触碰服务器。
 

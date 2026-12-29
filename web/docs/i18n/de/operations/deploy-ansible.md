@@ -328,7 +328,7 @@ die Verzeichnisse des Hosts.
 
 Der Server loggt ins Journal: `journalctl -u my` (und `-u my-worker`, `-u my-sfu` mit `my_sfu`).
 
-<!-- source: upgrade ea31bb2ae55b -->
+<!-- source: upgrade 8c05c91a3491 -->
 ## Upgrade
 
 Lies die Release Notes, ändere dann `my_version` auf das neue Release ([Releases überspringen](database.md#skipping-releases)
@@ -337,7 +337,7 @@ der installierten Konfiguration aus, gibt das SQL aus, das es anwenden würde, u
 und ändert sonst nichts:
 
 ```sh
-ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+ansible-playbook site.yml --ask-vault-pass -e '{"my_upgrade_dry_run": true}'
 ```
 
 Führe dann das Playbook wie gewohnt aus. Unterscheidet sich `my_version` vom laufenden Release, folgt es
@@ -350,7 +350,7 @@ neben dem Upgrade weiterlaufen kann, und gibt aus, welche dieser Bedingungen zut
   oder Spalte löscht, oder kann es nicht sagen;
 - die Datenbank ist SQLite, deren Archiv und einziger Schreiber einen gestoppten Server brauchen.
 
-Setze `my_upgrade_maintenance: true` (oder `-e my_upgrade_maintenance=true`), um trotzdem hineinzuwechseln. Der Lauf dann:
+Setze `my_upgrade_maintenance: true` (oder `-e '{"my_upgrade_maintenance": true}'`), um trotzdem hineinzuwechseln. Der Lauf dann:
 
 1. Nur mit dem Wartungsmodus: startet den Server darin neu, über das systemd-Drop-in
    `/etc/systemd/system/my.service.d/maintenance.conf`, das einen Neustart des Rechners übersteht.
@@ -365,7 +365,7 @@ Der Wartungsmodus liefert reines HTTP auf `listen`, oder `:8080`, wenn `listen` 
 `tls = acme` antwortet also während des Upgrades nichts auf Port 443
 ([HTTPS vom Server aus ausliefern](running.md#serving-https-from-the-server)); mit [Caddy](#caddy) antwortet die Wartungsseite.
 
-Ein Release, dessen Plan absichtlich eine Tabelle oder Spalte entfernt, sagt das in seinen Notes. `my upgrade` lehnt einen solchen Plan ab, sofern es nicht `-allow-destructive` erhält: Lies den Plan mit `my_upgrade_dry_run` und führe dann genau dieses eine Upgrade mit `-e my_upgrade_allow_destructive=true` aus, statt es im Inventar zu setzen. Das Upgrade wechselt in den Wartungsmodus und erstellt zuerst die Sicherung, wie oben.
+Ein Release, dessen Plan absichtlich eine Tabelle oder Spalte entfernt, sagt das in seinen Notes. `my upgrade` lehnt einen solchen Plan ab, sofern es nicht `-allow-destructive` erhält: Lies den Plan mit `my_upgrade_dry_run` und führe dann genau dieses eine Upgrade mit `-e '{"my_upgrade_allow_destructive": true}'` aus, statt es im Inventar zu setzen. Das Upgrade wechselt in den Wartungsmodus und erstellt zuerst die Sicherung, wie oben.
 
 Schlägt `my upgrade` fehl, beendet sich der Lauf mit seiner Ausgabe, dem Namen des Backups und dem Server auf dem vorherigen Release:
 im Wartungsmodus, wenn das Upgrade in ihn gewechselt ist, und sonst wie zuvor laufend. Behebe die Ursache und führe das Playbook erneut aus: Die abgeschlossenen Schritte finden nichts mehr zu tun. Ein Lauf,

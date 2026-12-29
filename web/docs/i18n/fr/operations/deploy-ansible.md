@@ -328,7 +328,7 @@ les répertoires de l’hôte.
 
 Le serveur écrit ses logs dans le journal : `journalctl -u my` (et `-u my-worker`, `-u my-sfu` avec `my_sfu`).
 
-<!-- source: upgrade ea31bb2ae55b -->
+<!-- source: upgrade 8c05c91a3491 -->
 ## Mettre à niveau
 
 Lisez les notes de version, puis changez `my_version` pour la nouvelle version ([Sauter des versions](database.md#skipping-releases)
@@ -337,7 +337,7 @@ la configuration installée, affiche le SQL qu’elle appliquerait et les étape
 change rien d’autre :
 
 ```sh
-ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+ansible-playbook site.yml --ask-vault-pass -e '{"my_upgrade_dry_run": true}'
 ```
 
 Exécutez ensuite le playbook comme d’habitude. Quand `my_version` diffère de la version qui tourne, il suit
@@ -351,7 +351,7 @@ ne l’était :
   supprime une table ou une colonne, ou ne permet pas de le savoir ;
 - la base de données est SQLite, dont l’archive et l’écrivain unique exigent l’arrêt du serveur.
 
-Définissez `my_upgrade_maintenance: true` (ou `-e my_upgrade_maintenance=true`) pour y passer malgré tout. L’exécution,
+Définissez `my_upgrade_maintenance: true` (ou `-e '{"my_upgrade_maintenance": true}'`) pour y passer malgré tout. L’exécution,
 ensuite :
 
 1. Seulement avec le mode maintenance : redémarre le serveur dans ce mode, par le drop-in systemd
@@ -367,7 +367,7 @@ Le mode maintenance sert du HTTP simple sur `listen`, ou sur `:8080` quand `list
 `tls = acme`, rien ne répond donc sur le port 443 pendant la mise à niveau
 ([Servir le HTTPS depuis le serveur](running.md#serving-https-from-the-server)) ; avec [Caddy](#caddy), c’est la page de maintenance qui répond.
 
-Une version dont le plan supprime volontairement une table ou une colonne le dit dans ses notes. `my upgrade` refuse un tel plan s'il ne reçoit pas `-allow-destructive` : lisez le plan avec `my_upgrade_dry_run`, puis lancez cette seule mise à niveau avec `-e my_upgrade_allow_destructive=true` plutôt que de le définir dans l'inventaire. La mise à niveau entre dans le mode maintenance et fait d'abord la sauvegarde, comme ci-dessus.
+Une version dont le plan supprime volontairement une table ou une colonne le dit dans ses notes. `my upgrade` refuse un tel plan s'il ne reçoit pas `-allow-destructive` : lisez le plan avec `my_upgrade_dry_run`, puis lancez cette seule mise à niveau avec `-e '{"my_upgrade_allow_destructive": true}'` plutôt que de le définir dans l'inventaire. La mise à niveau entre dans le mode maintenance et fait d'abord la sauvegarde, comme ci-dessus.
 
 Si `my upgrade` échoue, l’exécution s’arrête avec sa sortie, le nom de la sauvegarde, et le serveur sur la version précédente :
 en mode maintenance quand la mise à niveau y est passée, et tournant comme avant sinon. Corrigez la cause et exécutez de nouveau le playbook : les étapes terminées n’ont plus rien à faire. Une exécution
