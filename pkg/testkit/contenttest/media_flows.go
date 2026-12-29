@@ -29,6 +29,9 @@ type MediaHarness struct {
 	UnitOfWork uow.UnitOfWork
 	Media      appcontent.MediaRepository
 	Statuses   appcontent.Repository
+	// NewFileBlobs returns an empty blob store on local files, from which the proxy also cuts the
+	// ranges of the copies it kept; nil leaves that out.
+	NewFileBlobs func(t *testing.T) blob.Store
 }
 
 // MediaFactory returns a harness on a new, empty database whose UnitOfWork uses opts. The
@@ -48,7 +51,8 @@ type MediaFactory func(t *testing.T, opts uow.Options) MediaHarness
 // the attached and referenced ones, the purge of replaced processing results, processing again with
 // the current settings once for a time, remote media files recorded once per owner and URL, and the media
 // proxy's remote media cache, written after the response and never for a file over the limit,
-// cut short, or whose write fails or is cut by shutdown, with its cleanup, the probe of remote attachment images without a
+// cut short, or whose write fails or is cut by shutdown, with its cleanup, the
+// byte ranges cut from its copies and those that leave one, the probe of remote attachment images without a
 // blurhash and the posters of remote videos, the prefetch of remote images with its outcomes and
 // bounds, the attempts of both jobs, the files given up after failures in a row, the work list of blob deletions that leaves no
 // blob of a failed or losing write and retries failed deletions, the blobs deleted together in
@@ -81,6 +85,8 @@ func MediaFlows(t *testing.T, newHarness MediaFactory) {
 		{"RecordsRemoteMediaOnce", mediaRecordsRemoteMedia},
 		{"CachesRemoteMediaUnderThePolicy", mediaCachesRemoteMedia},
 		{"CachesTheSmallVariantOfRemoteMedia", mediaCachesSmallRemoteVariants},
+		{"CutsRangesFromKeptCopies", mediaCutsRangesFromKeptCopies},
+		{"KeepsCopiesOfWholeRangesOnly", mediaKeepsCopiesOfWholeRangesOnly},
 		{"CleansUpTheRemoteMediaCache", mediaCleansUpRemoteMediaCache},
 		{"AnswersBeforeWritingRemoteCopies", mediaAnswersBeforeWritingRemoteCopies},
 		{"NeitherServesNorKeepsBrokenRemoteFiles", mediaNeitherServesNorKeepsBrokenRemoteFiles},

@@ -19,6 +19,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/mycroblog/my/internal/app/kernel"
 )
@@ -48,8 +49,8 @@ type HTTPClientNetwork struct {
 // kernel.MaxRedirects redirects, and a stub DNS that rebinds a name to an internal address. It
 // returns the 3xx answer of a request with NoRedirects, and asks a request's CheckRedirect
 // before following each redirect hop. It
-// enforces the body limit on the decompressed size and on Content-Length, and sends a
-// User-Agent. The contract never uses the network: every server is an httptest server.
+// enforces the body limit on the decompressed size and on Content-Length, sends a
+// User-Agent, and asks for the identity encoding of a byte range. The contract never uses the network: every server is an httptest server.
 func HTTPClientContract(t *testing.T, newClient func(t *testing.T, n HTTPClientNetwork) kernel.HTTPClient) {
 	t.Helper()
 	t.Run("Fetches", func(t *testing.T) {
@@ -73,6 +74,28 @@ func HTTPClientContract(t *testing.T, newClient func(t *testing.T, n HTTPClientN
 		}
 		if ua == "" || strings.HasPrefix(ua, "Go-http-client") {
 			t.Errorf("User-Agent = %q, want the server's own", ua)
+		}
+	})
+	t.Run("FetchesARangeOfTheFileItself", func(t *testing.T) {
+		e := newHTTPClientEnv(t, newClient)
+		var encodings []string
+		e.public.handle("/file", func(w http.ResponseWriter, r *http.Request) {
+			encodings = r.Header.Values("Accept-Encoding")
+			http.ServeContent(w, r, "", time.Time{}, strings.NewReader("0123456789"))
+		})
+		resp, err := e.client.Do(t.Context(), &kernel.HTTPRequest{
+			URL: e.public.url("public.example", "/file"), Header: http.Header{"Range": {"bytes=2-4"}}, Purpose: kernel.HTTPPurposeVideo,
+		})
+		if err != nil {
+			t.Fatalf("Do(Range) = %v", err)
+		}
+		body, err := resp.ReadAll()
+		if got := resp.Header.Get("Content-Range"); err != nil || resp.StatusCode != http.StatusPartialContent || string(body) != "234" || got != "bytes 2-4/10" {
+			t.Errorf("response = %d %q of %q, %v; want the part", resp.StatusCode, body, got, err)
+		}
+		// The offsets of a range count the bytes of the encoded body (RFC 9110 §14.2).
+		if len(encodings) != 1 || encodings[0] != "identity" {
+			t.Errorf("Accept-Encoding = %q, want identity", encodings)
 		}
 	})
 	t.Run("FollowsRedirectsAndReportsTheFinalURL", func(t *testing.T) {
