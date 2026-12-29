@@ -180,7 +180,7 @@
           {{ my_upgrade.stderr | default('') }}
           Fix the cause and run the playbook again: the steps that completed find nothing left to do.
           {% if not my_upgrade_allow_destructive and 'allow-destructive' in (my_upgrade.stdout | default('')) ~ (my_upgrade.stderr | default('')) %}
-          When the release notes say that this upgrade drops it on purpose, run the playbook again with -e my_upgrade_allow_destructive=true.
+          When the release notes say that this upgrade drops it on purpose, run the playbook again with -e '{"my_upgrade_allow_destructive": true}'.
           {% endif %}
           {% if my_current.stat.exists %}
           To roll back instead (docs/operations/deploy-ansible.md, "Rolling back"), restore {{ my_backup }} into {{ my_data_dir }}, set my_version to the previous release and run the playbook again.
