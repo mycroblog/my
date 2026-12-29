@@ -5,6 +5,7 @@ package content
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	"github.com/mycroblog/my/internal/adapter/db/sqlite"
 	"github.com/mycroblog/my/internal/adapter/db/sqlite/contentgen"
@@ -80,6 +81,7 @@ func remoteMedia(row contentgen.RemoteMedium) content.RemoteMedia {
 		DeclaredContentType: row.DeclaredContentType.String, DeclaredMediaType: content.MediaType(row.DeclaredMediaType), Purpose: content.MediaPurpose(row.Purpose),
 		Width: int(row.Width.Int64), Height: int(row.Height.Int64), Blurhash: row.Blurhash.String,
 		Description: row.Description.String, PosterMediaID: row.PosterMediaID.String,
+		PosterBlobKey: row.PosterBlobKey.String,
 	}
 	if row.FocusX.Valid && row.FocusY.Valid {
 		m.Focus = &content.MediaFocus{MediaID: row.MediaID, X: row.FocusX.Float64, Y: row.FocusY.Float64}
@@ -97,4 +99,33 @@ func (r *MediaRepository) SetRemoteMediaProbe(ctx context.Context, tx uow.Tx, me
 		Blurhash: sqlite.ToNullString(blurhash), Width: toNullInt(width), Height: toNullInt(height), MediaID: mediaID,
 	})
 	return n > 0, sqlite.Wrap(err, "set remote media probe")
+}
+
+// SetRemoteMediaPoster implements content.MediaRepository.
+func (r *MediaRepository) SetRemoteMediaPoster(ctx context.Context, tx uow.Tx, p content.RemoteMediaPoster) (bool, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return false, err
+	}
+	n, err := q.SetRemoteMediaPoster(ctx, contentgen.SetRemoteMediaPosterParams{
+		PosterBlobKey: sqlite.ToNullString(p.BlobKey), Blurhash: sqlite.ToNullString(p.Blurhash), Width: toNullInt(p.Width), Height: toNullInt(p.Height), MediaID: p.MediaID,
+	})
+	return n > 0, sqlite.Wrap(err, "set remote media poster")
+}
+
+// deleteUnreferencedRemoteMedia deletes the remote subtype of a media file unless something uses
+// it, and records the blob of its made poster as due for deletion. It reports whether it deleted it.
+func deleteUnreferencedRemoteMedia(ctx context.Context, q *contentgen.Queries, mediaID string) (bool, error) {
+	key, err := q.DeleteUnreferencedRemoteMedia(ctx, mediaID)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return false, nil
+	case err != nil:
+		return false, err
+	case !key.Valid:
+		return true, nil
+	}
+	return true, q.UpsertMediaBlobDeletion(ctx, contentgen.UpsertMediaBlobDeletionParams{
+		BlobKey: key.String, DeleteAfter: sqlite.ToMillis(appcontent.BlobDeletionDue),
+	})
 }

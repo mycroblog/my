@@ -16,6 +16,9 @@
 // HEVC video that the built-in processor read within the limits (a *media.CodecError) when the last declaration names the
 // codec, and Remux sends it to that plugin and requires H.264 back. Without that declaration HEVC stays refused.
 //
+// The plugin of videos may also make a still of a video, which the built-in processor cannot: it declares Frame through
+// Describe, and MakeFrame, which only a job calls, makes none without that declaration.
+//
 // The bodies travel in a stream of chunks both ways, half-duplex: the server sends the head and the file, closes its side,
 // and reads the plugin's head and its outputs. The output is untrusted (ADR-0019 §8): the server detects the format of
 // each output from its content, checks it with the built-in processor under the same limits, and checks that it fits its
@@ -77,11 +80,17 @@ type Processor struct {
 	declared atomic.Pointer[[]media.Format]
 	// codecs is the last declaration of the plugin of videos, likewise.
 	codecs atomic.Pointer[[]string]
+	// frames is whether the plugin of videos declared Frame, likewise; false after it answered Frame with unimplemented,
+	// until the next Describe.
+	frames atomic.Pointer[bool]
 	// noPlaceholder is set when the plugin of images answered Placeholder with unimplemented, until the next Describe.
 	noPlaceholder atomic.Bool
 }
 
-var _ media.Processor = (*Processor)(nil)
+var (
+	_ media.Processor  = (*Processor)(nil)
+	_ media.FrameMaker = (*Processor)(nil)
+)
 
 // New returns the Processor that reaches the plugins through the Conns of o. It makes no call.
 func New(o Options) (*Processor, error) {
@@ -123,7 +132,7 @@ func (p *Processor) Run(ctx context.Context) {
 
 // Describe asks the plugin of images which formats it accepts beyond the built-in ones and keeps the answer for Inspect:
 // the AVIF, HEIC, and APNG that it names. It asks the plugin of videos which codecs it converts, and keeps the HEVC that
-// it names for InspectAV. An answer of unimplemented declares none. A failed call forgets the last declaration of that
+// it names for InspectAV, and whether it makes frames, for MakesFrames. An answer of unimplemented declares none. A failed call forgets the last declaration of that
 // plugin, so that the built-in formats and codecs alone are accepted until a call succeeds, and returns the failure, which
 // a retry may overcome. A kind without a plugin is not asked.
 func (p *Processor) Describe(ctx context.Context) error {
@@ -163,10 +172,12 @@ func (p *Processor) describeVideos(ctx context.Context) error {
 	res, err := p.video.Describe(ctx, &mediav1.DescribeRequest{})
 	if connect.CodeOf(err) == connect.CodeUnimplemented {
 		p.codecs.Store(&[]string{})
+		p.frames.Store(new(false))
 		return nil
 	}
 	if err != nil {
 		p.codecs.Store(nil)
+		p.frames.Store(nil)
 		return failed(err)
 	}
 	converted := []string{}
@@ -176,6 +187,7 @@ func (p *Processor) describeVideos(ctx context.Context) error {
 		}
 	}
 	p.codecs.Store(&converted)
+	p.frames.Store(new(res.GetFrames()))
 	return nil
 }
 
@@ -399,10 +411,7 @@ func (p *Processor) processHead(ctx context.Context, data []byte, limits media.L
 	}
 	boxes := sizes.For(req.Purpose)
 	head := &mediav1.ProcessHead{
-		Limits: &mediav1.Limits{
-			MaxBytes: limits.MaxBytes, MaxSide: int32(min(limits.MaxSide, maxInt32)), //nolint:gosec // bounded by min
-			MaxPixels: limits.MaxPixels, MaxFrames: int32(min(limits.MaxFrames, maxInt32)), //nolint:gosec // bounded by min
-		},
+		Limits:  imageLimits(limits),
 		Purpose: purposes[req.Purpose],
 		Small:   box(boxes.Small), Medium: box(boxes.Medium), Large: box(boxes.Large),
 		FocusX: req.FocusX, FocusY: req.FocusY,
@@ -634,7 +643,120 @@ func (p *Processor) Remux(ctx context.Context, data []byte, limits media.AVLimit
 	return out, nil
 }
 
+// MakesFrames implements media.FrameMaker with the last declaration of the plugin of videos. Before any, and after a
+// failed Describe, it asks the plugin, since a job may wait for it. Without a plugin of videos it reports false.
+func (p *Processor) MakesFrames(ctx context.Context) (bool, error) {
+	if p.video == nil {
+		return false, nil
+	}
+	d := p.frames.Load()
+	if d == nil {
+		if err := p.describeVideos(ctx); err != nil {
+			return false, err
+		}
+		d = p.frames.Load()
+	}
+	return d != nil && *d, nil
+}
+
+// MakeFrame implements media.FrameMaker: the plugin of videos takes the frame, and the server checks it as any output,
+// and that its aspect ratio is that of the dimensions the plugin answered for the video. data must be an MP4 or a WebM;
+// nothing else of it is checked, since the plugin may read codecs that the built-in processor does not.
+func (p *Processor) MakeFrame(ctx context.Context, data []byte, limits media.Limits, b media.Box) (media.Frame, error) {
+	if ok, err := p.MakesFrames(ctx); err != nil || !ok {
+		if err == nil {
+			err = media.ErrNoFrames
+		}
+		return media.Frame{}, err
+	}
+	if f := media.SniffAV(data); f != media.FormatMP4 && f != media.FormatWebM {
+		return media.Frame{}, fmt.Errorf("media plugin: %w: no video to take a frame of", media.ErrUnsupportedFormat)
+	}
+	out, err := p.frame(ctx, data, limits.WithDefaults(), b)
+	if connect.CodeOf(err) == connect.CodeUnimplemented {
+		p.frames.Store(new(false))
+		return media.Frame{}, fmt.Errorf("%w: %w", media.ErrNoFrames, err)
+	}
+	return out, err
+}
+
+// frame calls Frame of the plugin of videos.
+func (p *Processor) frame(ctx context.Context, data []byte, limits media.Limits, b media.Box) (media.Frame, error) {
+	stream, err := p.video.Frame(ctx)
+	if err != nil {
+		return media.Frame{}, failed(err)
+	}
+	defer func() { _ = stream.Close() }()
+	head := &mediav1.FrameHead{Limits: imageLimits(limits), Box: box(b), Size: int64(len(data))}
+	err = send(data,
+		func() error {
+			return stream.Send(&mediav1.FrameRequest{Message: &mediav1.FrameRequest_Head{Head: head}})
+		},
+		func(chunk []byte) error {
+			return stream.Send(&mediav1.FrameRequest{Message: &mediav1.FrameRequest_Chunk{Chunk: chunk}})
+		},
+		stream.CloseSend)
+	if err != nil {
+		return media.Frame{}, failed(err)
+	}
+
+	first, err := stream.Receive()
+	if err != nil {
+		return media.Frame{}, failed(eof(err))
+	}
+	result := first.GetHead()
+	if err := outcome(result.GetOutcome()); err != nil {
+		return media.Frame{}, err
+	}
+	parts, err := receive(func() (message, error) {
+		res, err := stream.Receive()
+		if err != nil {
+			return message{}, err
+		}
+		switch m := res.GetMessage().(type) {
+		case *mediav1.FrameResponse_Part:
+			return message{part: m.Part}, nil
+		case *mediav1.FrameResponse_Chunk:
+			return message{chunk: m.Chunk, isChunk: true}, nil
+		}
+		return message{}, fmt.Errorf("%w: a second head or an empty message", errUnexpected)
+	}, limits.MaxBytes, func(o mediav1.Output) (int64, bool) {
+		return limits.MaxBytes, o == mediav1.Output_OUTPUT_FRAME
+	})
+	if err != nil {
+		return media.Frame{}, err
+	}
+	v, err := p.variant(ctx, parts, mediav1.Output_OUTPUT_FRAME, []media.Format{media.FormatJPEG, media.FormatPNG}, b, limits, false)
+	if err != nil {
+		return media.Frame{}, err
+	}
+	w, h := int(result.GetWidth()), int(result.GetHeight())
+	if w <= 0 || h <= 0 || !sameAspect(v.Width, v.Height, w, h) {
+		return media.Frame{}, fmt.Errorf("media plugin: %w: the frame is %d×%d, of a video of %d×%d", media.ErrCorrupt, v.Width, v.Height, w, h)
+	}
+	return media.Frame{Data: v.Data, Width: w, Height: h}, nil
+}
+
+// frameRounding is how many pixels each side of a frame may be off the exact scaling of its video: encoders of video
+// round the sides to even numbers.
+const frameRounding = 2
+
+// sameAspect reports whether w × h is vw × vh scaled, with each side within frameRounding: whether one scale is within
+// (w ± frameRounding)/vw and (h ± frameRounding)/vh.
+func sameAspect(w, h, vw, vh int) bool {
+	d := int64(w)*int64(vh) - int64(h)*int64(vw)
+	return max(d, -d) <= frameRounding*(int64(vw)+int64(vh))
+}
+
 const maxInt32 = 1<<31 - 1
+
+// imageLimits are the limits of an image in the messages of the protocol.
+func imageLimits(l media.Limits) *mediav1.Limits {
+	return &mediav1.Limits{
+		MaxBytes: l.MaxBytes, MaxSide: int32(min(l.MaxSide, maxInt32)), //nolint:gosec // bounded by min
+		MaxPixels: l.MaxPixels, MaxFrames: int32(min(l.MaxFrames, maxInt32)), //nolint:gosec // bounded by min
+	}
+}
 
 func box(b media.Box) *mediav1.Box {
 	return &mediav1.Box{

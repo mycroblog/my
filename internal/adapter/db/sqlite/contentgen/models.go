@@ -318,6 +318,7 @@ type RemoteMedium struct {
 	FocusY              sql.NullFloat64
 	Description         sql.NullString
 	PosterMediaID       sql.NullString
+	PosterBlobKey       sql.NullString
 }
 
 type ScheduledDraft struct {

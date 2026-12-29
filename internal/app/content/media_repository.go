@@ -59,6 +59,12 @@ type MediaRepository interface {
 	// the file is gone or has a blurhash.
 	SetRemoteMediaProbe(ctx context.Context, tx uow.Tx, mediaID, blurhash string, width, height int) (bool, error)
 
+	// SetRemoteMediaPoster records the poster that the server made of a remote video, with the
+	// blurhash and the dimensions where the file has none. It reports false, and sets nothing, when
+	// the file is gone or has a poster, declared or made. Whatever deletes the file afterwards
+	// records the poster's blob as due for deletion (BlobDeletionDue) in the same transaction.
+	SetRemoteMediaPoster(ctx context.Context, tx uow.Tx, p content.RemoteMediaPoster) (bool, error)
+
 	// UpsertRemoteMediaCache records a copy of a remote file, replacing the entry of its URL.
 	UpsertRemoteMediaCache(ctx context.Context, tx uow.Tx, e content.RemoteMediaCacheEntry) error
 	// InsertRemoteMediaCache records a copy of a remote file unless its URL has an entry, and

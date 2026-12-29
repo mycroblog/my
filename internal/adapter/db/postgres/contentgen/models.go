@@ -318,6 +318,7 @@ type RemoteMedium struct {
 	FocusY              *float64
 	Description         *string
 	PosterMediaID       *string
+	PosterBlobKey       *string
 }
 
 type ScheduledDraft struct {

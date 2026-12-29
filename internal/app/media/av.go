@@ -199,6 +199,32 @@ type AVProcessor interface {
 	Remux(ctx context.Context, data []byte, limits AVLimits) (AVOutput, error)
 }
 
+// ErrNoFrames reports that nothing makes a still of a video now: no plugin of videos declares it.
+var ErrNoFrames = errors.New("media: no plugin makes frames of videos")
+
+// Frame is a still image of a video.
+type Frame struct {
+	// Data is a JPEG or a PNG within the box asked for, checked as an image. Its metadata is not
+	// removed: process it as an image.
+	Data []byte
+	// Width and Height are the dimensions of the video as it plays, after its rotation.
+	Width, Height int
+}
+
+// FrameMaker is the port that makes a still of a video. The built-in processor decodes no video, so
+// only a plugin of videos implements it (ADR-0146 §13).
+type FrameMaker interface {
+	// MakesFrames reports whether MakeFrame may make one now, so that a caller fetches no video in
+	// vain. It costs no call while the plugin's last declaration is known, and fails when the plugin
+	// cannot be asked, which a retry may overcome.
+	MakesFrames(ctx context.Context) (bool, error)
+	// MakeFrame returns one frame that stands for the video data, an MP4 or a WebM, scaled down to
+	// fit box and within limits as an image. It fails with ErrNoFrames while nothing makes frames,
+	// and with an error that Rejected recognizes when the video is not acceptable or the frame breaks
+	// a rule; any other error is a failure that a retry may overcome.
+	MakeFrame(ctx context.Context, data []byte, limits Limits, box Box) (Frame, error)
+}
+
 // AVRemuxWriter is an AVProcessor that can write the remuxed file to w as it goes instead of
 // returning it in AVOutput.Data, so that the file is never held twice. RemuxTo returns what Remux
 // does, without Data, and fails as Remux does or with the error of w; on a failure w may hold

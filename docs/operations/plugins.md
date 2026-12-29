@@ -436,7 +436,8 @@ A media plugin does the heavy part of processing uploads, so that it can run on 
 and you choose each one on its own:
 
 - `media_image` re-encodes images into their variants, and reads the blurhash of remote images that come without one.
-- `media_video` remuxes videos: files with a video track, with or without sound. It may convert HEVC videos to H.264.
+- `media_video` remuxes videos: files with a video track, with or without sound. It may convert HEVC videos to H.264, and
+  make the posters of remote videos that come without one.
 - `media_audio` remuxes audio-only files.
 
 The server still does the rest itself. It detects the format of each upload, tells videos from audio files, checks each
@@ -455,6 +456,12 @@ MY_PLUGIN_MEDIA_VIDEO_ADDRESS=https://media.internal:9000
 Set `media_<kind> = plugin` and `plugin_media_<kind>_address` for each kind you hand over, and restart. One plugin may
 take more than one kind: give it the same address for each. Each kind runs two calls at once at most, and each call lasts
 `plugin_media_<kind>_timeout` (4 minutes by default) at most, so a slow video does not hold up the images.
+
+With a `media_video` plugin that declares `frames`, the server makes a poster and a blurhash for every video it receives
+from another server without a poster, those of relays included. For each one, the job
+[`media.make_remote_poster`](../reference/jobs.md#posts-media-and-link-cards) downloads the whole video, up to 100 MiB, and
+sends it to the plugin. The server keeps only the small poster, in the blob storage under `posters/` and whatever
+`remote_media_policy` says, for as long as it keeps the record of the video. Without such a plugin these videos have no poster.
 
 - **Removing metadata is the plugin's job.** The uploads reach the plugin as they were sent, with their EXIF data and
   tags, which may hold where a photo was taken. The server checks the format and the size of every output, but it cannot
@@ -475,10 +482,10 @@ take more than one kind: give it the same address for each. Each kind runs two c
 ### The contract
 
 The service is `my.plugin.media.v1.MediaService`, with the RPCs `Process` for an image and `Remux` for a video or audio file,
-the optional `Placeholder`, and `Describe`, which declares the formats beyond JPEG, PNG, GIF, and WebP that `Process` takes, and the video codecs
-that `Remux` converts to H.264. The server calls `Describe` at start and every 5 minutes; a plugin without it gets those
-four only, an APNG as a still PNG, and no HEVC. `Process`
-and `Remux` stream both ways, and `Placeholder` streams its request, so the plugin needs a Connect or gRPC library and HTTP/2: `proto` or `grpc`, over TLS with ALPN
+the optional `Placeholder` and `Frame`, and `Describe`, which declares the formats beyond JPEG, PNG, GIF, and WebP that `Process` takes, the video codecs
+that `Remux` converts to H.264, and whether the plugin has `Frame`. The server calls `Describe` at start and every 5 minutes; a plugin without it gets those
+four only, an APNG as a still PNG, no HEVC, and no `Frame`. `Process`, `Remux`,
+and `Frame` stream both ways, and `Placeholder` streams its request, so the plugin needs a Connect or gRPC library and HTTP/2: `proto` or `grpc`, over TLS with ALPN
 `h2`, or over cleartext HTTP/2 (h2c) on a Unix socket or plain TCP.
 
 A call is half-duplex:
@@ -508,6 +515,12 @@ A missing or unknown `outcome` and a failed call count as `OUTCOME_TEMPORARY`.
 EXIF orientation, and the blurhash of the small still output, without making any output. The server calls it from a job for
 a remote image that declares no blurhash, and checks the answer as it checks the head of `Process`. A plugin may leave it
 unimplemented: the server then makes the blurhash itself until the next `Describe`.
+
+`Frame` takes a video, an MP4 or a WebM of any codec, and returns one still of it. Its `head` holds the limits of an image, the
+box, and the length of the file. The plugin answers with a `head` that holds the `outcome` and the dimensions of the video as it
+plays, then one `OUTPUT_FRAME`: a JPEG or a PNG within the box, turned as the video plays, with the aspect ratio of the
+video. The server calls it from a job, and only while `Describe` answers `frames`. A video the plugin refuses, or an output that
+breaks these rules, leaves the video without a poster. After `unimplemented` the server makes no posters until the next `Describe`.
 
 ## Exchange rates
 

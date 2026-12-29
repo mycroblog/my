@@ -156,7 +156,8 @@ type RemoteImageDeps struct {
 //     images, the posters of its videos, and its author's avatar when it reaches the home timeline
 //     of a local account or a notification is about it, where remote_media_policy keeps a copy of the
 //     image and none is kept yet. An attachment image that declares no blurhash and is not prefetched gets a
-//     JobProbeRemoteImage;
+//     JobProbeRemoteImage. An attachment video without a poster gets a JobMakeRemotePoster, whomever the
+//     post reaches;
 //   - a boost that reaches a home timeline, the release of a held reply, the arrival of the parent
 //     of a reply, and a quote that notifies enqueue the same prefetches of a post received before.
 //
@@ -263,6 +264,11 @@ func (i *remoteImages) received(ctx context.Context, tx uow.Tx, st content.Statu
 	for _, m := range files {
 		if needsProbe(m) && !prefetched[m.MediaID] {
 			if err := i.s.d.Outbox.EnqueueTx(ctx, tx, probeRemoteImageJob(m.MediaID)); err != nil {
+				return err
+			}
+		}
+		if i.s.makesPosterOf(m) {
+			if err := i.s.d.Outbox.EnqueueTx(ctx, tx, makeRemotePosterJob(m.MediaID)); err != nil {
 				return err
 			}
 		}

@@ -4,6 +4,9 @@ package content
 
 import (
 	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/mycroblog/my/internal/adapter/db/postgres"
 	"github.com/mycroblog/my/internal/adapter/db/postgres/contentgen"
@@ -84,6 +87,7 @@ func remoteMedia(row contentgen.RemoteMedium) content.RemoteMedia {
 		DeclaredContentType: postgres.FromNullString(row.DeclaredContentType), DeclaredMediaType: content.MediaType(row.DeclaredMediaType), Purpose: content.MediaPurpose(row.Purpose),
 		Width: fromNullInt32(row.Width), Height: fromNullInt32(row.Height), Blurhash: postgres.FromNullString(row.Blurhash),
 		Description: postgres.FromNullString(row.Description), PosterMediaID: postgres.FromNullString(row.PosterMediaID),
+		PosterBlobKey: postgres.FromNullString(row.PosterBlobKey),
 	}
 	if row.FocusX != nil && row.FocusY != nil {
 		m.Focus = &content.MediaFocus{MediaID: row.MediaID, X: *row.FocusX, Y: *row.FocusY}
@@ -109,4 +113,41 @@ func (r *MediaRepository) SetRemoteMediaProbe(ctx context.Context, tx uow.Tx, me
 		Blurhash: postgres.ToNullString(blurhash), Width: w, Height: h, MediaID: mediaID,
 	})
 	return n > 0, postgres.Wrap(err, "set remote media probe")
+}
+
+// SetRemoteMediaPoster implements content.MediaRepository.
+func (r *MediaRepository) SetRemoteMediaPoster(ctx context.Context, tx uow.Tx, p content.RemoteMediaPoster) (bool, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return false, err
+	}
+	w, err := toNullInt32(p.Width, "width")
+	if err != nil {
+		return false, err
+	}
+	h, err := toNullInt32(p.Height, "height")
+	if err != nil {
+		return false, err
+	}
+	n, err := q.SetRemoteMediaPoster(ctx, contentgen.SetRemoteMediaPosterParams{
+		PosterBlobKey: postgres.ToNullString(p.BlobKey), Blurhash: postgres.ToNullString(p.Blurhash), Width: w, Height: h, MediaID: p.MediaID,
+	})
+	return n > 0, postgres.Wrap(err, "set remote media poster")
+}
+
+// deleteUnreferencedRemoteMedia deletes the remote subtype of a media file unless something uses
+// it, and records the blob of its made poster as due for deletion. It reports whether it deleted it.
+func deleteUnreferencedRemoteMedia(ctx context.Context, q *contentgen.Queries, mediaID string) (bool, error) {
+	key, err := q.DeleteUnreferencedRemoteMedia(ctx, mediaID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return false, nil
+	case err != nil:
+		return false, err
+	case key == nil:
+		return true, nil
+	}
+	return true, q.UpsertMediaBlobDeletion(ctx, contentgen.UpsertMediaBlobDeletionParams{
+		BlobKey: *key, DeleteAfter: appcontent.BlobDeletionDue,
+	})
 }

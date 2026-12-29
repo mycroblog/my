@@ -11,7 +11,8 @@ import (
 // RemoteMedia is the remote subtype of a media file: a file on another server as the received
 // document declared it (remote_media). The file itself is fetched only by the media proxy
 // (ADR-0005 §10). Width, Height, and Blurhash are zero when undeclared, until the server reads
-// them from an image that declares no blurhash; Focus is nil when undeclared.
+// them from an image that declares no blurhash or a video that declares no still; Focus is nil when
+// undeclared.
 type RemoteMedia struct {
 	MediaID        string
 	OwnerAccountID string
@@ -30,6 +31,19 @@ type RemoteMedia struct {
 	// PosterMediaID is the remote image that a video or audio file declares as its still (the
 	// icon of its document), recorded as a remote media file of its own; "" for none.
 	PosterMediaID string
+	// PosterBlobKey is the private key of the small still that the server made of a video that
+	// declares none (RemoteMediaPoster); "" for none.
+	PosterBlobKey string
+}
+
+// RemoteMediaPoster is what the server read from a frame of a remote video that declares no still:
+// its small still under BlobKey, and the video's blurhash and dimensions, which are kept only where
+// its document declared none.
+type RemoteMediaPoster struct {
+	MediaID       string
+	BlobKey       string
+	Blurhash      string
+	Width, Height int
 }
 
 // RemoteMediaCacheEntry is a remote file that the media proxy copied into blob storage

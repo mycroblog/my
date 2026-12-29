@@ -59,6 +59,16 @@ func (a *App) setMediaProcessor(cfg *config.Config) error {
 	return nil
 }
 
+// videoFrames returns what makes the posters of remote videos: the plugin of videos, or nil without
+// one, since the built-in processor decodes no video (ADR-0146 §13).
+func videoFrames(cfg *config.Config, p media.Processor) media.FrameMaker {
+	if cfg.MediaVideo != "plugin" {
+		return nil
+	}
+	f, _ := p.(media.FrameMaker)
+	return f
+}
+
 // setMedia builds the media use cases, and registers their jobs, schedules, and projectors.
 func (a *App) setMedia(cfg *config.Config, repo content.MediaRepository, emojis content.CustomEmojiRepository, statuses content.Repository) error {
 	// The probes of remote images are enqueued in the transactions that record them, as are the
@@ -83,6 +93,7 @@ func (a *App) setMedia(cfg *config.Config, repo content.MediaRepository, emojis 
 		// (ADR-0070 §2).
 		Referrers: []content.MediaReferrer{a.Accounts, a.Instance, content.PendingCustomEmojiRequestMedia(emojis)},
 		Proxy:     a.MediaProxy,
+		Frames:    videoFrames(cfg, a.MediaProcessor),
 		Review:    a.mediaReview(),
 		Logger:    a.Logger,
 	})

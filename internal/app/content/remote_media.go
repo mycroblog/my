@@ -58,7 +58,8 @@ type RemoteMediaInput struct {
 // the file refers to (RemoteMedia.PosterMediaID). An attachment image that declares no
 // blurhash, new or recorded before, gets a JobProbeRemoteImage in tx, which reads its blurhash
 // (and its dimensions when undeclared) through the media proxy; without an Outbox or a proxy
-// that can process images, it keeps none. A PostAttachment gets no job here.
+// that can process images, it keeps none. An attachment video that has no poster gets a
+// JobMakeRemotePoster likewise, where MediaDeps.Frames can make one. A PostAttachment gets no job here.
 func (s *MediaService) RecordRemoteMedia(ctx context.Context, tx uow.Tx, in RemoteMediaInput) (content.RemoteMedia, error) {
 	m, err := s.recordRemoteMedia(ctx, tx, in)
 	if err != nil {
@@ -66,6 +67,11 @@ func (s *MediaService) RecordRemoteMedia(ctx context.Context, tx uow.Tx, in Remo
 	}
 	if !in.PostAttachment && needsProbe(m) && s.readsRemoteImages() {
 		if err := s.d.Outbox.EnqueueTx(ctx, tx, probeRemoteImageJob(m.MediaID)); err != nil {
+			return content.RemoteMedia{}, err
+		}
+	}
+	if !in.PostAttachment && s.makesPosterOf(m) {
+		if err := s.d.Outbox.EnqueueTx(ctx, tx, makeRemotePosterJob(m.MediaID)); err != nil {
 			return content.RemoteMedia{}, err
 		}
 	}
@@ -324,8 +330,8 @@ const (
 	// ProxyFull is the remote file itself.
 	ProxyFull ProxyVariant = "full"
 	// ProxySmall is the small still variant of a remote image within the boxes of the purpose
-	// it was recorded for (ADR-0005 §10): of an animation, its first frame. Video and audio
-	// have none.
+	// it was recorded for (ADR-0005 §10): of an animation, its first frame. A video has one once
+	// the server made its poster; other video and audio have none.
 	ProxySmall ProxyVariant = "small"
 )
 
@@ -542,10 +548,13 @@ func timedMedia(m content.RemoteMedia) bool {
 // file, which it fetches or reads from its cached copy as the full variant would, on every
 // request; under a policy that caches m, it keeps the variant in the cache too, as the file
 // (mode.keep), and serves a reader an expired variant while a job fetches the file again
-// (refresher).
+// (refresher). A video whose poster the server made is served that from blob storage.
 func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl time.Duration, cache bool, mode fetchMode) (*ProxiedMedia, error) {
 	notFound := func(why string) error {
 		return fmt.Errorf("proxy media %s/%s: %s: %w", m.MediaID, ProxySmall, why, ErrNotFound)
+	}
+	if m.PosterBlobKey != "" {
+		return p.openPoster(ctx, m, ttl)
 	}
 	if timedMedia(m) {
 		return nil, notFound("not an image")

@@ -75,7 +75,7 @@ func (q *Queries) DeleteUnreferencedRemoteEmoji(ctx context.Context, id string) 
 	return result.RowsAffected(), nil
 }
 
-const deleteUnreferencedRemoteMedia = `-- name: DeleteUnreferencedRemoteMedia :execrows
+const deleteUnreferencedRemoteMedia = `-- name: DeleteUnreferencedRemoteMedia :one
 DELETE FROM remote_media
 WHERE remote_media.media_id = $1
   AND NOT EXISTS (SELECT 1 FROM custom_emoji_images c WHERE c.media_id = $1)
@@ -83,16 +83,17 @@ WHERE remote_media.media_id = $1
   AND NOT EXISTS (SELECT 1 FROM status_revision_article_covers ac WHERE ac.media_id = $1)
   AND NOT EXISTS (SELECT 1 FROM status_revision_article_images ai WHERE ai.media_id = $1)
   AND NOT EXISTS (SELECT 1 FROM remote_media v WHERE v.poster_media_id = $1)
+RETURNING poster_blob_key
 `
 
 // DeleteUnreferencedRemoteMedia deletes the remote subtype of a remote media file while no
-// custom emoji image, no attachment, and no remote file's poster reference uses it.
-func (q *Queries) DeleteUnreferencedRemoteMedia(ctx context.Context, mediaID string) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteUnreferencedRemoteMedia, mediaID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+// custom emoji image, no attachment, and no remote file's poster reference uses it, and returns
+// the blob of the still that the server made of it.
+func (q *Queries) DeleteUnreferencedRemoteMedia(ctx context.Context, mediaID string) (*string, error) {
+	row := q.db.QueryRow(ctx, deleteUnreferencedRemoteMedia, mediaID)
+	var poster_blob_key *string
+	err := row.Scan(&poster_blob_key)
+	return poster_blob_key, err
 }
 
 const getCustomEmojiSettings = `-- name: GetCustomEmojiSettings :one
