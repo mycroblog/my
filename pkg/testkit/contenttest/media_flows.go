@@ -53,7 +53,7 @@ type MediaFactory func(t *testing.T, opts uow.Options) MediaHarness
 // proxy's remote media cache, written after the response and never for a file over the limit,
 // cut short, or whose write fails or is cut by shutdown, with its cleanup, the
 // byte ranges cut from its copies and those that leave one, the probe of remote attachment images without a
-// blurhash and the posters of remote videos, the prefetch of remote images with its outcomes and
+// blurhash and the posters of remote videos, declared and made, the prefetch of remote images with its outcomes and
 // bounds, the attempts of both jobs, the files given up after failures in a row, the work list of blob deletions that leaves no
 // blob of a failed or losing write and retries failed deletions, the blobs deleted together in
 // batches of which only those that failed are tried again, and the bytes that the local uploads keep, and the video job that stores its remuxed file from a temporary file it releases.
@@ -96,6 +96,14 @@ func MediaFlows(t *testing.T, newHarness MediaFactory) {
 		{"KeepsDeclaredBlurhashesWithoutFetching", mediaKeepsDeclaredBlurhashes},
 		{"LeavesRemoteImagesAsTheyAreOnFailedProbes", mediaProbeLeavesFailures},
 		{"RecordsThePostersOfRemoteVideos", mediaRecordsRemotePosters},
+		{"MakesThePostersOfRemoteVideos", mediaMakesRemotePosters},
+		{"MakesNoPostersOfOtherFiles", mediaMakesNoOtherPosters},
+		{"MakesOnePosterPerFile", mediaMakesOnePosterPerFile},
+		{"MakesNoPostersWithoutFrames", mediaMakesNoPostersWithoutFrames},
+		{"EndsPostersOfRefusedVideos", mediaEndsPostersOfRefusedVideos},
+		{"RetriesPosters", mediaRetriesPosters},
+		{"BoundsConcurrentPosters", mediaBoundsConcurrentPosters},
+		{"LeavesNoUnrecordedPosters", mediaLeavesNoUnrecordedPosters},
 		{"PrefetchesRemoteImages", mediaPrefetchesRemoteImages},
 		{"PrefetchesOnlyWhatThePolicyKeeps", mediaPrefetchesUnderThePolicy},
 		{"EndsFailedPrefetches", mediaEndsFailedPrefetches},

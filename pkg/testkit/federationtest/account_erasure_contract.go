@@ -30,7 +30,8 @@ import (
 // revisions and head; a user loses its email addresses with their delivery failures, suppression
 // lifts, and suppressions, its password credentials, and the trusts of its OAuth clients; the statuses of
 // an author are listed in pages with whether they are deleted, and erased with their interactions,
-// keeping their deletions and deleting their purges (status_content_purges); an account's favourites and bookmarks go in bounded batches; its follows,
+// keeping their deletions and deleting their purges (status_content_purges); an account's favourites and bookmarks go in bounded batches, and
+// its remote media files with the posters made of them; its follows,
 // blocks, mutes, private notes, and counters go in bounded batches; its feed entries and its rows of
 // the direct-message conversations go, the other parties keeping theirs; and its notifications go,
 // as do the notifications about erased statuses. Each method leaves the rows of other accounts.
@@ -47,6 +48,7 @@ func AccountErasureContract(t *testing.T, newHarness AccountErasureFactory) {
 		{"ErasesTheTrustsOfOwnedOAuthClients", erasureRepoTrusts},
 		{"ErasesStatusesAndInteractions", erasureRepoContent},
 		{"ErasesThePurgesOfErasedStatuses", erasureRepoContentPurges},
+		{"ErasesThePostersOfRemoteVideos", erasureRepoPosters},
 		{"ErasesTheGraph", erasureRepoGraph},
 		{"ErasesFeedsAndNotifications", erasureRepoFeeds},
 		{"ErasesDirectMessageConversations", erasureRepoConversations},

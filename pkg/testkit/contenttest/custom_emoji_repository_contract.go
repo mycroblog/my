@@ -23,7 +23,7 @@ import (
 // media repository; the requests of the creators (ADR-0070), whose pending ones reserve their
 // shortcodes and the images of their emoji, closed once, listed, counted, and rebuilt; and the
 // purge of the remote emoji that nothing refers to, with their remote media files
-// (EmojiPurgeRepository). The custom emoji use cases on top of it are CustomEmojiFlows, which
+// and the posters made of them (EmojiPurgeRepository). The custom emoji use cases on top of it are CustomEmojiFlows, which
 // internal/flowtest/content runs once on SQLite.
 func CustomEmojiRepositoryContract(t *testing.T, newHarness CustomEmojiFactory) {
 	t.Helper()
@@ -37,6 +37,7 @@ func CustomEmojiRepositoryContract(t *testing.T, newHarness CustomEmojiFactory) 
 		{"KeepsRequestsAndTheirReservations", emojiRepoRequests},
 		{"ListsCountsAndRebuildsRequests", emojiRepoRequestLists},
 		{"PurgesUnreferencedRemoteEmoji", emojiRepoPurge},
+		{"PurgesThePostersOfRemoteEmoji", emojiRepoPurgePosters},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
