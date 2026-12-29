@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# After an upgrade that worked: keeps the last my_keep_releases releases and the backups of as many upgrades, and
+# removes the older ones. The release that now runs and the one before it are the first to stay, whatever their age, so
+# that a host that went back to an older release keeps it.
+
+- name: Find the releases
+  ansible.builtin.find:
+    paths: "{{ my_install_dir }}/releases"
+    patterns: "v*"
+    file_type: directory
+  register: my_releases
+
+- name: Find the archives of the releases
+  ansible.builtin.find:
+    paths: "{{ my_install_dir }}/releases"
+    patterns: "my_v*_linux_*.tar.gz"
+  register: my_release_archives
+
+- name: Remove the old releases
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: >-
+    {{ (my_releases.files + my_release_archives.files) | map(attribute='path')
+       | reject('match', '.*/(my_)?(' ~ (my_kept_releases | map('regex_escape') | join('|')) ~ ')(_linux_[^/]*)?$') | list }}
+  vars:
+    my_kept_releases: >-
+      {{ ([my_tag, my_previous_tag]
+          + (my_releases.files | sort(attribute='mtime', reverse=true) | map(attribute='path') | map('basename') | list))
+         | unique | list | batch(my_keep_releases) | first }}
+
+- name: Find the backups of the upgrades
+  ansible.builtin.find:
+    paths: "{{ my_backup_dir }}"
+    patterns: ["my-v*-to-v*.tar.gz", "my-v*-to-v*.dump"]
+  register: my_backups
+
+# The files of one upgrade differ only in their suffix, and stay or go together.
+- name: Remove the backups of the old upgrades
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: >-
+    {{ my_backups.files | map(attribute='path')
+       | reject('match', '(' ~ (my_kept_backups | map('regex_escape') | join('|')) ~ ')' ~ my_backup_suffix) | list }}
+  vars:
+    my_backup_suffix: '(-garage)?[.](tar[.]gz|dump)$'
+    my_kept_backups: >-
+      {{ ([my_backup | regex_replace(my_backup_suffix, '')]
+          + (my_backups.files | sort(attribute='mtime', reverse=true) | map(attribute='path')
+             | map('regex_replace', my_backup_suffix, '') | list))
+         | unique | list | batch(my_keep_releases) | first }}

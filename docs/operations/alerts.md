@@ -660,7 +660,8 @@ Check:
 
 - `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`: what takes the space.
 - The database (`my_db_size_bytes`), the media under the data directory, the logs (`journalctl --disk-usage`), and the
-  archives that upgrades leave in the backup directory (`/var/backups/my` with the Ansible playbook).
+  archives that upgrades leave in the backup directory (`/var/backups/my` with the Ansible playbook, which keeps those
+  of the last 3 upgrades by default).
 
 Fix:
 
