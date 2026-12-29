@@ -605,7 +605,7 @@ Prometheus 無法擷取 node exporter，因此下方的主機警報無法觸發�
 
 **處理**重新啟動它（`sudo systemctl restart prometheus-node-exporter`），或再執行一次 playbook。
 
-<!-- source: myhostdiskalmostfull 249c42228947 -->
+<!-- source: myhostdiskalmostfull 2de7c1e5c168 -->
 ### MyHostDiskAlmostFull
 
 主機的某個檔案系統剩餘空間不到 10%。磁碟滿了之後，PostgreSQL 或 SQLite 會停止寫入，伺服器也會故障。
@@ -613,7 +613,7 @@ Prometheus 無法擷取 node exporter，因此下方的主機警報無法觸發�
 檢查：
 
 - `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`：什麼佔用了空間。
-- 資料庫（`my_db_size_bytes`）、資料目錄下的媒體、日誌（`journalctl --disk-usage`），以及升級在備份目錄中留下的封存檔（使用 Ansible playbook 時為 `/var/backups/my`）。
+- 資料庫（`my_db_size_bytes`）、資料目錄下的媒體、日誌（`journalctl --disk-usage`），以及升級在備份目錄中留下的封存檔（使用 Ansible playbook 時為 `/var/backups/my`，預設保留最近 3 次升級的封存檔）。
 
 處理：
 

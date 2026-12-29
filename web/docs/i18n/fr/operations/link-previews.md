@@ -196,10 +196,10 @@ Lorsque les données Open Graph, X Card et JSON-LD d’une page ne donnent ni ti
 - La requête respecte tout ce qui suit, comme la requête d’une page : actions sur les domaines, règles sur un domaine, `robots.txt` et limites par hôte. Lorsque l’un d’eux a arrêté la page, le serveur n’interroge pas oEmbed à la place.
 - Une page qui interdit son image dans ses directives n’en reçoit pas non plus d’oEmbed, et `noimageindex` dans le `X-Robots-Tag` de la réponse écarte sa vignette. `nosnippet` dans l’un ou l’autre écarte le texte cité.
 
-<!-- source: missing-images-and-refetches 36ac266ef951 -->
+<!-- source: missing-images-and-refetches 7fce7409d9d8 -->
 ### Images manquantes et nouvelles récupérations
 
-- Une image qui ne peut pas être récupérée pour une raison passagère (la connexion, un délai dépassé ou un `5xx` autre que `503`, qui [met l’hôte en pause](#limits-per-host)) laisse d’abord la carte sans elle. Le job réessaie l’image seule après 1 minute, 10 minutes et 1 heure, puis se termine ; il ne devient pas un job en échec.
+- Une image qui ne peut pas être récupérée pour une raison passagère (la connexion, un délai dépassé ou un `5xx` autre que `503`, qui [met l’hôte en pause](#limits-per-host)) laisse d’abord la carte sans elle. Le job réessaie l’image seule après 1 minute et 10 minutes, puis se termine ; il ne devient pas un job en échec.
 - Une carte est récupérée de nouveau lorsqu’une nouvelle publication lie son URL 14 jours après la dernière récupération, ou 24 heures après lorsque la carte n’a pas d’image.
 - Pour faire récupérer une carte avant cela, [demandez-le](#fetching-a-card-again).
 
@@ -225,7 +225,7 @@ L’API d’administration est `POST /api/v1/admin/link_cards/refetch` avec l’
 Elle indique ce que fait ce serveur, d’après `link_cards` et `link_cards_ignore_robots_txt`, et elle présente le contact de l’instance (`contact_account`, `contact_email`). Définissez un contact, afin qu’un site ait un endroit où écrire : sans contact, la page indique que ce serveur n’en publie aucun.
 Lorsque `link_cards_ignore_robots_txt` est activé, la page indique qu’un site ne peut pas refuser ce serveur dans `robots.txt`.
 
-<!-- source: robotstxt ecbae1d0d4a9 -->
+<!-- source: robotstxt e3a29533cf0d -->
 ### robots.txt
 
 Le nom dans `robots.txt` est `my-linkcard`, quelle que soit la casse. Sans groupe de ce nom, le groupe `*` s’applique, comme le dit la RFC 9309. `Allow`, `Disallow`, `*` et `$` sont lus, la correspondance la plus longue l’emportant et `Allow` l’emportant en cas d’égalité ; `Crawl-delay` et les autres enregistrements ne sont pas lus.
@@ -239,7 +239,7 @@ Le nom dans `robots.txt` est `my-linkcard`, quelle que soit la casse. Sans group
 | Plus de 5 redirections | Pas de fichier : récupère | 24 heures |
 
 - L’URL de la page est vérifiée avant d’être demandée, quelle que soit la visibilité de la publication. Il en va de même pour chaque URL vers laquelle elle redirige, au regard du `robots.txt` de l’origine de cette URL, et une redirection vers une URL refusée s’arrête là : le serveur ne la demande pas et ne fait aucune carte.
-- Une URL que `robots.txt` interdit n’est pas récupérée de nouveau pendant 24 heures, comme tout autre échec d’une page. Lorsque le fichier n’a simplement pas pu être lu, le serveur réessaie la page une heure plus tard, dans la limite des tentatives du job, puis laisse la publication sans carte. L’erreur du job nomme le statut ou la défaillance réseau.
+- Une URL que `robots.txt` interdit n’est pas récupérée de nouveau pendant 24 heures, comme tout autre échec d’une page. Lorsque le fichier n’a simplement pas pu être lu, le serveur réessaie la page une heure plus tard, 3 fois en tout, puis laisse la publication sans carte. L’erreur du job nomme le statut ou la défaillance réseau.
 - Une image est vérifiée de la même façon au regard de sa propre origine. Une image interdite laisse une carte sans image. Lorsque le fichier n’a simplement pas pu être lu, une image enregistrée plus tôt reste, et une nouvelle image est écartée jusqu’à la prochaine récupération.
 - Une [nouvelle récupération](#missing-images-and-refetches) supprime la carte lorsque `robots.txt` interdit son URL. Lorsque le fichier n’a simplement pas pu être lu, la carte reste.
 - Le serveur ne parcourt pas ses cartes pour les revérifier : un site qui change ses règles perd donc une carte à la prochaine récupération de cette carte.

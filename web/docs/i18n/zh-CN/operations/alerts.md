@@ -606,7 +606,7 @@ Prometheus 无法抓取 node exporter，因此下面的主机告警无法触发�
 
 **处理**：重新启动它（`sudo systemctl restart prometheus-node-exporter`），或者再运行一次 playbook。
 
-<!-- source: myhostdiskalmostfull 249c42228947 -->
+<!-- source: myhostdiskalmostfull 2de7c1e5c168 -->
 ### MyHostDiskAlmostFull
 
 主机的某个文件系统剩余空间不足 10%。磁盘写满后，PostgreSQL 或 SQLite 会停止写入，服务器也会随之出错。
@@ -615,7 +615,7 @@ Prometheus 无法抓取 node exporter，因此下面的主机告警无法触发�
 
 - `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`：是什么占用了空间。
 - 数据库（`my_db_size_bytes`）、数据目录下的媒体、日志（`journalctl --disk-usage`），以及升级留在备份目录中的
-  归档文件（使用 Ansible playbook 时为 `/var/backups/my`）。
+  归档文件（使用 Ansible playbook 时为 `/var/backups/my`，默认保留最近 3 次升级的归档）。
 
 处理：
 

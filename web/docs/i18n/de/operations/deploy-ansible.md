@@ -44,7 +44,7 @@ Start; bis dahin fragt der Lauf weiter `/readyz` ab, standardmäßig 5 Minuten l
 Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzlich zum Vault: Eine wiederhergestellte Datenbank braucht ihn
 ([Den Schlüssel verwalten](key-management.md)).
 
-<!-- source: variables 7630b2154b05 -->
+<!-- source: variables f810b9ea5ce9 -->
 ## Variablen
 
 `my_version`, `my_host` und `my_kek` sind erforderlich; ohne sie bricht der Lauf sofort ab.
@@ -101,6 +101,7 @@ Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzli
 | `my_config_dir` | `/etc/my` | Die Konfiguration, die Umgebungsdatei und die Secrets |
 | `my_data_dir` | `/var/lib/my` | Das Arbeitsverzeichnis, mit der SQLite-Datenbank `my.db` und den Medien in `blobs` |
 | `my_backup_dir` | `/var/backups/my` | Wohin ein Upgrade das Archiv von `my_data_dir` schreibt, das es zuerst erstellt |
+| `my_keep_releases` | `3` | Wie viele Releases und die Backups wie vieler Upgrades nach einem Upgrade bleiben; `0` behält alle ([Upgrade](#upgrade)) |
 | `my_upgrade_dry_run` | `false` | `true` gibt aus, was das Upgrade auf `my_version` tun würde, und ändert sonst nichts ([Upgrade](#upgrade)) |
 | `my_upgrade_maintenance` | `false` | `true` wechselt für ein Upgrade in den Wartungsmodus, auch wenn es ihn nicht braucht ([Upgrade](#upgrade)) |
 | `my_upgrade_allow_destructive` | `false` | `true` führt `my upgrade -allow-destructive` aus, für ein Upgrade, dessen Plan absichtlich eine Tabelle oder Spalte entfernt ([Upgrade](#upgrade)) |
@@ -310,7 +311,7 @@ und den HMAC-Schlüssel als `blob_s3_access_key_id` und `blob_s3_secret_access_k
 Sichere einen Bucket mit den eigenen Werkzeugen der Cloud ([Medien in einem Bucket](backup.md#media-in-a-bucket)): Ein Upgrade archiviert nur
 die Verzeichnisse des Hosts.
 
-<!-- source: on-the-host 874027680af0 -->
+<!-- source: on-the-host eb581195c35a -->
 ## Auf dem Host
 
 | Pfad | Was es ist |
@@ -322,12 +323,12 @@ die Verzeichnisse des Hosts.
 | `/etc/my/secrets/` | Eine Datei pro Secret, nur für `my` lesbar |
 | `/etc/my/credentials/` | Die Dateien von `my_credential_files`, nur für `my` lesbar |
 | `/usr/local/sbin/my` | Führt einen Befehl von `my` so aus wie der Dienst, mit dessen Nutzer, Konfiguration und Arbeitsverzeichnis: `sudo my tls status`, `sudo my admin ...` ([Admin-CLI](admin-cli.md)). `MY_BINARY` nennt eine andere Binärdatei, etwa ein Release, das noch nicht läuft |
-| `/opt/my/releases/<version>/` | Jedes installierte Release, mit seinem Archiv daneben |
-| `/var/backups/my/` | Die Archive, die Upgrades erstellen |
+| `/opt/my/releases/<version>/` | Die zuletzt installierten Releases, mit ihren Archiven daneben (`my_keep_releases`) |
+| `/var/backups/my/` | Die Archive und Dumps, die die letzten Upgrades erstellt haben (`my_keep_releases`) |
 
 Der Server loggt ins Journal: `journalctl -u my` (und `-u my-worker`, `-u my-sfu` mit `my_sfu`).
 
-<!-- source: upgrade 273d01303d47 -->
+<!-- source: upgrade ea31bb2ae55b -->
 ## Upgrade
 
 Lies die Release Notes, ändere dann `my_version` auf das neue Release ([Releases überspringen](database.md#skipping-releases)
@@ -358,6 +359,7 @@ Setze `my_upgrade_maintenance: true` (oder `-e my_upgrade_maintenance=true`), um
    der Dump konsistent, und eine Mediendatei, die währenddessen verschwindet, fehlt im Archiv.
 3. Führt `my upgrade` des neuen Releases aus.
 4. Lässt `/opt/my/current` auf das neue Release zeigen, entfernt das Drop-in, startet einmal neu und wartet, bis `/readyz` mit `200` antwortet.
+5. Entfernt die älteren Releases und die Backups der älteren Upgrades. Jeweils die letzten 3 bleiben, darunter das laufende Release und das davor; `my_keep_releases` legt eine andere Anzahl fest, und `0` behält alle. Ein Lauf, der vor diesem Schritt fehlschlägt, entfernt nichts. Um ein Backup länger zu behalten, kopiere es vor dem Upgrade an einen anderen Ort.
 
 Der Wartungsmodus liefert reines HTTP auf `listen`, oder `:8080`, wenn `listen` nicht gesetzt ist, was auch immer `tls` sagt; mit
 `tls = acme` antwortet also während des Upgrades nichts auf Port 443

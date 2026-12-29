@@ -691,7 +691,7 @@ Prometheus no puede consultar el node exporter, así que las alertas del host de
 
 **Soluciona** iniciándolo de nuevo (`sudo systemctl restart prometheus-node-exporter`), o ejecuta otra vez el playbook.
 
-<!-- source: myhostdiskalmostfull 249c42228947 -->
+<!-- source: myhostdiskalmostfull 2de7c1e5c168 -->
 ### MyHostDiskAlmostFull
 
 Un sistema de archivos del host tiene libre menos del 10 % de su espacio. Cuando el disco se llena, PostgreSQL o SQLite dejan de escribir y
@@ -701,7 +701,8 @@ Comprueba:
 
 - `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`: qué ocupa el espacio.
 - La base de datos (`my_db_size_bytes`), los archivos multimedia del directorio de datos, los registros (`journalctl --disk-usage`) y los
-  archivos que las actualizaciones dejan en el directorio de copias de seguridad (`/var/backups/my` con el playbook de Ansible).
+  archivos que las actualizaciones dejan en el directorio de copias de seguridad (`/var/backups/my` con el playbook de Ansible, que conserva por defecto los
+  de las últimas 3 actualizaciones).
 
 Soluciona:
 

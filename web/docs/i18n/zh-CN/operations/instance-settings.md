@@ -462,7 +462,7 @@ echo '{"tokens":[]}' | my instance theme set && my instance theme publish   # ba
 }
 ```
 
-<!-- source: logo-and-icon 1269b80d7ad5 -->
+<!-- source: logo-and-icon 49b2200bf534 -->
 ## 徽标与图标
 
 除了缩略图和预览图之外，实例还可以拥有自己的图标、徽标和深色徽标，每个都以一个 SVG 上传。在设置之前使用内置的 mycroblog 图片，清除后也会恢复为内置图片。
@@ -478,7 +478,7 @@ echo '{"tokens":[]}' | my instance theme set && my instance theme publish   # ba
 - 有些地方不接受 SVG（iOS 主屏幕、较旧的 Safari 网站图标、链接预览、电子邮件）。为此，上传 SVG 的客户端还会根据清理后的 SVG 绘制 PNG 版本并一同发送：`icon` 为 32、48、180、192 和 512 px 以及一个 512 px 的可遮罩图标；`logo` 为一个 96 px 高的电子邮件徽标和一张 1200 × 630 的链接预览图；`logo_dark` 为一个 96 px 高的电子邮件徽标。服务器会检查每个文件是否为尺寸正确的 PNG（最大 1 MiB；180 px 图标、可遮罩图标和链接预览图必须不透明），并去除元数据后重新写入。只要有一个文件不正确，就不会保存任何内容。图标的不透明版本绘制在一个背景色 `#rrggbb` 上，默认为主题浅色的 `color-surface`。服务器不检查 PNG 版本显示的画面是否与 SVG 相同。
 - 这些文件存储在 blob 存储的 `instance/brand/<revision>/` 下，并在 `https://<host>/brand/<revision>/<version>.svg|.png` 提供，带有 `Cache-Control: public, max-age=31536000, immutable`，因为一个修订版本的内容永远不会改变。SVG 提供时带有 `Content-Security-Policy: default-src 'none'; style-src
   'unsafe-inline'; sandbox` 和 `X-Content-Type-Options: nosniff`，因此即使单独打开，它也不会运行或加载任何内容。较早修订版本的文件会保留，因此已发送的电子邮件仍然保有其徽标。
-- 设置了图标后，HTML 外壳会链接其 PNG 网站图标、SVG 以及 180 px 的 `apple-touch-icon`，Web App Manifest 按顺序列出其 512 px、192 px、可遮罩和 SVG 图标（其他联邦宇宙服务器会将第一个作为本服务器的图标），`/apple-touch-icon.png` 返回 180 px 版本。外壳的 ETag 会随图片变化，外壳的共享缓存与主题一样会持续几分钟。在 Android 上，已安装的应用会在 Chrome 下次检查 manifest 时获取新图标；在桌面上，应用会保持旧图标，直到重新安装。
+- 设置了图标后，HTML 外壳会链接其 PNG 网站图标、SVG 以及 180 px 的 `apple-touch-icon`，Web App Manifest 按顺序列出其 512 px、192 px、可遮罩和 SVG 图标（其他联邦宇宙服务器会将第一个作为本服务器的图标），`/apple-touch-icon.png` 返回 180 px 版本，`/favicon.ico` 返回 32 px 和 48 px 版本。外壳的 ETag 会随图片变化，外壳的共享缓存与主题一样会持续几分钟。在 Android 上，已安装的应用会在 Chrome 下次检查 manifest 时获取新图标；在桌面上，应用会保持旧图标，直到重新安装。
 - `GET /api/v1/instance` 返回 `icon`、`logo` 和 `logo_dark`，包含 SVG 的 URL、每个 PNG 版本的 URL 和尺寸以及修订版本；使用内置图片时会省略相应项。
 - 在 Web 客户端的**服务器设置** > **图标与徽标**（`/admin/settings/branding`，角色权限 `manage_settings`）中设置它们。为图标、徽标或深色背景的徽标选择一个 SVG 文件：服务器会立即检查它，表单会按服务器将保存的样子显示它，并列出服务器移除的内容。如果服务器拒绝该文件，原因和修正方法会显示在它下方。图标的不透明版本的背景色也在那里设置。**保存**会在浏览器中绘制 PNG 版本，并将选择的每张图片连同它们一起发送；**使用内置图片**会在保存时让图片恢复为内置的图片。Web 客户端会保留已显示过的图片以供离线使用。
 - 客户端 API 可以做同样的事，需要角色权限 `manage_settings`：`POST /api/v1/admin/instance/brand/sanitize` 检查一个 SVG，并返回清理后的 SVG 以及需要绘制的 PNG 版本（不保存任何内容），`PUT /api/v1/admin/instance/brand/{icon|logo|logo_dark}` 保存 SVG 及每个 PNG 版本（`multipart/form-data`，每个版本一个部分），对同一路径发送 `DELETE` 会清除其中一个，`GET /api/v1/admin/instance/brand` 返回当前的图片以及图标的背景色。每次更改都会保存为修订版本（`instance_brand_revisions`）并记录在审计日志中（`setting_changed`，对象为 `brand_icon`、`brand_logo` 或 `brand_logo_dark`）。

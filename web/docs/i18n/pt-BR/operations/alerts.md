@@ -691,7 +691,7 @@ O Prometheus não consegue fazer o scrape do node exporter, então os alertas do
 
 **Corrija** iniciando-o de novo (`sudo systemctl restart prometheus-node-exporter`), ou execute o playbook outra vez.
 
-<!-- source: myhostdiskalmostfull 249c42228947 -->
+<!-- source: myhostdiskalmostfull 2de7c1e5c168 -->
 ### MyHostDiskAlmostFull
 
 Um sistema de arquivos do host tem menos de 10% do seu espaço livre. Quando o disco enche, o PostgreSQL ou o SQLite param de gravar e
@@ -701,7 +701,8 @@ Verifique:
 
 - `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`: o que ocupa o espaço.
 - O banco de dados (`my_db_size_bytes`), a mídia no diretório de dados, os logs (`journalctl --disk-usage`) e os
-  arquivos que as atualizações deixam no diretório de backup (`/var/backups/my` com o playbook do Ansible).
+  arquivos que as atualizações deixam no diretório de backup (`/var/backups/my` com o playbook do Ansible, que por padrão mantém os
+  das últimas 3 atualizações).
 
 Corrija:
 

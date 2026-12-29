@@ -618,7 +618,7 @@ echo '{"tokens":[]}' | my instance theme set && my instance theme publish   # ba
 }
 ```
 
-<!-- source: logo-and-icon 1269b80d7ad5 -->
+<!-- source: logo-and-icon 49b2200bf534 -->
 ## Logo et icône
 
 Outre la miniature et l’image d’aperçu, l’instance peut avoir sa propre icône, son logo et son logo sombre, chacun téléversé sous forme d’un SVG.
@@ -654,7 +654,7 @@ Tant qu’aucun n’est défini, les images mycroblog intégrées sont utilisée
   Les fichiers des révisions antérieures restent, afin que les e-mails déjà envoyés conservent leur logo.
 - Avec une icône définie, la coquille HTML lie ses favicons PNG, son SVG et son `apple-touch-icon` de 180 px, le Web App Manifest liste
   ses icônes de 512 px, 192 px, maskable et SVG dans cet ordre (les autres serveurs du fédivers prennent la première comme icône de ce serveur),
-  et `/apple-touch-icon.png` renvoie la version de 180 px. L’ETag de la coquille change avec les images, et le cache partagé de la coquille
+  et `/apple-touch-icon.png` renvoie la version de 180 px, et `/favicon.ico` celles de 32 et 48 px. L’ETag de la coquille change avec les images, et le cache partagé de la coquille
   dure quelques minutes comme avec le thème. Une application installée prend une nouvelle icône sur Android lorsque Chrome vérifie ensuite le manifeste ;
   sur les ordinateurs, l’application garde son ancienne icône jusqu’à ce qu’elle soit installée de nouveau.
 - `GET /api/v1/instance` renvoie `icon`, `logo` et `logo_dark` avec l’URL du SVG, l’URL et la taille de chaque version PNG,

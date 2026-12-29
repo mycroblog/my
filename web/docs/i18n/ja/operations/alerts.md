@@ -678,7 +678,7 @@ Prometheus が node エクスポーターをスクレイプできないため、
 
 **対処**: もう一度起動する（`sudo systemctl restart prometheus-node-exporter`）か、playbook をもう一度実行します。
 
-<!-- source: myhostdiskalmostfull 249c42228947 -->
+<!-- source: myhostdiskalmostfull 2de7c1e5c168 -->
 ### MyHostDiskAlmostFull
 
 ホストのファイルシステムの空きが 10% 未満です。ディスクがいっぱいになると、PostgreSQL や SQLite が書き込めなくなり、
@@ -688,7 +688,7 @@ Prometheus が node エクスポーターをスクレイプできないため、
 
 - `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`: 何が容量を使っているか。
 - データベース（`my_db_size_bytes`）、データディレクトリの下のメディア、ログ（`journalctl --disk-usage`）、
-  アップグレードがバックアップのディレクトリに残すアーカイブ（Ansible の playbook では `/var/backups/my`）。
+  アップグレードがバックアップのディレクトリに残すアーカイブ（Ansible の playbook では `/var/backups/my` で、既定では直近 3 回のアップグレードの分を残します）。
 
 対処:
 

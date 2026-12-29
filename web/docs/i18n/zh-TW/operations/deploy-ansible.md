@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 金鑰加密金鑰除了放在 vault 中，也要與資料庫備份分開保存：還原後的資料庫需要它（[管理金鑰加密金鑰](key-management.md)）。
 
-<!-- source: variables 7630b2154b05 -->
+<!-- source: variables f810b9ea5ce9 -->
 ## 變數
 
 `my_version`、`my_host` 和 `my_kek` 是必要的；缺少它們時，執行會立即停止。
@@ -92,6 +92,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_config_dir` | `/etc/my` | 設定、環境檔和機密 |
 | `my_data_dir` | `/var/lib/my` | 工作目錄，其中有 SQLite 資料庫 `my.db` 和 `blobs` 中的媒體 |
 | `my_backup_dir` | `/var/backups/my` | 升級時先為 `my_data_dir` 製作的封存檔的存放位置 |
+| `my_keep_releases` | `3` | 升級後保留多少個版本，以及多少次升級的備份；`0` 表示全部保留（[升級](#upgrade)） |
 | `my_upgrade_dry_run` | `false` | `true` 會印出升級到 `my_version` 將會做的事，不做其他任何變更（[升級](#upgrade)） |
 | `my_upgrade_maintenance` | `false` | `true` 會讓不需要維護模式的升級也進入維護模式（[升級](#upgrade)） |
 | `my_upgrade_allow_destructive` | `false` | 設為 `true` 時執行 `my upgrade -allow-destructive`，用於計畫刻意刪除資料表或欄位的升級（[升級](#upgrade)） |
@@ -217,7 +218,7 @@ my_credential_files:
 
 Google Cloud Storage 也能以 HMAC 金鑰回應 S3 API：`blob: s3`、`blob_s3_endpoint: https://storage.googleapis.com`，並把 HMAC 金鑰用作 `blob_s3_access_key_id` 和 `blob_s3_secret_access_key`（[`blob`](../reference/configuration.md#blob)）。請用雲端自己的工具備份 bucket（[bucket 中的媒體](backup.md#media-in-a-bucket)）：升級只會封存主機上的目錄。
 
-<!-- source: on-the-host 874027680af0 -->
+<!-- source: on-the-host eb581195c35a -->
 ## 在主機上
 
 | 路徑 | 說明 |
@@ -229,12 +230,12 @@ Google Cloud Storage 也能以 HMAC 金鑰回應 S3 API：`blob: s3`、`blob_s3_
 | `/etc/my/secrets/` | 每個機密一個檔案，只有 `my` 能讀取 |
 | `/etc/my/credentials/` | `my_credential_files` 的檔案，只有 `my` 能讀取 |
 | `/usr/local/sbin/my` | 像服務那樣執行 `my` 的指令，使用它的使用者、設定和工作目錄：`sudo my tls status`、`sudo my admin ...`（[管理員 CLI](admin-cli.md)）。`MY_BINARY` 可以指定另一個二進位檔，例如尚未執行的版本 |
-| `/opt/my/releases/<version>/` | 每個已安裝的版本，壓縮檔就在它旁邊 |
-| `/var/backups/my/` | 升級所製作的封存檔 |
+| `/opt/my/releases/<version>/` | 最近安裝的版本，壓縮檔就在它們旁邊（`my_keep_releases`） |
+| `/var/backups/my/` | 最近幾次升級所製作的封存檔和傾印檔（`my_keep_releases`） |
 
 伺服器把日誌寫入 journal：`journalctl -u my`（搭配 `my_sfu` 時還有 `-u my-worker` 和 `-u my-sfu`）。
 
-<!-- source: upgrade 273d01303d47 -->
+<!-- source: upgrade ea31bb2ae55b -->
 ## 升級
 
 請閱讀版本說明，然後把 `my_version` 改為新版本（[略過版本](database.md#skipping-releases)說明哪些版本可以略過），並檢查升級會做什麼。下面的指令會用已安裝的設定執行新版本的 `my upgrade -dry-run`，印出它將套用的 SQL 與將執行的資料升級步驟，不做其他任何變更：
@@ -256,6 +257,7 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 2. 把 `my_data_dir`（含 SQLite 資料庫與媒體）封存為 `/var/backups/my/my-<previous>-to-<new>.tar.gz`，並傾印 PostgreSQL。不進入維護模式時，傾印仍然一致，而在這段期間被刪除的媒體檔案不會被封存。
 3. 執行新版本的 `my upgrade`。
 4. 讓 `/opt/my/current` 指向新版本，移除 drop-in，重新啟動一次，並等到 `/readyz` 回應 `200`。
+5. 刪除較舊的版本和較早升級的備份。兩者各保留最近 3 個，其中包括執行中的版本和它的前一個版本；`my_keep_releases` 可設定其他數量，`0` 表示全部保留。在這一步之前失敗的執行不會刪除任何內容。要更久地保留某個備份，請在升級前將它複製到別處。
 
 不論 `tls` 如何設定，維護模式都會在 `listen`（未設定 `listen` 時為 `:8080`）上提供純 HTTP，所以在 `tls = acme` 時，升級期間 443 連接埠上沒有任何回應（[由伺服器提供 HTTPS](running.md#serving-https-from-the-server)）；使用 [Caddy](#caddy) 時，則由維護頁面回應。
 

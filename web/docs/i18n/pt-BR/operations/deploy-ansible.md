@@ -45,7 +45,7 @@ inicialização; até lá, a execução continua consultando `/readyz`, por 5 mi
 Guarde a chave de criptografia de chaves separada dos backups do banco de dados, além de no vault: um banco de dados restaurado precisa dela
 ([Gerenciando a chave](key-management.md)).
 
-<!-- source: variables 7630b2154b05 -->
+<!-- source: variables f810b9ea5ce9 -->
 ## Variáveis
 
 `my_version`, `my_host` e `my_kek` são obrigatórias; sem elas a execução para de imediato.
@@ -102,6 +102,7 @@ Guarde a chave de criptografia de chaves separada dos backups do banco de dados,
 | `my_config_dir` | `/etc/my` | A configuração, o arquivo de ambiente e os segredos |
 | `my_data_dir` | `/var/lib/my` | O diretório de trabalho, com o banco de dados SQLite `my.db` e a mídia em `blobs` |
 | `my_backup_dir` | `/var/backups/my` | Onde uma atualização grava o arquivo de `my_data_dir` que ela faz primeiro |
+| `my_keep_releases` | `3` | Quantas versões, e os backups de quantas atualizações, permanecem após uma atualização; `0` mantém todos ([Atualização](#upgrade)) |
 | `my_upgrade_dry_run` | `false` | `true` mostra o que a atualização para `my_version` faria e não muda mais nada ([Atualização](#upgrade)) |
 | `my_upgrade_maintenance` | `false` | `true` entra no modo de manutenção numa atualização que não precisa dele ([Atualização](#upgrade)) |
 | `my_upgrade_allow_destructive` | `false` | `true` executa `my upgrade -allow-destructive`, para uma atualização cujo plano remove de propósito uma tabela ou uma coluna ([Atualização](#upgrade)) |
@@ -311,7 +312,7 @@ e a chave HMAC como `blob_s3_access_key_id` e `blob_s3_secret_access_key` ([`blo
 Faça o backup de um bucket com as ferramentas da própria nuvem ([mídia em um bucket](backup.md#media-in-a-bucket)): uma atualização arquiva apenas
 os diretórios do host.
 
-<!-- source: on-the-host 874027680af0 -->
+<!-- source: on-the-host eb581195c35a -->
 ## No host
 
 | Caminho | O que é |
@@ -323,12 +324,12 @@ os diretórios do host.
 | `/etc/my/secrets/` | Um arquivo por segredo, legível apenas por `my` |
 | `/etc/my/credentials/` | Os arquivos de `my_credential_files`, legíveis apenas por `my` |
 | `/usr/local/sbin/my` | Executa um comando do `my` como o serviço faz, com o usuário, a configuração e o diretório de trabalho dele: `sudo my tls status`, `sudo my admin ...` ([CLI de administração](admin-cli.md)). `MY_BINARY` nomeia outro binário, como uma versão que ainda não está em execução |
-| `/opt/my/releases/<version>/` | Cada versão instalada, com o arquivo dela ao lado |
-| `/var/backups/my/` | Os arquivos que as atualizações fazem |
+| `/opt/my/releases/<version>/` | As últimas versões instaladas, com os arquivos delas ao lado (`my_keep_releases`) |
+| `/var/backups/my/` | Os arquivos e dumps que as últimas atualizações fizeram (`my_keep_releases`) |
 
 O servidor grava os logs no journal: `journalctl -u my` (e `-u my-worker`, `-u my-sfu` com `my_sfu`).
 
-<!-- source: upgrade 273d01303d47 -->
+<!-- source: upgrade ea31bb2ae55b -->
 ## Atualizar
 
 Leia as notas da versão, depois mude `my_version` para a nova versão ([Pulando versões](database.md#skipping-releases)
@@ -359,6 +360,7 @@ execução:
    consistente, e um arquivo de mídia que some nesse meio-tempo fica de fora.
 3. Executa o `my upgrade` da nova versão.
 4. Aponta `/opt/my/current` para a nova versão, remove o drop-in, reinicia uma única vez e espera até `/readyz` responder `200`.
+5. Remove as versões mais antigas e os backups das atualizações mais antigas. Os 3 últimos de cada permanecem, entre eles a versão em execução e a anterior; `my_keep_releases` define outro número, e `0` mantém todos. Uma execução que falha antes deste passo não remove nada. Para manter um backup por mais tempo, copie-o para outro lugar antes da atualização.
 
 O modo de manutenção serve HTTP simples em `listen`, ou em `:8080` quando `listen` não está definido, seja qual for o valor de `tls`, então com
 `tls = acme` nada responde na porta 443 durante a atualização

@@ -44,7 +44,7 @@ démarrage ; en attendant, l’exécution continue d’interroger `/readyz`, p
 Conservez la clé de chiffrement de clés à part des sauvegardes de la base de données, en plus du coffre : une base restaurée en a besoin
 ([Gérer la clé](key-management.md)).
 
-<!-- source: variables 7630b2154b05 -->
+<!-- source: variables f810b9ea5ce9 -->
 ## Variables
 
 `my_version`, `my_host` et `my_kek` sont obligatoires ; l’exécution s’arrête aussitôt sans elles.
@@ -101,6 +101,7 @@ Conservez la clé de chiffrement de clés à part des sauvegardes de la base de 
 | `my_config_dir` | `/etc/my` | La configuration, le fichier d’environnement et les secrets |
 | `my_data_dir` | `/var/lib/my` | Le répertoire de travail, avec la base SQLite `my.db` et les médias dans `blobs` |
 | `my_backup_dir` | `/var/backups/my` | Où une mise à niveau écrit l’archive de `my_data_dir` qu’elle prend d’abord |
+| `my_keep_releases` | `3` | Combien de versions, et les sauvegardes de combien de mises à niveau, restent après une mise à niveau ; `0` conserve tout ([Mettre à niveau](#upgrade)) |
 | `my_upgrade_dry_run` | `false` | `true` affiche ce que la mise à niveau vers `my_version` ferait et ne change rien d’autre ([Mettre à niveau](#upgrade)) |
 | `my_upgrade_maintenance` | `false` | `true` passe en mode maintenance pour une mise à niveau qui n’en a pas besoin ([Mettre à niveau](#upgrade)) |
 | `my_upgrade_allow_destructive` | `false` | `true` exécute `my upgrade -allow-destructive`, pour une mise à niveau dont le plan supprime volontairement une table ou une colonne ([Mise à niveau](#upgrade)) |
@@ -310,7 +311,7 @@ et la clé HMAC comme `blob_s3_access_key_id` et `blob_s3_secret_access_key` ([`
 Sauvegardez un bucket avec les outils du cloud ([médias dans un bucket](backup.md#media-in-a-bucket)) : une mise à niveau n’archive que
 les répertoires de l’hôte.
 
-<!-- source: on-the-host 874027680af0 -->
+<!-- source: on-the-host eb581195c35a -->
 ## Sur l’hôte
 
 | Chemin | Ce que c’est |
@@ -322,12 +323,12 @@ les répertoires de l’hôte.
 | `/etc/my/secrets/` | Un fichier par secret, lisible seulement par `my` |
 | `/etc/my/credentials/` | Les fichiers de `my_credential_files`, lisibles seulement par `my` |
 | `/usr/local/sbin/my` | Exécute une commande de `my` comme le fait le service, avec son utilisateur, sa configuration et son répertoire de travail : `sudo my tls status`, `sudo my admin ...` ([CLI d’administration](admin-cli.md)). `MY_BINARY` désigne un autre binaire, comme une version qui ne tourne pas encore |
-| `/opt/my/releases/<version>/` | Chaque version installée, avec son archive à côté |
-| `/var/backups/my/` | Les archives que prennent les mises à niveau |
+| `/opt/my/releases/<version>/` | Les dernières versions installées, avec leurs archives à côté (`my_keep_releases`) |
+| `/var/backups/my/` | Les archives et les dumps pris par les dernières mises à niveau (`my_keep_releases`) |
 
 Le serveur écrit ses logs dans le journal : `journalctl -u my` (et `-u my-worker`, `-u my-sfu` avec `my_sfu`).
 
-<!-- source: upgrade 273d01303d47 -->
+<!-- source: upgrade ea31bb2ae55b -->
 ## Mettre à niveau
 
 Lisez les notes de version, puis changez `my_version` pour la nouvelle version ([Sauter des versions](database.md#skipping-releases)
@@ -360,6 +361,7 @@ ensuite :
    cohérent, et un fichier média supprimé entre-temps est laissé de côté.
 3. Exécute `my upgrade` de la nouvelle version.
 4. Fait pointer `/opt/my/current` vers la nouvelle version, supprime le drop-in, redémarre une seule fois, et attend que `/readyz` réponde `200`.
+5. Supprime les versions plus anciennes et les sauvegardes des mises à niveau plus anciennes. Les 3 dernières de chaque restent, dont la version en cours d’exécution et la précédente ; `my_keep_releases` fixe un autre nombre, et `0` conserve tout. Une exécution qui échoue avant cette étape ne supprime rien. Pour conserver une sauvegarde plus longtemps, copiez-la ailleurs avant la mise à niveau.
 
 Le mode maintenance sert du HTTP simple sur `listen`, ou sur `:8080` quand `listen` n’est pas défini, quelle que soit la valeur de `tls` ; avec
 `tls = acme`, rien ne répond donc sur le port 443 pendant la mise à niveau
