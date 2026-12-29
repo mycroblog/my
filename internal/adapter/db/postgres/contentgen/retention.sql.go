@@ -189,6 +189,10 @@ WHERE s.id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000') AND s.id
   AND NOT EXISTS (SELECT 1 FROM status_deletions d WHERE d.status_id = s.id)
   AND (s.published_at < $3::timestamptz OR (
     s.published_at < $4::timestamptz
+    AND NOT EXISTS (SELECT 1 FROM favourites f WHERE f.status_id = s.id)
+    AND NOT EXISTS (SELECT 1 FROM reactions x WHERE x.status_id = s.id)
+    AND NOT EXISTS (SELECT 1 FROM bookmarks k WHERE k.status_id = s.id)
+    AND NOT EXISTS (SELECT 1 FROM status_pins p WHERE p.status_id = s.id)
     AND NOT EXISTS (
       SELECT 1 FROM statuses r WHERE r.in_reply_to_uri = s.uri AND r.is_local
         AND NOT EXISTS (SELECT 1 FROM status_deletions rd WHERE rd.status_id = r.id))
@@ -200,11 +204,7 @@ WHERE s.id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000') AND s.id
         AND NOT EXISTS (SELECT 1 FROM status_deletions ld WHERE ld.status_id = l.id))
     AND NOT EXISTS (
       SELECT 1 FROM boosts b WHERE b.status_id = s.id AND b.is_local
-        AND NOT EXISTS (SELECT 1 FROM boost_retractions br WHERE br.boost_id = b.id))
-    AND NOT EXISTS (SELECT 1 FROM favourites f WHERE f.status_id = s.id)
-    AND NOT EXISTS (SELECT 1 FROM reactions x WHERE x.status_id = s.id)
-    AND NOT EXISTS (SELECT 1 FROM bookmarks k WHERE k.status_id = s.id)
-    AND NOT EXISTS (SELECT 1 FROM status_pins p WHERE p.status_id = s.id)))
+        AND NOT EXISTS (SELECT 1 FROM boost_retractions br WHERE br.boost_id = b.id))))
 ORDER BY s.id
 LIMIT $5::integer
 `
@@ -225,6 +225,8 @@ type ListRemoteStatusesToPurgeParams struct {
 // @unreferenced_before while nothing local refers to them: a live local reply, a live local
 // status in their thread, a local boost that is not retracted, a favourite, a reaction, a
 // bookmark, or a pin.
+// The checks run in the order written, as they are inside an OR: the join over the thread, the costliest, comes
+// after the ones that keep most statuses.
 func (q *Queries) ListRemoteStatusesToPurge(ctx context.Context, arg ListRemoteStatusesToPurgeParams) ([]Status, error) {
 	rows, err := q.db.Query(ctx, listRemoteStatusesToPurge,
 		arg.After,
