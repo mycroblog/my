@@ -67,10 +67,10 @@ const frame = tv({
     // the viewport, stays where it is from a screen that scrolls to one that does not (a scrollbar over the page takes
     // no room). On a phone, the dock and the column reach both edges.
     root: [
-      "box-border min-h-dvh bg-surface font-sans text-text [body:has(&)]:m-0 [html:has(&)]:bg-surface",
+      "box-border min-h-[calc(100dvh-var(--safe-top,0px))] bg-surface font-sans text-text [body:has(&)]:m-0 [html:has(&)]:bg-surface",
       "tablet:[html:has(&)]:[scrollbar-gutter:stable]",
-      "[--shell-view:calc(100dvh-var(--shell-gap))]",
-      "max-tablet:[--shell-view:calc(100dvh-var(--shell-gap)-var(--shell-dock,calc(var(--shell-bar)+var(--shell-call))))]",
+      "[--shell-view:calc(100dvh-var(--safe-top,0px)-var(--shell-gap))]",
+      "max-tablet:[--shell-view:calc(100dvh-var(--safe-top,0px)-var(--shell-gap)-var(--shell-dock,calc(var(--shell-bar)+var(--shell-call))))]",
       "[--shell-call:0rem] has-[[data-frame-call]]:[--shell-call:var(--shell-call-bar)]",
       "[html:has(&)]:scroll-pb-[var(--shell-foot,0px)]",
       "max-tablet:[html:has(&)]:scroll-pb-[calc(var(--shell-dock,calc(var(--shell-bar)+var(--shell-call)))+var(--shell-foot,0px))]",
@@ -79,7 +79,7 @@ const frame = tv({
     ],
     // The rail and the column beside the main one scroll with the page, with no scrollbar of their own (useAlong).
     side: [
-      "hidden tablet:sticky tablet:box-border tablet:flex tablet:min-h-dvh tablet:w-shell-rail tablet:flex-none",
+      "hidden tablet:sticky tablet:box-border tablet:flex tablet:min-h-[calc(100dvh-var(--safe-top,0px))] tablet:w-shell-rail tablet:flex-none",
       "tablet:flex-col tablet:gap-shell-edge tablet:self-start tablet:pt-shell-inset tablet:pb-shell-edge",
       "desktop:w-shell-sidebar",
     ],
@@ -381,7 +381,7 @@ function countText(count: number, lang: string): string {
  * with no scrollbar of its own: one no taller than the viewport stays at its top; a taller one scrolls with the page
  * until its far edge meets the viewport's, then stays there, in either direction. It is sticky, its `top` moved by
  * as much as the page scrolled and held between the viewport's height less its own (its end at the viewport's end)
- * and 0 (its start at the viewport's start). A scroll reads only the scroll's position and writes `top`, in an
+ * and `--safe-top` (its start at the viewport's, under the system's bar). A scroll reads only the scroll's position and writes `top`, in an
  * animation frame; its height comes from a ResizeObserver. The keyboard's focus on a part of the column out of the
  * viewport, or under the call's bar held at its end, moves the column until it shows, then the page where the column
  * alone cannot.
@@ -394,10 +394,13 @@ function useAlong(ref: RefObject<HTMLElement | null>): void {
 function along(el: HTMLElement): () => void {
   let height = el.offsetHeight;
   let lastY = window.scrollY;
-  let top = 0;
+  /** Where the view starts, under the system's bar: the page's scroll padding (styles.css). */
+  const start = () => Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  let from = start();
+  let top = from;
   let frame = 0;
   const place = (next: number) => {
-    const held = Math.min(0, Math.max(window.innerHeight - height, next));
+    const held = Math.min(from, Math.max(window.innerHeight - height, next));
     if (held === top && el.style.top !== "") return;
     top = held;
     el.style.top = `${String(top)}px`;
@@ -413,15 +416,18 @@ function along(el: HTMLElement): () => void {
   };
   const resize = () => {
     height = el.offsetHeight;
-    place(top);
+    // A column at its start stays there as the bar comes or goes.
+    const was = from;
+    from = start();
+    place(top === was ? from : top);
   };
   /** How far `part` has to go to show whole: down where it is over the viewport's start, up (less than 0) past its end. */
   const hidden = (part: Element): number => {
-    const { top: start, bottom } = part.getBoundingClientRect();
+    const { top: partTop, bottom } = part.getBoundingClientRect();
     const end = el.querySelector("[data-frame-side-end]");
     // The part of the bar itself is under nothing.
     const edge = end === null || end.contains(part) ? window.innerHeight : end.getBoundingClientRect().top;
-    return start < 0 ? -start : Math.min(0, edge - bottom);
+    return partTop < from ? from - partTop : Math.min(0, edge - bottom);
   };
   let shown = 0;
   const onFocus = ({ target }: FocusEvent) => {
@@ -1201,7 +1207,7 @@ const streamShape: Record<StreamState, ReactNode> = {
 const streamPlace = tv({
   slots: {
     root: [
-      "fixed top-[calc(env(safe-area-inset-top)+(var(--shell-gap)-var(--target-minimum))/2)] z-3",
+      "fixed top-[calc(var(--safe-top,0px)+(var(--shell-gap)-var(--target-minimum))/2)] z-3",
       "flex size-[var(--target-minimum)] items-center justify-center",
       "end-[calc(var(--stream-end)-(var(--target-minimum)-var(--shell-stream))/2)] [--stream-end:var(--shell-edge)]",
       "tablet:[--stream-end:max(var(--shell-edge),calc((100%-var(--shell-rail)-var(--shell-gap)-var(--shell-column))/2))]",

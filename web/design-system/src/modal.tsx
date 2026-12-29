@@ -107,9 +107,11 @@ export function ModalPresence({ onExited, children }: { onExited?: (() => void) 
  */
 type ModalPlace = "center" | "sheet" | "sheet-above-keyboard" | "screen" | "cover";
 
-const sheetOverlay = "fixed inset-0 box-border flex flex-col justify-end pt-shell-sheet-room";
+const sheetOverlay =
+  "fixed inset-0 box-border flex flex-col justify-end pt-[calc(var(--shell-sheet-room)+var(--safe-top,0px))]";
 const OVERLAY: Record<ModalPlace, string> = {
-  center: "fixed inset-0 box-border flex items-center justify-center p-dialog-margin",
+  center:
+    "fixed inset-0 box-border flex items-center justify-center p-dialog-margin pt-[calc(var(--dialog-margin)+var(--safe-top,0px))]",
   sheet: sheetOverlay,
   "sheet-above-keyboard": `${sheetOverlay} top-[var(--viewport-top,0px)] pb-[var(--keyboard-inset,env(keyboard-inset-height,0px))]`,
   screen: [

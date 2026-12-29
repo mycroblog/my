@@ -97,7 +97,9 @@ function layOut({ mark, hold, bar, body, written, least }: Parts, was: Measures)
     was.room = room;
     was.held = held;
     was.gap = Number.parseFloat(hold.ownerDocument.defaultView?.getComputedStyle(hold).marginBottom ?? "") || 0;
-    if (!holdViewStart(scroller, held) && less > 0 && scroller.scrollTop > 0)
+    // Held under the system's bar where there is one (`--safe-top`): the view starts under both.
+    const from = Number.parseFloat(hold.ownerDocument.defaultView?.getComputedStyle(hold).top ?? "") || 0;
+    if (!holdViewStart(scroller, from + held) && less > 0 && scroller.scrollTop > 0)
       scroller.scrollTop = Math.max(0, scroller.scrollTop - less);
   }
   const top = hold.getBoundingClientRect().top;
@@ -203,7 +205,7 @@ function ComposerHold({
       <div ref={mark} className="-mt-shell-inset h-0" aria-hidden="true" />
       <div
         ref={hold}
-        className="group pointer-events-none sticky top-0 z-2 -mx-shell-inset mb-[calc(var(--feed-gap)-var(--shell-inset))] [--shell-head:0px]"
+        className="group pointer-events-none sticky top-[var(--safe-top,0px)] z-2 -mx-shell-inset mb-[calc(var(--feed-gap)-var(--shell-inset))] [--shell-head:0px]"
         data-composer-on-screen=""
       >
         <div

@@ -35,6 +35,29 @@
     margin: 0;
   }
 
+  /*
+   * Where the browser draws the page under a bar of the system's at the display's top (an installed app on iOS under
+   * its status bar), every page starts under it (`--safe-top`, 0 elsewhere), and what scrolls passes under a strip of
+   * the page's surface there, below the modals, as the bar is over it. What is held at the viewport's top, and what is
+   * as tall as the viewport, reads `--safe-top` too. The padding outweighs a reset of the app's (`*`).
+   */
+  html {
+    --safe-top: env(safe-area-inset-top, 0px);
+    box-sizing: border-box;
+    padding-top: var(--safe-top);
+    scroll-padding-top: var(--safe-top);
+  }
+  :where(body)::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    height: var(--safe-top);
+    background: var(--color-surface);
+    pointer-events: none;
+    view-transition-name: safe-top;
+  }
+
   /* A fieldset's margin and its frame are the browser's too. */
   :where(fieldset) {
     margin: 0;

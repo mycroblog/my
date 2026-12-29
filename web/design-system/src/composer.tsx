@@ -48,7 +48,8 @@ const frame = tv({
   slots: {
     panel: [
       "relative box-border flex flex-col gap-entry bg-surface font-sans text-body text-text outline-hidden",
-      "h-[calc(100dvh-var(--viewport-top,0px)-var(--keyboard-inset,env(keyboard-inset-height,0px)))] px-shell-edge pt-entry-line",
+      "h-[calc(100dvh-var(--viewport-top,0px)-var(--keyboard-inset,env(keyboard-inset-height,0px)))] px-shell-edge",
+      "pt-[calc(var(--entry-line-gap)+var(--safe-top,0px))]",
     ],
     body: "flex min-h-0 flex-1 flex-col gap-entry overflow-y-auto",
     // The row with Post keeps clear of the bottom safe area (the home indicator) while the keyboard is closed, and

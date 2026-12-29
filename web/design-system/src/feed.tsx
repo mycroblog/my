@@ -160,7 +160,7 @@ function NewItemsPlace({ children }: { children: ReactNode }) {
   return (
     <div
       role="status"
-      className="sticky top-[calc(var(--shell-head,0px)+var(--shell-gap))] z-2 flex h-0 justify-center self-start"
+      className="sticky top-[calc(var(--safe-top,0px)+var(--shell-head,0px)+var(--shell-gap))] z-2 flex h-0 justify-center self-start"
     >
       {children}
     </div>

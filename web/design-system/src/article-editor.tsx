@@ -23,7 +23,7 @@ import { Placeholder } from "./placeholder";
 
 const frame = tv({
   slots: {
-    root: "box-border flex min-h-dvh flex-col bg-surface font-sans text-body text-text",
+    root: "box-border flex min-h-[calc(100dvh-var(--safe-top,0px))] flex-col bg-surface font-sans text-body text-text",
     // The head, the columns and the end row share one width, centred on the page.
     inner: "mx-auto box-border w-full max-w-[calc(var(--shell-column)+2*var(--shell-edge))] px-shell-edge",
     head: "flex items-center justify-between gap-entry-caption pt-entry-line",
@@ -54,7 +54,7 @@ const frame = tv({
         headEnd: "desktop:flex desktop:justify-between",
         caption: "desktop:flex",
         body: "desktop:grid-cols-2 desktop:gap-shell-gap-wide",
-        aside: "desktop:sticky desktop:top-0 desktop:grid desktop:self-start",
+        aside: "desktop:sticky desktop:top-[var(--safe-top,0px)] desktop:grid desktop:self-start",
       },
       false: {},
     },
