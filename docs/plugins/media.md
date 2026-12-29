@@ -12,6 +12,7 @@ Process and Remux stream both ways, which needs HTTP/2: the server speaks the Co
 gRPC, never JSON, over TLS with ALPN h2, or h2c on a Unix socket or plain TCP. The calls are half-duplex: the server
 sends a head and the body in chunks, then closes its side; the plugin then answers with its head, and with a part and
 its chunks for each output. Placeholder streams the same head and chunks, and the plugin answers with one message.
+Frame streams as Remux does, with one output.
 
 A chunk holds 1 MiB at most, and a message 2 MiB. The server does not trust the output: it detects the format of each
 one from its content, checks it with its own decoders and the same limits as an upload, and checks that it fits its
@@ -78,6 +79,25 @@ RemuxResponse.head; with OUTCOME_OK, it then sends the part OUTPUT_AV_BODY and i
 OUTPUT_AV_COVER and its chunks when the file embeds a cover picture (ID3 APIC, MP4 covr). The server reads the body
 up to limits.max_bytes, and the cover up to its own limit of an image.
 
+#### `Frame`
+
+```proto
+rpc Frame(stream FrameRequest) returns (stream FrameResponse);
+```
+
+Request: [`FrameRequest`](#framerequest). Response: [`FrameResponse`](#frameresponse).
+
+Frame makes a still image of a video: one frame that stands for it, the first or a better one near the start, turned
+as the video plays. The server makes the poster of a remote video that declares none from it, and its blurhash. It
+calls Frame in a job, never in a request, and only on a plugin of videos that declared DescribeResponse.frames, so
+implementing it is optional. The video comes from another server and passed no check but that of its size and its
+container (MP4 or WebM): its codec may be any, and OUTCOME_UNSUPPORTED_CODEC refuses it. It lasts
+plugin_media_video_timeout at most.
+
+The server sends FrameRequest.head first, then the file in chunks, then closes its side. The plugin answers
+FrameResponse.head; with OUTCOME_OK, it then sends the part OUTPUT_FRAME, a JPEG or a PNG, and its chunks. The frame
+is within head.box, and keeps the aspect ratio of the video. The server reads limits.max_bytes at most.
+
 #### `Describe`
 
 ```proto
@@ -110,6 +130,7 @@ No fields.
   the animated outputs.
 - `input_video_codecs` (repeated [`VideoCodec`](#videocodec), field 2): The video codecs that Remux converts to H.264, beyond H.264, VP8, VP9, and AV1, which it copies. A file of such a
   codec reaches Remux only from the plugin of videos that declared it, in an MP4 or a QuickTime movie.
+- `frames` (`bool`, field 3): Whether Frame is implemented. The server reads it from the plugin of videos only.
 
 ### `ProcessRequest`
 
@@ -209,6 +230,30 @@ The limits of a video or audio file, as the server's settings set them.
 - `outcome` ([`Outcome`](#outcome), field 1): Anything but a value below, an empty head included, is a temporary failure. With anything but OUTCOME_OK, the server
   reads no further. The server reads the kind, dimensions, duration, and codecs of the output itself.
 
+### `FrameRequest`
+
+- `head` ([`FrameHead`](#framehead), field 1, one of `message`): The first message, and only the first.
+- `chunk` (`bytes`, field 2, one of `message`): A piece of the file, 1 MiB at most, in order after the head.
+
+### `FrameHead`
+
+- `limits` ([`Limits`](#limits), field 1): The limits that the frame must pass, as an image.
+- `box` ([`Box`](#box), field 2): The box of the frame, which it is scaled down to fit.
+- `size` (`int64`, field 3): The length of the file, which the chunks add up to.
+
+### `FrameResponse`
+
+- `head` ([`FrameResult`](#frameresult), field 1, one of `message`): The first message, and only the first.
+- `part` ([`Part`](#part), field 2, one of `message`): The start of the frame, which its chunks follow.
+- `chunk` (`bytes`, field 3, one of `message`): A piece of the frame, 1 MiB at most.
+
+### `FrameResult`
+
+- `outcome` ([`Outcome`](#outcome), field 1): Anything but a value below, an empty head included, is a temporary failure. With anything but OUTCOME_OK, the server
+  reads no further.
+- `width` (`int32`, field 2): The dimensions of the video as it plays, after its rotation and before the frame is scaled.
+- `height` (`int32`, field 3)
+
 ### `Part`
 
 What one output is, before its chunks.
@@ -260,6 +305,7 @@ The outputs. Each one comes once at most.
 - `OUTPUT_ANIMATED_LARGE` = 6
 - `OUTPUT_AV_BODY` = 7: The file that Remux writes, in the container of its input.
 - `OUTPUT_AV_COVER` = 8: The cover picture embedded in the input of Remux, which the server checks as an image later.
+- `OUTPUT_FRAME` = 9: The still image that Frame makes of a video: a JPEG or a PNG.
 
 ### `Format`
 

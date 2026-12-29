@@ -512,6 +512,7 @@ CREATE TABLE remote_status_revisions (
 -- what it was recorded for (purpose), which sizes the media proxy's small variant (ADR-0005).
 -- The file itself is not fetched. owner_account_id copies media_files.owner_account_id.
 -- poster_media_id is the remote image that a video or audio file declares as its still (icon).
+-- poster_blob_key is the private blob of the small still that the server made of a video that declares none.
 CREATE TABLE remote_media (
   media_id TEXT NOT NULL PRIMARY KEY,
   owner_account_id TEXT NOT NULL,
@@ -525,7 +526,8 @@ CREATE TABLE remote_media (
   focus_x REAL CHECK (focus_x BETWEEN -1.0 AND 1.0),
   focus_y REAL CHECK (focus_y BETWEEN -1.0 AND 1.0),
   description TEXT,
-  poster_media_id TEXT
+  poster_media_id TEXT,
+  poster_blob_key TEXT
 ) STRICT;
 CREATE UNIQUE INDEX remote_media_owner_account_id_remote_url ON remote_media (owner_account_id, remote_url);
 CREATE INDEX remote_media_poster_media_id ON remote_media (poster_media_id) WHERE poster_media_id IS NOT NULL;

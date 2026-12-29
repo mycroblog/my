@@ -18,6 +18,10 @@ import (
 // cleanup deletes it as abandoned: far longer than an upload request or a processing job runs.
 const pendingBlobGrace = 24 * time.Hour
 
+// BlobDeletionDue is the time of a deletion that is due at once, for the repositories that release a
+// blob with the row that refers to it: the next cleanup deletes the blob.
+var BlobDeletionDue = time.Unix(0, 0).UTC()
+
 // errBlobAbandoned reports a blob that the cleanup deleted as abandoned before the row that
 // refers to it was recorded; the attempt that wrote it starts again under a new key.
 var errBlobAbandoned = errors.New("content: a blob being written was deleted as abandoned")

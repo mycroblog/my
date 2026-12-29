@@ -149,7 +149,7 @@ type HTTPRequest struct {
 	// URL is the absolute URL to request.
 	URL string
 	// Header holds the request headers. The client sets User-Agent (see Agent) and
-	// Accept-Encoding itself.
+	// Accept-Encoding itself: a request with a Range asks for the identity encoding.
 	Header http.Header
 	// Body is the request body, nil for none.
 	Body []byte

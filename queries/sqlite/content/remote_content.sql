@@ -18,12 +18,12 @@ ON CONFLICT (owner_account_id, remote_url) DO NOTHING;
 
 -- name: GetRemoteMediaByURL :one
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description, poster_media_id
+  blurhash, focus_x, focus_y, description, poster_media_id, poster_blob_key
 FROM remote_media WHERE owner_account_id = @owner_account_id AND remote_url = @remote_url;
 
 -- name: GetRemoteMedia :one
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description, poster_media_id
+  blurhash, focus_x, focus_y, description, poster_media_id, poster_blob_key
 FROM remote_media WHERE media_id = @media_id;
 
 -- SetRemoteMediaProbe sets the blurhash, width, and height that the server read from a remote
@@ -32,11 +32,20 @@ FROM remote_media WHERE media_id = @media_id;
 UPDATE remote_media SET blurhash = @blurhash, width = @width, height = @height
 WHERE media_id = @media_id AND blurhash IS NULL;
 
+-- SetRemoteMediaPoster sets the blob of the still that the server made of a remote video without
+-- one, and the blurhash and the dimensions of the video where its document declared none.
+-- name: SetRemoteMediaPoster :execrows
+UPDATE remote_media SET poster_blob_key = @poster_blob_key,
+  blurhash = COALESCE(blurhash, CAST(sqlc.narg(blurhash) AS TEXT)),
+  width = CASE WHEN width > 0 AND height > 0 THEN width ELSE CAST(sqlc.narg(width) AS INTEGER) END,
+  height = CASE WHEN width > 0 AND height > 0 THEN height ELSE CAST(sqlc.narg(height) AS INTEGER) END
+WHERE media_id = @media_id AND poster_blob_key IS NULL AND poster_media_id IS NULL;
+
 -- ListRemoteMedia returns the remote media files with an ID in @media_ids, for the images of a
 -- page of accounts.
 -- name: ListRemoteMedia :many
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description, poster_media_id
+  blurhash, focus_x, focus_y, description, poster_media_id, poster_blob_key
 FROM remote_media WHERE media_id IN (SELECT value FROM json_each(CAST(@media_ids AS TEXT))) ORDER BY media_id;
 
 -- name: UpsertRemoteMediaCache :exec

@@ -129,7 +129,7 @@ docker run --rm -v my_data:/data -v "$PWD":/backup busybox \
 ### Media in a bucket
 
 The `s3` and `gcs` blob stores keep every file as an object of the bucket `blob_s3_bucket` or `blob_gcs_bucket`, named by its key: the processed media under `media/`,
-the uploads as received under `uploads/`, and the cached remote files under `remote/`. The bucket stays private: the server reads the
+the uploads as received under `uploads/`, the cached remote files under `remote/`, and the posters the server made of remote videos under `posters/`. The bucket stays private: the server reads the
 files and serves them under `/media/`. An object appears only once it is written whole, so a copy taken while the server runs never holds
 half a file. Protect the bucket in three layers, from the cheapest to the safest.
 

@@ -9,6 +9,7 @@ package contract
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -46,9 +47,14 @@ type Case struct {
 	Skip func(Env) string
 	// Note, when set, says what a person still has to check after the case passes.
 	Note string
-	// Run returns what the plugin did wrong, or nil.
+	// Run returns what the plugin did wrong, or nil; notRun when what it checks is not there.
 	Run func(ctx context.Context, env Env) error
 }
+
+// notRun is the error of a case that found nothing to check: an optional part that the plugin does not declare.
+type notRun string
+
+func (r notRun) Error() string { return string(r) }
 
 // table holds the cases of each kind, which follow the common ones.
 var table = map[string][]Case{
@@ -128,7 +134,12 @@ func Run(ctx context.Context, k kind.Kind, env Env, report func(Result)) []Resul
 				continue
 			}
 		}
-		if err := c.Run(ctx, env); err != nil {
+		err := c.Run(ctx, env)
+		if reason, ok := errors.AsType[notRun](err); ok {
+			emit(Result{Case: c.Name, Outcome: Skip, Detail: string(reason)})
+			continue
+		}
+		if err != nil {
 			emit(Result{Case: c.Name, Outcome: Fail, Detail: err.Error()})
 			continue
 		}

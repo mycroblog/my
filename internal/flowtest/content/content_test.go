@@ -6,7 +6,9 @@ package content_test
 import (
 	"testing"
 
+	"github.com/mycroblog/my/internal/adapter/blob/fs"
 	sqlitecontent "github.com/mycroblog/my/internal/adapter/db/sqlite/content"
+	"github.com/mycroblog/my/internal/app/blob"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/flowtest"
 	"github.com/mycroblog/my/pkg/testkit/contenttest"
@@ -35,8 +37,17 @@ func TestMediaFlows(t *testing.T) {
 	t.Parallel()
 	contenttest.MediaFlows(t, func(t *testing.T, opts uow.Options) contenttest.MediaHarness {
 		db := flowtest.SQLite(t, opts)
-		return contenttest.MediaHarness{UnitOfWork: db, Media: sqlitecontent.NewMediaRepository(db), Statuses: sqlitecontent.NewStatusRepository(db)}
+		return contenttest.MediaHarness{UnitOfWork: db, Media: sqlitecontent.NewMediaRepository(db), Statuses: sqlitecontent.NewStatusRepository(db), NewFileBlobs: newFileBlobs}
 	})
+}
+
+func newFileBlobs(t *testing.T) blob.Store {
+	t.Helper()
+	s, err := fs.New(fs.Options{Dir: t.TempDir(), BaseURL: "https://social.example"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
 }
 
 func TestCustomEmojiFlows(t *testing.T) {

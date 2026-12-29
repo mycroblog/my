@@ -99,7 +99,7 @@ func (r *StatusRepository) EraseInteractionsBy(ctx context.Context, tx uow.Tx, a
 				return err
 			}
 			for _, id := range ids {
-				if _, err := q.DeleteUnreferencedRemoteMedia(ctx, id); err != nil {
+				if _, err := deleteUnreferencedRemoteMedia(ctx, q, id); err != nil {
 					return err
 				}
 				if err := q.DeleteRemoteMediaFile(ctx, id); err != nil {

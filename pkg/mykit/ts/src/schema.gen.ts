@@ -17305,7 +17305,8 @@ export interface components {
          *     file's `preview_url` is the poster it declared), `remote_url` its URL on the remote server,
          *     and `meta`, `blurhash`, and `type` what the remote server declared. An image declared
          *     without a blurhash gets one, and its undeclared width and height, once the instance has
-         *     read it in the background.
+         *     read it in the background. So does a `video` or `gifv` declared without a poster, with a
+         *     `preview_url`, on an instance that makes posters; elsewhere it stays without one.
          */
         MediaAttachment: {
             id: components["schemas"]["Id"];

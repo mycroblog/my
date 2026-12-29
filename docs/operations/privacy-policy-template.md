@@ -37,7 +37,7 @@ Review the policy when you change a setting below or a service, and after each u
 | Remote posts nothing here refers to | 90 days | `remote_status_retention_days` | 1-3650 | The post's publication |
 | Any remote post | No limit (`0`) | `remote_status_max_retention_days` | 0-3650 | The post's publication |
 | Remote posts only a relay brought | 7 days | `relay_status_retention_days` | 1-3650 | The post's publication |
-| Copies of remote media | 1 day, and none kept while `remote_media_policy` is `none` | `remote_media_cache_ttl_seconds`, `remote_media_policy` | 60-31536000 seconds | The fetch |
+| Copies of remote media | 1 day, and none kept while `remote_media_policy` is `none`, but for the posters a [`media_video` plugin](plugins.md#converting-media) makes of remote videos, which stay until the author's account is erased | `remote_media_cache_ttl_seconds`, `remote_media_policy` | 60-31536000 seconds | The fetch |
 | Translations of posts | 30 days | `translation_retention_days` | 1-3650 | The translation. Reading it does not extend the period, and it goes when the post is deleted |
 
 These are settings of the deployment ([configuration reference](../reference/configuration.md)), not instance settings:

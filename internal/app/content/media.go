@@ -102,6 +102,9 @@ type MediaDeps struct {
 	// Proxy signs the media proxy URLs that present remote media files (ADR-0005 §10);
 	// nil presents no remote file.
 	Proxy *MediaProxy
+	// Frames makes the posters of the remote videos that declare none (JobMakeRemotePoster); nil makes
+	// none.
+	Frames media.FrameMaker
 	// Review asks the hook media.check about each upload before its result is ready; nil asks
 	// nothing.
 	Review *MediaReview
@@ -130,6 +133,8 @@ type MediaService struct {
 	d MediaDeps
 	// prefetches holds the runs of JobPrefetchRemoteImage in progress.
 	prefetches chan struct{}
+	// posters holds the runs of JobMakeRemotePoster in progress.
+	posters chan struct{}
 }
 
 // NewMediaService returns a MediaService on d.
@@ -146,7 +151,9 @@ func NewMediaService(d MediaDeps) *MediaService {
 	if d.Logger == nil {
 		d.Logger = slog.Default()
 	}
-	return &MediaService{d: d, prefetches: make(chan struct{}, RemoteImagePrefetchConcurrency)}
+	return &MediaService{
+		d: d, prefetches: make(chan struct{}, RemoteImagePrefetchConcurrency), posters: make(chan struct{}, RemotePosterConcurrency),
+	}
 }
 
 // Limits returns the upload limits of images in effect.
@@ -164,6 +171,7 @@ func (s *MediaService) RegisterJobs(reg *queue.JobHandlerRegistry, sched *queue.
 	reg.Register(JobReprocess, s.handleReprocess)
 	reg.Register(JobProbeRemoteImage, s.handleProbeRemoteImage)
 	reg.Register(JobPrefetchRemoteImage, s.handlePrefetchRemoteImage)
+	reg.Register(JobMakeRemotePoster, s.handleMakeRemotePoster)
 	sched.Add(queue.Schedule{Name: JobCleanupMedia, Every: DefaultCleanupInterval, Job: queue.NewJob{Type: JobCleanupMedia}})
 	sched.Add(queue.Schedule{Name: JobPurgeReplacedMedia, Every: DefaultCleanupInterval, Job: queue.NewJob{Type: JobPurgeReplacedMedia}})
 }
@@ -771,7 +779,8 @@ func (s *MediaService) image(variants []content.MediaVariant) (Image, bool) {
 // the file itself as the medium and large variants, with the declared dimensions, and, for
 // a file that may be an image, the proxy's small still variant as the small one (ADR-0005 §10);
 // a video or audio file (gifv included) is its Media, with the still variants of its declared
-// poster (RemoteMedia.PosterMediaID) when it has one. It returns false when no proxy is
+// poster (RemoteMedia.PosterMediaID) when it has one, or the small still that the server made of it
+// (RemoteMedia.PosterBlobKey), the only one, for each size. It returns false when no proxy is
 // configured.
 func (s *MediaService) RemoteImage(m content.RemoteMedia) (Image, bool) {
 	if s.d.Proxy == nil {
@@ -783,8 +792,12 @@ func (s *MediaService) RemoteImage(m content.RemoteMedia) (Image, bool) {
 			URL: s.d.Proxy.URL(m.MediaID, ProxyFull), ContentType: m.DeclaredContentType, Width: m.Width, Height: m.Height,
 		}
 		img := Image{Media: &file}
-		if m.PosterMediaID != "" {
+		switch {
+		case m.PosterMediaID != "":
 			img.Still = s.remoteStill(content.RemoteMedia{MediaID: m.PosterMediaID})
+		case m.PosterBlobKey != "":
+			small := ImageVariant{URL: s.d.Proxy.URL(m.MediaID, ProxySmall)}
+			img.Still = ImageVariants{Small: small, Medium: small, Large: small}
 		}
 		return img, true
 	}

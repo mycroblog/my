@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"hash/crc32"
 	"image"
@@ -66,6 +67,11 @@ var mediaVideoCases = []Case{
 		Run:  mediaRemuxVideo,
 		// The server checks the container and its tracks; it cannot know every box that can hold metadata.
 		Note: "the output held neither the test location nor the tags; the plugin must remove every other form of metadata too",
+	},
+	{
+		Name: "frame",
+		Run:  mediaFrame,
+		Note: "the server checks the frame's shape, not its picture: look at the poster of a real video",
 	},
 }
 
@@ -225,7 +231,7 @@ func mediaRemuxVideo(ctx context.Context, env Env) error {
 	if err != nil {
 		return err
 	}
-	out, err := p.Remux(ctx, testMP4(), media.AVLimits{})
+	out, err := p.Remux(ctx, testMP4(false), media.AVLimits{})
 	if err != nil {
 		return describeCallError(env, err)
 	}
@@ -234,6 +240,31 @@ func mediaRemuxVideo(ctx context.Context, env Env) error {
 	}
 	if kept := keptMetadata(map[string][]byte{"remuxed": out.Data}); kept != "" {
 		return fmt.Errorf("the tags of the video came back: %s", kept)
+	}
+	return nil
+}
+
+// mediaFrame asks for a still of a video that its container turns by a quarter, when the plugin declares Frame.
+func mediaFrame(ctx context.Context, env Env) error {
+	p, err := mediaVideoProcessor(env)
+	if err != nil {
+		return err
+	}
+	switch ok, err := p.MakesFrames(ctx); {
+	case err != nil:
+		return describeCallError(env, err)
+	case !ok:
+		return notRun("the plugin does not declare frames, so remote videos without a poster get none")
+	}
+	f, err := p.MakeFrame(ctx, testMP4(true), media.Limits{}, media.DefaultSizes().Attachment.Small)
+	if errors.Is(err, media.ErrNoFrames) {
+		return fmt.Errorf("the plugin declares frames in Describe, and does not implement Frame")
+	}
+	if err != nil {
+		return describeCallError(env, err)
+	}
+	if f.Width != 48 || f.Height != 64 {
+		return fmt.Errorf("the dimensions are %d×%d, want 48×64: the matrix of the track turns the 64×48 video", f.Width, f.Height)
 	}
 	return nil
 }
@@ -411,8 +442,9 @@ var mp4Frames = []string{
 // testMP4 returns a 1-second 64 × 48 MP4 with its moov after its mdat, as cameras write it: a video track of 10 H.264
 // frames (avc1 with its avcC), a sound track of 5 AAC frames (mp4a with its esds), one sample per chunk, and user data
 // with videoLocation (©xyz) and an item list whose title holds locationMarker. A demuxer that reads the samples, as
-// FFmpeg does, reads it as a real camera's file.
-func testMP4() []byte {
+// FFmpeg does, reads it as a real camera's file. With turned, the matrix of the video track turns it a quarter clockwise,
+// as a phone held upright writes it, so that it plays as 48 × 64.
+func testMP4(turned bool) []byte {
 	ftyp := mp4Box("ftyp", []byte("isom\x00\x00\x02\x00isomiso2avc1mp41"))
 	const w, h, sampleRate = 64, 48, 8000
 	type track struct {
@@ -454,11 +486,16 @@ func testMP4() []byte {
 	for ti, t := range tracks {
 		duration := len(t.samples) * t.delta
 		size, volume := slices.Concat(zero, zero), []byte{1, 0, 0, 0}
+		trackMatrix := matrix
+		if t == video && turned {
+			// x' = h - y, y' = x
+			trackMatrix = slices.Concat(zero, be32(0x10000), zero, be32(-0x10000), make([]byte, 8), be32(h<<16), zero, be32(0x40000000))
+		}
 		if t == video {
 			size, volume = slices.Concat(be32(w<<16), be32(h<<16)), zero
 		}
 		tkhd := mp4Box("tkhd", []byte{0, 0, 0, 3}, zero, zero, be32(ti+1), zero, be32(duration*timescale/t.timescale),
-			make([]byte, 12), volume, matrix, size)
+			make([]byte, 12), volume, trackMatrix, size)
 		mdhd := mp4Box("mdhd", zero, zero, zero, be32(t.timescale), be32(duration), []byte{0x55, 0xC4, 0, 0})
 		hdlr := mp4Box("hdlr", zero, zero, []byte(t.handler), make([]byte, 12), []byte("handler\x00"))
 		stsz := slices.Concat(zero, zero, be32(len(t.samples)))

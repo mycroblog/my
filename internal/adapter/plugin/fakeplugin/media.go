@@ -6,7 +6,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"image"
+	"image/png"
 	"io"
+	"math"
 	"slices"
 	"time"
 
@@ -186,9 +189,9 @@ func (s *mediaServer) Remux(ctx context.Context, stream mediav1connect.MediaServ
 }
 
 // Describe implements mediav1connect.MediaServiceHandler with Options.MediaInputFormats and MediaVideoCodecs, in their
-// order. A format or codec without a value of the protocol goes as the unspecified value, which the server ignores.
+// order, and MediaFrames. A format or codec without a value of the protocol goes as the unspecified value, which the server ignores.
 func (s *mediaServer) Describe(ctx context.Context, _ *mediav1.DescribeRequest) (*mediav1.DescribeResponse, error) {
-	if s.o.MediaInputFormats == nil && s.o.MediaVideoCodecs == nil {
+	if s.o.MediaInputFormats == nil && s.o.MediaVideoCodecs == nil && !s.o.MediaFrames {
 		return nil, connect.NewError(connect.CodeUnimplemented, "this fake declares no input formats")
 	}
 	if done, err := s.misbehave(ctx, func() error { return nil }); done {
@@ -197,7 +200,7 @@ func (s *mediaServer) Describe(ctx context.Context, _ *mediav1.DescribeRequest) 
 		}
 		return &mediav1.DescribeResponse{}, nil
 	}
-	res := &mediav1.DescribeResponse{}
+	res := &mediav1.DescribeResponse{Frames: s.o.MediaFrames}
 	for _, f := range s.o.MediaInputFormats {
 		res.InputFormats = append(res.InputFormats, mediaFormats[f])
 	}
@@ -265,6 +268,113 @@ func (s *mediaServer) Placeholder(ctx context.Context, stream mediav1connect.Med
 	}
 	return &mediav1.PlaceholderResponse{
 		Outcome: mediav1.Outcome_OUTCOME_OK, Width: int32(out.Width), Height: int32(out.Height), Blurhash: out.Blurhash, //nolint:gosec // test sizes
+	}, nil
+}
+
+// FrameAnswer is what the fake answers Frame: the dimensions of its head, and the parts that follow, as they are.
+type FrameAnswer struct {
+	// Width and Height are the dimensions of the video.
+	Width, Height int
+	Parts         []FramePart
+}
+
+// FramePart is one output of a FrameAnswer, a frame when Output is zero, with what its part declares.
+type FramePart struct {
+	Output        mediav1.Output
+	Format        media.Format
+	Width, Height int
+	Data          []byte
+}
+
+// Frame implements mediav1connect.MediaServiceHandler with Options.MediaFrame, or with a gray PNG of the dimensions that
+// the processor of Options.Media reads.
+func (s *mediaServer) Frame(ctx context.Context, stream mediav1connect.MediaServiceFrameServerStream) error {
+	if s.o.Media == nil || !s.o.MediaFrames || s.o.MediaFrameUnimplemented {
+		return connect.NewError(connect.CodeUnimplemented, "this fake makes no frames")
+	}
+	first, err := stream.Receive()
+	if err != nil {
+		return err
+	}
+	head := first.GetHead()
+	if head == nil {
+		return connect.NewError(connect.CodeInvalidArgument, "the first message is not the head")
+	}
+	data, err := readBody(head.GetSize(), func() ([]byte, error) {
+		req, err := stream.Receive()
+		if err != nil {
+			return nil, err
+		}
+		chunk, ok := req.GetMessage().(*mediav1.FrameRequest_Chunk)
+		if !ok {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "a second head")
+		}
+		return chunk.Chunk, nil
+	})
+	if err != nil {
+		return err
+	}
+	if done, err := s.misbehave(ctx, func() error { return stream.Send(&mediav1.FrameResponse{}) }); done {
+		return err
+	}
+	answer := s.o.MediaFrame
+	if answer == nil {
+		answer = func(video []byte, box media.Box) (FrameAnswer, error) { return s.grayFrame(ctx, video, box) }
+	}
+	out, err := answer(data, mediaBox(head.GetBox()))
+	if err != nil {
+		return stream.Send(&mediav1.FrameResponse{Message: &mediav1.FrameResponse_Head{Head: &mediav1.FrameResult{Outcome: mediaOutcome(err)}}})
+	}
+	if err := stream.Send(&mediav1.FrameResponse{Message: &mediav1.FrameResponse_Head{Head: &mediav1.FrameResult{
+		Outcome: mediav1.Outcome_OUTCOME_OK, Width: int32(out.Width), Height: int32(out.Height), //nolint:gosec // test sizes
+	}}}); err != nil {
+		return err
+	}
+	for _, p := range out.Parts {
+		part := &mediav1.Part{
+			Output: p.Output, Format: mediaFormats[p.Format], Size: s.declared(len(p.Data)),
+			Width: int32(p.Width), Height: int32(p.Height), //nolint:gosec // test sizes
+		}
+		if part.Output == mediav1.Output_OUTPUT_UNSPECIFIED {
+			part.Output = mediav1.Output_OUTPUT_FRAME
+		}
+		if err := sendOutput(part, p.Data,
+			func(p *mediav1.Part) error {
+				return stream.Send(&mediav1.FrameResponse{Message: &mediav1.FrameResponse_Part{Part: p}})
+			},
+			func(c []byte) error {
+				return stream.Send(&mediav1.FrameResponse{Message: &mediav1.FrameResponse_Chunk{Chunk: c}})
+			}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// grayFrame answers Frame with a gray PNG of the shape of video within box.
+func (s *mediaServer) grayFrame(ctx context.Context, video []byte, box media.Box) (FrameAnswer, error) {
+	probe, err := s.o.Media.InspectAV(ctx, video, media.AVLimits{})
+	if err != nil {
+		return FrameAnswer{}, err
+	}
+	scale := 1.0
+	if box.MaxPixels > 0 {
+		scale = min(scale, math.Sqrt(float64(box.MaxPixels)/float64(probe.Width*probe.Height)))
+	} else if box.Width > 0 && box.Height > 0 {
+		scale = min(scale, float64(box.Width)/float64(probe.Width), float64(box.Height)/float64(probe.Height))
+	}
+	w, h := max(1, int(float64(probe.Width)*scale)), max(1, int(float64(probe.Height)*scale))
+	img := image.NewGray(image.Rect(0, 0, w, h))
+	for i := range img.Pix {
+		img.Pix[i] = 128
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		return FrameAnswer{}, err
+	}
+	return FrameAnswer{
+		Width: probe.Width, Height: probe.Height,
+		Parts: []FramePart{{Format: media.FormatPNG, Width: w, Height: h, Data: buf.Bytes()}},
 	}, nil
 }
 

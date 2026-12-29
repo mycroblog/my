@@ -71,6 +71,14 @@ type Options struct {
 	MediaVideoCodecs []string
 	// MediaKeepCodec makes Remux send a video of a declared codec back as it came, as a plugin that forgot to convert it.
 	MediaKeepCodec bool
+	// MediaFrames makes Describe of the media kind declare Frame, which answers a gray PNG of the dimensions that Media
+	// reads of the video, scaled down to the box. Without it Frame answers unimplemented.
+	MediaFrames bool
+	// MediaFrame, when set, is what Frame answers instead, as it is, so that a test can make the fake break the contract; an
+	// error of the media port goes as its outcome.
+	MediaFrame func(video []byte, box media.Box) (FrameAnswer, error)
+	// MediaFrameUnimplemented makes Frame answer unimplemented although MediaFrames declares it.
+	MediaFrameUnimplemented bool
 	// KeyManager is the key store behind the fake's key manager kind, whose answers it hands on as they are, so that a test
 	// can make the fake break the contract. Its key IDs are the plugin's own, without the server's prefix, and an error that
 	// is no result of the port fails the call. Without it the fake does not serve the kind.

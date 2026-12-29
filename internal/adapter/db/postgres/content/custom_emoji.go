@@ -272,11 +272,11 @@ func (r *CustomEmojiRepository) PurgeRemoteEmoji(ctx context.Context, tx uow.Tx,
 		}
 	}
 	for _, id := range mediaIDs {
-		n, err := q.DeleteUnreferencedRemoteMedia(ctx, id)
+		deleted, err := deleteUnreferencedRemoteMedia(ctx, q, id)
 		if err != nil {
 			return false, postgres.Wrap(err, "delete remote emoji image")
 		}
-		if n > 0 {
+		if deleted {
 			if err := q.DeleteRemoteMediaFile(ctx, id); err != nil {
 				return false, postgres.Wrap(err, "delete remote emoji image")
 			}

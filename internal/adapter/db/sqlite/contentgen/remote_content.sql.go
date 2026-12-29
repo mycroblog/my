@@ -189,7 +189,7 @@ func (q *Queries) GetPollStatus(ctx context.Context, pollID string) (string, err
 
 const getRemoteMedia = `-- name: GetRemoteMedia :one
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description, poster_media_id
+  blurhash, focus_x, focus_y, description, poster_media_id, poster_blob_key
 FROM remote_media WHERE media_id = ?1
 `
 
@@ -210,13 +210,14 @@ func (q *Queries) GetRemoteMedia(ctx context.Context, mediaID string) (RemoteMed
 		&i.FocusY,
 		&i.Description,
 		&i.PosterMediaID,
+		&i.PosterBlobKey,
 	)
 	return i, err
 }
 
 const getRemoteMediaByURL = `-- name: GetRemoteMediaByURL :one
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description, poster_media_id
+  blurhash, focus_x, focus_y, description, poster_media_id, poster_blob_key
 FROM remote_media WHERE owner_account_id = ?1 AND remote_url = ?2
 `
 
@@ -242,6 +243,7 @@ func (q *Queries) GetRemoteMediaByURL(ctx context.Context, arg GetRemoteMediaByU
 		&i.FocusY,
 		&i.Description,
 		&i.PosterMediaID,
+		&i.PosterBlobKey,
 	)
 	return i, err
 }
@@ -851,7 +853,7 @@ func (q *Queries) ListPollVotesOfAccount(ctx context.Context, arg ListPollVotesO
 
 const listRemoteMedia = `-- name: ListRemoteMedia :many
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description, poster_media_id
+  blurhash, focus_x, focus_y, description, poster_media_id, poster_blob_key
 FROM remote_media WHERE media_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT))) ORDER BY media_id
 `
 
@@ -880,6 +882,7 @@ func (q *Queries) ListRemoteMedia(ctx context.Context, mediaIds string) ([]Remot
 			&i.FocusY,
 			&i.Description,
 			&i.PosterMediaID,
+			&i.PosterBlobKey,
 		); err != nil {
 			return nil, err
 		}
@@ -915,6 +918,38 @@ func (q *Queries) LockRemoteMediaCache(ctx context.Context, url string) (RemoteM
 		&i.LastAccessedAt,
 	)
 	return i, err
+}
+
+const setRemoteMediaPoster = `-- name: SetRemoteMediaPoster :execrows
+UPDATE remote_media SET poster_blob_key = ?1,
+  blurhash = COALESCE(blurhash, CAST(?2 AS TEXT)),
+  width = CASE WHEN width > 0 AND height > 0 THEN width ELSE CAST(?3 AS INTEGER) END,
+  height = CASE WHEN width > 0 AND height > 0 THEN height ELSE CAST(?4 AS INTEGER) END
+WHERE media_id = ?5 AND poster_blob_key IS NULL AND poster_media_id IS NULL
+`
+
+type SetRemoteMediaPosterParams struct {
+	PosterBlobKey sql.NullString
+	Blurhash      sql.NullString
+	Width         sql.NullInt64
+	Height        sql.NullInt64
+	MediaID       string
+}
+
+// SetRemoteMediaPoster sets the blob of the still that the server made of a remote video without
+// one, and the blurhash and the dimensions of the video where its document declared none.
+func (q *Queries) SetRemoteMediaPoster(ctx context.Context, arg SetRemoteMediaPosterParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setRemoteMediaPoster,
+		arg.PosterBlobKey,
+		arg.Blurhash,
+		arg.Width,
+		arg.Height,
+		arg.MediaID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const setRemoteMediaProbe = `-- name: SetRemoteMediaProbe :execrows

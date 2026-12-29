@@ -305,6 +305,11 @@ func (c *Client) do(ctx context.Context, r *kernel.HTTPRequest) (*kernel.HTTPRes
 	// The transport asks for gzip and decompresses it only when the caller does not set
 	// Accept-Encoding, and the body limit must apply to the decompressed size.
 	req.Header.Del("Accept-Encoding")
+	if req.Header.Get("Range") != "" {
+		// The transport asks for no encoding with a Range, which leaves the choice to the server;
+		// the bytes of a range are those of the file only without one.
+		req.Header.Set("Accept-Encoding", "identity")
+	}
 	// The trace context never leaves for a remote server (ADR-0055 §15).
 	req.Header.Del("Traceparent")
 	req.Header.Del("Tracestate")
