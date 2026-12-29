@@ -99,6 +99,7 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_config_dir` | `/etc/my` | The configuration, the environment file, and the secrets |
 | `my_data_dir` | `/var/lib/my` | The working directory, with the SQLite database `my.db` and the media in `blobs` |
 | `my_backup_dir` | `/var/backups/my` | Where an upgrade writes the archive of `my_data_dir` it takes first |
+| `my_keep_releases` | `3` | How many releases, and the backups of how many upgrades, stay after an upgrade; `0` keeps all ([Upgrade](#upgrade)) |
 | `my_upgrade_dry_run` | `false` | `true` prints what the upgrade to `my_version` would do and changes nothing else ([Upgrade](#upgrade)) |
 | `my_upgrade_maintenance` | `false` | `true` enters the maintenance mode for an upgrade that does not need it ([Upgrade](#upgrade)) |
 | `my_upgrade_allow_destructive` | `false` | `true` runs `my upgrade -allow-destructive`, for an upgrade whose plan drops a table or a column on purpose ([Upgrade](#upgrade)) |
@@ -318,8 +319,8 @@ the host's directories.
 | `/etc/my/secrets/` | One file per secret, readable only by `my` |
 | `/etc/my/credentials/` | The files of `my_credential_files`, readable only by `my` |
 | `/usr/local/sbin/my` | Runs a command of `my` as the service does, with its user, configuration and working directory: `sudo my tls status`, `sudo my admin ...` ([admin CLI](admin-cli.md)). `MY_BINARY` names another binary, such as a release that does not run yet |
-| `/opt/my/releases/<version>/` | Each installed release, with its archive next to it |
-| `/var/backups/my/` | The archives that upgrades take |
+| `/opt/my/releases/<version>/` | The last releases installed, with their archives next to them (`my_keep_releases`) |
+| `/var/backups/my/` | The archives and dumps that the last upgrades took (`my_keep_releases`) |
 
 The server logs to the journal: `journalctl -u my` (and `-u my-worker`, `-u my-sfu` with `my_sfu`).
 
@@ -353,6 +354,9 @@ Set `my_upgrade_maintenance: true` (or `-e my_upgrade_maintenance=true`) to ente
    consistent, and a media file that goes meanwhile is left out.
 3. Runs `my upgrade` of the new release.
 4. Points `/opt/my/current` at the new release, removes the drop-in, restarts once, and waits until `/readyz` answers `200`.
+5. Removes the older releases and the backups of the older upgrades. The last 3 of each stay, among them the running
+   release and the one before it; `my_keep_releases` sets another number, and `0` keeps all. A run that fails before
+   this step removes nothing. To keep a backup for longer, copy it elsewhere before the upgrade.
 
 The maintenance mode serves plain HTTP on `listen`, or `:8080` when `listen` is unset, whatever `tls` says, so with
 `tls = acme` nothing answers on port 443 during the upgrade
