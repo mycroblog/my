@@ -684,7 +684,7 @@ Prometheus kann den Node Exporter nicht abrufen, daher können die Host-Alarme u
 
 **Behebe** es, indem du ihn neu startest (`sudo systemctl restart prometheus-node-exporter`) oder das Playbook erneut ausführst.
 
-<!-- source: myhostdiskalmostfull 249c42228947 -->
+<!-- source: myhostdiskalmostfull 2de7c1e5c168 -->
 ### MyHostDiskAlmostFull
 
 Ein Dateisystem des Hosts hat weniger als 10 % freien Platz. Wenn die Platte voll ist, hören PostgreSQL oder SQLite auf zu schreiben, und
@@ -694,7 +694,8 @@ Prüfe:
 
 - `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`: was den Platz belegt.
 - Die Datenbank (`my_db_size_bytes`), die Medien im Datenverzeichnis, die Logs (`journalctl --disk-usage`) und die
-  Archive, die Upgrades im Backup-Verzeichnis hinterlassen (`/var/backups/my` mit dem Ansible-Playbook).
+  Archive, die Upgrades im Backup-Verzeichnis hinterlassen (`/var/backups/my` mit dem Ansible-Playbook, das standardmäßig die
+  der letzten 3 Upgrades behält).
 
 Behebe:
 

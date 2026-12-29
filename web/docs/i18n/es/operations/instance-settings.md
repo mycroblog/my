@@ -671,7 +671,7 @@ echo '{"tokens":[]}' | my instance theme set && my instance theme publish   # ba
 }
 ```
 
-<!-- source: logo-and-icon 1269b80d7ad5 -->
+<!-- source: logo-and-icon 49b2200bf534 -->
 ## Logotipo e icono
 
 Además de la miniatura y la imagen de vista previa, la instancia puede tener su propio icono, logotipo y logotipo oscuro, cada uno subido como un SVG.
@@ -707,7 +707,7 @@ Hasta que se define uno, se usan las imágenes integradas de mycroblog, y borrar
   Los archivos de revisiones anteriores permanecen, así que los correos ya enviados conservan su logotipo.
 - Con un icono definido, el shell HTML enlaza sus favicons PNG, su SVG y su `apple-touch-icon` de 180 px, el Web App Manifest enumera
   sus iconos de 512 px, 192 px, maskable y SVG en ese orden (otros servidores del fediverso toman el primero como el icono de este servidor),
-  y `/apple-touch-icon.png` devuelve la versión de 180 px. El ETag del shell cambia con las imágenes, y la caché compartida del shell
+  y `/apple-touch-icon.png` devuelve la versión de 180 px, y `/favicon.ico`, las de 32 y 48 px. El ETag del shell cambia con las imágenes, y la caché compartida del shell
   dura unos minutos como con el tema. Una aplicación instalada recoge un icono nuevo en Android cuando Chrome comprueba el manifiesto la próxima vez;
   en los equipos de escritorio la aplicación conserva su icono antiguo hasta que se instala de nuevo.
 - `GET /api/v1/instance` devuelve `icon`, `logo` y `logo_dark` con la URL del SVG, la URL y el tamaño de cada versión PNG

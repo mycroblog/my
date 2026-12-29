@@ -685,7 +685,7 @@ Prometheus ne peut pas collecter le node exporter : les alertes de l’hôte c
 
 **Corrigez** en le redémarrant (`sudo systemctl restart prometheus-node-exporter`), ou en exécutant de nouveau le playbook.
 
-<!-- source: myhostdiskalmostfull 249c42228947 -->
+<!-- source: myhostdiskalmostfull 2de7c1e5c168 -->
 ### MyHostDiskAlmostFull
 
 Un système de fichiers de l’hôte a moins de 10 % d’espace libre. Quand le disque est plein, PostgreSQL ou SQLite cesse d’écrire et
@@ -695,7 +695,8 @@ le serveur tombe en panne.
 
 - `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail` : ce qui occupe l’espace.
 - La base de données (`my_db_size_bytes`), les médias sous le répertoire de données, les journaux (`journalctl --disk-usage`) et les
-  archives que les mises à niveau laissent dans le répertoire de sauvegarde (`/var/backups/my` avec le playbook Ansible).
+  archives que les mises à niveau laissent dans le répertoire de sauvegarde (`/var/backups/my` avec le playbook Ansible, qui conserve par défaut
+  celles des 3 dernières mises à niveau).
 
 Correction :
 

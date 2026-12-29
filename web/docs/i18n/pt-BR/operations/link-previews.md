@@ -211,10 +211,10 @@ Quando os dados de Open Graph, X Card e JSON-LD de uma página não dão título
 - A requisição respeita tudo o que vem abaixo, como a requisição de uma página: ações de domínio, regras em um domínio, `robots.txt` e os limites por host. Quando um deles interrompeu a página, o servidor não pergunta ao oEmbed no lugar dela.
 - Uma página que proíbe a imagem dela nas suas diretivas também não recebe nenhuma do oEmbed, e `noimageindex` no `X-Robots-Tag` da resposta deixa de fora a miniatura. `nosnippet` em qualquer um dos dois deixa de fora o texto citado.
 
-<!-- source: missing-images-and-refetches 36ac266ef951 -->
+<!-- source: missing-images-and-refetches 7fce7409d9d8 -->
 ### Imagens ausentes e novas buscas
 
-- Uma imagem que não pode ser buscada por um motivo passageiro (a conexão, um tempo esgotado ou um `5xx` diferente de `503`, que [pausa o host](#limits-per-host)) deixa o cartão sem ela no início. O job tenta só a imagem de novo após 1 minuto, 10 minutos e 1 hora, e então termina; ele não se torna um job com falha.
+- Uma imagem que não pode ser buscada por um motivo passageiro (a conexão, um tempo esgotado ou um `5xx` diferente de `503`, que [pausa o host](#limits-per-host)) deixa o cartão sem ela no início. O job tenta só a imagem de novo após 1 minuto e 10 minutos, e então termina; ele não se torna um job com falha.
 - Um cartão é buscado de novo quando uma nova publicação linka a URL dele 14 dias depois da última busca, ou 24 horas depois quando o cartão não tem imagem.
 - Para buscar um cartão antes disso, [peça a busca](#fetching-a-card-again).
 
@@ -240,7 +240,7 @@ A API de administração é `POST /api/v1/admin/link_cards/refetch` com a `url`,
 Ela diz o que este servidor faz, a partir de `link_cards` e `link_cards_ignore_robots_txt`, e mostra o contato da instância (`contact_account`, `contact_email`). Defina um contato, para que um site tenha a quem pedir: sem um, a página diz que este servidor não publica nenhum.
 Com `link_cards_ignore_robots_txt` ativado, a página diz que um site não pode recusar este servidor no `robots.txt`.
 
-<!-- source: robotstxt ecbae1d0d4a9 -->
+<!-- source: robotstxt e3a29533cf0d -->
 ### robots.txt
 
 O nome em `robots.txt` é `my-linkcard`, em qualquer caixa. Sem um grupo com esse nome, o grupo `*` se aplica, como diz a RFC 9309. `Allow`, `Disallow`, `*` e `$` são lidos, com a correspondência mais longa vencendo e `Allow` vencendo um empate; `Crawl-delay` e outros registros não são lidos.
@@ -254,7 +254,7 @@ O `robots.txt` é lido até 512 KiB em 10 segundos, e o que foi lido de um arqui
 | Mais de 5 redirecionamentos | Sem arquivo: busca | 24 horas |
 
 - A URL da página é verificada antes de ser requisitada, qualquer que seja a visibilidade da publicação. O mesmo vale para cada URL para a qual ela redireciona, contra o `robots.txt` da origem dessa URL, e um redirecionamento para uma URL recusada termina ali: o servidor não a requisita e não cria cartão.
-- Uma URL que o `robots.txt` proíbe não é buscada de novo por 24 horas, como qualquer outra falha de uma página. Quando o arquivo apenas não pôde ser lido, o servidor tenta a página de novo uma hora depois, até o limite de tentativas do job, e então deixa a publicação sem cartão. O erro do job informa o status ou a falha de rede.
+- Uma URL que o `robots.txt` proíbe não é buscada de novo por 24 horas, como qualquer outra falha de uma página. Quando o arquivo apenas não pôde ser lido, o servidor tenta a página de novo uma hora depois, 3 vezes no total, e então deixa a publicação sem cartão. O erro do job informa o status ou a falha de rede.
 - Uma imagem é verificada do mesmo modo contra a sua própria origem. Uma imagem proibida deixa um cartão sem imagem. Quando o arquivo apenas não pôde ser lido, uma imagem registrada antes permanece, e uma imagem nova fica de fora até a próxima nova busca.
 - Uma [nova busca](#missing-images-and-refetches) remove o cartão quando o `robots.txt` proíbe a URL dele. Quando o arquivo apenas não pôde ser lido, o cartão permanece.
 - O servidor não percorre os seus cartões para verificá-los de novo, então um site que muda as suas regras perde um cartão na próxima nova busca desse cartão.

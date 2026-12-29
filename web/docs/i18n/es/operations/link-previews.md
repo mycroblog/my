@@ -223,10 +223,10 @@ Cuando los datos de Open Graph, X Card y JSON-LD de una página no dan título o
 - La petición respeta todo lo que sigue, igual que la petición de una página: acciones sobre dominios, reglas sobre un dominio, `robots.txt` y los límites por host. Cuando una de ellas detuvo la página, el servidor no pregunta a oEmbed en su lugar.
 - Una página que prohíbe su imagen en sus directivas tampoco recibe ninguna de oEmbed, y `noimageindex` en el `X-Robots-Tag` de la respuesta deja fuera su miniatura. `nosnippet` en cualquiera de las dos deja fuera el texto citado.
 
-<!-- source: missing-images-and-refetches 36ac266ef951 -->
+<!-- source: missing-images-and-refetches 7fce7409d9d8 -->
 ### Imágenes que faltan y nuevas obtenciones
 
-- Una imagen que no se puede obtener por un motivo pasajero (la conexión, un tiempo de espera agotado o un `5xx` distinto de `503`, que [pausa el host](#limits-per-host)) deja al principio la tarjeta sin ella. El trabajo vuelve a intentar solo la imagen tras 1 minuto, 10 minutos y 1 hora, y después termina; no se convierte en un trabajo fallido.
+- Una imagen que no se puede obtener por un motivo pasajero (la conexión, un tiempo de espera agotado o un `5xx` distinto de `503`, que [pausa el host](#limits-per-host)) deja al principio la tarjeta sin ella. El trabajo vuelve a intentar solo la imagen tras 1 minuto y 10 minutos, y después termina; no se convierte en un trabajo fallido.
 - Una tarjeta se obtiene de nuevo cuando una publicación nueva enlaza su URL 14 días después de la última obtención, o 24 horas después cuando la tarjeta no tiene imagen.
 - Para obtener una tarjeta antes de eso, [pídelo](#fetching-a-card-again).
 
@@ -252,7 +252,7 @@ La API de administración es `POST /api/v1/admin/link_cards/refetch` con la `url
 Dice lo que hace este servidor, a partir de `link_cards` y `link_cards_ignore_robots_txt`, y muestra el contacto de la instancia (`contact_account`, `contact_email`). Define un contacto, para que un sitio tenga dónde preguntar: sin él, la página dice que este servidor no publica ninguno.
 Con `link_cards_ignore_robots_txt` activado, la página dice que un sitio no puede rechazar a este servidor en `robots.txt`.
 
-<!-- source: robotstxt ecbae1d0d4a9 -->
+<!-- source: robotstxt e3a29533cf0d -->
 ### robots.txt
 
 El nombre en `robots.txt` es `my-linkcard`, en mayúsculas o minúsculas. Sin un grupo con ese nombre, se aplica el grupo `*`, como indica la RFC 9309. Se leen `Allow`, `Disallow`, `*` y `$`, gana la coincidencia más larga y `Allow` gana un empate; `Crawl-delay` y otros registros no se leen.
@@ -266,7 +266,7 @@ El nombre en `robots.txt` es `my-linkcard`, en mayúsculas o minúsculas. Sin un
 | Más de 5 redirecciones | Sin archivo: obtiene la página | 24 horas |
 
 - La URL de la página se comprueba antes de solicitarla, sea cual sea la visibilidad de la publicación. Lo mismo ocurre con cada URL a la que redirige, contra el `robots.txt` del origen de esa URL, y una redirección a una URL rechazada termina ahí: el servidor no la solicita y no crea tarjeta.
-- Una URL que `robots.txt` no permite no se vuelve a obtener durante 24 horas, como cualquier otro fallo de una página. Cuando el archivo solo no se pudo leer, el servidor vuelve a intentar la página una hora después, hasta el límite de intentos del trabajo, y después deja la publicación sin tarjeta. El error del trabajo indica el estado o el fallo de red.
+- Una URL que `robots.txt` no permite no se vuelve a obtener durante 24 horas, como cualquier otro fallo de una página. Cuando el archivo solo no se pudo leer, el servidor vuelve a intentar la página una hora después, 3 veces en total, y después deja la publicación sin tarjeta. El error del trabajo indica el estado o el fallo de red.
 - Una imagen se comprueba de la misma manera contra su propio origen. Una imagen no permitida deja una tarjeta sin imagen. Cuando el archivo solo no se pudo leer, se mantiene una imagen registrada antes y una imagen nueva se omite hasta la siguiente nueva obtención.
 - Una [nueva obtención](#missing-images-and-refetches) elimina la tarjeta cuando `robots.txt` no permite su URL. Cuando el archivo solo no se pudo leer, la tarjeta se mantiene.
 - El servidor no recorre sus tarjetas para volver a comprobarlas, así que un sitio que cambia sus reglas pierde una tarjeta en la siguiente nueva obtención de esa tarjeta.

@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 密钥加密密钥除了放在保险库（vault）中，还要与数据库备份分开保管：恢复后的数据库需要它（[管理密钥加密密钥](key-management.md)）。
 
-<!-- source: variables 7630b2154b05 -->
+<!-- source: variables f810b9ea5ce9 -->
 ## 变量
 
 `my_version`、`my_host` 和 `my_kek` 是必需的；缺少它们时，运行会立即停止。
@@ -92,6 +92,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_config_dir` | `/etc/my` | 配置、环境文件和机密 |
 | `my_data_dir` | `/var/lib/my` | 工作目录，其中有 SQLite 数据库 `my.db` 和 `blobs` 中的媒体 |
 | `my_backup_dir` | `/var/backups/my` | 升级时先为 `my_data_dir` 制作的归档的存放位置 |
+| `my_keep_releases` | `3` | 升级后保留多少个版本，以及多少次升级的备份；`0` 表示全部保留（[升级](#upgrade)） |
 | `my_upgrade_dry_run` | `false` | `true` 会打印升级到 `my_version` 将会做的事，不做其他任何更改（[升级](#upgrade)） |
 | `my_upgrade_maintenance` | `false` | `true` 会让不需要维护模式的升级也进入维护模式（[升级](#upgrade)） |
 | `my_upgrade_allow_destructive` | `false` | 设为 `true` 时运行 `my upgrade -allow-destructive`，用于计划有意删除表或列的升级（[升级](#upgrade)） |
@@ -217,7 +218,7 @@ my_credential_files:
 
 Google Cloud Storage 也可以通过 HMAC 密钥应答 S3 API：`blob: s3`、`blob_s3_endpoint: https://storage.googleapis.com`，并把 HMAC 密钥用作 `blob_s3_access_key_id` 和 `blob_s3_secret_access_key`（[`blob`](../reference/configuration.md#blob)）。请用云自己的工具备份存储桶（[存储桶中的媒体](backup.md#media-in-a-bucket)）：升级只会归档主机上的目录。
 
-<!-- source: on-the-host 874027680af0 -->
+<!-- source: on-the-host eb581195c35a -->
 ## 在主机上
 
 | 路径 | 说明 |
@@ -229,12 +230,12 @@ Google Cloud Storage 也可以通过 HMAC 密钥应答 S3 API：`blob: s3`、`bl
 | `/etc/my/secrets/` | 每个机密一个文件，只有 `my` 能读取 |
 | `/etc/my/credentials/` | `my_credential_files` 的文件，只有 `my` 能读取 |
 | `/usr/local/sbin/my` | 像服务那样运行 `my` 的命令，使用它的用户、配置和工作目录：`sudo my tls status`、`sudo my admin ...`（[管理员 CLI](admin-cli.md)）。`MY_BINARY` 可以指定另一个二进制文件，例如尚未运行的版本 |
-| `/opt/my/releases/<version>/` | 每个已安装的版本，压缩包就在它旁边 |
-| `/var/backups/my/` | 升级所制作的归档 |
+| `/opt/my/releases/<version>/` | 最近安装的版本，压缩包就在它们旁边（`my_keep_releases`） |
+| `/var/backups/my/` | 最近几次升级所制作的归档和转储（`my_keep_releases`） |
 
 服务器把日志写入 journal：`journalctl -u my`（配合 `my_sfu` 时还有 `-u my-worker` 和 `-u my-sfu`）。
 
-<!-- source: upgrade 273d01303d47 -->
+<!-- source: upgrade ea31bb2ae55b -->
 ## 升级
 
 请阅读发布说明，然后把 `my_version` 改为新版本（[跳过版本](database.md#skipping-releases)说明哪些版本可以跳过），并检查升级会做什么。下面的命令会用已安装的配置运行新版本的 `my upgrade -dry-run`，打印它将应用的 SQL 和将运行的数据升级步骤，不做其他任何更改：
@@ -256,6 +257,7 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 2. 把 `my_data_dir`（含 SQLite 数据库和媒体）归档为 `/var/backups/my/my-<previous>-to-<new>.tar.gz`，并转储 PostgreSQL。不进入维护模式时，转储仍然是一致的，而在此期间被删除的媒体文件不会被归档。
 3. 运行新版本的 `my upgrade`。
 4. 让 `/opt/my/current` 指向新版本，移除 drop-in，重启一次，并等到 `/readyz` 返回 `200`。
+5. 删除较旧的版本和较早升级的备份。两者各保留最近 3 个，其中包括正在运行的版本和它的前一个版本；`my_keep_releases` 可设置其他数量，`0` 表示全部保留。在这一步之前失败的运行不会删除任何内容。要更久地保留某个备份，请在升级前将它复制到别处。
 
 无论 `tls` 如何设置，维护模式都会在 `listen`（未设置 `listen` 时为 `:8080`）上提供纯 HTTP，所以在 `tls = acme` 时，升级期间 443 端口上没有任何应答（[由服务器提供 HTTPS](running.md#serving-https-from-the-server)）；使用 [Caddy](#caddy) 时，则由维护页面应答。
 

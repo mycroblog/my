@@ -651,7 +651,7 @@ echo '{"tokens":[]}' | my instance theme set && my instance theme publish   # ba
 }
 ```
 
-<!-- source: logo-and-icon 1269b80d7ad5 -->
+<!-- source: logo-and-icon 49b2200bf534 -->
 ## Logo und Symbol
 
 Neben dem Vorschaubild und dem Link-Vorschaubild kann der Server ein eigenes Symbol, ein Logo und ein dunkles Logo haben, jeweils als eine SVG hochgeladen.
@@ -687,7 +687,7 @@ Bis eines gesetzt ist, werden die eingebauten mycroblog-Bilder verwendet, und da
   Die Dateien früherer Revisionen bleiben erhalten, sodass bereits gesendete E-Mails ihr Logo behalten.
 - Mit gesetztem Symbol verlinkt die HTML-Shell seine PNG-Favicons, seine SVG und sein 180-px-`apple-touch-icon`, das Web App Manifest listet
   seine 512-px-, 192-px-, maskierbaren und SVG-Symbole in dieser Reihenfolge auf (andere Fediverse-Server nehmen das erste als Symbol dieses Servers),
-  und `/apple-touch-icon.png` gibt die 180-px-Version zurück. Das ETag der Shell ändert sich mit den Bildern, und der gemeinsame Cache der Shell
+  und `/apple-touch-icon.png` gibt die 180-px-Version zurück, `/favicon.ico` die Versionen mit 32 und 48 px. Das ETag der Shell ändert sich mit den Bildern, und der gemeinsame Cache der Shell
   hält wie beim Design einige Minuten. Eine installierte App übernimmt unter Android ein neues Symbol, wenn Chrome das Manifest das nächste Mal prüft;
   auf Desktops behält die App ihr altes Symbol, bis sie erneut installiert wird.
 - `GET /api/v1/instance` gibt `icon`, `logo` und `logo_dark` mit der URL der SVG, der URL und Größe jeder PNG-Version

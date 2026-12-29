@@ -462,7 +462,7 @@ echo '{"tokens":[]}' | my instance theme set && my instance theme publish   # ba
 }
 ```
 
-<!-- source: logo-and-icon 1269b80d7ad5 -->
+<!-- source: logo-and-icon 49b2200bf534 -->
 ## 標誌與圖示
 
 除了縮圖和預覽圖片之外，實例還可以有自己的圖示、標誌和深色標誌，各自以一個 SVG 上傳。在設定之前，會使用內建的 mycroblog 圖片，清除後也會恢復內建圖片。
@@ -477,7 +477,7 @@ echo '{"tokens":[]}' | my instance theme set && my instance theme publish   # ba
 - 以下情況 SVG 會被拒絕（不會儲存任何東西）：不是格式正確的 UTF-8 XML、含有 `DOCTYPE` 或實體宣告、沒有 `viewBox`、超過 256 KiB（清理後超過 128 KiB）、超過 5,000 個元素、巢狀深度超過 32 層、超過 200 個 `use` 元素、形狀不符合其種類、含有 `text`（請先在編輯器中將文字轉為外框），或含有可能載入東西的 CSS（`@import`、`@font-face`、`url(#id)` 以外的 `url()`、跳脫字元）。允許在 `<style>` 中使用 `@media (prefers-color-scheme: dark)`，所以圖示可以在深色模式下改變。
 - 有些地方不接受 SVG（iOS 主畫面、較舊 Safari 的網站圖示、連結預覽、電子郵件）。為此，上傳 SVG 的用戶端也會從清理後的 SVG 繪製 PNG 版本並一起送出：`icon` 為 32、48、180、192 和 512 px，以及一個 512 px 的 maskable 圖示；`logo` 為高 96 px 的電子郵件標誌和 1200 × 630 的連結預覽圖片；`logo_dark` 為高 96 px 的電子郵件標誌。伺服器會檢查每一個都是尺寸正確的 PNG（最多 1 MiB；180 px 圖示、maskable 圖示和連結預覽必須不透明），並在去除中繼資料後重新寫出。只要有任何一個檔案有誤，就不會儲存任何東西。圖示的不透明版本會繪製在背景色 `#rrggbb` 上，預設為主題的淺色 `color-surface`。伺服器不會檢查 PNG 版本是否與 SVG 顯示相同的圖案。
 - 檔案儲存在 blob 儲存區的 `instance/brand/<revision>/` 之下，並以 `Cache-Control: public, max-age=31536000, immutable` 在 `https://<host>/brand/<revision>/<version>.svg|.png` 提供，因為修訂版本的內容永遠不會改變。SVG 會以 `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` 和 `X-Content-Type-Options: nosniff` 提供，所以即使單獨開啟，它也不會執行或載入任何東西。先前修訂版本的檔案會保留，讓已寄出的電子郵件仍保有其標誌。
-- 設定了圖示時，HTML 外殼會連結其 PNG 網站圖示、SVG 和 180 px 的 `apple-touch-icon`，Web App Manifest 會依序列出其 512 px、192 px、maskable 和 SVG 圖示（其他聯邦宇宙伺服器會將第一個當作這台伺服器的圖示），而 `/apple-touch-icon.png` 會回傳 180 px 的版本。外殼的 ETag 會隨圖片改變，外殼的共用快取和主題一樣會持續幾分鐘。已安裝的應用程式在 Android 上，會在 Chrome 下次檢查 manifest 時取得新圖示；在桌面上，應用程式在重新安裝之前會保留舊圖示。
+- 設定了圖示時，HTML 外殼會連結其 PNG 網站圖示、SVG 和 180 px 的 `apple-touch-icon`，Web App Manifest 會依序列出其 512 px、192 px、maskable 和 SVG 圖示（其他聯邦宇宙伺服器會將第一個當作這台伺服器的圖示），而 `/apple-touch-icon.png` 會回傳 180 px 的版本，`/favicon.ico` 會回傳 32 px 和 48 px 的版本。外殼的 ETag 會隨圖片改變，外殼的共用快取和主題一樣會持續幾分鐘。已安裝的應用程式在 Android 上，會在 Chrome 下次檢查 manifest 時取得新圖示；在桌面上，應用程式在重新安裝之前會保留舊圖示。
 - `GET /api/v1/instance` 會回傳 `icon`、`logo` 和 `logo_dark`，附上 SVG 的 URL、每個 PNG 版本的 URL 和尺寸，以及修訂版本；使用內建圖片時則會省略。
 - 請在網頁用戶端的「伺服器設定」>「圖示與標誌」（`/admin/settings/branding`，角色權限 `manage_settings`）中設定。為圖示、標誌或深色背景用的標誌選擇一個 SVG 檔案：伺服器會立即檢查它，表單會以伺服器實際保留的樣子顯示它，並列出伺服器移除的項目。如果伺服器拒絕該檔案，原因及修正方式會顯示在它的下方。圖示的不透明版本的背景色也在那裡設定。「儲存」會在瀏覽器中繪製 PNG 版本，並將所選的每張圖片連同它們一起送出；「使用內建圖片」會在你儲存時讓圖片恢復為內建的圖片。網頁用戶端會保留已顯示過的圖片以供離線使用。
 - 用戶端 API 也能做相同的事，需要角色權限 `manage_settings`：`POST /api/v1/admin/instance/brand/sanitize` 會檢查 SVG，並回傳清理後的 SVG 以及要繪製的 PNG 版本（不會儲存任何東西），`PUT /api/v1/admin/instance/brand/{icon|logo|logo_dark}` 會將 SVG 連同所有 PNG 版本一起儲存（`multipart/form-data`，每個版本一個部分），對同一路徑發出 `DELETE` 會清除其中一個，而 `GET /api/v1/admin/instance/brand` 會回傳目前的圖片以及圖示的背景色。每次變更都會保留為修訂版本（`instance_brand_revisions`），並記錄在稽核記錄中（`setting_changed`，目標為 `brand_icon`、`brand_logo` 或 `brand_logo_dark`）。

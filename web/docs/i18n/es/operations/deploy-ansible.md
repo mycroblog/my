@@ -45,7 +45,7 @@ inicio; hasta entonces, la ejecución sigue consultando `/readyz`, durante 5 min
 Guarda la clave de cifrado de claves aparte de las copias de seguridad de la base de datos además de en el vault: una base de datos restaurada la necesita
 ([Gestionar la clave](key-management.md)).
 
-<!-- source: variables 7630b2154b05 -->
+<!-- source: variables f810b9ea5ce9 -->
 ## Variables
 
 `my_version`, `my_host` y `my_kek` son obligatorias; sin ellas la ejecución se detiene de inmediato.
@@ -102,6 +102,7 @@ Guarda la clave de cifrado de claves aparte de las copias de seguridad de la bas
 | `my_config_dir` | `/etc/my` | La configuración, el archivo de entorno y los secretos |
 | `my_data_dir` | `/var/lib/my` | El directorio de trabajo, con la base de datos SQLite `my.db` y los archivos multimedia en `blobs` |
 | `my_backup_dir` | `/var/backups/my` | Donde una actualización escribe el archivo de `my_data_dir` que toma primero |
+| `my_keep_releases` | `3` | Cuántas versiones, y las copias de seguridad de cuántas actualizaciones, se conservan tras una actualización; `0` las conserva todas ([Actualización](#upgrade)) |
 | `my_upgrade_dry_run` | `false` | `true` muestra lo que haría la actualización a `my_version` y no cambia nada más ([Actualización](#upgrade)) |
 | `my_upgrade_maintenance` | `false` | `true` entra en el modo de mantenimiento para una actualización que no lo necesita ([Actualización](#upgrade)) |
 | `my_upgrade_allow_destructive` | `false` | `true` ejecuta `my upgrade -allow-destructive`, para una actualización cuyo plan elimina a propósito una tabla o una columna ([Actualización](#upgrade)) |
@@ -311,7 +312,7 @@ y la clave HMAC como `blob_s3_access_key_id` y `blob_s3_secret_access_key` ([`bl
 Haz la copia de seguridad de un bucket con las herramientas propias de la nube ([multimedia en un bucket](backup.md#media-in-a-bucket)): una actualización archiva solo
 los directorios del host.
 
-<!-- source: on-the-host 874027680af0 -->
+<!-- source: on-the-host eb581195c35a -->
 ## En el host
 
 | Ruta | Qué es |
@@ -323,12 +324,12 @@ los directorios del host.
 | `/etc/my/secrets/` | Un archivo por secreto, legible solo por `my` |
 | `/etc/my/credentials/` | Los archivos de `my_credential_files`, legibles solo por `my` |
 | `/usr/local/sbin/my` | Ejecuta un comando de `my` como lo hace el servicio, con su usuario, configuración y directorio de trabajo: `sudo my tls status`, `sudo my admin ...` ([CLI de administración](admin-cli.md)). `MY_BINARY` nombra otro binario, como una versión que aún no se ejecuta |
-| `/opt/my/releases/<version>/` | Cada versión instalada, con su archivo al lado |
-| `/var/backups/my/` | Los archivos que toman las actualizaciones |
+| `/opt/my/releases/<version>/` | Las últimas versiones instaladas, con sus archivos al lado (`my_keep_releases`) |
+| `/var/backups/my/` | Los archivos y volcados que tomaron las últimas actualizaciones (`my_keep_releases`) |
 
 El servidor escribe sus registros en el journal: `journalctl -u my` (y `-u my-worker`, `-u my-sfu` con `my_sfu`).
 
-<!-- source: upgrade 273d01303d47 -->
+<!-- source: upgrade ea31bb2ae55b -->
 ## Actualizar
 
 Lee las notas de la versión y luego cambia `my_version` a la versión nueva ([Saltarse versiones](database.md#skipping-releases)
@@ -360,6 +361,7 @@ ejecución:
    volcado es coherente, y un archivo multimedia que desaparece mientras tanto queda fuera.
 3. Ejecuta `my upgrade` de la versión nueva.
 4. Apunta `/opt/my/current` a la versión nueva, elimina el drop-in, reinicia una sola vez y espera hasta que `/readyz` responde `200`.
+5. Elimina las versiones más antiguas y las copias de seguridad de las actualizaciones más antiguas. Se conservan las 3 últimas de cada tipo, entre ellas la versión en ejecución y la anterior; `my_keep_releases` define otro número, y `0` las conserva todas. Una ejecución que falla antes de este paso no elimina nada. Para conservar una copia de seguridad más tiempo, cópiala en otro lugar antes de la actualización.
 
 El modo de mantenimiento sirve HTTP sin cifrar en `listen`, o en `:8080` cuando `listen` no está definido, diga lo que diga `tls`, así que con
 `tls = acme` nada responde en el puerto 443 durante la actualización

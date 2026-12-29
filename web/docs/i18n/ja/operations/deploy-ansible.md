@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 鍵暗号化鍵は、vault に入れるだけでなく、データベースのバックアップとは別の場所にも保管してください。復元したデータベースにはこの鍵が必要です（[鍵暗号化鍵の管理](key-management.md)）。
 
-<!-- source: variables 7630b2154b05 -->
+<!-- source: variables f810b9ea5ce9 -->
 ## 変数
 
 `my_version`、`my_host`、`my_kek` は必須です。これらがないと、実行はすぐに止まります。
@@ -92,6 +92,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_config_dir` | `/etc/my` | 設定、環境ファイル、シークレット |
 | `my_data_dir` | `/var/lib/my` | 作業ディレクトリ。SQLite のデータベース `my.db` と、`blobs` のメディアがあります |
 | `my_backup_dir` | `/var/backups/my` | アップグレードが最初に取る `my_data_dir` のアーカイブを書き込む場所 |
+| `my_keep_releases` | `3` | アップグレードのあとに残すリリースの数と、バックアップを残すアップグレードの回数。`0` ですべて残します（[アップグレード](#upgrade)） |
 | `my_upgrade_dry_run` | `false` | `true` で `my_version` へのアップグレードが何をするかを表示し、それ以外は何も変えません（[アップグレード](#upgrade)） |
 | `my_upgrade_maintenance` | `false` | `true` で、必要のないアップグレードでもメンテナンスモードに入ります（[アップグレード](#upgrade)） |
 | `my_upgrade_allow_destructive` | `false` | `true` にすると `my upgrade -allow-destructive` を実行します。計画が意図してテーブルや列を削除するアップグレードのためのものです（[アップグレード](#upgrade)） |
@@ -217,7 +218,7 @@ my_credential_files:
 
 Google Cloud Storage は HMAC キーで S3 API にも応答します。`blob: s3`、`blob_s3_endpoint: https://storage.googleapis.com` とし、HMAC キーを `blob_s3_access_key_id` と `blob_s3_secret_access_key` に設定します（[`blob`](../reference/configuration.md#blob)）。バケットはクラウド自身のツールでバックアップしてください（[バケットのメディア](backup.md#media-in-a-bucket)）。アップグレードがアーカイブするのはホストのディレクトリだけです。
 
-<!-- source: on-the-host 874027680af0 -->
+<!-- source: on-the-host eb581195c35a -->
 ## ホスト上のファイル
 
 | パス | 内容 |
@@ -229,12 +230,12 @@ Google Cloud Storage は HMAC キーで S3 API にも応答します。`blob: s3
 | `/etc/my/secrets/` | シークレットごとに 1 つのファイル。`my` だけが読めます |
 | `/etc/my/credentials/` | `my_credential_files` のファイル。`my` だけが読めます |
 | `/usr/local/sbin/my` | サービスと同じユーザー、設定、作業ディレクトリで `my` のコマンドを実行します: `sudo my tls status`、`sudo my admin ...`（[管理 CLI](admin-cli.md)）。`MY_BINARY` で別のバイナリ（まだ動かしていないリリースなど）を指定できます |
-| `/opt/my/releases/<version>/` | インストールした各リリースと、その隣にあるアーカイブ |
-| `/var/backups/my/` | アップグレードが取ったアーカイブ |
+| `/opt/my/releases/<version>/` | 直近にインストールしたリリースと、その隣にあるアーカイブ（`my_keep_releases`） |
+| `/var/backups/my/` | 直近のアップグレードが取ったアーカイブとダンプ（`my_keep_releases`） |
 
 サーバーはジャーナルにログを書きます: `journalctl -u my`（`my_sfu` のときは `-u my-worker`、`-u my-sfu` も）。
 
-<!-- source: upgrade 273d01303d47 -->
+<!-- source: upgrade ea31bb2ae55b -->
 ## アップグレード
 
 リリースノートを読んでから、`my_version` を新しいリリースに変え（飛ばしてよいリリースは[リリースを飛ばす](database.md#skipping-releases)にあります）、アップグレードが何をするかを確認します。次のコマンドは、インストール済みの設定で新しいリリースの `my upgrade -dry-run` を実行し、適用する SQL と実行するデータアップグレードの手順を表示して、それ以外は何も変えません。
@@ -256,6 +257,7 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 2. SQLite のデータベースとメディアを含む `my_data_dir` を、`/var/backups/my/my-<previous>-to-<new>.tar.gz` としてアーカイブし、PostgreSQL をダンプします。メンテナンスモードでなくてもダンプは一貫しており、その間に消えたメディアのファイルはアーカイブに含まれません。
 3. 新しいリリースの `my upgrade` を実行します。
 4. `/opt/my/current` を新しいリリースに向け、ドロップインを取り除いて一度だけ再起動し、`/readyz` が `200` を返すまで待ちます。
+5. 古いリリースと、古いアップグレードのバックアップを削除します。どちらも直近の 3 つが残り、そこには動作中のリリースとその 1 つ前のリリースが含まれます。`my_keep_releases` で数を変えられ、`0` ですべて残します。この手順より前に失敗した実行は何も削除しません。バックアップをもっと長く残すには、アップグレードの前に別の場所へコピーしてください。
 
 メンテナンスモードは、`tls` の値にかかわらず、`listen`（`listen` が未設定なら `:8080`）で平文の HTTP を提供します。そのため `tls = acme` では、アップグレード中はポート 443 で何も応答しません（[サーバーから HTTPS を提供する](running.md#serving-https-from-the-server)）。[Caddy](#caddy) があれば、メンテナンスページが応答します。
 
