@@ -8,10 +8,13 @@ import (
 )
 
 func TestAcceptanceCriteriaKeepsCheckedState(t *testing.T) {
-	body := "## Summary\n\n- [x] not a criterion\n\n## Acceptance criteria\n\n- [ ] open item\n- [x] done item\n- [X] done upper\n\n## Notes\n\n- [ ] not a criterion either\n"
-	got := acceptanceCriteria(body)
 	want := []criterion{{"open item", false}, {"done item", true}, {"done upper", true}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("got %v, want %v", got, want)
+	for _, heading := range []string{"### Done when", "## Acceptance criteria", "### 受け入れ基準"} {
+		t.Run(heading, func(t *testing.T) {
+			body := "## Summary\n\n- [x] not a criterion\n\n" + heading + "\n\n- [ ] open item\n- [x] done item\n- [X] done upper\n\n## Notes\n\n- [ ] not a criterion either\n"
+			if got := acceptanceCriteria(body); !reflect.DeepEqual(got, want) {
+				t.Errorf("got %v, want %v", got, want)
+			}
+		})
 	}
 }
