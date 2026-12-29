@@ -94,6 +94,9 @@ func (r ByteRange) header() string {
 // mediaHead is the range that tells the type of a file.
 var mediaHead = ByteRange{First: 0, Last: content.SniffHeadLength - 1}
 
+// wholeFile is the range from the start of a file to its end (bytes=0-).
+var wholeFile = ByteRange{First: 0, Last: -1}
+
 // hasHead reports whether r holds mediaHead.
 func (r ByteRange) hasHead() bool {
 	return r.First == 0 && (r.Last < 0 || r.Last >= mediaHead.Last)
@@ -125,9 +128,17 @@ func advertiseRanges(m content.RemoteMedia, pm *ProxiedMedia) {
 }
 
 // openRange serves the range of mode from the copy of m, if the policy keeps one, or else from the
-// remote server. The answer from the remote server leaves no copy, since a copy needs the whole file
-// and the reader would wait for it.
+// remote server. Without a copy yet, the range of the whole file, which players start with, leaves one
+// as a request without a range does (openCached). Any other leaves none, since a copy needs the whole
+// file and the reader of a small part would wait for it.
 func (p *MediaProxy) openRange(ctx context.Context, m content.RemoteMedia, ttl time.Duration, cache bool, mode fetchMode) (*ProxiedMedia, error) {
+	if cache && *mode.rng == wholeFile {
+		pm, err := p.openCached(ctx, m, ttl, mode)
+		if err != nil {
+			return nil, err
+		}
+		return cutCopy(m, pm, wholeFile)
+	}
 	if cache {
 		if pm, err := p.openCopy(ctx, m.RemoteURL, ttl, nil); err != nil {
 			return nil, err
