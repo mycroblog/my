@@ -35,6 +35,10 @@ func (f fakeRemote) Open(_ context.Context, id, variant, sig string) (*content.P
 	return &content.ProxiedMedia{ContentType: "image/png", Length: f.length, MaxAge: 90 * time.Minute, Body: io.NopCloser(f.body)}, nil
 }
 
+func (f fakeRemote) OpenRange(ctx context.Context, id, variant, sig string, _ content.ByteRange) (*content.ProxiedMedia, error) {
+	return f.Open(ctx, id, variant, sig)
+}
+
 func newProxyServer(r media.RemoteMedia) http.Handler {
 	m := mux{http.NewServeMux()}
 	media.NewProxy(media.ProxyOptions{Media: r}).Register(m)

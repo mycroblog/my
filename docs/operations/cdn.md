@@ -36,6 +36,9 @@ MY_MEDIA_ORIGIN=https://media.example.org
 | `/media/{...}` (local media) | `public, max-age=31536000, immutable` (one year) |
 | `/media/proxy/{...}` (remote media) | `public, max-age=` the number of seconds of the instance setting `remote_media_cache_ttl_seconds` |
 
+Both answer `Range` requests for video and audio with the part asked for (`206`), so a player can show the first frame or seek without the whole file. For remote media this depends on the other server:
+when it does not serve ranges, or when a request asks for several parts at once, the answer is the whole file (`200`). A CDN that asks for the whole file and cuts the ranges itself works too.
+
 Both are returned with `Cross-Origin-Resource-Policy: cross-origin`, so pages from other origins can read them.
 
 On Cloud Run, `ingress-cloudflare-media` sets this up with OpenTofu: see [Deploying on Google Cloud](deploy-google-cloud.md#cloudflare).

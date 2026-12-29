@@ -378,6 +378,10 @@ type ProxiedMedia struct {
 	// Body reads the file. A read past the size limit fails with an error wrapping
 	// kernel.ErrResponseTooLarge; the caller then aborts the response. The caller closes it.
 	Body io.ReadCloser
+	// Range is the part of the file that Body holds (OpenRange); nil for the whole file.
+	Range *ServedRange
+	// AcceptRanges tells that OpenRange can serve parts of the file, as far as its server says.
+	AcceptRanges bool
 }
 
 // Open fetches the variant of a remote media file for a proxy request. It fails with an error
@@ -389,6 +393,11 @@ type ProxiedMedia struct {
 // RemoteMediaGiveUpTTL after RemoteMediaFailureLimit such failures in a row. A copy that is kept is
 // served all the same.
 func (p *MediaProxy) Open(ctx context.Context, mediaID, variant, sig string) (*ProxiedMedia, error) {
+	return p.openSigned(ctx, mediaID, variant, sig, fetchMode{keep: p.keepAfter, reader: true})
+}
+
+// openSigned checks the signature of a proxy request and opens the variant as mode says.
+func (p *MediaProxy) openSigned(ctx context.Context, mediaID, variant, sig string, mode fetchMode) (*ProxiedMedia, error) {
 	notFound := func(why string) error {
 		return fmt.Errorf("proxy media %s/%s: %s: %w", mediaID, variant, why, ErrNotFound)
 	}
@@ -398,7 +407,7 @@ func (p *MediaProxy) Open(ctx context.Context, mediaID, variant, sig string) (*P
 	if !proxyVariants[ProxyVariant(variant)] || ProxyVariant(variant) == ProxySmall && p.d.Processor == nil {
 		return nil, notFound("unknown variant")
 	}
-	return p.open(ctx, mediaID, ProxyVariant(variant), fetchMode{keep: p.keepAfter, reader: true})
+	return p.open(ctx, mediaID, ProxyVariant(variant), mode)
 }
 
 // open fetches the variant of a recorded remote media file as Open does, without a signature to
@@ -452,11 +461,21 @@ func (p *MediaProxy) open(ctx context.Context, mediaID string, variant ProxyVari
 	if variant == ProxySmall {
 		return p.openSmall(ctx, m, settings.CacheTTL, cache, mode)
 	}
-	if cache {
-		return p.openCached(ctx, m, settings.CacheTTL, mode)
+	var pm *ProxiedMedia
+	switch {
+	case mode.rng != nil && rangeable(m):
+		pm, err = p.openRange(ctx, m, settings.CacheTTL, cache, mode)
+	case cache:
+		pm, err = p.openCached(ctx, m, settings.CacheTTL, mode)
+	default:
+		mode.paced = mode.reader
+		pm, err = p.relay(ctx, m, settings.CacheTTL, mode)
 	}
-	mode.paced = mode.reader
-	return p.relay(ctx, m, settings.CacheTTL, mode)
+	if err != nil {
+		return nil, err
+	}
+	advertiseRanges(m, pm)
+	return pm, nil
 }
 
 // find returns the remote media file mediaID: a file that a remote document declared, or the
@@ -674,7 +693,7 @@ func (p *MediaProxy) relay(ctx context.Context, m content.RemoteMedia, maxAge ti
 		f.watch.end = nil
 		f.failures.succeeded(ctx)
 	}
-	return &ProxiedMedia{ContentType: f.contentType, Length: f.length, MaxAge: maxAge, Body: f.body}, nil
+	return &ProxiedMedia{ContentType: f.contentType, Length: f.length, MaxAge: maxAge, AcceptRanges: f.acceptRanges, Body: f.body}, nil
 }
 
 // readProxied reads the whole body of pm: a file just fetched from its spool without a copy
@@ -707,6 +726,8 @@ type fetchedMedia struct {
 	kind        content.MediaType
 	// length is the declared length of the body, or -1.
 	length int64
+	// acceptRanges tells that the server advertises byte ranges of the file.
+	acceptRanges bool
 	// body reads the whole file and fails past the size limit of its kind; the caller closes
 	// it.
 	body *limitedBody
@@ -729,6 +750,8 @@ type fetchMode struct {
 	reader bool
 	// paced tells that the reader reads the body from the remote server as it comes.
 	paced bool
+	// rng is the part of the full variant that the reader asks for; nil for the whole file.
+	rng *ByteRange
 }
 
 // ReaderImageTimeout bounds the fetch of an image that a reader waits for, its headers and its body.
@@ -779,14 +802,21 @@ func (c *cancelCloser) Close() error {
 
 // request requests a remote media file and checks its status, format, and declared length.
 func (p *MediaProxy) request(ctx context.Context, m content.RemoteMedia) (*fetchedMedia, error) {
+	resp, err := p.get(ctx, m, http.Header{})
+	if err != nil {
+		return nil, err
+	}
+	return p.whole(m, resp)
+}
+
+// get sends the request of a remote media file with header, to which it adds Accept.
+func (p *MediaProxy) get(ctx context.Context, m content.RemoteMedia, header http.Header) (*kernel.HTTPResponse, error) {
 	purpose := kernel.HTTPPurposeVideo
 	if m.DeclaredMediaType == content.MediaTypeImage {
 		purpose = kernel.HTTPPurposeImage
 	}
-	resp, err := p.d.HTTP.Do(ctx, &kernel.HTTPRequest{
-		URL: m.RemoteURL, Purpose: purpose,
-		Header: http.Header{"Accept": {"image/*, video/*, audio/*;q=0.9, */*;q=0.1"}},
-	})
+	header.Set("Accept", "image/*, video/*, audio/*;q=0.9, */*;q=0.1")
+	resp, err := p.d.HTTP.Do(ctx, &kernel.HTTPRequest{URL: m.RemoteURL, Purpose: purpose, Header: header})
 	switch {
 	case errors.Is(err, kernel.ErrForbiddenDestination), errors.Is(err, kernel.ErrResponseTooLarge),
 		errors.Is(err, kernel.ErrInvalidHTTPRequest), errors.Is(err, kernel.ErrTooManyRedirects):
@@ -794,6 +824,12 @@ func (p *MediaProxy) request(ctx context.Context, m content.RemoteMedia) (*fetch
 	case err != nil:
 		return nil, fmt.Errorf("proxy media %s: %w: %w", m.MediaID, ErrProxyUpstream, err)
 	}
+	return resp, nil
+}
+
+// whole checks the status, format, and declared length of an answer with the whole file, whose body it
+// closes when it refuses it.
+func (p *MediaProxy) whole(m content.RemoteMedia, resp *kernel.HTTPResponse) (*fetchedMedia, error) {
 	ok := false
 	defer func() {
 		if !ok {
@@ -842,7 +878,8 @@ func (p *MediaProxy) request(ctx context.Context, m content.RemoteMedia) (*fetch
 	ok = true
 	return &fetchedMedia{
 		contentType: contentType, kind: kind, length: length,
-		body: &limitedBody{r: io.MultiReader(bytes.NewReader(head), resp.Body), c: resp.Body, left: limits.MaxBodyBytes},
+		acceptRanges: strings.EqualFold(strings.TrimSpace(resp.Header.Get("Accept-Ranges")), "bytes"),
+		body:         &limitedBody{r: io.MultiReader(bytes.NewReader(head), resp.Body), c: resp.Body, left: limits.MaxBodyBytes},
 	}, nil
 }
 

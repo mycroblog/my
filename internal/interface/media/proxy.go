@@ -5,10 +5,12 @@ package media
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/kernel"
@@ -17,6 +19,9 @@ import (
 // RemoteMedia opens remote media files for the proxy. content.MediaProxy implements it.
 type RemoteMedia interface {
 	Open(ctx context.Context, mediaID, variant, sig string) (*content.ProxiedMedia, error)
+	// OpenRange opens the part rng of a video or a sound, or the whole file as Open does when no
+	// part can be served; it fails with a *content.RangeNotSatisfiableError for a part that has no byte.
+	OpenRange(ctx context.Context, mediaID, variant, sig string, rng content.ByteRange) (*content.ProxiedMedia, error)
 }
 
 // ProxyOptions configure a ProxyHandler.
@@ -35,6 +40,10 @@ type ProxyOptions struct {
 // instance's origin (ADR-0005 §10). A missing or wrong signature, an
 // unknown file, a rejected domain, a refused destination, and content outside the allowed
 // formats or over the size limit are all 404; a remote server that cannot be reached is 502.
+//
+// A GET with a Range of one part (RFC 9110 §14) of a video or a sound answers 206 with that part, or
+// 416 when the file has no byte of it. Several parts, a malformed Range, and an If-Range, since no
+// response has a validator to compare it with, get the whole file.
 type ProxyHandler struct {
 	o ProxyOptions
 }
@@ -64,8 +73,14 @@ func (h *ProxyHandler) Register(r Router) {
 
 // ServeHTTP implements http.Handler.
 func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	m, err := h.o.Media.Open(r.Context(), r.PathValue("media_id"), r.PathValue("variant"), r.URL.Query().Get("sig"))
+	m, err := h.open(r)
+	unsatisfiable, isUnsatisfiable := errors.AsType[*content.RangeNotSatisfiableError](err)
 	switch {
+	case isUnsatisfiable:
+		w.Header().Set("Content-Range", "bytes */"+strconv.FormatInt(unsatisfiable.Size, 10))
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
+		return
 	case errors.Is(err, content.ErrNotFound):
 		h.o.Logger.DebugContext(r.Context(), "media proxy refused", slog.Any("error", err))
 		h.o.Problem(w, r, http.StatusNotFound)
@@ -93,8 +108,15 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if m.Length >= 0 {
 		hd.Set("Content-Length", strconv.FormatInt(m.Length, 10))
 	}
+	if m.AcceptRanges {
+		hd.Set("Accept-Ranges", "bytes")
+	}
 	if r.Method == http.MethodHead {
 		return
+	}
+	if p := m.Range; p != nil {
+		hd.Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", p.First, p.Last, p.Size))
+		w.WriteHeader(http.StatusPartialContent)
 	}
 	if _, err := io.Copy(w, m.Body); err != nil {
 		// The status is sent: abort the response, so that neither the client nor a CDN takes
@@ -102,4 +124,42 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.o.Logger.InfoContext(r.Context(), "media proxy relay aborted", slog.Any("error", err))
 		panic(http.ErrAbortHandler)
 	}
+}
+
+// open opens the file, or the part of it, that r asks for.
+func (h *ProxyHandler) open(r *http.Request) (*content.ProxiedMedia, error) {
+	id, variant, sig := r.PathValue("media_id"), r.PathValue("variant"), r.URL.Query().Get("sig")
+	if rng, ok := requestedRange(r); ok {
+		return h.o.Media.OpenRange(r.Context(), id, variant, sig, rng)
+	}
+	return h.o.Media.Open(r.Context(), id, variant, sig)
+}
+
+// requestedRange returns the one byte range that r asks for, and false when r gets the whole file.
+func requestedRange(r *http.Request) (content.ByteRange, bool) {
+	values := r.Header.Values("Range")
+	if r.Method != http.MethodGet || len(values) != 1 || len(r.Header.Values("If-Range")) > 0 {
+		return content.ByteRange{}, false
+	}
+	unit, spec, _ := strings.Cut(values[0], "=")
+	first, last, ok := strings.Cut(strings.TrimSpace(spec), "-")
+	if !ok || !strings.EqualFold(strings.TrimSpace(unit), "bytes") || first == "" && last == "" {
+		return content.ByteRange{}, false
+	}
+	a, okA := bytePosition(first)
+	b, okB := bytePosition(last)
+	if !okA || !okB || a >= 0 && b >= 0 && b < a {
+		return content.ByteRange{}, false
+	}
+	return content.ByteRange{First: a, Last: b}, true
+}
+
+// bytePosition parses a number of a range: -1 when it is absent, and the largest number for one that
+// is larger. It reports false for anything but digits.
+func bytePosition(s string) (int64, bool) {
+	if s == "" {
+		return -1, true
+	}
+	n, err := strconv.ParseUint(s, 10, 63)
+	return int64(n), err == nil || errors.Is(err, strconv.ErrRange) // #nosec G115 -- parsed within 63 bits
 }
