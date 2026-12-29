@@ -7,6 +7,8 @@ package timeline
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/mycroblog/my/internal/adapter/db/postgres"
 	"github.com/mycroblog/my/internal/adapter/db/postgres/timelinegen"
 	"github.com/mycroblog/my/internal/app/uow"
@@ -32,6 +34,22 @@ func (d *moduleDB) queries(tx uow.Tx) (*timelinegen.Queries, error) {
 // reader returns the module's queries for reads outside transactions, or in the transaction of a
 // copy that in made.
 func (d *moduleDB) reader() *timelinegen.Queries { return timelinegen.New(d.Reader()) }
+
+// plannedReader is reader for the reads whose best plan depends on their arguments, such as how
+// many accounts a viewer follows: PostgreSQL plans each of them for its arguments, which takes
+// about a millisecond for the home timeline.
+func (d *moduleDB) plannedReader() *timelinegen.Queries {
+	return timelinegen.New(plannedPerCall{d.Reader()})
+}
+
+// plannedPerCall runs its queries without a named prepared statement, for which PostgreSQL may
+// turn to a generic plan after a few executions. pgx keeps their descriptions, so a query still
+// takes one round trip.
+type plannedPerCall struct{ postgres.DBTX }
+
+func (p plannedPerCall) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	return p.DBTX.Query(ctx, sql, append([]any{pgx.QueryExecModeCacheDescribe}, args...)...)
+}
 
 // execAll runs the queries in order inside tx, for a rebuild that empties a projection and
 // derives it again in SQL.

@@ -161,7 +161,7 @@ func (s *Service) HomeEntry(ctx context.Context, viewer appcontent.Viewer, id st
 		return Entry{}, false, ErrLoginRequired
 	}
 	w := s.window(viewer, Query{Languages: q.Languages, Limit: MaxLimit})
-	rows, err := s.homeRows(ctx, HomeQuery{Window: w, Floor: id})
+	rows, err := s.homeRows(ctx, HomeQuery{Window: w, Floor: id, JustAdded: true})
 	if err != nil {
 		return Entry{}, false, err
 	}
