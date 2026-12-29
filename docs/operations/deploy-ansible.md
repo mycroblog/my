@@ -191,6 +191,15 @@ my_config:
   plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
 ```
 
+`EXTRA_ARGS` adds flags of the plugin to those the role starts it with (`-address` and `-socket-mode`), separated by
+spaces; a flag's value cannot hold one:
+
+```yaml
+my_plugins:
+  my-media-ffmpeg:
+    EXTRA_ARGS: -hevc=false
+```
+
 The run installs the newest version of each, starts it on `unix:///run/<plugin>/plugin.sock`, and adds the user `my` to
 the plugin's group. Set the settings that make the server use it in `my_config`. A plugin speaks the protocol of a
 release of my: upgrade it with `apt` when you change `my_version`, and check it with

@@ -1,4 +1,5 @@
 # {{ ansible_managed }}
-{% for key, value in ({'ARGS': '-address unix:///run/' ~ item.key ~ '/plugin.sock -socket-mode 0660'} | combine(item.value | default({}, true))) | dictsort %}
-{{ key }}="{{ value }}"
+{% set settings = {'ARGS': '-address unix:///run/' ~ item.key ~ '/plugin.sock -socket-mode 0660'} | combine(item.value | default({}, true)) %}
+{% for key, value in settings | dictsort if key != 'EXTRA_ARGS' %}
+{{ key }}="{{ value }}{{ ' ' ~ settings.EXTRA_ARGS if key == 'ARGS' and settings.EXTRA_ARGS | default('', true) else '' }}"
 {% endfor %}
