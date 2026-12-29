@@ -29,12 +29,12 @@ export type FormPageServer = {
 const page = tv({
   slots: {
     root: [
-      "box-border flex min-h-dvh justify-center bg-surface px-shell-edge pt-form-page-top pb-form-page-bottom font-sans",
+      "box-border flex min-h-[calc(100dvh-var(--safe-top,0px))] justify-center bg-surface px-shell-edge pt-form-page-top pb-form-page-bottom font-sans",
       "text-body text-text [body:has(&)]:m-0 [html:has(&)]:bg-surface tablet:pt-form-page-top-wide",
     ],
     // From `desktop`, the panel stays in view while the column scrolls.
     intro: [
-      "hidden desktop:sticky desktop:top-0 desktop:box-border desktop:flex desktop:h-dvh desktop:justify-center",
+      "hidden desktop:sticky desktop:top-[var(--safe-top,0px)] desktop:box-border desktop:flex desktop:h-[calc(100dvh-var(--safe-top,0px))] desktop:justify-center",
       "desktop:overflow-y-auto desktop:bg-surface-raised desktop:px-form-page-intro-inline desktop:py-form-page-intro-block",
     ],
     introBody: "flex w-full max-w-[var(--form-page-intro-width)] flex-col gap-form-page-intro-gap",

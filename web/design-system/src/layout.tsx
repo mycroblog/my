@@ -198,7 +198,7 @@ const MAX = {
   // The suggestions for a word of the composer: eight options, then they scroll.
   suggestions: "max-h-[calc(8*var(--control-form-height)+2*var(--menu-padding))]",
   // A dialog in the middle of the viewport, a margin from its edges, its padding around what it holds.
-  "viewport-dialog": "max-h-[calc(100dvh-2*var(--dialog-margin)-2*var(--dialog-padding))]",
+  "viewport-dialog": "max-h-[calc(100dvh-var(--safe-top,0px)-2*var(--dialog-margin)-2*var(--dialog-padding))]",
   // A form in a popover sized to what it holds: this wide, within the page.
   "popover-form": "w-[17rem] max-w-full",
   // A picture or a video is no larger than the room it is in.

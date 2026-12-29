@@ -31,8 +31,8 @@ import { useMotionReduced } from "./reduced-motion";
 // Where each part of the page stands, and what of its look changes with the viewport.
 const lay = tv({
   slots: {
-    page: "min-h-dvh [body:has(&)]:m-0",
-    bar: "sticky top-0 z-10",
+    page: "min-h-[calc(100dvh-var(--safe-top,0px))] [body:has(&)]:m-0",
+    bar: "sticky top-[var(--safe-top,0px)] z-10",
     barRow: [
       "mx-auto flex h-landing-bar max-w-[var(--landing-column)] items-center justify-between gap-[0.5rem]",
       "px-landing-edge tablet:px-landing-edge-wide",

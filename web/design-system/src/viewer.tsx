@@ -50,7 +50,7 @@ import { useMotionReduced } from "./reduced-motion";
 
 const view = tv({
   slots: {
-    panel: "box-border font-sans text-body text-text outline-hidden [color-scheme:dark]",
+    panel: "box-border pt-safe-top font-sans text-body text-text outline-hidden [color-scheme:dark]",
     // The backing, a layer of its own under the bar and the room, which a swipe fades.
     scrim: "bg-viewer-scrim",
     bar: "h-viewer-bar px-viewer-inset",
