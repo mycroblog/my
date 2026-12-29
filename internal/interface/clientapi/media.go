@@ -311,7 +311,7 @@ func (s *Server) UploadMedia(ctx context.Context, req UploadMediaRequestObject) 
 	if s.o.Media == nil {
 		return nil, errNoMedia
 	}
-	if p, h, limited := s.LimitProblem(ctx, UploadLimit, v.AccountID); limited {
+	if p, h, limited := s.LimitProblem(ctx, s.o.UploadLimit, v.AccountID); limited {
 		return UploadMediadefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 	}
 	in, closeUpload, p, err := s.readUpload(ctx, req.Body, v.AccountID)

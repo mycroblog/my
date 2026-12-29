@@ -111,8 +111,12 @@ type Deps struct {
 	// RateLimiter bounds the creations (CreationLimit) and the invitations (InvitationLimit);
 	// nil bounds neither.
 	RateLimiter *kernel.RateLimiter
-	Members     Members
-	Relations   Relations
+	// CreationLimit and InvitationLimit override the package's limits of the same names when their
+	// Max is set.
+	CreationLimit   kernel.Limit
+	InvitationLimit kernel.Limit
+	Members         Members
+	Relations       Relations
 	// Outbox enqueues the jobs of the notifications and of gathering.queue_due in the transactions of
 	// the commands, and Notifier creates the notifications (ADR-0161 §11, §12); with either nil the
 	// events notify nobody.
@@ -136,6 +140,12 @@ type Service struct{ d Deps }
 func NewService(d Deps) *Service {
 	if d.Logger == nil {
 		d.Logger = slog.New(slog.DiscardHandler)
+	}
+	if d.CreationLimit.Max == 0 {
+		d.CreationLimit = CreationLimit
+	}
+	if d.InvitationLimit.Max == 0 {
+		d.InvitationLimit = InvitationLimit
 	}
 	return &Service{d: d}
 }

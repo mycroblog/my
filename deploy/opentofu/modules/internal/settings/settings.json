@@ -915,6 +915,46 @@
     "env": "MY_QUEUE_CLOUDTASKS_URL",
     "secret": false
   },
+  "rate_limit_account_requests": {
+    "env": "MY_RATE_LIMIT_ACCOUNT_REQUESTS",
+    "secret": false
+  },
+  "rate_limit_anonymous_requests": {
+    "env": "MY_RATE_LIMIT_ANONYMOUS_REQUESTS",
+    "secret": false
+  },
+  "rate_limit_event_creations": {
+    "env": "MY_RATE_LIMIT_EVENT_CREATIONS",
+    "secret": false
+  },
+  "rate_limit_event_invitations": {
+    "env": "MY_RATE_LIMIT_EVENT_INVITATIONS",
+    "secret": false
+  },
+  "rate_limit_media_uploads": {
+    "env": "MY_RATE_LIMIT_MEDIA_UPLOADS",
+    "secret": false
+  },
+  "rate_limit_post_searches": {
+    "env": "MY_RATE_LIMIT_POST_SEARCHES",
+    "secret": false
+  },
+  "rate_limit_posts": {
+    "env": "MY_RATE_LIMIT_POSTS",
+    "secret": false
+  },
+  "rate_limit_remote_lookups": {
+    "env": "MY_RATE_LIMIT_REMOTE_LOOKUPS",
+    "secret": false
+  },
+  "rate_limit_reports": {
+    "env": "MY_RATE_LIMIT_REPORTS",
+    "secret": false
+  },
+  "rate_limit_voice_invitations": {
+    "env": "MY_RATE_LIMIT_VOICE_INVITATIONS",
+    "secret": false
+  },
   "relay_max_activities_per_hour": {
     "env": "MY_RELAY_MAX_ACTIVITIES_PER_HOUR",
     "secret": false

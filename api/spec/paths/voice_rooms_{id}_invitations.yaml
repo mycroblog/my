@@ -34,7 +34,7 @@ post:
     without asking. A user is invited to a room once (a 409 `/api/v1/problems/voice-already-invited`,
     also after a revocation). A 422 `/api/v1/problems/voice-invalid-invitee` for a user who is not
     a local, active user, is the host or the user, is in a block relation with the host or a
-    co-host, or was removed from the room. A room sends at most 100 invitations an hour (a 429
+    co-host, or was removed from the room. By default a room sends at most 100 invitations an hour (a 429
     with `Retry-After`). A 403 `/api/v1/problems/voice-not-host-or-cohost` for a participant who is neither the host nor a co-host.
   tags: [voice]
   security:

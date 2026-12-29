@@ -429,7 +429,7 @@ func (s *Server) LookupAccount(ctx context.Context, req LookupAccountRequestObje
 		} else if !ok {
 			return LookupAccountdefaultApplicationProblemPlusJSONResponse(s.federationRestricted(ctx)), nil
 		}
-		if p, h, limited := s.LimitProblem(ctx, ResolveLimit, v.AccountID); limited {
+		if p, h, limited := s.LimitProblem(ctx, s.o.ResolveLimit, v.AccountID); limited {
 			return LookupAccountdefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 		}
 		if a, found, err = s.resolve(ctx, req.Params.Acct); err != nil {

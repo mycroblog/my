@@ -23,7 +23,10 @@ import (
 	"github.com/mycroblog/my/internal/adapter/translator/libretranslate"
 	"github.com/mycroblog/my/internal/adapter/webpush"
 	"github.com/mycroblog/my/internal/app/blob"
+	"github.com/mycroblog/my/internal/app/gathering"
 	"github.com/mycroblog/my/internal/app/supporters"
+	"github.com/mycroblog/my/internal/app/voice"
+	"github.com/mycroblog/my/internal/interface/clientapi"
 	"github.com/mycroblog/my/internal/interface/mailevents"
 )
 
@@ -631,6 +634,76 @@ var schema = []field{
 		def:   "my:",
 		check: checkNotBlank,
 		set:   func(c *Config, v string) { c.ValkeyKeyPrefix = v },
+	},
+	{
+		key:   "rate_limit_anonymous_requests",
+		doc:   "Most client API requests without a valid access token that one client IP address (an IPv6 /64) may make in 5 minutes. More are refused with `429` and `Retry-After`.",
+		def:   strconv.FormatInt(clientapi.AnonymousLimit.Max, 10),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.RateLimits.AnonymousRequests, _ = strconv.ParseInt(v, 10, 64) },
+	},
+	{
+		key:   "rate_limit_account_requests",
+		doc:   "Most client API requests that one account may make in 5 minutes, across all of its apps and browsers. More are refused with `429` and `Retry-After`.",
+		def:   strconv.FormatInt(clientapi.AccountLimit.Max, 10),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.RateLimits.AccountRequests, _ = strconv.ParseInt(v, 10, 64) },
+	},
+	{
+		key:   "rate_limit_posts",
+		doc:   "Most posts that one account may publish in 3 hours: statuses, articles, published drafts, and the posts of event boards together. More are refused with `429` and `Retry-After`.",
+		def:   strconv.FormatInt(clientapi.PostLimit.Max, 10),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.RateLimits.Posts, _ = strconv.ParseInt(v, 10, 64) },
+	},
+	{
+		key:   "rate_limit_media_uploads",
+		doc:   "Most media files that one account may upload in 30 minutes. More are refused with `429` and `Retry-After`.",
+		def:   strconv.FormatInt(clientapi.UploadLimit.Max, 10),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.RateLimits.MediaUploads, _ = strconv.ParseInt(v, 10, 64) },
+	},
+	{
+		key:   "rate_limit_post_searches",
+		doc:   "Most full-text searches of posts that one account may make in 5 minutes. More are refused with `429` and `Retry-After`.",
+		def:   strconv.FormatInt(clientapi.StatusSearchLimit.Max, 10),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.RateLimits.PostSearches, _ = strconv.ParseInt(v, 10, 64) },
+	},
+	{
+		key:   "rate_limit_remote_lookups",
+		doc:   "Most accounts and posts that one account may have the server fetch from other servers, by looking them up, in 5 minutes. More are refused with `429` and `Retry-After`.",
+		def:   strconv.FormatInt(clientapi.ResolveLimit.Max, 10),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.RateLimits.RemoteLookups, _ = strconv.ParseInt(v, 10, 64) },
+	},
+	{
+		key:   "rate_limit_reports",
+		doc:   "Most reports that one account may file in an hour. More are refused with `429` and `Retry-After`.",
+		def:   strconv.FormatInt(clientapi.ReportLimit.Max, 10),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.RateLimits.Reports, _ = strconv.ParseInt(v, 10, 64) },
+	},
+	{
+		key:   "rate_limit_event_creations",
+		doc:   "Most events that one account may create in an hour. More are refused with `429` and `Retry-After`.",
+		def:   strconv.FormatInt(gathering.CreationLimit.Max, 10),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.RateLimits.EventCreations, _ = strconv.ParseInt(v, 10, 64) },
+	},
+	{
+		key:   "rate_limit_event_invitations",
+		doc:   "Most invitations that one event may send in an hour. More are refused with `429` and `Retry-After`.",
+		def:   strconv.FormatInt(gathering.InvitationLimit.Max, 10),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.RateLimits.EventInvitations, _ = strconv.ParseInt(v, 10, 64) },
+	},
+	{
+		key:   "rate_limit_voice_invitations",
+		doc:   "Most invitations that one voice chat room may send in an hour. More are refused with `429` and `Retry-After`.",
+		def:   strconv.FormatInt(voice.InvitationLimit.Max, 10),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.RateLimits.VoiceInvitations, _ = strconv.ParseInt(v, 10, 64) },
 	},
 	{
 		key: "stream",

@@ -98,7 +98,7 @@ func (s *Server) PostToEventBoard(ctx context.Context, req PostToEventBoardReque
 	if p != nil || err != nil {
 		return respond[PostToEventBoarddefaultApplicationProblemPlusJSONResponse](p, err)
 	}
-	if p, h, limited := s.LimitProblem(ctx, PostLimit, v.AccountID); limited {
+	if p, h, limited := s.LimitProblem(ctx, s.o.PostLimit, v.AccountID); limited {
 		return PostToEventBoarddefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 	}
 	if p, err := s.refuseMoved(ctx, v.AccountID); err != nil {

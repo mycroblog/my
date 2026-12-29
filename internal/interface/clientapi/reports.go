@@ -41,7 +41,7 @@ func (s *Server) CreateReport(ctx context.Context, req CreateReportRequestObject
 	if err != nil {
 		return nil, err
 	}
-	if p, h, limited := s.LimitProblem(ctx, ReportLimit, v.AccountID); limited {
+	if p, h, limited := s.LimitProblem(ctx, s.o.ReportLimit, v.AccountID); limited {
 		return CreateReportdefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 	}
 	b := req.Body

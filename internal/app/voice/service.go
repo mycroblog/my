@@ -136,6 +136,8 @@ type Deps struct {
 	// reactions (ReactionLimit); without one, the Service keeps the counters in the KeyValueStore
 	// of Heartbeats.
 	RateLimiter *kernel.RateLimiter
+	// InvitationLimit overrides the package's limit of the same name when its Max is set.
+	InvitationLimit kernel.Limit
 	// Transport carries the audio of the rooms of Config.Transport; nil when the voice chat
 	// is off.
 	Transport Transport
@@ -181,6 +183,9 @@ func NewService(d Deps) *Service {
 	}
 	if d.RateLimiter == nil && d.Heartbeats != nil {
 		d.RateLimiter = kernel.NewRateLimiter(d.Heartbeats.kv, d.Clock)
+	}
+	if d.InvitationLimit.Max == 0 {
+		d.InvitationLimit = InvitationLimit
 	}
 	return &Service{d: d, snapshots: newSnapshots(), messages: newMessages()}
 }

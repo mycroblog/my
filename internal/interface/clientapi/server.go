@@ -446,10 +446,14 @@ type Options struct {
 	IdempotencySecret func(ctx context.Context) ([]byte, error)
 	// RateLimiter applies AnonymousLimit and AccountLimit; nil applies no limit.
 	RateLimiter *kernel.RateLimiter
-	// AnonymousLimit and AccountLimit override the package's limits of the same names when
-	// their Max is set.
-	AnonymousLimit kernel.Limit
-	AccountLimit   kernel.Limit
+	// These override the package's limits of the same names when their Max is set.
+	AnonymousLimit    kernel.Limit
+	AccountLimit      kernel.Limit
+	PostLimit         kernel.Limit
+	UploadLimit       kernel.Limit
+	StatusSearchLimit kernel.Limit
+	ResolveLimit      kernel.Limit
+	ReportLimit       kernel.Limit
 	// ClientLimit returns the limit that the administrator put on the client with the public
 	// client_id, on top of the per-account limit: the requests of all its users share it
 	// (ADR-0090 §7). nil, or false, leaves a client unlimited, which is the default.
@@ -529,6 +533,21 @@ func New(o Options) *Server {
 	}
 	if o.AccountLimit.Max == 0 {
 		o.AccountLimit = AccountLimit
+	}
+	if o.PostLimit.Max == 0 {
+		o.PostLimit = PostLimit
+	}
+	if o.UploadLimit.Max == 0 {
+		o.UploadLimit = UploadLimit
+	}
+	if o.StatusSearchLimit.Max == 0 {
+		o.StatusSearchLimit = StatusSearchLimit
+	}
+	if o.ResolveLimit.Max == 0 {
+		o.ResolveLimit = ResolveLimit
+	}
+	if o.ReportLimit.Max == 0 {
+		o.ReportLimit = ReportLimit
 	}
 	if o.ClientErrorLimit.Max == 0 {
 		o.ClientErrorLimit = ClientErrorLimit

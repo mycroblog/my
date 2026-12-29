@@ -45,7 +45,7 @@ func (s *Server) LookupStatus(ctx context.Context, req LookupStatusRequestObject
 		} else if !ok {
 			return LookupStatusdefaultApplicationProblemPlusJSONResponse(s.federationRestricted(ctx)), nil
 		}
-		if p, h, limited := s.LimitProblem(ctx, ResolveLimit, v.AccountID); limited {
+		if p, h, limited := s.LimitProblem(ctx, s.o.ResolveLimit, v.AccountID); limited {
 			return LookupStatusdefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 		}
 		res, err = s.o.StatusResolver.Resolve(ctx, req.Params.Uri)

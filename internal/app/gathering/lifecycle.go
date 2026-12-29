@@ -122,7 +122,7 @@ func (s *Service) Create(ctx context.Context, accountID string, in CreateInput) 
 			return View{}, err
 		}
 	}
-	if err := s.take(ctx, CreationLimit, accountID); err != nil {
+	if err := s.take(ctx, s.d.CreationLimit, accountID); err != nil {
 		return View{}, err
 	}
 	g := Gathering{ID: s.d.IDs.NewID(), OrganizerAccountID: accountID, CreatedAt: now}

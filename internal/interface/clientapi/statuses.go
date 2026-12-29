@@ -629,7 +629,7 @@ func (s *Server) CreateStatus(ctx context.Context, req CreateStatusRequestObject
 			return nil, err
 		}
 	}
-	if p, h, limited := s.LimitProblem(ctx, PostLimit, v.AccountID); limited {
+	if p, h, limited := s.LimitProblem(ctx, s.o.PostLimit, v.AccountID); limited {
 		return CreateStatusdefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 	}
 	if p, err := s.refuseMoved(ctx, v.AccountID); err != nil {

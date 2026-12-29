@@ -18,6 +18,7 @@ import (
 	"github.com/mycroblog/my/internal/domain/instance"
 	"github.com/mycroblog/my/internal/domain/voice"
 	"github.com/mycroblog/my/internal/interface/clientapi"
+	"github.com/mycroblog/my/internal/platform/config"
 )
 
 // setUpGathering builds the events of the local users (ADR-0161): the projectors of their
@@ -25,7 +26,7 @@ import (
 // the client API. It comes after the voice chat, whose hosts it reads and whose rooms it opens,
 // and after the notifications, which it creates, and after the statuses, whose board posts go with
 // the records of the events.
-func (a *App) setUpGathering(repo appgathering.Repository, statuses content.Repository) {
+func (a *App) setUpGathering(cfg *config.Config, repo appgathering.Repository, statuses content.Repository) {
 	appgathering.RegisterProjectors(a.Projectors, repo)
 	appgathering.RegisterDueProjectors(a.Projectors, repo)
 	outbox := a.Outbox
@@ -35,7 +36,9 @@ func (a *App) setUpGathering(repo appgathering.Repository, statuses content.Repo
 	}
 	d := appgathering.Deps{
 		Repository: repo, UnitOfWork: a.UnitOfWork, Clock: a.Clock, IDs: a.IDs, RateLimiter: a.RateLimiter,
-		Members: gatheringMembers{a}, Relations: gatheringRelations{a}, Outbox: outbox, Logger: a.Logger,
+		CreationLimit:   appgathering.CreationLimit.WithMax(cfg.RateLimits.EventCreations),
+		InvitationLimit: appgathering.InvitationLimit.WithMax(cfg.RateLimits.EventInvitations),
+		Members:         gatheringMembers{a}, Relations: gatheringRelations{a}, Outbox: outbox, Logger: a.Logger,
 		Retention: gatheringRetention{a}, Store: a.KV, Rooms: gatheringRooms{a},
 	}
 	if a.gatheringNotifier != nil {

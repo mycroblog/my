@@ -36,6 +36,14 @@ type Limit struct {
 	Window time.Duration
 }
 
+// WithMax returns l with n events per Window, or l itself when n is 0.
+func (l Limit) WithMax(n int64) Limit {
+	if n != 0 {
+		l.Max = n
+	}
+	return l
+}
+
 // Decision is the outcome of a rate-limit check, with what RateLimit response headers need.
 type Decision struct {
 	Allowed bool

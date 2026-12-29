@@ -185,7 +185,7 @@ func (s *Server) PublishDraft(ctx context.Context, req PublishDraftRequestObject
 	if s.o.Drafts == nil {
 		return PublishDraftdefaultApplicationProblemPlusJSONResponse(s.problem(ctx, http.StatusNotFound, ProblemTypeBlank, s.Localizer(ctx).ServerErrorsNotFound(), "")), nil
 	}
-	if p, h, limited := s.LimitProblem(ctx, PostLimit, v.AccountID); limited {
+	if p, h, limited := s.LimitProblem(ctx, s.o.PostLimit, v.AccountID); limited {
 		return PublishDraftdefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 	}
 	if p, err := s.refuseMoved(ctx, v.AccountID); err != nil {

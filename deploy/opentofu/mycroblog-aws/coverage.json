@@ -119,6 +119,7 @@
     "pprof_listen",
     "projection_verify_interval",
     "push_allowed_destinations",
+    "rate_limit_*",
     "relay_max_activities_per_hour",
     "remote_custom_emoji_max_bytes",
     "search_elasticsearch_*",

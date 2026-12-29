@@ -148,7 +148,7 @@ func (s *Server) CreateArticle(ctx context.Context, req CreateArticleRequestObje
 			return nil, err
 		}
 	}
-	if p, h, limited := s.LimitProblem(ctx, PostLimit, v.AccountID); limited {
+	if p, h, limited := s.LimitProblem(ctx, s.o.PostLimit, v.AccountID); limited {
 		return CreateArticledefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 	}
 	if p, err := s.refuseMoved(ctx, v.AccountID); err != nil {
