@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/*
+ * Starlight's colors, in the product's: every variable of its palette but the hues that mean something (a note, a tip,
+ * a caution, a danger, a method of the API). The tokens follow the scheme, so one rule holds for light and dark.
+ */
+@plugin "./colors.ts";
+
+:root,
+:root[data-theme="light"] {
+  /* Starlight's scale runs from the text (white) to the page (black), in both schemes. */
+  --sl-color-white: var(--color-text);
+  --sl-color-gray-1: var(--color-text);
+  --sl-color-gray-2: var(--color-text);
+  --sl-color-gray-3: var(--color-muted-text);
+  --sl-color-gray-4: var(--color-quote-bar);
+  --sl-color-gray-5: var(--color-surface-raised-pressed);
+  --sl-color-gray-6: var(--color-surface-raised);
+  --sl-color-gray-7: var(--color-surface-hover);
+  --sl-color-black: var(--color-surface);
+
+  --sl-color-accent-low: var(--color-surface-raised);
+  --sl-color-accent: var(--color-accent-text);
+  --sl-color-accent-high: var(--color-accent-text);
+
+  --sl-color-text-accent: var(--color-accent-text);
+  --sl-color-text-invert: var(--color-surface);
+  --sl-color-bg-nav: var(--color-surface);
+  --sl-color-bg-sidebar: var(--color-surface);
+  --sl-color-bg-inline-code: var(--color-surface-raised);
+  --sl-color-bg-accent: var(--color-accent-text);
+  --sl-color-hairline-light: var(--color-surface-raised-pressed);
+  --sl-color-hairline: var(--color-surface-raised);
+  --sl-color-hairline-shade: var(--color-surface-raised);
+}
+
+/* The API reference writes "required" in the red of a border, too pale for text on the raised surface. */
+:is(.sl-openapi-key-required, .sl-openapi-request-body-required) {
+  --sl-color-red: var(--color-on-badge-red);
+}
+
+/* Its examples of a body stand on the surface of the other code, which the colors of the code are drawn for. */
+.sl-openapi-example pre {
+  --sl-color-gray-5: var(--color-surface-hover);
+}

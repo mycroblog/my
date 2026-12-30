@@ -70,7 +70,7 @@ export default defineConfig({
         Footer: "./src/components/Footer.astro",
         Hero: "./src/components/Hero.astro",
       },
-      customCss: ["./src/styles/custom.css"],
+      customCss: ["./src/styles/colors.css", "./src/styles/custom.css"],
       // English at the root of the URL space, and the translations of web/docs/i18n/ under /<locale>/ (ADR-0150 §9,
       // src/translations.ts): a page a locale has not translated is the English page with Starlight's notice.
       defaultLocale: "root",

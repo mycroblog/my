@@ -16,6 +16,7 @@
     "@astrojs/starlight": "0.43.4",
     "@my/app": "workspace:*",
     "@my/design-system": "workspace:*",
+    "@my/design-tokens": "workspace:*",
     "astro": "7.5.3",
     "github-slugger": "2.0.0",
     "react": "19.3.1",
