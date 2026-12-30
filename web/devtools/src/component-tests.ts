@@ -16,6 +16,17 @@ import { MotionGlobalConfig } from "motion/react";
 // Neither simulation has an animation engine: Motion finishes every animation at once, so what leaves is gone.
 MotionGlobalConfig.skipAnimations = true;
 
+// Neither simulation reads media. A file given to a video or an audio element as its `src` fails as in a browser that
+// cannot decode it, so that what waits for its first frame goes on without one.
+const mediaSrc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "src");
+Object.defineProperty(HTMLMediaElement.prototype, "src", {
+  ...mediaSrc,
+  set(this: HTMLMediaElement, value: string) {
+    mediaSrc?.set?.call(this, value);
+    if (value.startsWith("blob:")) queueMicrotask(() => this.dispatchEvent(new Event("error")));
+  },
+});
+
 /** The most of a node's markup a failed expectation prints. */
 const shownMarkup = 2000;
 

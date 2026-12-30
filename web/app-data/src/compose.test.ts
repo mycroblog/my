@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { expect, jest, test } from "bun:test";
+import { expect, jest, spyOn, test } from "bun:test";
 import { scenario, type FakeOptions, type FakeSeed } from "@my/e2e/fake";
 import { NetworkError, type components } from "@mycroblog/mykit";
 import type { AppData } from "./app-data";
@@ -155,6 +155,66 @@ test("an upload waits until the server has processed the file, and a file it cou
   failing.fake.script("GET /media/{id}", { change: (file) => ({ ...file, state: "failed" as const }) });
   const error = await processed(() => uploadAttachment(failing.data, new File(["x"], "a.png")));
   expect((error as Error).name).toBe("MediaFailedError");
+});
+
+/** A page whose videos are all of 64 by 36 pixels and give the frame `frame`, or cannot be read; it is put back after. */
+async function withVideos<T>(frame: string | undefined, run: () => Promise<T>): Promise<T> {
+  const real = globalThis.document;
+  class Video extends EventTarget {
+    readonly videoWidth = 64;
+    readonly videoHeight = 36;
+    readonly duration = Infinity;
+    set src(_: string) {
+      queueMicrotask(() => this.dispatchEvent(new Event(frame === undefined ? "error" : "loadeddata")));
+    }
+    removeAttribute = () => undefined;
+    load = () => undefined;
+  }
+  const canvas = () => ({
+    getContext: () => ({ drawImage: () => undefined }),
+    toBlob: (done: (blob: Blob) => void, type: string) => {
+      done(new Blob([frame ?? ""], { type }));
+    },
+  });
+  globalThis.document = {
+    createElement: (name: string) => (name === "video" ? new Video() : canvas()),
+  } as unknown as Document;
+  try {
+    return await run();
+  } finally {
+    globalThis.document = real;
+  }
+}
+
+test("a video goes with a frame of it as its thumbnail; an image, and a video the browser cannot read, go alone", async () => {
+  const sent = async (file: File, frame?: string) => {
+    const append = spyOn(FormData.prototype, "append");
+    try {
+      await withVideos(frame, () => uploadAttachment(fakeData().data, file));
+      const parts = append.mock.calls.map(([name, value]) => [name, value as unknown] as const);
+      expect(parts.map(([name]) => name)).toContain("file");
+      const thumbnail = parts.find(([name]) => name === "thumbnail")?.[1];
+      return thumbnail instanceof Blob ? [thumbnail.type, await thumbnail.text()] : undefined;
+    } finally {
+      append.mockRestore();
+    }
+  };
+  const clip = new File(["x"], "a.mp4", { type: "video/mp4" });
+  expect(await sent(clip, "frame")).toEqual(["image/jpeg", "frame"]);
+  expect(await sent(clip)).toBeUndefined();
+  expect(await sent(new File(["x"], "a.png", { type: "image/png" }), "frame")).toBeUndefined();
+});
+
+test("an upload aborted while the frame of its video is taken sends nothing", async () => {
+  const { fake, data } = fakeData();
+  const uploads = fake.script("POST /media");
+  const leaving = new AbortController();
+  const clip = new File(["x"], "a.mp4", { type: "video/mp4" });
+  const upload = withVideos("frame", () => uploadAttachment(data, clip, { signal: leaving.signal }));
+  leaving.abort();
+  const error = await upload.catch((e: unknown) => e);
+  expect((error as Error).name).toBe("AbortError");
+  expect(uploads.seen).toEqual([]);
 });
 
 test("a draft saves over the one saved before, and as a new one when another device saved over it", async () => {
