@@ -81,6 +81,7 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefOb
 import { stringsIn } from "../locale";
 import { ReportDialog } from "../report";
 import { BackgroundWarning, warnsOfBackground } from "./background";
+import { CallKey } from "./keys";
 import { CallUnavailableError, useVoiceCall, useVoiceCallState } from "./calls";
 import {
   causeOf,
@@ -437,6 +438,7 @@ function BeforeJoin({
         </FormAlert>
       )}
       <Participants room={room} live={undefined} t={t} />
+      {!busy && <CallKey id="join" label={t("voice.join")} onPress={join} />}
       <FrameFoot>
         <div ref={foot}>
           {/* One group: its lines at the body's leading, as far apart as a group's parts are. */}
@@ -519,9 +521,13 @@ function InRoom({
   };
   const act = (operation: VoiceSelfOperation) => {
     setFailed(null);
-    (operation === "speak" ? call.speak() : call.act(operation)).catch(() => {
-      fail(failedOf[operation]);
-    });
+    return (operation === "speak" ? call.speak() : call.act(operation)).then(
+      () => true,
+      () => {
+        fail(failedOf[operation]);
+        return false;
+      },
+    );
   };
   const hostFail = (failure: HostFailure, hand?: Raise) => {
     setHostFailed({ ...failure, hand });
@@ -616,6 +622,7 @@ function InRoom({
               onAct={act}
               onHost={host}
               onFailed={fail}
+              say={say}
               onLeave={() => {
                 leave();
               }}

@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The app's own shortcuts on its screens (#4340, #4341, #4342, #4347): the list opens from the column beside the main one, where a
+// The app's own shortcuts on its screens (#4340, #4341, #4342, #4347, #4357): the list opens from the column beside the main one, where a
 // reader who knows no key finds it, never from the menu, and it holds the keys of the app's keymap; `.` shows the
-// newest, and `j` enters the timeline, and
+// newest, `j` enters the timeline, `j` and `k` move through the rows of a list, and
 // `g` with a letter goes to a screen. What each key of a post does is post-keys.dom.test.tsx's.
 
 import { expect, test } from "bun:test";
+import { fakeOrigin } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { main, renderApp } from "./test/app";
 import { feedOf } from "./test/posts";
+import { fakeApp } from "./test/server";
 import { rail } from "./test/viewport";
 
 test("the list opens beside About and holds the keys of the posts and the screen", async () => {
@@ -114,4 +116,69 @@ test("a visitor has the keys of the timelines alone", async () => {
       .getAllByRole("term")
       .map((row) => row.textContent),
   ).toEqual(["Local", "Federated"]);
+});
+
+for (const [path, list] of [
+  ["/lists", "Your lists"],
+  ["/voice", "Rooms open now"],
+  ["/events", "Upcoming events"],
+] as const)
+  test(`j and k move through the rows of ${path}, and Enter opens one`, async () => {
+    const app = await renderApp(path);
+    const links = within(await main().findByRole("list", { name: list })).getAllByRole("link");
+    expect(links.length).toBeGreaterThan(1);
+
+    await app.user.keyboard("jj");
+    expect(app.focused()).toBe(links[1] ?? null);
+    await app.user.keyboard("k");
+    expect(app.focused()).toBe(links[0] ?? null);
+
+    await app.user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(app.path()).toBe(links[0]?.getAttribute("href") ?? "");
+    });
+  });
+
+/** The links of the accounts of the screen, each to a profile. */
+const profiles = () =>
+  main()
+    .getAllByRole("link")
+    .filter((link) => link.getAttribute("href")?.startsWith("/@"));
+
+for (const path of [
+  "/notifications/follow_requests",
+  "/settings/relationships/blocked",
+  "/settings/relationships/muted",
+])
+  test(`j and k move through the accounts of ${path}, past their buttons`, async () => {
+    const on = fakeApp({ followRequests: { from: ["sam", "mio"] } });
+    for (const username of ["sam", "mio"])
+      for (const change of path.endsWith("blocked") ? ["block"] : path.endsWith("muted") ? ["mute"] : [])
+        await on.fake.serve(
+          new Request(`${fakeOrigin}/api/v1/accounts/${on.fake.accountId(username)}/${change}`, { method: "POST" }),
+        );
+    const app = await renderApp(path, { on });
+    await waitFor(() => {
+      expect(profiles().length).toBeGreaterThan(1);
+    });
+    const [first, second] = profiles();
+
+    await app.user.keyboard("j");
+    expect(app.focused()).toBe(first ?? null);
+    await app.user.tab();
+    expect(app.focused()?.tagName).toBe("BUTTON");
+    await app.user.keyboard("j");
+    expect(app.focused()).toBe(second ?? null);
+    await app.user.keyboard("k");
+    expect(app.focused()).toBe(first ?? null);
+  });
+
+test("j and k move through the settings' menu", async () => {
+  const app = await renderApp("/settings");
+  const links = await main().findAllByRole("link");
+
+  await app.user.keyboard("jj");
+  expect(app.focused()).toBe(links[1] ?? null);
+  await app.user.keyboard("k");
+  expect(app.focused()).toBe(links[0] ?? null);
 });

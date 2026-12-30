@@ -39,6 +39,7 @@ import {
   CallEnds,
   ComposeLayer,
   giveComposerCaret,
+  CallBarKeys,
   leaveCall,
   leaveNeedsChoice,
   askLeave,
@@ -56,7 +57,6 @@ import {
 import { useHeadcount, voiceRoomPath } from "@my/app-components";
 import {
   CallBar,
-  enterFeed,
   Frame,
   FeedPulls,
   FrameAction,
@@ -72,6 +72,7 @@ import {
   NavItem,
   NavList,
   NavMenu,
+  moveItemFocus,
   showNewest,
   useAction,
   useLocale,
@@ -260,6 +261,17 @@ function PlaceList({ items, pathname }: { items: readonly Place[]; pathname: str
   );
 }
 
+/** Leaves the call from another screen than its room's; a host with others in it chooses there who hosts next, or ends it. */
+function leaveFromBar(onOpen: (href: string) => void): void {
+  const room = leaveNeedsChoice();
+  if (room === null) {
+    leaveCall();
+    return;
+  }
+  askLeave(room);
+  onOpen(voiceRoomPath(room));
+}
+
 /**
  * The bar of the call the reader is in: the room, how many are in it and who hosts it, the microphone, and leaving. In
  * the place of the host stands what matters more, the first that is so: that the call connects, that a host muted the
@@ -329,14 +341,7 @@ function CallSlot({ call, onOpen }: { call: Call; onOpen: (href: string) => void
       }
       leaveLabel={t("app.call_leave")}
       onLeave={() => {
-        // A host with others in the room chooses on its page who hosts next, or ends it.
-        const room = leaveNeedsChoice();
-        if (room === null) {
-          leaveCall();
-          return;
-        }
-        askLeave(room);
-        onOpen(voiceRoomPath(room));
+        leaveFromBar(onOpen);
       }}
     />
   );
@@ -404,10 +409,14 @@ export function Shell({
     scope: "screen",
     label: t("app.compose"),
   });
-  // From outside the posts, into them where the reader looks; inside them, the timeline's own keys act first.
-  useAction("timeline.enter", ({ repeat }) => !repeat && enterFeed(document), {
+  // Through the rows of a list, and from outside the posts into them; inside them, the timeline's own keys act first.
+  useAction("list.next", ({ repeat }) => moveItemFocus(document, 1, { repeat }), {
     scope: "screen",
-    label: t("app.enter_timeline"),
+    label: t("app.next_item"),
+  });
+  useAction("list.previous", ({ repeat }) => moveItemFocus(document, -1, { repeat }), {
+    scope: "screen",
+    label: t("app.previous_item"),
   });
   // The newest of the screen, as choosing its place in the navigation again shows it.
   useAction(
@@ -474,8 +483,8 @@ export function Shell({
   const signInPlaces = signedIn ? [] : [signInPlace(signInHref)];
   const holdsDirect = (places: readonly Place[]) => places.some((place) => place.count === "direct");
   // The room's own page holds its controls: the bar would only repeat them, with a second Leave.
-  const callBar =
-    call === null || pathname === voiceRoomPath(call.roomId) ? undefined : <CallSlot call={call} onOpen={go} />;
+  const barred = call === null || pathname === voiceRoomPath(call.roomId) ? undefined : call;
+  const callBar = barred && <CallSlot call={barred} onOpen={go} />;
   const footer = <ServerFooter instance={instance} />;
   return (
     <MenuSheet sheet={narrow}>
@@ -484,6 +493,14 @@ export function Shell({
         {signedIn && <NotificationSound />}
         {signedIn && <HandSound />}
         <GoToKeys order={order} signedIn={signedIn} />
+        {barred && (
+          <CallBarKeys
+            call={barred}
+            onLeave={() => {
+              leaveFromBar(go);
+            }}
+          />
+        )}
         <Frame>
           <FrameSide label={t("app.navigation")}>
             <Mark instance={instance} serverName={serverName} />

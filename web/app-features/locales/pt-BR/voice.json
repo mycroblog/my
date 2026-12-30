@@ -179,6 +179,14 @@
     "defaultMessage": "Sair",
     "description": "The control of a voice chat room that leaves it."
   },
+  "voice.keys": {
+    "defaultMessage": "Chat de voz",
+    "description": "The heading of the group of keyboard shortcuts that act on a voice chat (join, mute, leave), in the keyboard shortcuts dialog."
+  },
+  "voice.microphone_said": {
+    "defaultMessage": "{state, select, off {Microfone silenciado} other {Microfone ativado}}",
+    "description": "Read by a screen reader once the reader turned their microphone off or on with a keyboard shortcut. state is off or on."
+  },
   "voice.act_failed": {
     "defaultMessage": "{action, select, speak {Falar} listen {Parar de falar} raise {Levantar a mão} lower {Baixar a mão} leave {Sair} end {Encerrar a sala} other {A reação}} não foi concluído. Tente novamente.",
     "description": "In a voice chat room, when the server refused or did not answer what the reader pressed: action is which of them (speak, listen to stop speaking, raise or lower the hand, leave, end: the host ending the room, or other: sending a reaction)."

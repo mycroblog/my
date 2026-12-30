@@ -19,6 +19,7 @@ import {
   StatusLines,
   useLocale,
   type PickerEmoji,
+  type RoomControlProps,
   type StatusLine,
 } from "@my/design-system";
 import { useEffect, useState } from "react";
@@ -27,6 +28,7 @@ import { emojiStrings } from "../emoji/strings";
 import type { stringsIn } from "../locale";
 import { raisedHands, rowsAfter, rowsAnswered, rowsSettled, runsRoom, type HandAnswer, type HandRow } from "./hands";
 import { failedWords, type HostFailure } from "./host";
+import { CallKey } from "./keys";
 import { callLines, type CallLineKey, type FailedAction } from "./lines";
 import { SoundSettings } from "./sound-settings";
 import type { VoiceCall, VoiceCallState } from "./voice-call";
@@ -118,68 +120,115 @@ function Hands({ band, onHost, t }: { band: HandBand; onHost: HostPress; t: T })
 /** Runs the reader's operation, as the host or a co-host, on `target`. */
 export type HostPress = (op: VoiceHostOperation, target: VoiceRoomParticipant) => void;
 
+/** Runs the reader's own operation, resolved to whether the server took it. */
+export type SelfPress = (operation: VoiceSelfOperation) => Promise<boolean>;
+
 // --- The controls -------------------------------------------------------------------------------------------------
+
+/** The first control as it stands: how it shows, what a press does, and which key does the same. */
+type First = {
+  readonly key: "microphone" | "hand";
+  readonly look: Omit<RoomControlProps, "onPress">;
+  /** What a press does, resolved to whether it turned the microphone off or on. */
+  readonly press: () => Promise<boolean>;
+};
+
+/** What the reader's first control is now: a speaker's microphone, Speak for a listener who may, else their hand. */
+function firstOf(call: VoiceCall, state: VoiceCallState, onAct: SelfPress, t: T): First {
+  const { room, self, micWanted, micPending, starting } = state;
+  const isDisabled = state.phase === "connecting" || self === undefined;
+  if (self?.role === "speaker")
+    return {
+      key: "microphone",
+      look: {
+        icon: "microphone",
+        label: t(starting ? "voice.starting" : micWanted ? "voice.mute" : "voice.unmute"),
+        on: !starting && !micWanted,
+        isDisabled,
+        busy: starting || (micPending && micWanted),
+        level: state.microphone ? call.watchLevel : undefined,
+        stands: "microphone",
+      },
+      press: () =>
+        micPending
+          ? Promise.resolve(false)
+          : call.setMicrophone(!micWanted).then(
+              () => true,
+              () => false,
+            ),
+    };
+  if (self !== undefined && room.can_speak)
+    return {
+      key: "microphone",
+      look: {
+        icon: "microphone",
+        label: t(starting ? "voice.starting" : "voice.speak"),
+        isDisabled,
+        busy: starting,
+        // It looks like a live microphone: once a host let them, it is the reader's next step.
+        main: state.handAnswer === "granted" && room.speakers !== "everyone" && !starting,
+        stands: "speak",
+      },
+      press: () => onAct("speak"),
+    };
+  const raised = self?.hand_raised === true;
+  return {
+    key: "hand",
+    look: {
+      icon: "hand",
+      label: t(raised ? "voice.lower_hand" : "voice.raise_hand"),
+      on: raised,
+      isDisabled,
+      // A declined hand leaves Raise hand where Lower hand stood.
+      stands: state.handAnswer === "declined" ? "declined" : "hand",
+    },
+    press: async () => {
+      await onAct(raised ? "lower-hand" : "raise-hand");
+      return false;
+    },
+  };
+}
 
 /**
  * The reader's first control: a speaker's microphone with its level, Speak for a listener who may, else their hand. One
- * button through all of them, so that the focus stays on it as it turns from one into another.
+ * button through all of them, so that the focus stays on it as it turns from one into another. Its key, pressed with
+ * the focus elsewhere, has it said that the microphone went off or on.
  */
 function FirstControl({
   call,
   state,
   onAct,
+  say,
   t,
 }: {
   call: VoiceCall;
   state: VoiceCallState;
-  onAct: (operation: VoiceSelfOperation) => void;
+  onAct: SelfPress;
+  say: (words: string) => void;
   t: T;
 }) {
-  const { room, self, micWanted, micPending, starting } = state;
-  const isDisabled = state.phase === "connecting" || self === undefined;
-  if (self?.role === "speaker")
-    return (
-      <RoomControl
-        icon="microphone"
-        label={t(starting ? "voice.starting" : micWanted ? "voice.mute" : "voice.unmute")}
-        on={!starting && !micWanted}
-        isDisabled={isDisabled}
-        busy={starting || (micPending && micWanted)}
-        level={state.microphone ? call.watchLevel : undefined}
-        stands="microphone"
-        onPress={() => {
-          if (!micPending) call.setMicrophone(!micWanted).catch(() => undefined);
-        }}
-      />
-    );
-  if (self !== undefined && room.can_speak)
-    return (
-      <RoomControl
-        icon="microphone"
-        label={t(starting ? "voice.starting" : "voice.speak")}
-        isDisabled={isDisabled}
-        busy={starting}
-        // It looks like a live microphone: once a host let them, it is the reader's next step.
-        main={state.handAnswer === "granted" && room.speakers !== "everyone" && !starting}
-        stands="speak"
-        onPress={() => {
-          onAct("speak");
-        }}
-      />
-    );
-  const raised = self?.hand_raised === true;
+  const { key, look, press } = firstOf(call, state, onAct, t);
   return (
-    <RoomControl
-      icon="hand"
-      label={t(raised ? "voice.lower_hand" : "voice.raise_hand")}
-      on={raised}
-      isDisabled={isDisabled}
-      // A declined hand leaves Raise hand where Lower hand stood.
-      stands={state.handAnswer === "declined" ? "declined" : "hand"}
-      onPress={() => {
-        onAct(raised ? "lower-hand" : "raise-hand");
-      }}
-    />
+    <>
+      {look.isDisabled !== true && look.busy !== true && (
+        <CallKey
+          id={key}
+          label={look.label}
+          onPress={() => {
+            const mutes = state.self?.role === "speaker" && state.micWanted;
+            void press().then((turned) => {
+              if (turned) say(t("voice.microphone_said", { state: mutes ? "off" : "on" }));
+            });
+          }}
+        />
+      )}
+      <RoomControl
+        {...look}
+        onPress={() => {
+          void press();
+        }}
+      />
+    </>
   );
 }
 
@@ -203,9 +252,19 @@ function ReactControl({ call, sheet, t, onFailed }: { call: VoiceCall; sheet: bo
   };
   const label = t("voice.react");
   const content = <EmojiPicker {...picker} fill={sheet} autoFocus onSelect={pick} />;
+  const key = (
+    <CallKey
+      id="react"
+      label={label}
+      onPress={() => {
+        show(true);
+      }}
+    />
+  );
   if (sheet)
     return (
       <>
+        {key}
         <RoomControl
           icon="react"
           label={label}
@@ -226,15 +285,18 @@ function ReactControl({ call, sheet, t, onFailed }: { call: VoiceCall; sheet: bo
       </>
     );
   return (
-    <EmojiPickerPopover
-      label={label}
-      trigger={<RoomControl icon="react" label={label} />}
-      open={open}
-      onOpenChange={show}
-      placement="top start"
-    >
-      {content}
-    </EmojiPickerPopover>
+    <>
+      {key}
+      <EmojiPickerPopover
+        label={label}
+        trigger={<RoomControl icon="react" label={label} />}
+        open={open}
+        onOpenChange={show}
+        placement="top start"
+      >
+        {content}
+      </EmojiPickerPopover>
+    </>
   );
 }
 
@@ -303,6 +365,7 @@ export function RoomFoot({
   onAct,
   onHost,
   onFailed,
+  say,
   onLeave,
   t,
 }: {
@@ -311,9 +374,11 @@ export function RoomFoot({
   band: HandBand;
   presses: PressLines;
   sheet: boolean;
-  onAct: (operation: VoiceSelfOperation) => void;
+  onAct: SelfPress;
   onHost: HostPress;
   onFailed: (action: FailedAction) => void;
+  /** Has the page's live region say `words`. */
+  say: (words: string) => void;
   onLeave: () => void;
   t: T;
 }) {
@@ -321,11 +386,12 @@ export function RoomFoot({
     <Stack gap="screen-field-gap">
       <StatusLines lines={linesOf(call, state, presses, t)} closeLabel={t("voice.end_close")} />
       <Hands band={band} onHost={onHost} t={t} />
+      <CallKey id="leave" label={t("voice.leave")} onPress={onLeave} />
       <RoomControls
         label={t("voice.controls")}
         end={<RoomControl icon="leave" label={t("voice.leave")} onPress={onLeave} />}
       >
-        <FirstControl call={call} state={state} onAct={onAct} t={t} />
+        <FirstControl call={call} state={state} onAct={onAct} say={say} t={t} />
         <ReactControl
           call={call}
           sheet={sheet}

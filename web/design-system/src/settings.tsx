@@ -230,7 +230,7 @@ export function SettingsItem({
   return (
     // The row fills the entry. Its parts are a space apart in its name ("Account and data 1 unread"), which no box of
     // the row shows.
-    <Stack as="li">
+    <Stack as={<li data-row="" />}>
       <LinkRow as={<Link href={href} className={s.item()} {...(current ? { "aria-current": "page" as const } : {})} />}>
         <Row as="span" inline rigid className={s.glyph()}>
           <Icon name={icon} place="action" on={compact && current} />
@@ -942,7 +942,7 @@ export function SettingsListRow({
   );
   if (linked)
     return (
-      <Row as="li" align="center" gap="screen-row-gap">
+      <Row as={<li data-row="" />} align="center" gap="screen-row-gap">
         <LinkRow beside as={<Link ref={itemRef} href={href} className={s.link()} />}>
           {parts}
         </LinkRow>
@@ -957,7 +957,7 @@ export function SettingsListRow({
     );
   if (href !== undefined)
     return (
-      <Stack as="li">
+      <Stack as={<li data-row="" />}>
         <LinkRow
           as={
             <Link ref={itemRef} href={href} className={facts === undefined ? s.link() : `${s.link()} ${s.spaced()}`} />
@@ -972,7 +972,7 @@ export function SettingsListRow({
     );
   return (
     <Row
-      as={<li ref={itemRef} />}
+      as={<li ref={itemRef} data-row="" />}
       align="center"
       gap="screen-row-gap"
       className={value ? s.value() : facts === undefined ? s.row() : `${s.row()} ${s.spaced()}`}
@@ -1016,7 +1016,7 @@ export function SettingsAccountItem({
     // Wrapped, the end stands right under the account (its own box a little taller than the button), the next account
     // a row's air and more away.
     <Row
-      as={<li ref={itemRef} />}
+      as={<li ref={itemRef} data-row="" />}
       wrap
       align="start"
       gapX="form-page-gap"
