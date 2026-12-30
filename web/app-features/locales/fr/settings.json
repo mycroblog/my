@@ -4046,5 +4046,69 @@
   "settings.shortcuts.characters.about": {
     "defaultMessage": "Désactivez cette option si des touches comme j ou g puis h agissent sans que vous le vouliez, par exemple avec la saisie vocale. Les flèches, Entrée et les touches combinées à Ctrl ou ⌘ fonctionnent toujours. Conservé uniquement sur cet appareil, pas avec votre compte.",
     "description": "The line under the switch Use character keys as shortcuts. Write \"g then h\" with the word that stands between two keys in the shortcuts dialog (shortcuts.then)."
+  },
+  "settings.shortcuts.assigned": {
+    "defaultMessage": "Touches attribuées",
+    "description": "The heading of the settings' part that lists every keyboard shortcut with its keys, each of which the reader can change."
+  },
+  "settings.shortcuts.assigned.about": {
+    "defaultMessage": "Seules les touches de caractères peuvent être modifiées. Enregistré sur cet appareil uniquement, pas dans votre compte.",
+    "description": "Under the heading Assigned keys: what can be changed there and where the choice is kept."
+  },
+  "settings.shortcuts.none": {
+    "defaultMessage": "Aucune touche",
+    "description": "In the row of a keyboard shortcut, in place of its keys: it has no key now."
+  },
+  "settings.shortcuts.change": {
+    "defaultMessage": "Modifier",
+    "description": "The button in the row of a keyboard shortcut that opens the dialog to change its key."
+  },
+  "settings.shortcuts.reset": {
+    "defaultMessage": "Réinitialiser",
+    "description": "The button of the dialog that changes a shortcut's key, and of the one that asks before all are reset: the default keys again."
+  },
+  "settings.shortcuts.reset_all": {
+    "defaultMessage": "Rétablir toutes les touches par défaut",
+    "description": "The button that gives every keyboard shortcut its default key again, after a question."
+  },
+  "settings.shortcuts.reset_all.title": {
+    "defaultMessage": "Rétablir toutes les touches par défaut ?",
+    "description": "The title of the dialog that asks before every keyboard shortcut gets its default key again."
+  },
+  "settings.shortcuts.reset_all.text": {
+    "defaultMessage": "Les touches que vous avez choisies sur cet appareil seront perdues. Cette action est irréversible.",
+    "description": "In the dialog Reset all keys?: what follows."
+  },
+  "settings.shortcuts.change_title": {
+    "defaultMessage": "Modifier la touche de « {action} »",
+    "description": "The title of the dialog that changes the key of one keyboard shortcut. {action} is the shortcut's name, such as Reply."
+  },
+  "settings.shortcuts.change_about": {
+    "defaultMessage": "{sequence, select, yes {Saisissez un caractère, ou deux à taper l’un après l’autre.} other {Saisissez un caractère.}} Une majuscule correspond à la touche Maj. Laissez vide pour n’attribuer aucune touche.",
+    "description": "In the dialog that changes the key of a keyboard shortcut: what can be typed. {sequence} is yes where two keys pressed one after the other are allowed."
+  },
+  "settings.shortcuts.field": {
+    "defaultMessage": "Touche",
+    "description": "The label of the field that holds the key of a keyboard shortcut."
+  },
+  "settings.shortcuts.cancel": {
+    "defaultMessage": "Annuler",
+    "description": "The button that closes a dialog of the keyboard shortcuts' settings and changes nothing."
+  },
+  "settings.shortcuts.save": {
+    "defaultMessage": "Enregistrer",
+    "description": "The button of the dialog that changes the key of a keyboard shortcut."
+  },
+  "settings.shortcuts.taken": {
+    "defaultMessage": "« {key} » est en conflit avec la touche de « {action} ». Choisissez une autre touche ou modifiez celle-ci.",
+    "description": "The error under the field that asks for a shortcut's key: another shortcut has that key, or one that begins with it or that it begins with. {key} is the key, such as g h; {action} the name of the other shortcut."
+  },
+  "settings.shortcuts.refused": {
+    "defaultMessage": "{why, select, character {Utilisez des lettres, des chiffres ou des symboles. Les kanas, les caractères chinois, le hangul et les emojis ne sont pas acceptés.} yes {Utilisez un ou deux caractères.} other {Utilisez un seul caractère.}}",
+    "description": "The error under the field of a keyboard shortcut's key. {why}: character, a character no key types by itself; yes, more than two characters where two are allowed; other, more than one where one is."
+  },
+  "settings.shortcuts.lost": {
+    "defaultMessage": "« {key} » est en conflit avec la touche de « {action} ».",
+    "description": "In the row of a shortcut that goes without its default key, since the reader chose that key, or one it overlaps, for another shortcut. {key} is the default key, such as g h; {action} the name of the other shortcut."
   }
 }

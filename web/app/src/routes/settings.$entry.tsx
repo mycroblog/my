@@ -12,6 +12,7 @@ import { appLanguages, useStrings } from "../locale";
 import { screenCode, screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { useSettingsAddress } from "../shell/settings";
+import { useShortcutActions } from "../shell/shortcut-actions";
 import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
 
@@ -33,10 +34,11 @@ function Entry({ entry }: { entry: string }) {
   const t = useStrings();
   const title = useSettingsTitle(entry);
   const address = useSettingsAddress();
+  const shortcuts = useShortcutActions();
   return (
     <>
       <ScreenHeading>{title ?? t("app.settings")}</ScreenHeading>
-      <SettingsEntryScreen {...address} entry={entry} languages={appLanguages} onBack={back} />
+      <SettingsEntryScreen {...address} entry={entry} languages={appLanguages} shortcuts={shortcuts} onBack={back} />
     </>
   );
 }

@@ -4046,5 +4046,69 @@
   "settings.shortcuts.characters.about": {
     "defaultMessage": "如果 j 或 g 然後 h 等按鍵在你無意時觸發（例如使用語音輸入時），請關閉此項。方向鍵、Enter 以及與 Ctrl 或 ⌘ 組合的按鍵仍然可用。只保存在這台裝置上，不會隨帳號保存。",
     "description": "The line under the switch Use character keys as shortcuts. Write \"g then h\" with the word that stands between two keys in the shortcuts dialog (shortcuts.then)."
+  },
+  "settings.shortcuts.assigned": {
+    "defaultMessage": "按鍵分配",
+    "description": "The heading of the settings' part that lists every keyboard shortcut with its keys, each of which the reader can change."
+  },
+  "settings.shortcuts.assigned.about": {
+    "defaultMessage": "只能變更字元鍵。只儲存在這部裝置上，不會儲存到帳號。",
+    "description": "Under the heading Assigned keys: what can be changed there and where the choice is kept."
+  },
+  "settings.shortcuts.none": {
+    "defaultMessage": "無按鍵",
+    "description": "In the row of a keyboard shortcut, in place of its keys: it has no key now."
+  },
+  "settings.shortcuts.change": {
+    "defaultMessage": "變更",
+    "description": "The button in the row of a keyboard shortcut that opens the dialog to change its key."
+  },
+  "settings.shortcuts.reset": {
+    "defaultMessage": "重設",
+    "description": "The button of the dialog that changes a shortcut's key, and of the one that asks before all are reset: the default keys again."
+  },
+  "settings.shortcuts.reset_all": {
+    "defaultMessage": "將所有按鍵恢復為預設",
+    "description": "The button that gives every keyboard shortcut its default key again, after a question."
+  },
+  "settings.shortcuts.reset_all.title": {
+    "defaultMessage": "要將所有按鍵恢復為預設嗎？",
+    "description": "The title of the dialog that asks before every keyboard shortcut gets its default key again."
+  },
+  "settings.shortcuts.reset_all.text": {
+    "defaultMessage": "你在這部裝置上選擇的按鍵將會遺失。此操作無法復原。",
+    "description": "In the dialog Reset all keys?: what follows."
+  },
+  "settings.shortcuts.change_title": {
+    "defaultMessage": "變更「{action}」的按鍵",
+    "description": "The title of the dialog that changes the key of one keyboard shortcut. {action} is the shortcut's name, such as Reply."
+  },
+  "settings.shortcuts.change_about": {
+    "defaultMessage": "{sequence, select, yes {請輸入一個字元，或依序按下的兩個字元。} other {請輸入一個字元。}}大寫字母表示同時按 Shift。留空則不指派按鍵。",
+    "description": "In the dialog that changes the key of a keyboard shortcut: what can be typed. {sequence} is yes where two keys pressed one after the other are allowed."
+  },
+  "settings.shortcuts.field": {
+    "defaultMessage": "按鍵",
+    "description": "The label of the field that holds the key of a keyboard shortcut."
+  },
+  "settings.shortcuts.cancel": {
+    "defaultMessage": "取消",
+    "description": "The button that closes a dialog of the keyboard shortcuts' settings and changes nothing."
+  },
+  "settings.shortcuts.save": {
+    "defaultMessage": "儲存",
+    "description": "The button of the dialog that changes the key of a keyboard shortcut."
+  },
+  "settings.shortcuts.taken": {
+    "defaultMessage": "「{key}」與「{action}」的按鍵衝突。請選擇其他按鍵，或變更該按鍵。",
+    "description": "The error under the field that asks for a shortcut's key: another shortcut has that key, or one that begins with it or that it begins with. {key} is the key, such as g h; {action} the name of the other shortcut."
+  },
+  "settings.shortcuts.refused": {
+    "defaultMessage": "{why, select, character {請使用字母、數字或符號。不能使用假名、漢字、諺文和表情符號。} yes {請輸入一到兩個字元。} other {請輸入一個字元。}}",
+    "description": "The error under the field of a keyboard shortcut's key. {why}: character, a character no key types by itself; yes, more than two characters where two are allowed; other, more than one where one is."
+  },
+  "settings.shortcuts.lost": {
+    "defaultMessage": "「{key}」與「{action}」的按鍵衝突。",
+    "description": "In the row of a shortcut that goes without its default key, since the reader chose that key, or one it overlaps, for another shortcut. {key} is the default key, such as g h; {action} the name of the other shortcut."
   }
 }

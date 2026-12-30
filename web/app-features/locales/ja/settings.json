@@ -4046,5 +4046,69 @@
   "settings.shortcuts.characters.about": {
     "defaultMessage": "音声入力などで、j や g 次に h のような文字キーが意図せず働くときはオフにします。矢印キー、Enter、Ctrl や ⌘ と組み合わせるキーは引き続き使えます。アカウントではなく、この端末にだけ保存します。",
     "description": "The line under the switch Use character keys as shortcuts. Write \"g then h\" with the word that stands between two keys in the shortcuts dialog (shortcuts.then)."
+  },
+  "settings.shortcuts.assigned": {
+    "defaultMessage": "キーの割り当て",
+    "description": "The heading of the settings' part that lists every keyboard shortcut with its keys, each of which the reader can change."
+  },
+  "settings.shortcuts.assigned.about": {
+    "defaultMessage": "変更できるのは文字キーだけです。アカウントではなく、この端末にだけ保存します。",
+    "description": "Under the heading Assigned keys: what can be changed there and where the choice is kept."
+  },
+  "settings.shortcuts.none": {
+    "defaultMessage": "キーなし",
+    "description": "In the row of a keyboard shortcut, in place of its keys: it has no key now."
+  },
+  "settings.shortcuts.change": {
+    "defaultMessage": "変更",
+    "description": "The button in the row of a keyboard shortcut that opens the dialog to change its key."
+  },
+  "settings.shortcuts.reset": {
+    "defaultMessage": "既定に戻す",
+    "description": "The button of the dialog that changes a shortcut's key, and of the one that asks before all are reset: the default keys again."
+  },
+  "settings.shortcuts.reset_all": {
+    "defaultMessage": "すべてのキーを既定に戻す",
+    "description": "The button that gives every keyboard shortcut its default key again, after a question."
+  },
+  "settings.shortcuts.reset_all.title": {
+    "defaultMessage": "すべてのキーを既定に戻しますか？",
+    "description": "The title of the dialog that asks before every keyboard shortcut gets its default key again."
+  },
+  "settings.shortcuts.reset_all.text": {
+    "defaultMessage": "この端末で変更した内容はすべて消えます。取り消せません。",
+    "description": "In the dialog Reset all keys?: what follows."
+  },
+  "settings.shortcuts.change_title": {
+    "defaultMessage": "「{action}」のキーを変更",
+    "description": "The title of the dialog that changes the key of one keyboard shortcut. {action} is the shortcut's name, such as Reply."
+  },
+  "settings.shortcuts.change_about": {
+    "defaultMessage": "{sequence, select, yes {1 文字か、続けて押す 2 文字を入力してください。} other {1 文字を入力してください。}}大文字は Shift と一緒に押すキーになります。空にすると、キーなしになります。",
+    "description": "In the dialog that changes the key of a keyboard shortcut: what can be typed. {sequence} is yes where two keys pressed one after the other are allowed."
+  },
+  "settings.shortcuts.field": {
+    "defaultMessage": "キー",
+    "description": "The label of the field that holds the key of a keyboard shortcut."
+  },
+  "settings.shortcuts.cancel": {
+    "defaultMessage": "キャンセル",
+    "description": "The button that closes a dialog of the keyboard shortcuts' settings and changes nothing."
+  },
+  "settings.shortcuts.save": {
+    "defaultMessage": "保存",
+    "description": "The button of the dialog that changes the key of a keyboard shortcut."
+  },
+  "settings.shortcuts.taken": {
+    "defaultMessage": "「{key}」は「{action}」のキーと重なっています。別のキーにするか、「{action}」のキーを変更してください。",
+    "description": "The error under the field that asks for a shortcut's key: another shortcut has that key, or one that begins with it or that it begins with. {key} is the key, such as g h; {action} the name of the other shortcut."
+  },
+  "settings.shortcuts.refused": {
+    "defaultMessage": "{why, select, character {英字・数字・記号を使ってください。かな・漢字・ハングル・絵文字は使えません。} yes {1 文字か 2 文字で入力してください。} other {1 文字で入力してください。}}",
+    "description": "The error under the field of a keyboard shortcut's key. {why}: character, a character no key types by itself; yes, more than two characters where two are allowed; other, more than one where one is."
+  },
+  "settings.shortcuts.lost": {
+    "defaultMessage": "「{key}」は「{action}」のキーと重なっています。",
+    "description": "In the row of a shortcut that goes without its default key, since the reader chose that key, or one it overlaps, for another shortcut. {key} is the default key, such as g h; {action} the name of the other shortcut."
   }
 }
