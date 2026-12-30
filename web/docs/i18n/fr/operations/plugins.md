@@ -472,7 +472,7 @@ au plus `plugin_media_<kind>_timeout` (4 minutes par défaut) ; une vidéo len
 
 Avec un plugin `media_video` qui déclare `frames`, le serveur crée une image d’aperçu et un blurhash pour chaque vidéo qu’il reçoit d’un autre serveur sans image d’aperçu, y compris celles des relais. Pour chacune, le job [`media.make_remote_poster`](../reference/jobs.md#posts-media-and-link-cards) télécharge la vidéo entière, jusqu’à 100 Mio, et l’envoie au plugin. Le serveur ne conserve que la petite image d’aperçu, dans le stockage de blobs sous `posters/` et quelle que soit la valeur de `remote_media_policy`, aussi longtemps qu’il conserve l’enregistrement de la vidéo. Sans un tel plugin, ces vidéos n’ont pas d’image d’aperçu.
 
-Le même plugin crée l’image d’aperçu d’une vidéo téléversée qui arrive sans : l’application n’en a envoyé aucune, et le fichier n’intègre pas d’image de couverture. Le téléversement l’attend une minute au plus. Si le plugin échoue, la vidéo est publiée sans image d’aperçu.
+Le même plugin crée l’image d’aperçu d’une vidéo téléversée qui arrive sans : l’application n’en a envoyé aucune, et le fichier n’intègre pas d’image de couverture. Le téléversement l’attend une minute au plus. Si le plugin échoue, la vidéo est publiée sans image d’aperçu.
 
 - **Retirer les métadonnées est le travail du plugin.** Les téléversements parviennent au plugin tels qu’ils ont été envoyés, avec leurs données EXIF et
   leurs balises, qui peuvent contenir l’endroit où une photo a été prise. Le serveur vérifie le format et la taille de chaque sortie, mais il ne peut pas
