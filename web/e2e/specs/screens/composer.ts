@@ -138,6 +138,20 @@ export class Composer {
     return this.dialog.getByRole("listitem");
   }
 
+  /** Attaches `file` with the attach button, and returns the ID of the upload once the server has taken it. */
+  async attach(file: { name: string; mimeType: string; buffer: Buffer }): Promise<string> {
+    const page = this.dialog.page();
+    const response = page.waitForResponse(
+      (r) => r.request().method() === "POST" && /\/media$/.test(new URL(r.url()).pathname),
+    );
+    response.catch(() => undefined);
+    const chooser = page.waitForEvent("filechooser");
+    await this.dialog.getByRole("button", { name: "Add images", exact: true }).click();
+    await (await chooser).setFiles(file);
+    const { id } = (await (await response).json()) as { id: string };
+    return id;
+  }
+
   /** The Post button. */
   get postButton(): Locator {
     return this.dialog.getByRole("button", { name: "Post", exact: true });

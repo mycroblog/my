@@ -71,3 +71,4 @@ export {
   type TranslatorAvailability,
 } from "./translator";
 export { settleSkippedTransitions, supportsViewTransitions } from "./transitions";
+export { videoFrame } from "./video-frame";

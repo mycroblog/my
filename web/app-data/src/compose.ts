@@ -6,6 +6,7 @@
 // cached threads. The write is a plain request with the composer's Idempotency-Key (no outbox yet, #2892): a failure
 // rejects with mykit's ProblemError or NetworkError, and the composer keeps what was written to send again with the
 // same key.
+import { videoFrame } from "@my/platform";
 import { ProblemError, uploadMedia, type components, type MediaAttachment } from "@mycroblog/mykit";
 import { useQuery } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
@@ -234,13 +235,17 @@ export function cachePostedStatus(data: AppData, status: Status): void {
 /** How long to wait between two looks at a file the server processes. */
 const processingPollMs = 1000;
 
+/** The largest area of the frame sent with a video: that of the medium rendition of an attachment. */
+const maxFramePixels = 1920 * 1080;
+
 /** A media file the server could not process. */
 export class MediaFailedError extends Error {
   override readonly name = "MediaFailedError";
 }
 
 /**
- * Uploads a media file and waits until the server has processed it: `onProcessing` hears when the upload is done and
+ * Uploads a media file, a video with a frame of it as its poster where the browser can take one (ADR-0005 §9), and
+ * waits until the server has processed it: `onProcessing` hears when the upload is done and
  * the processing starts. It resolves with the ready file, and rejects with MediaFailedError when the server could not
  * process it, or with mykit's error when a request failed.
  */
@@ -249,7 +254,12 @@ export async function uploadAttachment(
   file: File,
   { signal, onProcessing }: { signal?: AbortSignal | undefined; onProcessing?: (() => void) | undefined } = {},
 ): Promise<MediaAttachment> {
-  let media = await uploadMedia(data.api, { file }, signal === undefined ? undefined : { signal });
+  const thumbnail = file.type.startsWith("video/")
+    ? await videoFrame(file, { maxPixels: maxFramePixels, signal })
+    : undefined;
+  signal?.throwIfAborted();
+  const input = thumbnail === undefined ? { file } : { file, thumbnail };
+  let media = await uploadMedia(data.api, input, signal === undefined ? undefined : { signal });
   if (media.state === "processing") onProcessing?.();
   while (media.state === "processing") {
     await new Promise((resolve) => setTimeout(resolve, processingPollMs));
