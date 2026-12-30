@@ -59,7 +59,7 @@ func (a *App) setMediaProcessor(cfg *config.Config) error {
 	return nil
 }
 
-// videoFrames returns what makes the posters of remote videos: the plugin of videos, or nil without
+// videoFrames returns what makes the posters of videos that come without one: the plugin of videos, or nil without
 // one, since the built-in processor decodes no video (ADR-0146 §13).
 func videoFrames(cfg *config.Config, p media.Processor) media.FrameMaker {
 	if cfg.MediaVideo != "plugin" {

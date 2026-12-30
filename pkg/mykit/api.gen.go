@@ -29968,9 +29968,10 @@ type ClientInterface interface {
 	// medium, and large variants for its purpose, still and, for an animation, moving ones,
 	// and makes a blurhash. A video or audio file is not re-encoded: the server writes its
 	// streams again without metadata, and makes the variants and the blurhash of its
-	// `thumbnail`, or of the cover image in the file. The answer is 202 with the file in its
-	// current `state`, usually `processing`; poll `getMedia` until it is `ready` or
-	// `failed`. A file used for another purpose later is processed again for it.
+	// `thumbnail`, or of the cover image in the file, or of a frame of the video where the
+	// server has a plugin that makes one. The answer is 202 with the file in its current
+	// `state`, usually `processing`; poll `getMedia` until it is `ready` or `failed`. A file
+	// used for another purpose later is processed again for it.
 	//
 	// The size limits of images and of video and audio files differ, and the limits of video
 	// and audio files are set by the operator (`media_max_av_bytes`,
@@ -42415,9 +42416,10 @@ func (c *Client) AddListAccount(ctx context.Context, id ListId, accountId ListAc
 // medium, and large variants for its purpose, still and, for an animation, moving ones,
 // and makes a blurhash. A video or audio file is not re-encoded: the server writes its
 // streams again without metadata, and makes the variants and the blurhash of its
-// `thumbnail`, or of the cover image in the file. The answer is 202 with the file in its
-// current `state`, usually `processing`; poll `getMedia` until it is `ready` or
-// `failed`. A file used for another purpose later is processed again for it.
+// `thumbnail`, or of the cover image in the file, or of a frame of the video where the
+// server has a plugin that makes one. The answer is 202 with the file in its current
+// `state`, usually `processing`; poll `getMedia` until it is `ready` or `failed`. A file
+// used for another purpose later is processed again for it.
 //
 // The size limits of images and of video and audio files differ, and the limits of video
 // and audio files are set by the operator (`media_max_av_bytes`,
@@ -74229,9 +74231,10 @@ type ClientWithResponsesInterface interface {
 	// medium, and large variants for its purpose, still and, for an animation, moving ones,
 	// and makes a blurhash. A video or audio file is not re-encoded: the server writes its
 	// streams again without metadata, and makes the variants and the blurhash of its
-	// `thumbnail`, or of the cover image in the file. The answer is 202 with the file in its
-	// current `state`, usually `processing`; poll `getMedia` until it is `ready` or
-	// `failed`. A file used for another purpose later is processed again for it.
+	// `thumbnail`, or of the cover image in the file, or of a frame of the video where the
+	// server has a plugin that makes one. The answer is 202 with the file in its current
+	// `state`, usually `processing`; poll `getMedia` until it is `ready` or `failed`. A file
+	// used for another purpose later is processed again for it.
 	//
 	// The size limits of images and of video and audio files differ, and the limits of video
 	// and audio files are set by the operator (`media_max_av_bytes`,
@@ -117134,9 +117137,10 @@ func (c *ClientWithResponses) AddListAccountWithResponse(ctx context.Context, id
 // medium, and large variants for its purpose, still and, for an animation, moving ones,
 // and makes a blurhash. A video or audio file is not re-encoded: the server writes its
 // streams again without metadata, and makes the variants and the blurhash of its
-// `thumbnail`, or of the cover image in the file. The answer is 202 with the file in its
-// current `state`, usually `processing`; poll `getMedia` until it is `ready` or
-// `failed`. A file used for another purpose later is processed again for it.
+// `thumbnail`, or of the cover image in the file, or of a frame of the video where the
+// server has a plugin that makes one. The answer is 202 with the file in its current
+// `state`, usually `processing`; poll `getMedia` until it is `ready` or `failed`. A file
+// used for another purpose later is processed again for it.
 //
 // The size limits of images and of video and audio files differ, and the limits of video
 // and audio files are set by the operator (`media_max_av_bytes`,

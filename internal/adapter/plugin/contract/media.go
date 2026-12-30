@@ -254,7 +254,7 @@ func mediaFrame(ctx context.Context, env Env) error {
 	case err != nil:
 		return describeCallError(env, err)
 	case !ok:
-		return notRun("the plugin does not declare frames, so remote videos without a poster get none")
+		return notRun("the plugin does not declare frames, so videos without a poster get none")
 	}
 	f, err := p.MakeFrame(ctx, testMP4(true), media.Limits{}, media.DefaultSizes().Attachment.Small)
 	if errors.Is(err, media.ErrNoFrames) {
