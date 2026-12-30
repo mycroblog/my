@@ -8,11 +8,13 @@
 // action acts while an input method composes, inside a text field (but for keys the keymap allows there), or under a
 // layer over the screen (a dialog, a menu) for a screen action. `shortcuts.help` ("?") opens a dialog that lists the
 // screen's actions, then the focus actions on the screen by the kind of thing they act on (a post, the timeline), the
-// kind that holds focus now first, each with its keys as the reader's platform names them.
+// kind that holds focus now first, each with its keys as the reader's platform names them; a control on the screen opens
+// it too (`useShortcutHelp`). An action that only leads somewhere is a `LinkAction`.
 
 import {
   createContext,
   use,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -21,6 +23,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { useLink } from "react-aria";
 import { Dialog, Heading } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { IconButton } from "./icon-button";
@@ -44,6 +47,7 @@ import { ModalLayer, ModalPresence } from "./modal";
 export const helpAction = "shortcuts.help";
 
 const StoreContext = createContext<Shortcuts<Element> | null>(null);
+const HelpContext = createContext<(() => void) | null>(null);
 const ScopeContext = createContext<RefObject<HTMLElement | null> | null>(null);
 
 // A layer over the screen: while focus is inside one, only the focus actions inside it act.
@@ -71,6 +75,9 @@ export function ShortcutProvider({ keymap, mac, children }: { keymap: Keymap; ma
   const [shown, setShown] = useState<ReturnType<Shortcuts<Element>["list"]> | null>(null);
   const { t } = stringsIn(useReader(undefined).lang);
   const label = t("shortcuts.help");
+  const showHelp = useCallback(() => {
+    setShown(store.list(placeOf(document.activeElement).path));
+  }, [store]);
   useEffect(
     () =>
       store.declare({
@@ -78,11 +85,9 @@ export function ShortcutProvider({ keymap, mac, children }: { keymap: Keymap; ma
         label,
         scope: "screen",
         owner: () => null,
-        run: () => {
-          setShown(store.list(placeOf(document.activeElement).path));
-        },
+        run: showHelp,
       }),
-    [store, label],
+    [store, label, showHelp],
   );
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -95,7 +100,7 @@ export function ShortcutProvider({ keymap, mac, children }: { keymap: Keymap; ma
   }, [store]);
   return (
     <StoreContext value={store}>
-      {children}
+      <HelpContext value={showHelp}>{children}</HelpContext>
       <ModalPresence>
         {shown !== null && (
           <ModalLayer
@@ -165,6 +170,47 @@ export function useAction(
   }, [store, target, id, label, scope, group, groupLabel]);
   const keys = store?.aria(id);
   return keys === undefined ? { "data-action": id } : { "aria-keyshortcuts": keys, "data-action": id };
+}
+
+/**
+ * What a control that opens the list of shortcuts does and says of its key: its press, and the aria-keyshortcuts to
+ * spread on it. None without a provider (a part on its own), where there is no list.
+ */
+export function useShortcutHelp(): { onPress: () => void; keys: { "aria-keyshortcuts"?: string } } | undefined {
+  const show = use(HelpContext);
+  const aria = use(StoreContext)?.aria(helpAction);
+  if (show === null) return undefined;
+  return { onPress: show, keys: aria === undefined ? {} : { "aria-keyshortcuts": aria } };
+}
+
+/**
+ * A focus action that leads to `href` through the app's router, as a link there does (`post.open`); without `href` its
+ * keys do nothing. It draws a link no one sees, hears or tabs to, which its keys click: the reader who uses no keys
+ * goes by the links the part shows.
+ */
+export function LinkAction({
+  id,
+  href,
+  label,
+  groupLabel,
+}: {
+  id: string;
+  href: string | undefined;
+  label: string;
+  groupLabel?: string | undefined;
+}) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const { linkProps } = useLink(href === undefined ? {} : { href }, ref);
+  useAction(
+    id,
+    ({ repeat }) => {
+      if (repeat || ref.current === null) return false;
+      ref.current.click();
+      return true;
+    },
+    { scope: "focus", label, groupLabel },
+  );
+  return href === undefined ? null : <a {...linkProps} ref={ref} href={href} hidden tabIndex={-1} aria-hidden="true" />;
 }
 
 const help = tv({

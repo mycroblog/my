@@ -342,5 +342,21 @@
   "post.filter_name": {
     "defaultMessage": "«{name}»",
     "description": "The name of one keyword filter, in the quotation marks of the language, as post.filtered lists it; name is what the reader called the filter, in any language."
+  },
+  "post.open_shortcut": {
+    "defaultMessage": "Abrir publicación",
+    "description": "In the keyboard shortcuts dialog, the row of the keys that open the focused post's own page."
+  },
+  "post.author_shortcut": {
+    "defaultMessage": "Abrir el perfil del autor",
+    "description": "In the keyboard shortcuts dialog, the row of the key that opens the profile of the focused post's author."
+  },
+  "post.warning_shortcut": {
+    "defaultMessage": "Mostrar u ocultar lo que cubre la advertencia de contenido",
+    "description": "In the keyboard shortcuts dialog, the row of the key that shows what the focused post's content warning covers, or hides it again."
+  },
+  "post.media_shortcut": {
+    "defaultMessage": "Abrir multimedia",
+    "description": "In the keyboard shortcuts dialog, the row of the key that opens the focused post's pictures and videos in the media viewer; sensitive media is uncovered first."
   }
 }

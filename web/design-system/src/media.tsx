@@ -946,6 +946,10 @@ export type MediaGridProps = {
   sensitive?: boolean | undefined;
   /** Sensitive media is shown at first; covered by default. */
   defaultShown?: boolean | undefined;
+  /** Whether sensitive media is shown, when its holder keeps that (with `onShownChange`); its own to keep without. */
+  shown?: boolean | undefined;
+  /** What the reader asks for: to show the sensitive media, or to cover it. */
+  onShownChange?: ((shown: boolean) => void) | undefined;
   /** Opens the viewer at the picture of this index among the pictures (images, GIFs and videos). */
   onOpen?: ((index: number) => void) | undefined;
   /** The reader's locale, for the marks and the cover; the I18nProvider's by default. */
@@ -958,12 +962,19 @@ export function MediaGrid({
   pictureSize,
   sensitive = false,
   defaultShown = false,
+  shown: held,
+  onShownChange,
   onOpen,
   locale,
 }: MediaGridProps) {
   const { lang, direction } = useReader(locale);
   const { t } = stringsIn(lang);
-  const [shown, setShown] = useState(defaultShown);
+  const [own, setOwn] = useState(defaultShown);
+  const shown = held ?? own;
+  const setShown = (next: boolean) => {
+    setOwn(next);
+    onShownChange?.(next);
+  };
   const covers = useId();
   const previewed = usePreviewed();
   const chosen = usePictureSize();

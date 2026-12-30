@@ -275,15 +275,18 @@ export class Shortcuts<E> {
   /**
    * The action a press runs: one of the focused element's, else of the nearest ancestor that declares one, else the
    * screen's; none while an input method composes, in a text field (but for keys allowed there), or for a free key.
+   * Enter and Space press the control that holds focus, so without a modifier they run only an action of the focused
+   * element itself, never one of what it is inside.
    */
   find(e: KeyPress, place: Place<E>): Declared<E> | undefined {
     if (composing(e)) return undefined;
-    for (const el of place.path) {
+    const presses = (e.key === "Enter" || e.key === " ") && !e.ctrlKey && !e.metaKey && !e.altKey;
+    for (const el of presses ? place.path.slice(0, 1) : place.path) {
       const own = this.#declared.filter((a) => a.scope === "focus" && a.owner() === el);
       const hit = this.#latest(own).find((a) => this.#acts(a, e, place.inField));
       if (hit !== undefined) return hit;
     }
-    if (place.overlaid) return undefined;
+    if (place.overlaid || presses) return undefined;
     return this.#latest(this.#declared.filter((a) => a.scope === "screen")).find((a) =>
       this.#acts(a, e, place.inField),
     );

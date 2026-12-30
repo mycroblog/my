@@ -5,12 +5,13 @@
 // button carries aria-expanded and aria-controls, Enter and Space toggle it, and it is described by the summary, so
 // that "Show" is read with what it shows. What it folds stays out of the layout, of assistive technology and of the
 // page's search while folded: a reader who chose not to see it is not shown it by a find. It keeps whether it is
-// expanded, unless its holder does (`expanded`, `onExpandedChange`: a holder that draws what it folds only once shown).
+// expanded, unless its holder does (`expanded`, `onExpandedChange`: a holder that draws what it folds only once shown, or
+// that shows and folds it by a key too). When its holder folds it over the focus, the focus goes to its button.
 // The button's label is the design system's own string, in the reader's locale; it lays out in the reader's direction
 // (locale.ts).
 
 import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { Disclosure as AriaDisclosure, DisclosurePanel } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Button } from "./button";
@@ -75,6 +76,11 @@ export function Disclosure({
   const { t, lang } = stringsIn(reader.lang);
   const summaryId = useId();
   const previewExpanded = usePreviewExpanded();
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (expanded !== false || panel.current?.contains(document.activeElement) !== true) return;
+    document.querySelector<HTMLElement>(`button[aria-describedby="${summaryId}"]`)?.focus();
+  }, [expanded, summaryId]);
   const s = disclosure();
   return (
     <DisclosureFrame
@@ -98,7 +104,9 @@ export function Disclosure({
               <span lang={lang}>{t(isExpanded ? "disclosure.hide" : "disclosure.show")}</span>
             </Button>
           </DisclosureSummary>
-          <DisclosurePanel className={s.panel()}>{children}</DisclosurePanel>
+          <DisclosurePanel ref={panel} className={s.panel()}>
+            {children}
+          </DisclosurePanel>
         </>
       )}
     </DisclosureFrame>

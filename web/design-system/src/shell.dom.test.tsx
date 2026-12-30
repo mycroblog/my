@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, test } from "bun:test";
-import { isInaccessible, render, screen, within } from "@testing-library/react";
+import { isInaccessible, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider } from "react-aria-components";
 import { MenuGroup, MenuItem } from "./menu";
@@ -31,6 +31,7 @@ import {
   SectionNote,
   Toast,
 } from "./shell";
+import { ShortcutProvider } from "./shortcuts";
 
 /** Whether `later` comes after `earlier` in the reading order. */
 const follows = (later: Element, earlier: Element) =>
@@ -694,4 +695,40 @@ test("the stream's dot is named by its state, and its tooltip says the same with
   await user.hover(dot);
   expect((await screen.findByRole("tooltip", {}, { timeout: 3000 })).textContent).toBe("Reconnecting…");
   expect(dot.hasAttribute("aria-describedby")).toBe(false);
+});
+
+/** The server's pages and the button of the shortcuts, as they end the column beside the main one. */
+const footerOf = () => (
+  <FrameFooter
+    label="This server"
+    shortcuts="Keyboard shortcuts"
+    links={[{ href: "/about", label: "About", icon: "about" }]}
+  />
+);
+
+test("the footer's shortcuts button opens the list its key opens, and gets the focus back", async () => {
+  const user = userEvent.setup();
+  render(
+    <ShortcutProvider keymap={{ "shortcuts.help": { keys: ["?"] } }} mac={false}>
+      {footerOf()}
+    </ShortcutProvider>,
+  );
+  const button = screen.getByRole("button", { name: "Keyboard shortcuts" });
+  expect(button.getAttribute("aria-keyshortcuts")).toBe("?");
+  expect(follows(button, screen.getByRole("link", { name: "About" }))).toBe(true);
+
+  await user.click(button);
+  const list = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+  await user.click(within(list).getByRole("button", { name: "Close" }));
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => {
+    expect(document.activeElement).toBe(button);
+  });
+});
+
+test("without a provider of shortcuts the footer has no button for them", () => {
+  render(footerOf());
+
+  expect(screen.queryByRole("button")).toBeNull();
 });
