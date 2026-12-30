@@ -1,12 +1,23 @@
-<!-- source: the-app-and-how-it-looks abee221643e3 -->
+<!-- source: the-app-and-how-it-looks 8d2edbed6e27 -->
 # La aplicación y su aspecto
 
-El cliente web de un servidor mycroblog funciona en cualquier navegador reciente, en un teléfono o en un ordenador, y se puede instalar como una aplicación. «Visualización y publicación», en la configuración, elige su idioma, su zona horaria, su aspecto, el orden de su navegación y con qué empieza una publicación nueva.
+En un teléfono o una tableta, usa la aplicación móvil. El cliente web de un servidor mycroblog funciona en cualquier navegador reciente, en un equipo de escritorio o en un teléfono, y también se puede instalar como una aplicación. «Visualización y publicación», en su configuración, elige su idioma, su zona horaria, su aspecto, el orden de su navegación y con qué empieza una publicación nueva.
 
-<!-- source: installing-the-app f99d92543dbf -->
-## Instalar la aplicación
+<!-- source: getting-the-mobile-app bdc758e04d83 -->
+## Obtener la aplicación móvil
 
-La aplicación se instala desde el navegador, desde la dirección del servidor; no tiene tienda propia.
+La aplicación de mycroblog para iPhone, iPad y Android es la mejor forma de usar mycroblog en un teléfono o una tableta. Está en App Store y en Google Play: [el sitio de la aplicación](https://mobile.mycroblog.dev/) enlaza ambas tiendas e indica qué versiones del sistema necesita.
+
+- Reúne tus cuentas de varios servidores, y eliges desde cuál publicar.
+- Un chat de voz continúa mientras usas otras aplicaciones.
+- Las notificaciones push llegan sin añadir un sitio a la pantalla de inicio.
+
+Inicia sesión con la dirección de tu servidor, o escanea el código QR de su página de inicio de sesión (consulta [Iniciar sesión](signing-in.md#signing-in)). Los planes para mecenas y las propinas no están en la aplicación: abre tu servidor en un navegador para usarlos.
+
+<!-- source: installing-the-web-app f50edb44762b -->
+## Instalar la aplicación web
+
+Donde no uses la aplicación móvil, por ejemplo en un equipo de escritorio, instala el cliente web como aplicación. Se instala desde el navegador, desde la dirección del servidor, y el resto de esta página trata de él.
 
 - **En un iPhone o iPad**: abre el servidor en Safari, elige Compartir y luego Añadir a pantalla de inicio.
 - **En un teléfono Android**: abre el servidor en Chrome y elige Añadir a la pantalla de inicio, o Instalar aplicación, en su menú.

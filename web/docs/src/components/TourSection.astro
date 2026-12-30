@@ -1,7 +1,7 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-only
-// A section of the landing page's tour of the product: a short heading and two or three lines, with a link to a
-// document where there is one, beside its scene, the web app's own parts drawing made-up people and posts
+// A section of the landing page's tour of the product: a short heading and two or three lines, with a link to
+// read on where there is one, beside its scene, the web app's own parts drawing made-up people and posts
 // (src/tour.tsx), on the other side where it is `flip`. The plain-text forms of the site get the words alone.
 import "../styles/landing.css";
 import { landingLink, wordsAlone } from "../landing";
@@ -12,7 +12,7 @@ interface Props {
   title: string;
   /** The text, two or three short lines, each a paragraph of its own. */
   lines: string[];
-  /** A document to read on: its repository path (as DocLinks.astro takes it) and the text of the link. */
+  /** Where to read on: a document's repository path (as DocLinks.astro takes it) or an address, and the link's text. */
   link?: { path: string; label: string };
   /** The scene beside the text. */
   scene: SceneName;

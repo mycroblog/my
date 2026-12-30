@@ -1,9 +1,11 @@
-<!-- source: signing-up-and-signing-in e881fcb0feaa -->
+<!-- source: signing-up-and-signing-in 9e2d1303756d -->
 # Registrieren und anmelden
 
 So erstellst du ein Konto auf einem mycroblog-Server, also einem Server, auf dem `my` läuft, und meldest dich dort an. Jeder Server wird von seinen eigenen Betreibern geführt, daher
 bestimmen diese, was ein Server anbietet (wer sich registrieren darf, welche Timelines Besuchende lesen können, ob der Sprachchat aktiviert ist). Die Seite
 „Info“ des Servers und die Dokumente, die er bei der Registrierung verlinkt, nennen seine Regeln; diese Anleitung beschreibt nur, wie sich `my` verhält.
+
+Beginne auf einem Smartphone oder Tablet damit, [die mobile App zu holen](app-and-display.md#getting-the-mobile-app).
 
 <!-- source: creating-an-account 6f66cdf29cd2 -->
 ## Ein Konto erstellen

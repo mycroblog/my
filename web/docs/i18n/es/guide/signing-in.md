@@ -1,10 +1,12 @@
-<!-- source: signing-up-and-signing-in e881fcb0feaa -->
+<!-- source: signing-up-and-signing-in 9e2d1303756d -->
 # Registrarse e iniciar sesión
 
 Cómo crear una cuenta en un servidor de mycroblog, un servidor que ejecuta `my`, e iniciar sesión en él. Cada servidor lo
 gestionan sus propios operadores, así que lo que ofrece un servidor (quién puede registrarse, qué cronologías pueden leer
 los visitantes, si el chat de voz está activado) depende de ellos. La página «Acerca de» del servidor y los documentos
 que enlaza al registrarte te indican sus reglas; esta guía solo describe cómo se comporta `my`.
+
+En un teléfono o una tableta, empieza por [obtener la aplicación móvil](app-and-display.md#getting-the-mobile-app).
 
 <!-- source: creating-an-account 6f66cdf29cd2 -->
 ## Crear una cuenta

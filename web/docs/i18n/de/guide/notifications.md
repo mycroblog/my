@@ -31,14 +31,14 @@ Eine Benachrichtigung öffnet das, worum es geht.
 „Alle“ listet alles auf, die neueste zuerst; „Erwähnungen“ listet Erwähnungen, Zitate und neue Beiträge auf, die du angefordert hast. Beim Öffnen eines Tabs wird gelesen, was er auflistet, und neue Benachrichtigungen werden beim Eintreffen gelesen, solange die Seite sichtbar ist; die bisher ungelesenen behalten ihre Markierung, bis du die Seite verlässt. Was du gelesen hast, bleibt auf jedem Gerät gelesen.
 „Benachrichtigung verwerfen“ im Menü einer Benachrichtigung entfernt sie. „Unterhaltung stummschalten“ im Menü eines Beitrags beendet die Benachrichtigungen zu seinem Thread.
 
-<!-- source: choosing-how-they-reach-you 9fed7be3ac20 -->
+<!-- source: choosing-how-they-reach-you be449ee10d95 -->
 ## Wählen, wie sie dich erreichen
 
 Unter „Benachrichtigungen“ in den Einstellungen wählst du für jede Art, ob sie „In der App“, per
 „Push“, per „E-Mail“ oder mit „Ton“ ankommt; „Alle“ setzt eine ganze Spalte. Eine Art, die du in der App ausschaltest, wird nicht erzeugt, sie
 erreicht dich also auf keinem anderen Weg.
 
-- **Push**: „Push-Benachrichtigungen“ dort oder „Einschalten“ über deinen Benachrichtigungen bringt sie auf dieses Gerät, solange die App geschlossen ist. Dein Browser fragt zuerst nach der Erlaubnis. Füge auf einem iPhone oder iPad die Website zum Home-Bildschirm hinzu und öffne sie von dort.
+- **Push**: „Push-Benachrichtigungen“ dort oder „Einschalten“ über deinen Benachrichtigungen bringt sie auf dieses Gerät, solange die App geschlossen ist. Dein Browser fragt zuerst nach der Erlaubnis. Nutze auf einem iPhone oder iPad [die mobile App](app-and-display.md#getting-the-mobile-app), oder füge die Website zum Home-Bildschirm hinzu und öffne sie von dort.
 - **Ton**: „Benachrichtigungston“ spielt einen Ton auf diesem Gerät ab, solange die App geöffnet ist; „Ton abspielen“ probiert ihn aus.
 - **E-Mail**: nur auf Servern, die E-Mails senden. Der Link am Ende einer Benachrichtigungs-E-Mail beendet die E-Mails dieser Art („Diese E-Mails beenden“); die Benachrichtigungen erscheinen weiterhin in der App. Wenn E-Mails an deine Adresse zurückkommen oder als Spam markiert werden, sagen das die Einstellungen („E-Mails an deine Adresse sind angehalten“).
 

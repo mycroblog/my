@@ -39,7 +39,7 @@ Under "Notifications" in the settings you choose, for each kind, whether it arri
 "Push", by "Email", or with "Sound"; "All" sets a whole column. A kind you turn off in the app is not created, so
 it reaches you in no other way.
 
-- **Push**: "Push notifications" there, or "Turn on" over your notifications, gets them on this device while the app is closed. Your browser asks permission first. On an iPhone or iPad, add the site to the Home Screen and open it from there.
+- **Push**: "Push notifications" there, or "Turn on" over your notifications, gets them on this device while the app is closed. Your browser asks permission first. On an iPhone or iPad, use [the mobile app](app-and-display.md#getting-the-mobile-app), or add the site to the Home Screen and open it from there.
 - **Sound**: "Notification sound" plays a sound on this device while the app is open; "Play the sound" tries it.
 - **Email**: only on servers that send email. The link at the bottom of a notification email stops the emails of that kind ("Stop these emails"); the notifications still appear in the app. If emails to your address bounce or are marked as spam, the settings say so ("Email to your address is stopped").
 

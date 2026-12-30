@@ -18,7 +18,7 @@ const lang = Astro.currentLocale ?? "en";
 const to = await Promise.all(
   actions.map(async ({ text, link }, i) => ({
     text,
-    href: /^[a-z][a-z0-9+.-]*:/i.test(link) ? link : await landingLink(link, Astro.url.pathname),
+    href: await landingLink(link, Astro.url.pathname),
     primary: i === 0,
   })),
 );

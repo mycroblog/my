@@ -1,7 +1,9 @@
-<!-- source: signing-up-and-signing-in e881fcb0feaa -->
+<!-- source: signing-up-and-signing-in 9e2d1303756d -->
 # 注册和登录
 
 本页介绍如何在 mycroblog 服务器（运行 `my` 的服务器）上创建账号并登录。每台服务器都由各自的运营者管理，因此服务器提供哪些功能（谁可以注册、访客能阅读哪些时间线、是否开启语音聊天）由他们决定。服务器的“关于”页面以及注册时链接的文件会告诉你它的规则；本指南只介绍 `my` 的行为。
+
+在手机或平板电脑上，请先[获取移动应用](app-and-display.md#getting-the-mobile-app)。
 
 <!-- source: creating-an-account 6f66cdf29cd2 -->
 ## 创建账号

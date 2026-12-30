@@ -1,12 +1,23 @@
-<!-- source: the-app-and-how-it-looks abee221643e3 -->
+<!-- source: the-app-and-how-it-looks 8d2edbed6e27 -->
 # L’application et son apparence
 
-Le client web d’un serveur mycroblog fonctionne dans tout navigateur récent, sur un téléphone ou un ordinateur, et peut être installé comme une application. « Affichage et publication », dans les paramètres, choisit sa langue, son fuseau horaire, son apparence, l’ordre de sa navigation, et ce par quoi commence une nouvelle publication.
+Sur un téléphone ou une tablette, utilisez l’application mobile. Le client web d’un serveur mycroblog fonctionne dans tout navigateur récent, sur un ordinateur ou un téléphone, et peut lui aussi être installé comme une application. « Affichage et publication », dans ses paramètres, choisit sa langue, son fuseau horaire, son apparence, l’ordre de sa navigation, et ce par quoi commence une nouvelle publication.
 
-<!-- source: installing-the-app f99d92543dbf -->
-## Installer l’application
+<!-- source: getting-the-mobile-app bdc758e04d83 -->
+## Obtenir l’application mobile
 
-L’application s’installe depuis le navigateur, à partir de l’adresse du serveur ; elle n’a pas de boutique à elle.
+L’application mycroblog pour iPhone, iPad et Android est la meilleure façon d’utiliser mycroblog sur un téléphone ou une tablette. Elle est sur l’App Store et sur Google Play : [le site de l’application](https://mobile.mycroblog.dev/) renvoie aux deux et indique les versions du système qu’il lui faut.
+
+- Elle réunit vos comptes sur plusieurs serveurs, et vous choisissez celui avec lequel publier.
+- Un chat vocal continue pendant que vous utilisez d’autres applications.
+- Les notifications push arrivent sans ajouter de site à l’écran d’accueil.
+
+Connectez-vous avec l’adresse de votre serveur, ou scannez le code QR de sa page de connexion (voir [Se connecter](signing-in.md#signing-in)). Les formules de soutien et les pourboires ne sont pas dans l’application : ouvrez votre serveur dans un navigateur pour y accéder.
+
+<!-- source: installing-the-web-app f50edb44762b -->
+## Installer l’application web
+
+Là où vous n’utilisez pas l’application mobile, par exemple sur un ordinateur, installez le client web comme application. Il s’installe depuis le navigateur, à partir de l’adresse du serveur, et la suite de cette page le concerne.
 
 - **Sur un iPhone ou un iPad** : ouvrez le serveur dans Safari, choisissez Partager, puis Sur l’écran d’accueil.
 - **Sur un téléphone Android** : ouvrez le serveur dans Chrome et choisissez Ajouter à l’écran d’accueil, ou Installer l’application, dans son menu.

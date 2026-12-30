@@ -3,7 +3,7 @@
 
 Le chat vocal permet aux membres d’un serveur de se parler dans des salons. Ce sont les opérateurs du serveur qui décident s’il est activé : lorsqu’il est désactivé, « Chat vocal » est absent de la navigation et la page affiche « Ce serveur ne propose pas de salon vocal. ». Seules les personnes disposant d’un compte sur le serveur peuvent rejoindre ses salons, et il faut un navigateur compatible avec les appels, sur une connexion sécurisée (HTTPS).
 
-<!-- source: finding-and-joining-a-room fe19440b823c -->
+<!-- source: finding-and-joining-a-room 3a4b5af9249d -->
 ## Trouver et rejoindre un salon
 
 Choisissez « Chat vocal » dans la navigation. « Salons ouverts » liste les salons que vous pouvez voir, avec leur hôte et le nombre de personnes présentes. Un salon n’y apparaît que tant qu’il est ouvert. Un salon peut aussi être lié depuis une publication ou depuis une page de hashtag.
@@ -15,7 +15,7 @@ Dans un salon, les personnes sont des « Intervenants » ou des « Auditeu
 
 « Paramètres audio », parmi les commandes, sert à choisir le microphone et la sortie audio, quand votre navigateur permet à la page de la choisir. Pendant que vous parlez, une barre à côté de « Couper le micro » montre à quel niveau le micro vous entend. Une personne qui n’a pas la parole et n’a pas la main levée n’y voit que la sortie audio. « Optimisation du microphone » regroupe ce que le navigateur fait à votre voix avant que les autres l’entendent : « Réduire le bruit de fond », « Ajuster le volume automatiquement » et « Réduire l’écho ». Si votre voix semble étouffée, désactivez « Réduire le bruit de fond ». Utilisez un casque lorsque « Réduire l’écho » est désactivé, sinon les autres pourraient entendre leur propre voix. Vos choix sont conservés sur cet appareil. Un casque Bluetooth peut aussi donner un son étouffé pendant que son microphone est utilisé ; essayez un autre microphone.
 
-Sur un téléphone ou une tablette, un appel dans le navigateur ou dans l’application web installée prend fin lorsque vous passez à une autre application ou verrouillez l’écran. Gardez la page ouverte pendant l’appel. Le premier appel sur l’appareil vous en avertit.
+Sur un téléphone ou une tablette, un appel dans le navigateur ou dans l’application web installée prend fin lorsque vous passez à une autre application ou verrouillez l’écran. Gardez la page ouverte pendant l’appel. Le premier appel sur l’appareil vous en avertit. Dans [l’application mobile](app-and-display.md#getting-the-mobile-app), l’appel continue.
 
 Si votre connexion est interrompue, l’appel affiche « Reconnexion… ». Un appel prend aussi fin lorsque vous rejoignez le même salon depuis un autre appareil, lorsqu’un hôte vous retire ou lorsqu’un blocage intervient entre vous et l’hôte ou un co-hôte : le salon indique alors seulement que vous ne pouvez plus y être.
 

@@ -6,7 +6,7 @@ voz está ativo: quando está desativado, “Chat de voz” não aparece na nave
 chat de voz”. Só as pessoas com uma conta no servidor podem entrar nas salas dele, e para entrar é preciso um navegador
 que suporte chamadas, em uma conexão segura (HTTPS).
 
-<!-- source: finding-and-joining-a-room fe19440b823c -->
+<!-- source: finding-and-joining-a-room 3a4b5af9249d -->
 ## Encontrando e entrando em uma sala
 
 Escolha “Chat de voz” na navegação. “Salas abertas” lista as salas que você pode ver, cada uma com seu anfitrião e com quantas pessoas estão nela. Uma sala aparece ali somente enquanto estiver aberta. Uma sala também pode ter um link em uma publicação ou em uma página de hashtag.
@@ -19,7 +19,7 @@ Em uma sala, as pessoas são “Quem fala” ou “Quem ouve”, e os papéis s�
 
 Em “Som”, entre os controles, você escolhe o microfone e a saída de som, quando o navegador permite que a página a escolha. Enquanto você fala, uma barra ao lado de “Silenciar” mostra com que volume o microfone ouve você. Quem não pode falar e não está com a mão levantada vê ali apenas a saída de som. “Otimização do microfone” é o que o navegador faz com a sua voz antes que outras pessoas a ouçam: “Reduzir o ruído de fundo”, “Ajustar o volume automaticamente” e “Reduzir o eco”. Se a sua voz estiver abafada, desative “Reduzir o ruído de fundo”. Use fones de ouvido quando “Reduzir o eco” estiver desativado; caso contrário, outras pessoas podem ouvir a própria voz. Suas escolhas ficam salvas neste dispositivo. Um headset Bluetooth também pode soar abafado enquanto o microfone dele está em uso; experimente outro microfone.
 
-Em um celular ou tablet, uma chamada no navegador ou no app web instalado termina quando você muda para outro app ou bloqueia a tela. Mantenha a página aberta durante a chamada. A primeira chamada no dispositivo avisa você disso.
+Em um celular ou tablet, uma chamada no navegador ou no app web instalado termina quando você muda para outro app ou bloqueia a tela. Mantenha a página aberta durante a chamada. A primeira chamada no dispositivo avisa você disso. No [app para celular](app-and-display.md#getting-the-mobile-app), a chamada continua.
 
 Se sua conexão cair, a chamada mostra “Reconectando…”. Uma chamada também termina quando você entra na mesma sala por outro dispositivo, quando um anfitrião remove você ou quando um bloqueio se interpõe entre você e o anfitrião ou um coanfitrião: a sala então diz apenas que você não pode mais estar nela.
 

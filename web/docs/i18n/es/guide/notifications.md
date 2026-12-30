@@ -34,14 +34,14 @@ su marca hasta que te vas. Lo que lees sigue leído en todos los dispositivos.
 «Descartar notificación», en el menú de una notificación, la elimina. «Silenciar hilo», en el menú de una publicación, detiene las notificaciones de
 su hilo.
 
-<!-- source: choosing-how-they-reach-you 9fed7be3ac20 -->
+<!-- source: choosing-how-they-reach-you be449ee10d95 -->
 ## Elegir cómo te llegan
 
 En «Notificaciones» de la configuración eliges, para cada tipo, si llega «En la aplicación», por
 «Push», por «Correo» o con «Sonido»; «Todas» ajusta una columna entera. Un tipo que desactivas en la aplicación no se crea, así que
 no te llega de ninguna otra manera.
 
-- **Push**: «Notificaciones push» allí, o «Activar» sobre tus notificaciones, las recibe en este dispositivo con la aplicación cerrada. Tu navegador pide permiso primero. En un iPhone o iPad, añade el sitio a la pantalla de inicio y ábrelo desde allí.
+- **Push**: «Notificaciones push» allí, o «Activar» sobre tus notificaciones, las recibe en este dispositivo con la aplicación cerrada. Tu navegador pide permiso primero. En un iPhone o iPad, usa [la aplicación móvil](app-and-display.md#getting-the-mobile-app), o añade el sitio a la pantalla de inicio y ábrelo desde allí.
 - **Sonido**: «Sonido de notificación» reproduce un sonido en este dispositivo con la aplicación abierta; «Reproducir el sonido» lo prueba.
 - **Correo**: solo en servidores que envían correo. El enlace al pie de un correo de notificación detiene los correos de ese tipo («Dejar de recibir estos correos»); las notificaciones siguen apareciendo en la aplicación. Si los correos a tu dirección rebotan o se marcan como spam, la configuración lo indica («Se detuvo el correo a tu dirección»).
 

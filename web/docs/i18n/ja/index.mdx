@@ -1,5 +1,5 @@
 ---
-# source: 673e84e7fd3d
+# source: 2b5061484b4b
 title: mycroblog
 description: 小さく始めて、コミュニティとともに育つ、フェディバースのマイクロブログ。
 template: splash
@@ -8,12 +8,15 @@ hero:
   tagline: 投稿し、通話のルームで話し、イベントで集まり、フェディバースの人ともつながる場所です。1 台のマシンから始められ、コミュニティとともに育ちます。
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
-    - text: サーバーを動かす
-      link: docs/operations/overview.md
+    - text: mycroblog を使う
+      link: docs/guide/signing-in.md
       icon: right-arrow
       variant: primary
     - text: "公式サーバー: mycroblog.com"
       link: https://mycroblog.com/
+      variant: minimal
+    - text: サーバーを動かす
+      link: docs/operations/overview.md
       variant: minimal
     - text: ソースコード
       link: https://github.com/mycroblog/my
@@ -71,9 +74,10 @@ import TourTiles from "../../components/TourTiles.astro";
 <TourSection
   title="モバイルで"
   lines={[
-    "ブラウザーから Web アプリをホーム画面にインストールできます。",
-    "プッシュ通知を受け取れ、パスキーでログインでき、複数の言語で使えます。",
+    "iPhone、iPad、Android 向けの mycroblog アプリなら、すべてのアカウントをまとめて使えます。プッシュ通知が届き、ほかのアプリを使っている間も通話が続きます。",
+    "Web アプリも使えます。ブラウザーからホーム画面にインストールできます。",
   ]}
+  link={{ path: "https://mobile.mycroblog.dev/", label: "アプリを入手する" }}
   scene="phone"
 />
 
@@ -134,6 +138,17 @@ import TourTiles from "../../components/TourTiles.astro";
 
 <DocGroups title="ドキュメント">
   <DocLinks
+    title="mycroblog を使う"
+    links={[
+      { path: "docs/guide/signing-in.md", label: "新規登録とログイン" },
+      { path: "https://mobile.mycroblog.dev/", label: "モバイルアプリ" },
+      { path: "docs/guide/posting.md", label: "投稿と見られる人" },
+      { path: "docs/guide/following.md", label: "フォローとタイムライン" },
+      { path: "docs/guide/voice-chat.md", label: "通話" },
+      { path: "docs/guide/events.md", label: "イベント" },
+    ]}
+  />
+  <DocLinks
     title="サーバーを動かす"
     links={[
       { path: "docs/operations/overview.md", label: "mycroblog のサーバーの概要" },
@@ -143,16 +158,6 @@ import TourTiles from "../../components/TourTiles.astro";
       { path: "docs/operations/deploy-docker-compose.md", label: "Docker Compose でデプロイする" },
       { path: "docs/operations/deploy-ansible.md", label: "Ansible で VPS にデプロイする" },
       { path: "docs/operations/production-checklist.md", label: "本番運用のチェックリスト" },
-    ]}
-  />
-  <DocLinks
-    title="mycroblog を使う"
-    links={[
-      { path: "docs/guide/signing-in.md", label: "新規登録とログイン" },
-      { path: "docs/guide/posting.md", label: "投稿と見られる人" },
-      { path: "docs/guide/following.md", label: "フォローとタイムライン" },
-      { path: "docs/guide/voice-chat.md", label: "通話" },
-      { path: "docs/guide/events.md", label: "イベント" },
     ]}
   />
   <DocLinks
