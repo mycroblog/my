@@ -9,10 +9,12 @@
 // layer over the screen (a dialog, a menu) for a screen action. `shortcuts.help` ("?") opens a dialog that lists the
 // screen's actions, then the focus actions on the screen by the kind of thing they act on (a post, the timeline), the
 // kind that holds focus now first, each with its keys as the reader's platform names them; a control on the screen opens
-// it too (`useShortcutHelp`). An action that only leads somewhere is a `LinkAction`.
+// it too (`useShortcutHelp`). A screen action's keys may be a sequence ("g h": g, then h), and it may name a group of its
+// own in that list. An action that only leads somewhere is a `LinkAction`.
 
 import {
   createContext,
+  Fragment,
   use,
   useCallback,
   useEffect,
@@ -31,6 +33,7 @@ import {
   isTextField,
   Shortcuts,
   spelled,
+  stepsOf,
   type Keymap,
   type Listed,
   type ListedGroup,
@@ -128,8 +131,8 @@ export function ActionScope({ target, children }: { target: RefObject<HTMLElemen
  * Declares an action this part handles: `run` runs on its keys in the keymap, within `scope`, and the help lists it
  * by `label` (from the part's catalog), told whether the key is held; when `run` returns `false` it did nothing, and
  * the key goes on to the page. A
- * focus action shows under its group, the namespace of its ID (`post` of `post.reply`) unless `group` names another,
- * headed by `groupLabel` from the part's catalog ("When a post is focused"). It returns the aria-keyshortcuts to
+ * focus action shows under its group, the namespace of its ID (`post` of `post.reply`) unless `group` names another, and
+ * a screen action among the screen's unless `group` names one, headed by `groupLabel` from the part's catalog ("When a post is focused"). It returns the aria-keyshortcuts to
  * spread on the control that does the same, with the action's ID (`data-action`), by which the design system times
  * the control's presses and the key's (measure.ts). Without a provider (a part on its own) it declares nothing.
  */
@@ -219,6 +222,7 @@ const help = tv({
     title: "text-title",
     caption: "text-caption font-strong text-muted-text",
     current: "rounded-control bg-surface-raised px-kbd-inline font-label text-text",
+    then: "text-caption text-muted-text",
     key: [
       "box-border h-kbd min-w-kbd-min-width rounded-control bg-surface-raised px-kbd-inline font-sans text-caption",
       "text-text",
@@ -231,12 +235,15 @@ function Group({
   title,
   current,
   actions,
+  then,
   mac,
 }: {
   title: string;
   /** The words that mark the group focus is in now; none for another group. */
   current?: string | undefined;
   actions: readonly Listed[];
+  /** The word between the two keys of a sequence. */
+  then: string;
   mac: boolean;
 }) {
   const s = help();
@@ -251,12 +258,17 @@ function Group({
         {actions.map((a) => (
           <Row key={a.id} align="center" justify="between" gap="dialog-gap" data-action={a.id}>
             <dt>{a.label}</dt>
-            <Row as="dd" rigid gap="kbd-gap">
-              {a.keys.map((k) => (
-                <Row as="kbd" inline align="center" justify="center" key={k} className={s.key()}>
-                  {spelled(k, mac)}
-                </Row>
-              ))}
+            <Row as="dd" rigid align="center" gap="kbd-gap">
+              {a.keys.map((k) =>
+                stepsOf(k).map((step, i) => (
+                  <Fragment key={`${k}:${String(i)}`}>
+                    {i > 0 && <span className={s.then()}>{then}</span>}
+                    <Row as="kbd" inline align="center" justify="center" className={s.key()}>
+                      {spelled(step, mac)}
+                    </Row>
+                  </Fragment>
+                )),
+              )}
             </Row>
           </Row>
         ))}
@@ -290,13 +302,16 @@ export function ShortcutList({
           </Heading>
           <IconButton icon="close" label={t("shortcuts.close")} slot="close" />
         </Row>
-        {screen.length > 0 && <Group title={t("shortcuts.screen")} actions={screen} mac={mac} />}
+        {screen.length > 0 && (
+          <Group title={t("shortcuts.screen")} actions={screen} then={t("shortcuts.then")} mac={mac} />
+        )}
         {groups.map((g) => (
           <Group
             key={g.id}
             title={g.label}
             current={g.current ? t("shortcuts.current") : undefined}
             actions={g.actions}
+            then={t("shortcuts.then")}
             mac={mac}
           />
         ))}

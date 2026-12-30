@@ -317,6 +317,15 @@ test("in ja the screen's heading and the current mark are the design system's, a
   ]);
 });
 
+test("a sequence shows its two keys with a word between them, apart from an action's other keys", () => {
+  const go = { id: "go", label: "Go to a screen", current: false };
+  const help = helpIn("en", [{ ...go, actions: [{ id: "go.home", label: "Home", keys: ["g h"] }] }]);
+
+  const row = within(help).getByText("Home").parentElement;
+  expect(row?.textContent).toBe("Homegthenh");
+  expect(Array.from(row?.querySelectorAll("kbd") ?? [], (key) => key.textContent)).toEqual(["g", "h"]);
+});
+
 test("with nothing focused every group shows, none marked", () => {
   const help = helpIn("en", [
     { ...post, current: false },

@@ -862,5 +862,21 @@
   "app.enter_timeline": {
     "defaultMessage": "前往畫面中的第一則貼文",
     "description": "The keyboard shortcut that moves the focus from outside the posts to the first post the screen shows, as the keyboard shortcuts dialog lists it."
+  },
+  "app.go": {
+    "defaultMessage": "前往頁面",
+    "description": "The heading of the group of keyboard shortcuts that go to a screen, in the keyboard shortcuts dialog; each row under it is a screen's name."
+  },
+  "app.go_follow_requests": {
+    "defaultMessage": "追蹤請求",
+    "description": "In the keyboard shortcuts dialog, under Go to a screen, the row of the keys that open the follow requests to the reader."
+  },
+  "app.go_blocked": {
+    "defaultMessage": "已封鎖的帳號",
+    "description": "In the keyboard shortcuts dialog, under Go to a screen, the row of the keys that open the list of the accounts the reader blocked."
+  },
+  "app.go_muted": {
+    "defaultMessage": "已靜音的帳號",
+    "description": "In the keyboard shortcuts dialog, under Go to a screen, the row of the keys that open the list of the accounts the reader muted."
   }
 }

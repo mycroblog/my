@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, test } from "bun:test";
-import { ariaKeys, display, isTextField, keymapProblems, Shortcuts, spelled, type KeyPress, type Place } from "./keys";
+import {
+  ariaKeys,
+  display,
+  isTextField,
+  keymapProblems,
+  Shortcuts,
+  spelled,
+  type KeyPress,
+  type Place,
+  type Scope,
+} from "./keys";
 
 const keymap = {
   "shortcuts.help": { keys: ["?"] },
@@ -228,6 +238,98 @@ test("a press is taken by an action that acted, and goes on past one that did no
   moved = false;
   expect(s.press(press("ArrowDown"), at([post, body]))).toBe(false);
   expect(s.press(press("x"), at([post, body]))).toBe(false);
+});
+
+describe("a sequence of two keys", () => {
+  const places = { "go.home": { keys: ["g h"] }, "go.new": { keys: ["g n"] }, "compose.open": { keys: ["n"] } };
+  /** The screen's actions of `places`, and what ran; `hit` presses a key at a time and says whether it was taken. */
+  function sequences() {
+    const s = new Shortcuts<El>(places, false);
+    const ran: string[] = [];
+    for (const id of Object.keys(places))
+      s.declare({ id, label: id, scope: "screen", owner: () => null, run: () => ran.push(id) });
+    const hit = (key: string, now: number, more: Partial<KeyPress> = {}, place = at([body])) =>
+      s.press(press(key, more), place, now);
+    return { ran, hit, s };
+  }
+
+  test("runs on its second key, which no action of that key alone takes", () => {
+    const { ran, hit } = sequences();
+    expect(hit("g", 0)).toBe(true);
+    expect(hit("n", 100)).toBe(true);
+    expect(ran).toEqual(["go.new"]);
+    hit("n", 200);
+    expect(ran).toEqual(["go.new", "compose.open"]);
+  });
+
+  test("an unknown second key ends it and does nothing", () => {
+    const { ran, hit } = sequences();
+    hit("g", 0);
+    expect(hit("x", 100)).toBe(true);
+    expect(hit("h", 200)).toBe(false);
+    expect(ran).toEqual([]);
+  });
+
+  test("left unfinished it ends by itself, and the next key is its own", () => {
+    const { ran, hit } = sequences();
+    hit("g", 0);
+    hit("n", 5_000);
+    expect(ran).toEqual(["compose.open"]);
+  });
+
+  test("a held first key waits as one, and a modifier on its way down does not end it", () => {
+    const { ran, hit } = sequences();
+    hit("g", 0);
+    hit("g", 50, { repeat: true });
+    expect(hit("Shift", 80, { shiftKey: true })).toBe(false);
+    hit("h", 100);
+    expect(ran).toEqual(["go.home"]);
+  });
+
+  test("a chord with a modifier, a text field and a layer end it, and get their key", () => {
+    const { ran, hit } = sequences();
+    for (const [more, place] of [
+      [{ ctrlKey: true }, at([body])],
+      [{}, at([body], { inField: true })],
+      [{}, at([body], { overlaid: true })],
+    ] as const) {
+      hit("g", 0);
+      expect(hit("h", 100, more, place)).toBe(false);
+      expect(hit("h", 200)).toBe(false);
+    }
+    expect(hit("g", 300, {}, at([body], { inField: true }))).toBe(false);
+    expect(ran).toEqual([]);
+  });
+
+  test("a key another action of the screen has, or a focus action, is refused", () => {
+    const s = new Shortcuts<El>({ "go.home": { keys: ["g h"] }, "go.top": { keys: ["g"] } }, false);
+    const declare = (id: string, scope: Scope) =>
+      s.declare({ id, label: id, scope, owner: () => (scope === "focus" ? post : null), run: () => undefined });
+    declare("go.home", "screen");
+    expect(() => declare("go.top", "screen")).toThrow(/share/);
+    expect(() => declare("go.home", "focus")).toThrow(/sequence/);
+    expect(keymapProblems({ "go.far": { keys: ["g h i"] } })).toHaveLength(1);
+    expect(keymapProblems({ "go.tab": { keys: ["g Mod+T"] } })).toHaveLength(1);
+  });
+
+  test("aria-keyshortcuts leaves it out, and the list puts it under the group it names", () => {
+    const { s } = sequences();
+    expect(s.aria("go.home")).toBeUndefined();
+    expect(ariaKeys(["g h", "h"], false)).toBe("h");
+    s.declare({
+      id: "go.home",
+      label: "Home",
+      scope: "screen",
+      owner: () => null,
+      run: () => undefined,
+      group: "go",
+      groupLabel: "Go to a screen",
+    });
+    const { groups } = s.list([body]);
+    expect(groups.map((g) => [g.label, g.current, g.actions.map((a) => a.label)])).toEqual([
+      ["Go to a screen", false, ["Home"]],
+    ]);
+  });
 });
 
 describe("the list", () => {

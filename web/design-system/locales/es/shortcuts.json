@@ -18,5 +18,9 @@
   "shortcuts.current": {
     "defaultMessage": "Actual",
     "description": "A mark beside the heading of the group of keyboard shortcuts that act on what has focus now, in the keyboard shortcuts dialog."
+  },
+  "shortcuts.then": {
+    "defaultMessage": "luego",
+    "description": "The word between two keys pressed one after the other (g then h), in the keyboard shortcuts dialog."
   }
 }

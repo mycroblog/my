@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The app's own shortcuts on its screens (#4340, #4341, #4347): the list opens from the column beside the main one, where a
+// The app's own shortcuts on its screens (#4340, #4341, #4342, #4347): the list opens from the column beside the main one, where a
 // reader who knows no key finds it, never from the menu, and it holds the keys of the app's keymap; `.` shows the
-// newest, and `j` enters the timeline. What each key of a post does is post-keys.dom.test.tsx's.
+// newest, and `j` enters the timeline, and
+// `g` with a letter goes to a screen. What each key of a post does is post-keys.dom.test.tsx's.
 
 import { expect, test } from "bun:test";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { main, renderApp } from "./test/app";
 import { feedOf } from "./test/posts";
 import { rail } from "./test/viewport";
@@ -69,4 +70,48 @@ test("j enters the timeline from the screen's heading, then moves on; the arrow 
   await new Promise((resolve) => requestAnimationFrame(resolve));
   await app.user.keyboard("j");
   expect(app.focused()).toBe(posts[1] ?? null);
+});
+
+for (const [key, path] of [
+  ["n", "/notifications"],
+  ["l", "/local"],
+  ["t", "/public"],
+  ["d", "/conversations"],
+  ["f", "/favourites"],
+  ["b", "/bookmarks"],
+  ["i", "/lists"],
+  ["v", "/voice"],
+  ["e", "/events"],
+  ["r", "/notifications/follow_requests"],
+  ["k", "/settings/relationships/blocked"],
+  ["m", "/settings/relationships/muted"],
+  ["s", "/settings"],
+] as const)
+  test(`g then ${key} goes to ${path}, and g then h back to Home`, async () => {
+    const app = await renderApp("/home");
+
+    await app.user.keyboard(`g${key}`);
+    await waitFor(() => {
+      expect(app.path()).toBe(path);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await app.user.keyboard("gh");
+    await waitFor(() => {
+      expect(app.path()).toBe("/home");
+    });
+  });
+
+test("a visitor has the keys of the timelines alone", async () => {
+  const app = await renderApp("/about", { visitor: true });
+
+  await app.user.click(await screen.findByRole("button", { name: "Keyboard shortcuts" }));
+
+  const list = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+  const group = within(list).getByRole("region", { name: "Go to a screen" });
+  expect(
+    within(group)
+      .getAllByRole("term")
+      .map((row) => row.textContent),
+  ).toEqual(["Local", "Federated"]);
 });

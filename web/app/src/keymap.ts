@@ -4,13 +4,27 @@
 // gives ShortcutProvider. The keys follow other fediverse clients, and none is one the browser keeps (Ctrl or ⌘ with
 // N, T or W), which the provider refuses. timeline.next and timeline.previous are bound by the column of
 // @my/app-components, compose.open, timeline.enter and timeline.newest by the
-// app's frame: j enters the timeline while the focus is outside its posts, and moves on inside it.
+// app's frame, and the go actions by its places (shell/go.tsx): j enters the timeline while the focus is outside its posts, and moves on inside it.
 
 import type { Keymap } from "@my/design-system";
 
 export const keymap = {
   "shortcuts.help": { keys: ["?"] },
   "compose.open": { keys: ["n"] },
+  "go.home": { keys: ["g h"] },
+  "go.notifications": { keys: ["g n"] },
+  "go.local": { keys: ["g l"] },
+  "go.federated": { keys: ["g t"] },
+  "go.direct_messages": { keys: ["g d"] },
+  "go.favourites": { keys: ["g f"] },
+  "go.bookmarks": { keys: ["g b"] },
+  "go.lists": { keys: ["g i"] },
+  "go.voice_rooms": { keys: ["g v"] },
+  "go.events": { keys: ["g e"] },
+  "go.follow_requests": { keys: ["g r"] },
+  "go.blocked": { keys: ["g k"] },
+  "go.muted": { keys: ["g m"] },
+  "go.settings": { keys: ["g s"] },
   "timeline.enter": { keys: ["j"] },
   "timeline.next": { keys: ["j", "ArrowDown"] },
   "timeline.previous": { keys: ["k", "ArrowUp"] },

@@ -10,14 +10,14 @@
 
 import { useInstance, usePermissions, useServerState, useWritesInFlight } from "@my/app-data";
 import { useVoiceCall } from "@my/app-features";
-import { MenuSheet, NavigationProvider, RestoringPosition, showNewest } from "@my/design-system";
+import { MenuSheet, NavigationProvider, RestoringPosition } from "@my/design-system";
 import { watchKeyboardInset } from "@my/platform";
 import { createRootRouteWithContext, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RouterContext } from "../router";
 import { isArticleEditor } from "../shell/article";
 import { useFocusOnNavigation } from "../shell/heading";
-import { navigationPaths } from "../shell/places";
+import { goTo } from "../shell/go";
 import { NotFound } from "../shell/not-found";
 import { ClosedPage, MaintenancePage, pageServer } from "../shell/pages";
 import { useScreenScroll } from "../shell/scroll";
@@ -161,9 +161,7 @@ function Root() {
     <NavigationProvider
       navigate={(href) => {
         if (isServerPage(href)) location.assign(href);
-        // The place of the navigation already shown, chosen again, shows its newest.
-        else if (navigationPaths.has(href) && href === router.state.location.href) showNewest(document);
-        else void router.navigate({ href });
+        else goTo(router, href);
       }}
     >
       <ServerPage signedIn={signedIn} pathname={pathname}>
