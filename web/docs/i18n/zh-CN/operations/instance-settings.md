@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 键
 
-<!-- source: settings-one-key-one-value 66106fef1632 -->
+<!-- source: settings-one-key-one-value 13da0ef244d7 -->
 ### 设置（一个键对应一个值）
 
 | 键 | 类型 | 默认值 | 说明 |
@@ -39,7 +39,7 @@
 | `contact_account` | 本站账号的用户名（留空 = 未设置） | 空 | 用于联系运营者的账号。参见[联系方式与缩略图](#contact-and-thumbnail) |
 | `contact_email` | 电子邮件地址（留空 = 未设置） | 空 | 用于联系运营者的电子邮件地址。它也是服务器所发邮件的 `Reply-To` 和签名 |
 | `thumbnail` | 媒体 ID（留空 = 未设置） | 空 | 代表实例的图片（缩略图），用于关于页面和首页，并在 `preview_image` 未设置时用于链接预览 |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留远程媒体的副本。`none`：媒体代理转发每个请求。`avatars`：头像、横幅和自定义表情会在 blob 存储中缓存 `remote_media_cache_ttl_seconds`。`all`：所有远程媒体都会缓存。对于 `avatars` 和 `all`，到达本地账号的帖子中的图片会被[提前获取](#remote-images-fetched-ahead)。缓存的总大小受配置 `remote_media_cache_max_bytes` 限制 |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留远程媒体的副本。`none`：媒体代理转发每个请求。`avatars`：头像、横幅和自定义表情会在 blob 存储中缓存 `remote_media_cache_ttl_seconds`。`all`：所有远程媒体都会缓存。对于 `avatars` 和 `all`，到达本地账号的帖子中的图片会被[提前获取](#remote-images-fetched-ahead)。缓存的总大小受配置 `remote_media_cache_max_bytes` 限制。服务器[为远程视频生成](plugins.md#converting-media)的预览图在任何取值下都会保留 |
 | `remote_media_cache_ttl_seconds` | 整数 60-31536000（秒） | `86400` | 已获取的远程媒体最多可以保留多久。它也是媒体代理响应的 `Cache-Control: max-age`，因此 CDN 和浏览器会缓存这么长时间 |
 | `remote_media_cache_max_bytes` | 从 1 起的整数（字节） | `1073741824` | 媒体代理所保留的远程媒体副本的大小上限。每小时的清理会删除过期的副本，然后删除超出此上限的、最久未被访问的副本 |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch（安全模式）。为 `true` 时，对于没有可验证 HTTP 签名的 ActivityPub GET，对象和集合返回 `401`，用户的 actor 返回一个只带有密钥的最简文档。实例 actor 总是返回完整的文档，因此任何服务器都能获取密钥来验证签名 |
@@ -213,7 +213,7 @@
 - 旧帖子的自动删除会保留文章，除非用户关闭这一点（新账号用 `auto_delete_default_keep_articles`，在上限之下用 `auto_delete_max_allow_articles`）。
 - `GET /api/v1/instance` 会在 `limits.articles` 中返回这些限制，并在 `article_authoring` 中返回撰写设置。请用 `my instance set` 设置它们，例如 `my instance set article_authoring permission`。
 
-<!-- source: events b51d3b629557 -->
+<!-- source: events f360461ce413 -->
 ### 活动
 
 本站用户可以规划带有日期、时区和最多三个地点的活动：本服务器的语音聊天室、线下见面的地点，以及一个链接。主办者可以不设日期，改为提供最多 20 个候选日期：能看到该活动的用户对每个日期回复能参加、可能参加或不能参加，然后主办者或共同主办者确定其中一个，这就确定了日期。在此之前，没有人回复自己是否会来。活动只面向本服务器的用户：它们从不联邦化，远程用户和未登录的访客都看不到任何活动。
@@ -224,7 +224,7 @@
 - 主办者选择谁能看到活动：每位本站用户、主办者的关注者、主办者关注的人、互相关注的人，或仅受邀的人。受邀的人，以及回复了它或它的候选日期的人始终能看到它，而用户与主办者或共同主办者之间的屏蔽会让该用户看不到它。
 - 活动的地址和链接只显示给主办者或共同主办者批准的参加者，除非主办者向所有能看到该活动的人显示它们。链接必须是 `http` 或 `https`，服务器从不打开它们。
 - 能看到活动的用户可以把它保存为 iCalendar（`.ics`）文件，添加到自己的日历中。该文件只写明该用户能看到的地点，因此留给已获批准的参加者的地址永远不会出现在其中。没有日历订阅地址。
-- 每位用户每小时最多创建 10 个活动，每个活动每小时最多发出 100 份邀请。
+- 默认情况下，每位用户每小时最多创建 10 个活动，每个活动每小时最多发出 100 份邀请（[`rate_limit_event_creations`](../reference/configuration.md#rate_limit_event_creations)、[`rate_limit_event_invitations`](../reference/configuration.md#rate_limit_event_invitations)）。
 - 用户可以举报活动，审核员可以取消活动；封禁或删除主办者会取消该主办者尚未开始的活动（[审核](moderation.md#events)）。谁回复了、谁受到邀请，会在活动结束后保留 `event_records_retention_days`，对其候选日期的投票和公告板上的帖子也是如此。
 
 <!-- source: texts-one-key-one-value cc74b8e2bdda -->

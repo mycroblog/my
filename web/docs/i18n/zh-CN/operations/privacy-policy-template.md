@@ -22,7 +22,7 @@
 
 当你更改下文中的某项设置或某项服务时，以及每次升级的发布说明提到个人数据时，请重新审查这份政策。
 
-<!-- source: the-periods-and-their-settings d37a266f5e41 -->
+<!-- source: the-periods-and-their-settings 3d07ee374f69 -->
 ## 期限及其设置
 
 `my instance list` 会显示每一个实例设置，以及它是否为默认值。期限的更改会在其每小时任务的下一次运行时生效。超出范围的值会被拒绝。
@@ -40,7 +40,7 @@
 | 这里没有任何内容引用的远程帖子 | 90 天 | `remote_status_retention_days` | 1-3650 | 帖子发布 |
 | 任何远程帖子 | 无限制（`0`） | `remote_status_max_retention_days` | 0-3650 | 帖子发布 |
 | 仅由中继带来的远程帖子 | 7 天 | `relay_status_retention_days` | 1-3650 | 帖子发布 |
-| 远程媒体的副本 | 1 天；当 `remote_media_policy` 为 `none` 时不保留 | `remote_media_cache_ttl_seconds`、`remote_media_policy` | 60-31536000 秒 | 获取 |
+| 远程媒体的副本 | 1 天；当 `remote_media_policy` 为 `none` 时不保留，但 [`media_video` 插件](plugins.md#converting-media)为远程视频生成的预览图除外，它们会保留到作者的账号被清除为止 | `remote_media_cache_ttl_seconds`、`remote_media_policy` | 60-31536000 秒 | 获取 |
 | 帖子的翻译 | 30 天 | `translation_retention_days` | 1-3650 | 翻译。阅读它不会延长期限，帖子被删除时它也会一并删除 |
 
 这些是部署的设置（[配置参考](../reference/configuration.md)），不是实例设置：

@@ -133,7 +133,7 @@ Garage のバージョンを変える実行は、先にそのメタデータを 
 
 `my_meilisearch: true` にすると、実行は `my_meilisearch_version` のバイナリを `my_meilisearch_sha256` と照合してインストールし、サービス `meilisearch` として `127.0.0.1:7700` で、マスターキー付きの本番モードで動かします。サーバーのインデックスだけを使えるキーを作り（[Meilisearch](search-engines.md#meilisearch)）、そのキーで `search = meilisearch` を設定します。インデックスはデータベースから作り直せる（`sudo my search rebuild`、[全文検索](search.md)）ので、アップグレードはこれをバックアップしません。新しいバージョンの Meilisearch は、起動するときに自分のデータベースを更新します。古いバージョンに戻すには、`my_meilisearch_dir` を空にしてインデックスを作り直してください。
 
-<!-- source: plugins 007c03af5c16 -->
+<!-- source: plugins d0319475b899 -->
 ## プラグイン
 
 `my_plugins` には、Debian 13、Ubuntu 24.04、Ubuntu 26.04 で mycroblog/plugin の apt リポジトリ（<https://plugins.mycroblog.dev/>）からインストールする[公式プラグイン](plugins.md)を書きます。それぞれには、vault から書く `/etc/default/<plugin>` の環境変数か、`{}` を添えます。
@@ -151,6 +151,14 @@ my_config:
   plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
   billing_sources: plugin
   plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
+```
+
+`EXTRA_ARGS` は、ロールがプラグインの起動に使うフラグ（`-address` と `-socket-mode`）に、プラグインのフラグを足します。フラグは空白で区切り、フラグの値に空白は使えません。
+
+```yaml
+my_plugins:
+  my-media-ffmpeg:
+    EXTRA_ARGS: -hevc=false
 ```
 
 実行はそれぞれの最新版をインストールし、`unix:///run/<plugin>/plugin.sock` で起動し、ユーザー `my` をプラグインのグループに加えます。サーバーにプラグインを使わせる設定は `my_config` に書いてください。プラグインは my のあるリリースのプロトコルを話します。`my_version` を変えたら `apt` でプラグインもアップグレードし、`sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock` で確かめてください。

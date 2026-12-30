@@ -22,7 +22,7 @@ Le texte a une seule valeur pour toutes les langues. Si vous avez des lecteurs d
 
 Revoyez la politique quand vous changez un paramètre ci-dessous ou un service, et après chaque mise à jour dont les notes de version mentionnent des données personnelles.
 
-<!-- source: the-periods-and-their-settings d37a266f5e41 -->
+<!-- source: the-periods-and-their-settings 3d07ee374f69 -->
 ## Les durées et leurs réglages
 
 `my instance list` affiche chaque paramètre d’instance et indique s’il a sa valeur par défaut. Un changement de durée prend effet à la prochaine exécution de sa tâche horaire. Les valeurs hors de la plage sont refusées.
@@ -40,7 +40,7 @@ Revoyez la politique quand vous changez un paramètre ci-dessous ou un service, 
 | Publications distantes auxquelles rien ici ne fait référence | 90 jours | `remote_status_retention_days` | 1-3650 | La publication du message |
 | N’importe quelle publication distante | Aucune limite (`0`) | `remote_status_max_retention_days` | 0-3650 | La publication du message |
 | Publications distantes que seul un relais a apportées | 7 jours | `relay_status_retention_days` | 1-3650 | La publication du message |
-| Copies de médias distants | 1 jour, et aucune conservée tant que `remote_media_policy` vaut `none` | `remote_media_cache_ttl_seconds`, `remote_media_policy` | 60-31536000 secondes | La récupération |
+| Copies de médias distants | 1 jour, et aucune conservée tant que `remote_media_policy` vaut `none`, sauf les images d’aperçu qu’un [plugin `media_video`](plugins.md#converting-media) crée à partir des vidéos distantes, qui restent jusqu’à l’effacement du compte de l’auteur | `remote_media_cache_ttl_seconds`, `remote_media_policy` | 60-31536000 secondes | La récupération |
 | Traductions de publications | 30 jours | `translation_retention_days` | 1-3650 | La traduction. La lire ne prolonge pas la durée, et elle disparaît lorsque la publication est supprimée |
 
 Ce sont des réglages du déploiement ([référence de configuration](../reference/configuration.md)), et non des paramètres d’instance :

@@ -22,7 +22,7 @@ Der Text hat für jede Sprache denselben Wert. Wenn du Leser in mehreren Sprache
 
 Prüfe die Erklärung, wenn du eine Einstellung unten oder einen Dienst änderst, und nach jedem Upgrade, dessen Release Notes personenbezogene Daten erwähnen.
 
-<!-- source: the-periods-and-their-settings d37a266f5e41 -->
+<!-- source: the-periods-and-their-settings 3d07ee374f69 -->
 ## Die Zeiträume und ihre Einstellungen
 
 `my instance list` zeigt jede Instanzeinstellung und ob sie der Standard ist. Eine Änderung eines Zeitraums wirkt beim nächsten Lauf seines stündlichen Jobs. Werte außerhalb des Bereichs werden abgelehnt.
@@ -40,7 +40,7 @@ Prüfe die Erklärung, wenn du eine Einstellung unten oder einen Dienst änderst
 | Entfernte Beiträge, auf die hier nichts verweist | 90 Tage | `remote_status_retention_days` | 1-3650 | Der Veröffentlichung des Beitrags |
 | Jeder entfernte Beitrag | Kein Limit (`0`) | `remote_status_max_retention_days` | 0-3650 | Der Veröffentlichung des Beitrags |
 | Entfernte Beiträge, die nur ein Relay gebracht hat | 7 Tage | `relay_status_retention_days` | 1-3650 | Der Veröffentlichung des Beitrags |
-| Kopien entfernter Medien | 1 Tag, und keine werden behalten, solange `remote_media_policy` `none` ist | `remote_media_cache_ttl_seconds`, `remote_media_policy` | 60-31536000 Sekunden | Dem Abruf |
+| Kopien entfernter Medien | 1 Tag, und keine werden behalten, solange `remote_media_policy` `none` ist, außer den Vorschaubildern, die ein [`media_video`-Plugin](plugins.md#converting-media) von entfernten Videos erstellt; sie bleiben, bis das Konto des Autors gelöscht wird | `remote_media_cache_ttl_seconds`, `remote_media_policy` | 60-31536000 Sekunden | Dem Abruf |
 | Übersetzungen von Beiträgen | 30 Tage | `translation_retention_days` | 1-3650 | Der Übersetzung. Sie zu lesen verlängert den Zeitraum nicht, und sie verschwindet, wenn der Beitrag gelöscht wird |
 
 Dies sind Einstellungen der Bereitstellung ([Konfigurationsreferenz](../reference/configuration.md)), keine Instanzeinstellungen:

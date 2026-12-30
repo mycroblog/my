@@ -133,11 +133,11 @@ docker run --rm -v my_data:/data -v "$PWD":/backup busybox \
 
 `rsync` auf den Backup-Host hält die Kopie nach dem ersten Mal klein, da sich Mediendateien nach dem Schreiben nie ändern.
 
-<!-- source: media-in-a-bucket ff4b1024347c -->
+<!-- source: media-in-a-bucket 440596a576a7 -->
 ### Medien in einem Bucket
 
 Die Blob-Stores `s3` und `gcs` speichern jede Datei als Objekt des Buckets `blob_s3_bucket` oder `blob_gcs_bucket`, benannt nach ihrem Schlüssel: die verarbeiteten Medien unter `media/`,
-die Uploads, wie sie empfangen wurden, unter `uploads/` und die zwischengespeicherten entfernten Dateien unter `remote/`. Der Bucket bleibt privat: Der Server liest die
+die Uploads, wie sie empfangen wurden, unter `uploads/`, die zwischengespeicherten entfernten Dateien unter `remote/` und die Vorschaubilder, die der Server von entfernten Videos erstellt hat, unter `posters/`. Der Bucket bleibt privat: Der Server liest die
 Dateien und liefert sie unter `/media/` aus. Ein Objekt erscheint erst, wenn es vollständig geschrieben ist, sodass eine Kopie, die während des Laufs des Servers entsteht, nie
 eine halbe Datei enthält. Schütze den Bucket in drei Schichten, von der günstigsten zur sichersten.
 

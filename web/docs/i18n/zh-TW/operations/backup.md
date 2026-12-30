@@ -103,10 +103,10 @@ docker run --rm -v my_data:/data -v "$PWD":/backup busybox \
 
 由於媒體檔案一旦寫入就不會再變更，以 `rsync` 備份到備份主機時，第一次之後的複製量都會很小。
 
-<!-- source: media-in-a-bucket ff4b1024347c -->
+<!-- source: media-in-a-bucket 440596a576a7 -->
 ### 存放在 bucket 中的媒體
 
-`s3` 和 `gcs` blob 儲存會將每個檔案當作 bucket（`blob_s3_bucket` 或 `blob_gcs_bucket`）中的一個物件，以它的鍵命名：處理過的媒體在 `media/` 之下，收到的原始上傳檔案在 `uploads/` 之下，快取的遠端檔案在 `remote/` 之下。bucket 保持私有：伺服器讀取檔案，並在 `/media/` 之下提供它們。物件只有在完整寫入後才會出現，所以在伺服器執行期間取得的副本，絕不會含有只寫了一半的檔案。請從最便宜到最安全，分三層保護 bucket。
+`s3` 和 `gcs` blob 儲存會將每個檔案當作 bucket（`blob_s3_bucket` 或 `blob_gcs_bucket`）中的一個物件，以它的鍵命名：處理過的媒體在 `media/` 之下，收到的原始上傳檔案在 `uploads/` 之下，快取的遠端檔案在 `remote/` 之下，伺服器為遠端影片製作的預覽圖在 `posters/` 之下。bucket 保持私有：伺服器讀取檔案，並在 `/media/` 之下提供它們。物件只有在完整寫入後才會出現，所以在伺服器執行期間取得的副本，絕不會含有只寫了一半的檔案。請從最便宜到最安全，分三層保護 bucket。
 
 **版本控制。** 在服務提供的地方，開啟 bucket 的物件版本控制（Amazon S3、Google Cloud Storage、MinIO 等）。這樣被刪除或被覆寫的物件會以非目前版本的形式留下，bucket 就能回到資料庫備份的那個時間點。
 

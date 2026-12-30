@@ -25,7 +25,7 @@ MY_MEDIA_ORIGIN=https://media.example.org
 - Les URL sont construites à chaque lecture et ne sont pas stockées dans la base de données ; modifier `media_origin` change donc aussi les URL des médias existants.
   Les anciennes URL que des serveurs distants ont enregistrées continuent de fonctionner tant que `/media/` sur l’ancienne origine continue d’être servi.
 
-<!-- source: point-the-cdn-at-the-server c9ebf6b731e5 -->
+<!-- source: point-the-cdn-at-the-server 39ea99f67775 -->
 ## Pointer le CDN vers le serveur
 
 - Faites de l’origine (backend) le nom d’hôte public du serveur (`https://{host}`). Le CDN n’a besoin de récupérer auprès du serveur que les chemins sous `/media/`.
@@ -38,6 +38,8 @@ MY_MEDIA_ORIGIN=https://media.example.org
 | --- | --- |
 | `/media/{...}` (médias locaux) | `public, max-age=31536000, immutable` (un an) |
 | `/media/proxy/{...}` (médias distants) | `public, max-age=` le nombre de secondes du réglage d’instance `remote_media_cache_ttl_seconds` |
+
+Les deux répondent aux requêtes `Range` pour la vidéo et l’audio avec la partie demandée (`206`) ; un lecteur peut donc afficher la première image ou se déplacer dans le fichier sans le charger en entier. Pour les médias distants, cela dépend de l’autre serveur : quand il ne sert pas de plages, ou quand une requête demande plusieurs parties à la fois, la réponse est le fichier entier (`200`). Un CDN qui demande le fichier entier et découpe lui-même les plages fonctionne aussi.
 
 Les deux sont renvoyés avec `Cross-Origin-Resource-Policy: cross-origin`, afin que les pages d’autres origines puissent les lire.
 

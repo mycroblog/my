@@ -28,7 +28,7 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
 <!-- source: keys ae25d36239c2 -->
 ## Clés
 
-<!-- source: settings-one-key-one-value 66106fef1632 -->
+<!-- source: settings-one-key-one-value 13da0ef244d7 -->
 ### Paramètres (une clé, une valeur)
 
 | Clé | Type | Par défaut | Description |
@@ -42,7 +42,7 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
 | `contact_account` | nom d’utilisateur d’un compte local (vide = non défini) | vide | Le compte pour contacter les opérateurs. Voir [contact et miniature](#contact-and-thumbnail) |
 | `contact_email` | adresse e-mail (vide = non définie) | vide | L’adresse e-mail pour contacter les opérateurs. C’est aussi le `Reply-To` et la signature des e-mails que le serveur envoie |
 | `thumbnail` | ID de média (vide = non défini) | vide | Une image qui représente l’instance (miniature), sur les pages À propos et d’accueil, et dans les aperçus de liens lorsque `preview_image` n’est pas défini |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | S’il faut conserver des copies des médias distants. `none` : le proxy de médias relaie chaque requête. `avatars` : les avatars, les en-têtes et les émojis personnalisés sont mis en cache dans le stockage de blobs pendant `remote_media_cache_ttl_seconds`. `all` : tous les médias distants le sont. Avec `avatars` et `all`, les images des publications qui atteignent un compte local sont [récupérées à l’avance](#remote-images-fetched-ahead). La taille totale du cache est limitée par la configuration `remote_media_cache_max_bytes` |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | S’il faut conserver des copies des médias distants. `none` : le proxy de médias relaie chaque requête. `avatars` : les avatars, les en-têtes et les émojis personnalisés sont mis en cache dans le stockage de blobs pendant `remote_media_cache_ttl_seconds`. `all` : tous les médias distants le sont. Avec `avatars` et `all`, les images des publications qui atteignent un compte local sont [récupérées à l’avance](#remote-images-fetched-ahead). La taille totale du cache est limitée par la configuration `remote_media_cache_max_bytes`. Les images d’aperçu que le serveur [crée à partir des vidéos distantes](plugins.md#converting-media) sont conservées quelle que soit la valeur |
 | `remote_media_cache_ttl_seconds` | entier 60-31536000 (secondes) | `86400` | Combien de temps les médias distants récupérés peuvent être conservés. C’est aussi le `Cache-Control: max-age` des réponses du proxy de médias, de sorte que les CDN et les navigateurs mettent en cache pendant ce temps |
 | `remote_media_cache_max_bytes` | entier à partir de 1 (octets) | `1073741824` | La limite de taille des copies de médias distants que le proxy de médias conserve. Le nettoyage horaire supprime les copies expirées, puis les moins récemment consultées au-delà de cette limite |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (mode sécurisé). Lorsque `true`, un GET ActivityPub sans signature HTTP vérifiable reçoit `401` pour les objets et les collections, et un document minimal qui porte la clé pour l’acteur d’un utilisateur. L’acteur de l’instance renvoie toujours son document entier, afin que tout serveur puisse récupérer la clé pour vérifier une signature |
@@ -247,7 +247,7 @@ Un article est une longue publication avec un titre, un résumé et une image de
 - La suppression automatique des anciennes publications conserve les articles sauf si l’utilisateur le désactive (`auto_delete_default_keep_articles` pour les nouveaux comptes, `auto_delete_max_allow_articles` sous un maximum).
 - `GET /api/v1/instance` renvoie les limites dans `limits.articles` et le réglage de rédaction dans `article_authoring`. Définissez-les avec `my instance set`, par exemple `my instance set article_authoring permission`.
 
-<!-- source: events b51d3b629557 -->
+<!-- source: events f360461ce413 -->
 ### Événements
 
 Les utilisateurs locaux planifient des événements avec une date, un fuseau horaire et jusqu’à trois lieux : un salon de chat vocal de ce serveur, un lieu de rendez-vous en personne et un lien. Au lieu d’une date, un organisateur peut proposer jusqu’à 20 dates candidates : les utilisateurs qui voient l’événement répondent à chacune par oui, peut-être ou non, et l’organisateur ou un co-organisateur en confirme ensuite une, ce qui fixe la date. D’ici là, personne ne répond s’il viendra. Les événements sont réservés aux utilisateurs de ce serveur : ils ne sont jamais fédérés, et les utilisateurs distants et les visiteurs qui ne sont pas connectés n’en voient aucun.
@@ -258,7 +258,7 @@ Les utilisateurs locaux planifient des événements avec une date, un fuseau hor
 - L’organisateur choisit qui voit l’événement : chaque utilisateur local, les abonnés de l’organisateur, les personnes que l’organisateur suit, les abonnés mutuels, ou uniquement les invités. Les invités et les personnes qui y ont répondu, ou ont répondu à ses dates candidates, le voient toujours, et un blocage entre un utilisateur et l’organisateur ou un co-organisateur le masque pour cet utilisateur.
 - L’adresse et le lien d’un événement ne sont montrés qu’aux participants que l’organisateur ou un co-organisateur a approuvés, sauf si l’organisateur les montre à toutes les personnes qui voient l’événement. Les liens doivent être `http` ou `https`, et le serveur ne les ouvre jamais.
 - Un utilisateur qui voit un événement peut l’enregistrer sous forme de fichier iCalendar (`.ics`) pour l’ajouter à son propre agenda. Le fichier ne nomme que les lieux que cet utilisateur voit ; une adresse réservée aux participants approuvés n’y apparaît donc jamais. Il n’existe aucune adresse d’abonnement au calendrier.
-- Un utilisateur crée au plus 10 événements par heure, et un événement envoie au plus 100 invitations par heure.
+- Par défaut, un utilisateur crée au plus 10 événements par heure, et un événement envoie au plus 100 invitations par heure ([`rate_limit_event_creations`](../reference/configuration.md#rate_limit_event_creations), [`rate_limit_event_invitations`](../reference/configuration.md#rate_limit_event_invitations)).
 - Les utilisateurs peuvent signaler un événement, et les modérateurs peuvent en annuler un ; suspendre ou supprimer un organisateur annule les événements de l’organisateur qui n’ont pas commencé ([modération](moderation.md#events)). Qui a répondu et qui a été invité est conservé pendant `event_records_retention_days` après l’événement, tout comme les votes sur ses dates candidates et les publications de son tableau.
 
 <!-- source: texts-one-key-one-value cc74b8e2bdda -->

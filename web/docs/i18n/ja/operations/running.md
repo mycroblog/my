@@ -638,7 +638,7 @@ my job types                 # print every job type of this release
 - 誰も再試行しない dead ジョブは、失敗してから `dead_job_retention` (既定値 30 日。[設定](../reference/configuration.md#dead_job_retention)を参照) がたつと、1 時間ごとの掃除で削除されます。
 - `queue = inline` の dead ジョブはサーバーのプロセスのメモリにあるので、`my job` では扱えません (終了コード 1)。
 
-<!-- source: splitting-workers-by-job-type 3e75a609632f -->
+<!-- source: splitting-workers-by-job-type 7fd7e7eec7ad -->
 ### ジョブの種類ごとにワーカーを分ける
 
 既定では、どのワーカーもすべてのジョブの種類を、期限が来た順に、プロセスごとに 1 件ずつ実行します ([複数のジョブを同時に実行する](#running-several-jobs-at-once)を参照)。そのため配送が集中するとメールや通知が遅れ、ワーカーを足してもその時間はすべての種類で分け合うことになります。`queue = db` なら、一部の種類に専用のワーカーを割り当てられます。
@@ -664,7 +664,7 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 | --- | --- |
 | 配送がほかを遅らせないようにする | 配送用に `worker_job_types = federation.fanout,federation.deliver`、それ以外のすべて用に `worker_job_types_except = federation.fanout,federation.deliver`。配送が集中している間は、最初のグループにプロセスを足します。 |
 | 検索のバックエンドがほかを遅らせないようにする | 検索のジョブ用に `worker_job_types = search.*`、それ以外のすべて用に `worker_job_types_except = search.*` ([検索がほかのジョブを遅らせないようにする](search.md#keeping-search-from-delaying-other-jobs))。 |
-| 遅いリモートの画像がほかを遅らせないようにする | 画像用に `worker_job_types = media.probe_remote_image,media.prefetch_remote_image`、それ以外のすべて用に `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image`。1 回に 1 つのジョブを実行するプロセスは、応答しないサーバーを待ちます。`media.prefetch_remote_image` では最大 10 秒、`media.probe_remote_image` では最大 30 秒です。 |
+| 遅いリモートの画像がほかを遅らせないようにする | 画像用に `worker_job_types = media.probe_remote_image,media.prefetch_remote_image`、それ以外のすべて用に `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image`。1 回に 1 つのジョブを実行するプロセスは、応答しないサーバーを待ちます。`media.prefetch_remote_image` では最大 10 秒、`media.probe_remote_image` では最大 30 秒です。ポスター画像を作る `media_video` のプラグインがあるときは、両方のリストに `media.make_remote_poster` を加えてください。実行のたびに動画全体をダウンロードし、プラグインを待ちます。 |
 | メールと通知を速く届ける | これらの種類用に `worker_job_types = identity.verification_email,identity.password_reset_email,identity.password_notice_email,identity.closure_email,identity.deactivation_email,notification.email,notification.moderator_email,notification.supporter_email,notification.push,notification.post_subscribers,instance.notify_announcement,voice.notify_started`、そしてすべて用に設定のないワーカー。このワーカーは手が空いているときにこれらの種類も手伝います。設定していない設定の種類は外してください。そうしないと起動が止まります。`notification.push` には `vapid_private_key` が、`notification.email`、`notification.moderator_email`、`notification.supporter_email` には `mail` が必要です。[設定によって決まるジョブ](../reference/jobs.md#jobs-that-depend-on-settings)を参照してください。 |
 
 `identity.*` のような接頭辞は、その種類を持つコードのモジュールであって、仕事の種類ではありません。`identity.*` はデータのエクスポート、インポート、期限切れのジョブも含み、`instance.notify_announcement` と `voice.notify_started` は含まないので、1 つの仕事の種類のための構成では種類を 1 つずつ書きます。

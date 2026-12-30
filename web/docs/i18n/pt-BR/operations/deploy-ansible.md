@@ -169,7 +169,7 @@ uma chave que só pode usar o índice do servidor ([Meilisearch](search-engines.
 com essa chave. O índice pode ser reconstruído a partir do banco de dados (`sudo my search rebuild`, [Busca de texto completo](search.md)), então
 uma atualização não faz backup dele. Um Meilisearch mais novo atualiza o próprio banco de dados ao iniciar. Para voltar a uma versão anterior, esvazie `my_meilisearch_dir` e reconstrua o índice.
 
-<!-- source: plugins 007c03af5c16 -->
+<!-- source: plugins d0319475b899 -->
 ## Plugins
 
 `my_plugins` nomeia os [plugins oficiais](plugins.md) a instalar a partir do repositório apt do mycroblog/plugin
@@ -189,6 +189,15 @@ my_config:
   plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
   billing_sources: plugin
   plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
+```
+
+`EXTRA_ARGS` acrescenta opções do plugin às que a role usa para iniciá-lo (`-address` e `-socket-mode`), separadas por
+espaços; o valor de uma opção não pode conter nenhum:
+
+```yaml
+my_plugins:
+  my-media-ffmpeg:
+    EXTRA_ARGS: -hevc=false
 ```
 
 A execução instala a versão mais recente de cada um, inicia-o em `unix:///run/<plugin>/plugin.sock` e adiciona o

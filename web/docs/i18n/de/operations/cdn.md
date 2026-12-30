@@ -25,7 +25,7 @@ MY_MEDIA_ORIGIN=https://media.example.org
 - URLs werden bei jedem Lesen neu gebildet und nicht in der Datenbank gespeichert, eine Änderung von `media_origin` ändert also auch die URLs vorhandener Medien.
   Alte URLs, die entfernte Server gespeichert haben, funktionieren weiter, solange `/media/` auf der alten Origin weiter ausliefert.
 
-<!-- source: point-the-cdn-at-the-server c9ebf6b731e5 -->
+<!-- source: point-the-cdn-at-the-server 39ea99f67775 -->
 ## Das CDN auf den Server richten
 
 - Mache den öffentlichen Hostnamen des Servers (`https://{host}`) zur Origin (zum Backend). Das CDN muss vom Server nur Pfade unter `/media/` abrufen.
@@ -38,6 +38,8 @@ MY_MEDIA_ORIGIN=https://media.example.org
 | --- | --- |
 | `/media/{...}` (lokale Medien) | `public, max-age=31536000, immutable` (ein Jahr) |
 | `/media/proxy/{...}` (entfernte Medien) | `public, max-age=` die Sekundenzahl der Servereinstellung `remote_media_cache_ttl_seconds` |
+
+Beide beantworten `Range`-Anfragen für Video und Audio mit dem angefragten Teil (`206`), sodass ein Player das erste Bild zeigen oder an eine andere Stelle springen kann, ohne die ganze Datei zu laden. Bei entfernten Medien hängt das vom anderen Server ab: Wenn er keine Bereiche ausliefert oder eine Anfrage mehrere Teile auf einmal verlangt, ist die Antwort die ganze Datei (`200`). Ein CDN, das die ganze Datei anfragt und die Bereiche selbst zuschneidet, funktioniert ebenfalls.
 
 Beide werden mit `Cross-Origin-Resource-Policy: cross-origin` zurückgegeben, damit Seiten anderer Origins sie lesen können.
 

@@ -28,7 +28,7 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
 <!-- source: keys ae25d36239c2 -->
 ## Schlüssel
 
-<!-- source: settings-one-key-one-value 66106fef1632 -->
+<!-- source: settings-one-key-one-value 13da0ef244d7 -->
 ### Einstellungen (ein Schlüssel, ein Wert)
 
 | Schlüssel | Typ | Standard | Beschreibung |
@@ -42,7 +42,7 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
 | `contact_account` | Benutzername eines lokalen Kontos (leer = nicht gesetzt) | leer | Das Konto, über das die Betreiber kontaktiert werden. Siehe [Kontakt und Vorschaubild](#contact-and-thumbnail) |
 | `contact_email` | E-Mail-Adresse (leer = nicht gesetzt) | leer | Die E-Mail-Adresse, über die die Betreiber kontaktiert werden. Sie ist auch das `Reply-To` und die Signatur der E-Mails, die der Server sendet |
 | `thumbnail` | Medien-ID (leer = nicht gesetzt) | leer | Ein Bild, das die Instanz repräsentiert (Vorschaubild), auf den Info- und Startseiten und in Link-Vorschauen, wenn `preview_image` nicht gesetzt ist |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Ob Kopien entfernter Medien behalten werden. `none`: Der Medien-Proxy leitet jede Anfrage weiter. `avatars`: Avatare, Header und eigene Emojis werden für `remote_media_cache_ttl_seconds` im Blob-Speicher zwischengespeichert. `all`: alle entfernten Medien. Bei `avatars` und `all` werden die Bilder von Beiträgen, die ein lokales Konto erreichen, [vorab abgerufen](#remote-images-fetched-ahead). Die Gesamtgröße des Caches ist durch die Konfiguration `remote_media_cache_max_bytes` begrenzt |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Ob Kopien entfernter Medien behalten werden. `none`: Der Medien-Proxy leitet jede Anfrage weiter. `avatars`: Avatare, Header und eigene Emojis werden für `remote_media_cache_ttl_seconds` im Blob-Speicher zwischengespeichert. `all`: alle entfernten Medien. Bei `avatars` und `all` werden die Bilder von Beiträgen, die ein lokales Konto erreichen, [vorab abgerufen](#remote-images-fetched-ahead). Die Gesamtgröße des Caches ist durch die Konfiguration `remote_media_cache_max_bytes` begrenzt. Die Vorschaubilder, die der Server [von entfernten Videos erstellt](plugins.md#converting-media), bleiben bei jedem Wert erhalten |
 | `remote_media_cache_ttl_seconds` | Ganzzahl 60-31536000 (Sekunden) | `86400` | Wie lange abgerufene entfernte Medien behalten werden dürfen. Es ist auch das `Cache-Control: max-age` der Antworten des Medien-Proxys, sodass CDNs und Browser so lange zwischenspeichern |
 | `remote_media_cache_max_bytes` | Ganzzahl ab 1 (Bytes) | `1073741824` | Das Größenlimit der Kopien entfernter Medien, die der Medien-Proxy behält. Die stündliche Bereinigung löscht die abgelaufenen Kopien, dann die am längsten nicht abgerufenen über diesem Limit |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (sicherer Modus). Bei `true` wird ein ActivityPub-GET ohne überprüfbare HTTP-Signatur bei Objekten und Collections mit `401` beantwortet und beim Akteur eines Benutzers mit einem minimalen Dokument, das den Schlüssel trägt. Der Instanz-Akteur liefert immer sein ganzes Dokument, sodass jeder Server den Schlüssel abrufen kann, um eine Signatur zu prüfen |
@@ -280,7 +280,7 @@ die Zusammenfassung und das Titelbild; der Text erscheint dort, wo der Artikel g
 - `GET /api/v1/instance` gibt die Limits in `limits.articles` und die Einstellung zum Verfassen in `article_authoring` zurück. Setze
   sie mit `my instance set`, zum Beispiel `my instance set article_authoring permission`.
 
-<!-- source: events b51d3b629557 -->
+<!-- source: events f360461ce413 -->
 ### Veranstaltungen
 
 Lokale Benutzer planen Veranstaltungen mit einem Datum, einer Zeitzone und bis zu drei Orten: einem Sprachchat-Raum dieses Servers, einem Treffpunkt vor Ort
@@ -311,7 +311,7 @@ und Besucher, die nicht angemeldet sind, sehen keine davon.
 - Ein Benutzer, der eine Veranstaltung sieht, kann sie als iCalendar-Datei (`.ics`) speichern, um sie zu seinem eigenen Kalender hinzuzufügen. Die Datei nennt nur
   die Orte, die dieser Benutzer sieht, sodass eine Adresse, die den genehmigten Teilnehmern vorbehalten ist, nie darin erscheint. Es gibt keine
   Adresse zum Abonnieren des Kalenders.
-- Ein Benutzer erstellt höchstens 10 Veranstaltungen pro Stunde, und eine Veranstaltung sendet höchstens 100 Einladungen pro Stunde.
+- Standardmäßig erstellt ein Benutzer höchstens 10 Veranstaltungen pro Stunde, und eine Veranstaltung sendet höchstens 100 Einladungen pro Stunde ([`rate_limit_event_creations`](../reference/configuration.md#rate_limit_event_creations), [`rate_limit_event_invitations`](../reference/configuration.md#rate_limit_event_invitations)).
 - Benutzer können eine Veranstaltung melden, und Moderatoren können eine absagen; das Sperren oder Löschen eines Organisators sagt dessen
   noch nicht begonnene Veranstaltungen ab ([Moderation](moderation.md#events)). Wer geantwortet hat und wer eingeladen wurde, wird
   `event_records_retention_days` nach der Veranstaltung behalten, ebenso die Stimmen zu ihren Terminvorschlägen und die Beiträge auf ihrer Pinnwand.

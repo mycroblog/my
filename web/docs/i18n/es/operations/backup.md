@@ -133,11 +133,11 @@ docker run --rm -v my_data:/data -v "$PWD":/backup busybox \
 
 `rsync` al host de copias mantiene pequeña la copia a partir de la segunda vez, ya que los archivos multimedia nunca cambian una vez escritos.
 
-<!-- source: media-in-a-bucket ff4b1024347c -->
+<!-- source: media-in-a-bucket 440596a576a7 -->
 ### Contenido multimedia en un bucket
 
 Los almacenes de blobs `s3` y `gcs` guardan cada archivo como un objeto del bucket `blob_s3_bucket` o `blob_gcs_bucket`, con su clave como nombre: el contenido multimedia procesado bajo `media/`,
-las subidas tal como se recibieron bajo `uploads/`, y los archivos remotos en caché bajo `remote/`. El bucket permanece privado: el servidor lee los
+las subidas tal como se recibieron bajo `uploads/`, los archivos remotos en caché bajo `remote/`, y las imágenes de vista previa que el servidor creó de videos remotos bajo `posters/`. El bucket permanece privado: el servidor lee los
 archivos y los sirve bajo `/media/`. Un objeto aparece solo cuando se ha escrito entero, así que una copia tomada mientras el servidor funciona nunca contiene
 medio archivo. Protege el bucket en tres capas, de la más barata a la más segura.
 

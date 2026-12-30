@@ -568,7 +568,7 @@ my job types                 # print every job type of this release
 - 没有人重试或删除的 dead 任务，会在失败后经过 `dead_job_retention`（默认 30 天；参见该[设置](../reference/configuration.md#dead_job_retention)）时被每小时一次的清理删除。
 - `queue = inline` 的 dead 任务存在于服务器进程的内存中，因此 `my job` 无法处理它们（退出码 1）。
 
-<!-- source: splitting-workers-by-job-type 3e75a609632f -->
+<!-- source: splitting-workers-by-job-type 7fd7e7eec7ad -->
 ### 按任务类型拆分 worker
 
 默认情况下，每个 worker 都运行所有任务类型，按任务到期的顺序，每个进程一次运行一个任务（参见[同时运行多个任务](#running-several-jobs-at-once)）。这样一来，一阵突发的投递会延迟电子邮件和通知，而你新增的任何 worker 也要把时间分给所有这些任务。使用 `queue = db` 时，你可以为某些类型分配专用的 worker：
@@ -594,7 +594,7 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 | --- | --- |
 | 避免投递延迟其他任务 | 投递用 `worker_job_types = federation.fanout,federation.deliver`，其他所有任务用 `worker_job_types_except = federation.fanout,federation.deliver`。突发期间给第一组增加进程。 |
 | 避免搜索后端延迟其他任务 | 搜索任务用 `worker_job_types = search.*`，其他所有任务用 `worker_job_types_except = search.*`（[避免搜索延迟其他任务](search.md#keeping-search-from-delaying-other-jobs)）。 |
-| 避免缓慢的远程图片延迟其他任务 | 图片用 `worker_job_types = media.probe_remote_image,media.prefetch_remote_image`，其他所有任务用 `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image`。一次只运行一个任务的进程会等待不响应的服务器：在 `media.prefetch_remote_image` 中最多 10 秒，在 `media.probe_remote_image` 中最多 30 秒。 |
+| 避免缓慢的远程图片延迟其他任务 | 图片用 `worker_job_types = media.probe_remote_image,media.prefetch_remote_image`，其他所有任务用 `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image`。一次只运行一个任务的进程会等待不响应的服务器：在 `media.prefetch_remote_image` 中最多 10 秒，在 `media.probe_remote_image` 中最多 30 秒。如果有生成预览图的 `media_video` 插件，请把 `media.make_remote_poster` 加入两个列表：每次运行都会下载整个视频并等待插件。 |
 | 让电子邮件和通知保持迅速 | 这些任务用 `worker_job_types = identity.verification_email,identity.password_reset_email,identity.password_notice_email,identity.closure_email,identity.deactivation_email,notification.email,notification.moderator_email,notification.supporter_email,notification.push,notification.post_subscribers,instance.notify_announcement,voice.notify_started`，另设一个不带设置的 worker 运行所有任务，它在空闲时也会帮忙处理这些类型。请去掉你尚未设置的设置所对应的类型，否则启动会停止：`notification.push` 需要 `vapid_private_key`，`notification.email`、`notification.moderator_email` 和 `notification.supporter_email` 需要 `mail`。参见[依赖设置的任务](../reference/jobs.md#jobs-that-depend-on-settings)。 |
 
 像 `identity.*` 这样的前缀表示拥有这些类型的代码模块，而不是一类工作。`identity.*` 还会包括数据导出、导入和过期任务，却不包括 `instance.notify_announcement` 和 `voice.notify_started`，因此针对某一类工作的布局要逐一写出每个类型。

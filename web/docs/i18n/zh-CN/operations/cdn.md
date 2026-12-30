@@ -19,7 +19,7 @@ MY_MEDIA_ORIGIN=https://media.example.org
 - 无论 `media_origin` 是什么，联邦 URI（例如 ActivityPub 对象的 `id`）都保持在 `https://{host}/` 下。改变的只是文件的提供位置，而不是标识符。
 - URL 在每次读取时生成，不存储在数据库中，因此修改 `media_origin` 也会改变现有媒体的 URL。只要旧源上的 `/media/` 继续提供服务，远程服务器保存的旧 URL 就仍然可用。
 
-<!-- source: point-the-cdn-at-the-server c9ebf6b731e5 -->
+<!-- source: point-the-cdn-at-the-server 39ea99f67775 -->
 ## 让 CDN 指向服务器
 
 - 将源站（后端）设为服务器的公开主机名（`https://{host}`）。CDN 只需从服务器获取 `/media/` 下的路径。
@@ -32,6 +32,8 @@ MY_MEDIA_ORIGIN=https://media.example.org
 | --- | --- |
 | `/media/{...}`（本地媒体） | `public, max-age=31536000, immutable`（一年） |
 | `/media/proxy/{...}`（远程媒体） | `public, max-age=` 实例设置 `remote_media_cache_ttl_seconds` 的秒数 |
+
+对于视频和音频的 `Range` 请求，两者都只返回所请求的部分（`206`），因此播放器无需读取整个文件就能显示第一帧或跳转。对于远程媒体，这取决于对方的服务器：如果它不支持范围请求，或者一个请求同时要求多个部分，返回的就是整个文件（`200`）。自行获取整个文件并切分范围的 CDN 也可以正常工作。
 
 两者都带有 `Cross-Origin-Resource-Policy: cross-origin` 返回，因此其他源的页面也能读取。
 

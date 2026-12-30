@@ -570,7 +570,7 @@ my job types                 # print every job type of this release
 - 沒有人重試或刪除的 dead 任務，會在失敗後經過 `dead_job_retention`（預設 30 天；請參閱[該設定](../reference/configuration.md#dead_job_retention)）時由每小時的清理移除。
 - `queue = inline` 的 dead 任務存放在伺服器程序的記憶體中，所以 `my job` 無法處理它們（結束代碼 1）。
 
-<!-- source: splitting-workers-by-job-type 3e75a609632f -->
+<!-- source: splitting-workers-by-job-type 7fd7e7eec7ad -->
 ### 依任務類型分開任務程序
 
 預設情況下，每個任務程序都會執行所有任務類型，依任務到期的順序，每個程序一次執行一個任務（請參閱[同時執行多個任務](#running-several-jobs-at-once)）。這樣一來，大量的傳送會延誤電子郵件和通知，而你新增的任何任務程序也會把時間分給所有類型。使用 `queue = db` 時，你可以讓某些類型擁有自己的任務程序：
@@ -596,7 +596,7 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 | --- | --- |
 | 避免傳送延誤其他任務 | 傳送用 `worker_job_types = federation.fanout,federation.deliver`，其他所有任務用 `worker_job_types_except = federation.fanout,federation.deliver`。大量傳送時，為第一組增加程序。 |
 | 避免搜尋後端延誤其他任務 | 搜尋任務用 `worker_job_types = search.*`，其他所有任務用 `worker_job_types_except = search.*`（[避免搜尋延誤其他任務](search.md#keeping-search-from-delaying-other-jobs)）。 |
-| 避免緩慢的遠端圖片延誤其他任務 | 圖片用 `worker_job_types = media.probe_remote_image,media.prefetch_remote_image`，其他所有任務用 `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image`。一次只執行一個任務的程序會等待不回應的伺服器：在 `media.prefetch_remote_image` 中最多 10 秒，在 `media.probe_remote_image` 中最多 30 秒。 |
+| 避免緩慢的遠端圖片延誤其他任務 | 圖片用 `worker_job_types = media.probe_remote_image,media.prefetch_remote_image`，其他所有任務用 `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image`。一次只執行一個任務的程序會等待不回應的伺服器：在 `media.prefetch_remote_image` 中最多 10 秒，在 `media.probe_remote_image` 中最多 30 秒。如果有製作預覽圖的 `media_video` 外掛，請將 `media.make_remote_poster` 加入兩個清單：每次執行都會下載整部影片並等待外掛。 |
 | 讓電子郵件和通知保持快速 | 這些類型用 `worker_job_types = identity.verification_email,identity.password_reset_email,identity.password_notice_email,identity.closure_email,identity.deactivation_email,notification.email,notification.moderator_email,notification.supporter_email,notification.push,notification.post_subscribers,instance.notify_announcement,voice.notify_started`，再加上一個沒有設定的任務程序處理所有任務，它在空閒時也會協助處理這些類型。請略去你尚未設定之設定項目的類型，否則啟動會中止：`notification.push` 需要 `vapid_private_key`，而 `notification.email`、`notification.moderator_email` 和 `notification.supporter_email` 需要 `mail`。請參閱[依賴設定的任務](../reference/jobs.md#jobs-that-depend-on-settings)。 |
 
 像 `identity.*` 這樣的前綴代表擁有這些類型的程式碼模組，而不是一種任務。`identity.*` 也會包含資料匯出、匯入和到期任務，卻漏掉 `instance.notify_announcement` 和 `voice.notify_started`，所以針對某一種任務的配置會逐一指名每個類型。
