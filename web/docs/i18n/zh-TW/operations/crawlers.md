@@ -60,12 +60,14 @@ robots.txt 和 meta 標籤只是聲明，爬蟲可能遵守也可能不遵守；
 
 實例資訊頁面（`/about`）會根據 `GET /api/v1/instance` 中的 `search_indexing` 和 `ai_usage`，顯示是否允許搜尋和 AI，以及這些聲明的意義。說明中會將這些聲明對照日本著作權法第 30 條之 4（這類聲明不一定會被視為法律上的拒絕）和歐盟 DSM 指令第 4 條（以機器可讀的方式保留文字與資料探勘的權利）。它不保證任何法律效力。
 
-<!-- source: this-servers-own-fetching b3fedc14a023 -->
+<!-- source: this-servers-own-fetching f2f6fa11eeac -->
 ## 這台伺服器自己的擷取
 
 這些設定是關於誰來爬取這台伺服器。伺服器本身也會以 `my-linkcard` 的身分爬取其他網站，用來產生貼文中連結的卡片：如[連結預覽](link-previews.md#cards-of-links-in-posts)所述，預設會遵守 `robots.txt`，並且遵守被連結頁面的指示、限制對每個主機的請求數。這個爬蟲以 `link_cards`、`link_cards_ignore_robots_txt` 設定，並可透過[連結卡片網域](instance-settings.md#link-card-domains)按網域設定。
 
 這些網站的營運者可以在 `/about` 連結的 `https://<host>/about/crawler` 閱讀相關說明（[給網站營運者的頁面](link-previews.md#the-page-for-site-operators)）。開啟 `link_cards_ignore_robots_txt` 時，他們無法用 `robots.txt` 拒絕，頁面也會說明這一點：他們只能用自己頁面的指示來限制卡片，或請你為他們的網域設定規則。對於設有忽略 `robots.txt` 之規則的網域也是如此；哪些網域有這樣的規則並不公開。
+
+這台伺服器也會以 `my/<version>` 的身分讀取自己的使用者在個人檔案欄位中連結的頁面，用來[驗證連結](../guide/profile.md#verifying-a-link)：在使用者儲存個人檔案時讀取，之後大約每週讀取一次。這些請求不會讀取 `robots.txt`，也不會傳送到被停權的網域。
 
 <!-- source: limits 93da7e422ee8 -->
 ## 限制

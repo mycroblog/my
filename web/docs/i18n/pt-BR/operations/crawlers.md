@@ -63,13 +63,15 @@ A página de informações da instância (`/about`) mostra se a busca e a IA sã
 A explicação coloca as declarações em relação ao artigo 30-4 da Lei de Direitos Autorais do Japão (tais declarações não podem ser tratadas como uma recusa legal) e ao artigo 4 da Diretiva DSM da UE (uma reserva legível por máquina para mineração de textos e dados).
 Ela não garante nenhum efeito jurídico.
 
-<!-- source: this-servers-own-fetching b3fedc14a023 -->
+<!-- source: this-servers-own-fetching f2f6fa11eeac -->
 ## A busca própria deste servidor
 
 Essas configurações tratam do que rastreia este servidor. O servidor também rastreia outros sites para os cards de links nas publicações, como `my-linkcard`: por padrão ele obedece ao `robots.txt`, e obedece às diretivas das páginas vinculadas e limita as suas requisições por host, como descreve [pré-visualizações de links](link-previews.md#cards-of-links-in-posts).
 Esse rastreador é definido por `link_cards`, `link_cards_ignore_robots_txt` e, por domínio, com [domínios de link cards](instance-settings.md#link-card-domains).
 
 Os operadores desses sites leem sobre isso em `https://<host>/about/crawler`, para onde `/about` aponta ([a página para operadores de sites](link-previews.md#the-page-for-site-operators)). Com `link_cards_ignore_robots_txt` ativado, eles não podem optar por sair pelo `robots.txt`, e a página diz isso: só podem limitar o card com as diretivas das páginas delas, ou pedir a você uma regra para o domínio delas. O mesmo vale para um domínio com uma regra que ignora o `robots.txt`; quais domínios têm uma não é público.
+
+O servidor também lê, como `my/<version>`, as páginas que os próprios usuários colocam nos campos dos seus perfis, para [verificar os links](../guide/profile.md#verifying-a-link): quando um usuário salva o perfil e cerca de uma vez por semana. Essas requisições não leem o `robots.txt`, e um domínio suspenso não recebe nenhuma.
 
 <!-- source: limits 93da7e422ee8 -->
 ## Limites

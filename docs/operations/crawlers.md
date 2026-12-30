@@ -67,6 +67,8 @@ That crawler is set with `link_cards`, `link_cards_ignore_robots_txt`, and, per 
 
 The operators of those sites read about it at `https://<host>/about/crawler`, which `/about` links to ([the page for site operators](link-previews.md#the-page-for-site-operators)). With `link_cards_ignore_robots_txt` on, they cannot opt out with `robots.txt`, and the page says so: they can only limit the card with the directives of their pages, or ask you for a rule on their domain. The same holds for a domain with a rule that ignores `robots.txt`; which domains have one is not public.
 
+The server also reads, as `my/<version>`, the pages that its own users link to in the fields of their profiles, to [verify the links](../guide/profile.md#verifying-a-link): when a user saves the profile and about once a week. These requests do not read `robots.txt`, and a suspended domain gets none.
+
 ## Limits
 
 - A person's `ai_opt_out` is stated only on pages this server serves. Media has no owner in its key, and some setups let a CDN serve it directly, so media carries only the server-wide statement.
