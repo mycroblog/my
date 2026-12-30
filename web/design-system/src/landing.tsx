@@ -63,6 +63,9 @@ const lay = tv({
     summary:
       "mt-[0.75rem] max-w-[36rem] text-[length:var(--landing-lead)] tablet:text-[length:var(--landing-lead-wide)]",
     actions: "mt-[1.5rem] flex flex-wrap items-center gap-[0.5rem]",
+    // Two lines as wide as each other: the actions share the first, the one below takes the second whole.
+    actionLines: "mt-[1.5rem] grid w-fit max-w-full gap-[0.5rem]",
+    actionLine: "flex flex-wrap gap-[0.5rem] [&>*]:flex-auto",
     note: "mt-[0.625rem]",
     facts: "flex flex-wrap items-end gap-x-[2.5rem] gap-y-[1.25rem]",
     fact: "block",
@@ -544,24 +547,34 @@ export function LandingIntro({
 
 /**
  * The way in: the actions side by side, and the `note` on what an account takes under them. With a `label`, a region
- * of the page under that name; `centered`, in the band that asks to join.
+ * of the page under that name; `centered`, in the band that asks to join. An action `below` takes a line of its own
+ * under the others, as wide as theirs.
  */
 export function LandingActions({
   label,
   note,
   centered = false,
+  below,
   children,
 }: {
   label?: string | undefined;
   note?: string | undefined;
   centered?: boolean;
+  below?: ReactNode;
   children?: ReactNode;
 }) {
   const s = look();
   const body = (
     <>
-      {children !== undefined && children !== null && children !== false && (
-        <Place of={centered ? "joinActions" : "actions"}>{children}</Place>
+      {below !== undefined ? (
+        <Place of="actionLines">
+          <Place of="actionLine">{children}</Place>
+          {below}
+        </Place>
+      ) : (
+        children !== undefined &&
+        children !== null &&
+        children !== false && <Place of={centered ? "joinActions" : "actions"}>{children}</Place>
       )}
       {note !== undefined &&
         (centered ? (

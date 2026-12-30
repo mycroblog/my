@@ -23,6 +23,7 @@ import {
   LandingJoin,
   LandingSection,
   LinkButton,
+  raisedSurface,
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -87,22 +88,31 @@ async function markup(locale: string, node: ReactNode): Promise<string> {
 
 export type HeroAction = { text: string; href: string; primary: boolean };
 
+const button = (action: HeroAction) => (
+  <LinkButton key={action.href} href={action.href} kind={action.primary ? "primary" : "secondary"}>
+    {action.text}
+  </LinkButton>
+);
+
 export const renderHero = (
   locale: string,
-  hero: { title: string; tagline?: string | undefined; actions: readonly HeroAction[] },
+  hero: {
+    title: string;
+    tagline?: string | undefined;
+    actions: readonly HeroAction[];
+    /** The action on a line of its own under the others. */
+    below?: HeroAction | undefined;
+  },
 ): Promise<string> =>
   markup(
     locale,
     <LandingHero
       intro={
         <LandingIntro name={hero.title} summary={hero.tagline}>
-          <LandingActions>
-            {hero.actions.map((action) => (
-              <LinkButton key={action.href} href={action.href} kind={action.primary ? "primary" : "secondary"}>
-                {action.text}
-              </LinkButton>
-            ))}
-          </LandingActions>
+          {/* The band is raised: a secondary button on it takes the page's surface. */}
+          <div {...raisedSurface}>
+            <LandingActions below={hero.below && button(hero.below)}>{hero.actions.map(button)}</LandingActions>
+          </div>
         </LandingIntro>
       }
       glimpse={<ProductGlimpse />}
@@ -133,13 +143,9 @@ export const renderClosing = (
   markup(
     locale,
     <LandingJoin heading={closing.heading} text={closing.text}>
-      <LandingActions centered>
-        {closing.actions.map((action) => (
-          <LinkButton key={action.href} href={action.href} kind={action.primary ? "primary" : "secondary"}>
-            {action.text}
-          </LinkButton>
-        ))}
-      </LandingActions>
+      <div {...raisedSurface}>
+        <LandingActions centered>{closing.actions.map(button)}</LandingActions>
+      </div>
     </LandingJoin>,
   );
 
