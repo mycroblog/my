@@ -14,7 +14,7 @@ import { canonicalKeys, collide, isCharacters, isLetter, isSequence, stepsOf } f
 import type { Binding, Keymap, Scope } from "./keys";
 
 /** An action's default keys, where it acts, and the action of the other scope it may share a key with, in whose place it acts. */
-export type ScopedBinding = Binding & { scope: Scope; over?: string };
+type ScopedBinding = Binding & { scope: Scope; over?: string };
 
 /** The app's keymap: every action's default. */
 export type ScopedKeymap = Readonly<Record<string, ScopedBinding>>;
@@ -23,7 +23,7 @@ export type ScopedKeymap = Readonly<Record<string, ScopedBinding>>;
 export type KeyChoices = Readonly<Record<string, string | null>>;
 
 /** The keys of an action in force, whether the reader chose them, and which action has the key it goes without. */
-export type KeyState = { keys: readonly string[]; chosen: boolean; lost?: { keys: string; to: string } };
+type KeyState = { keys: readonly string[]; chosen: boolean; lost?: { keys: string; to: string } };
 
 /** What the device kept, read as choices: what is no choice is left out. */
 export function parseChoices(kept: string | null): KeyChoices {
