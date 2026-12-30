@@ -91,7 +91,7 @@ function bring(feed: Element, entry: HTMLElement, jump = false): void {
 }
 
 /** Whether the reader scrolled `entry` of `feed` out of view since the feed brought one to the top. */
-function leftBehind(feed: Element, entry: Element): boolean {
+export function leftBehind(feed: Element, entry: Element): boolean {
   if (performance.now() - (broughtAt.get(feed) ?? -glideTime) < glideTime) return false;
   const { top, bottom, height } = entry.getBoundingClientRect();
   const scroller = scrollerOf(feed);
@@ -104,7 +104,7 @@ function leftBehind(feed: Element, entry: Element): boolean {
  * The entry of `entries` a reader who looks at the page starts from: the first that starts in the view of their feed
  * or after it, else, inside the last one, that one.
  */
-function entryInView(feed: Element, entries: readonly HTMLElement[]): HTMLElement | undefined {
+export function entryInView(feed: Element, entries: readonly HTMLElement[]): HTMLElement | undefined {
   const viewTop = viewTopOf(scrollerOf(feed));
   // An entry at the top of the view may stand a fraction of a pixel over it.
   return entries.find((el) => el.getBoundingClientRect().top >= viewTop - 1) ?? firstInView(entries, viewTop)?.element;

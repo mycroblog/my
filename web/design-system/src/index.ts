@@ -115,16 +115,7 @@ export {
   type EntryProps,
   type StampProps,
 } from "./entry";
-export {
-  enterFeed,
-  Feed,
-  FeedItem,
-  FeedNotice,
-  moveFeedFocus,
-  showNewest,
-  type FeedProps,
-  type NewItems,
-} from "./feed";
+export { Feed, FeedItem, FeedNotice, moveFeedFocus, showNewest, type FeedProps, type NewItems } from "./feed";
 export { FeedPulls } from "./pull";
 export { Faces, type FacesProps } from "./faces";
 export {
@@ -393,6 +384,7 @@ export { EventDescription, type DescriptionPart } from "./event-description";
 export { SearchField, type SearchFieldProps } from "./search-field";
 export { RecipientChip, RecipientField, type RecipientChipProps, type RecipientFieldProps } from "./recipient-field";
 export { claimPressableStyle } from "./pressable-style";
+export { moveItemFocus } from "./rows";
 export { SaveState, type SaveStateProps } from "./save-state";
 export { PromptBar, type PromptBarProps } from "./prompt-bar";
 export { QrFrame } from "./qr-frame";

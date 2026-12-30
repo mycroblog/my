@@ -859,9 +859,13 @@
     "defaultMessage": "前往最新",
     "description": "The keyboard shortcut that shows the newest of the current screen (a timeline, the notifications) and scrolls to its top, as the keyboard shortcuts dialog lists it."
   },
-  "app.enter_timeline": {
-    "defaultMessage": "前往畫面中的第一則貼文",
-    "description": "The keyboard shortcut that moves the focus from outside the posts to the first post the screen shows, as the keyboard shortcuts dialog lists it."
+  "app.next_item": {
+    "defaultMessage": "前往下一個項目",
+    "description": "In the keyboard shortcuts dialog, under This screen: moves the focus to the next item of the screen, a row of a list or the first post in view of a timeline."
+  },
+  "app.previous_item": {
+    "defaultMessage": "前往上一個項目",
+    "description": "In the keyboard shortcuts dialog, under This screen: moves the focus to the previous row of the screen's list."
   },
   "app.go": {
     "defaultMessage": "前往頁面",

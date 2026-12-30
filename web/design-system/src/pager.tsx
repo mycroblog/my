@@ -212,7 +212,7 @@ export function ShowMore({ more, onPress, busy = false, failed = false }: ShowMo
   return (
     <Stack gap="screen-row-gap">
       {failed && <Failed>{t("records.more_failed")}</Failed>}
-      <Row justify="start">
+      <Row as={<div data-row="" />} justify="start">
         <Button size="target" busy={busy} onPress={onPress}>
           {t(failed ? "records.retry" : "records.more")}
         </Button>

@@ -533,10 +533,14 @@ export function ResultGroup({ title, children }: { title: string; children: Reac
 
 /**
  * A row of a `RowList` (an `AccountRow`, an `OpenRow`); `itemRef` the ref of the row, for a list that grows under Show
- * more (`useAddedFocus`).
+ * more (`useAddedFocus`). j and k move through the rows (rows.ts).
  */
 export function RowItem({ itemRef, children }: { itemRef?: Ref<HTMLLIElement> | undefined; children: ReactNode }) {
-  return <li ref={itemRef}>{children}</li>;
+  return (
+    <li ref={itemRef} data-row="">
+      {children}
+    </li>
+  );
 }
 
 // A line under the byline at the name's start (how many notifications an account's request holds).
@@ -573,7 +577,7 @@ export function AccountRow({
   return (
     // What the reader may do goes under the name, at the end, where beside it the name and the handle would keep less
     // than their least width (a 320 px row with two buttons), so that the handle stays readable.
-    <Row as={<div ref={itemRef} />} wrap align="center" gap="screen-row-gap">
+    <Row as={<div ref={itemRef} data-row={heading ? undefined : ""} />} wrap align="center" gap="screen-row-gap">
       <Stack grow="names" gap="entry-line">
         <Byline avatar={avatar} name={accountName} handle={handle} href={href} heading={heading} />
         {note !== undefined && <p className={s.note()}>{note}</p>}
