@@ -188,6 +188,30 @@ test("an account whose server the reader mutes says so, with the unmute of the s
   expect(line.parentElement?.textContent).toMatch(/^You muted the server ⁨?photos\.example⁩?\.\s?Unmute server$/);
 });
 
+test("a verified link says that its page links back to the profile, and another link says nothing", async () => {
+  const links: FakeOptions = {
+    seed: {
+      ...scenario,
+      people: scenario.people.map((p) =>
+        p.username === "sam"
+          ? {
+              ...p,
+              fields: [
+                ["Website", "https://sam.example", "2026-10-01T00:00:00Z"],
+                ["Blog", "https://blog.example"],
+              ],
+            }
+          : p,
+      ),
+    },
+  };
+  const { head } = await shown("sam", links, button("Following"));
+
+  const [website, blog] = head.getAllByRole("definition");
+  expect(website?.textContent).toContain("Links back to this profile");
+  expect(blog?.textContent).not.toContain("Links back");
+});
+
 test("the reader's note on an account is the button that edits it, and a press opens its editor, which holds the note", async () => {
   const note = "Met at the bakery on Saturday. 土曜のパン屋で会った。";
   const { user, head } = await shown("sam", { notes: { sam: note } }, button("Following"));

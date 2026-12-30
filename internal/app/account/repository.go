@@ -191,6 +191,7 @@ type Repository interface {
 	RemoteRepository
 	MoveRepository
 	AliasRepository
+	LinkVerificationRepository
 	SearchRepository
 	SearchTermRepository
 }

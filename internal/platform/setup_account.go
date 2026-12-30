@@ -4,11 +4,13 @@ package platform
 
 import (
 	"context"
+	"net/url"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/account"
 	"github.com/mycroblog/my/internal/app/federation"
 	"github.com/mycroblog/my/internal/app/moderation"
+	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/app/uow"
 	domainaccount "github.com/mycroblog/my/internal/domain/account"
 	domaincontent "github.com/mycroblog/my/internal/domain/content"
@@ -25,8 +27,8 @@ func (a *App) setUpAccount(cfg *config.Config, repo account.Repository) {
 		GenerateKey: generateKey,
 		// Profiles are rendered and their images checked by the content module, built below; the
 		// account module does not import it, since the content module imports the account module.
-		RenderProfileText: func(ctx context.Context, text string) (string, error) {
-			return a.Content.RenderProfileText(ctx, text)
+		RenderProfileText: func(ctx context.Context, text string, field bool) (string, error) {
+			return a.Content.RenderProfileText(ctx, text, field)
 		},
 		CheckProfileImage: func(ctx context.Context, accountID, mediaID string, prop domainaccount.ProfileProperty) error {
 			purpose := domaincontent.PurposeAvatar
@@ -71,6 +73,22 @@ func (r accountHookReports) FileHookReport(ctx context.Context, tx uow.Tx, in ac
 		ReporterAccountID: in.ReporterAccountID, TargetAccountID: in.TargetAccountID,
 		DecisionID: in.DecisionID, Hook: in.Hook, ReasonCode: in.ReasonCode, Comment: in.Comment,
 	})
+}
+
+// setUpLinkVerifier builds the verification of the links of local profiles: what enqueues it through
+// outbox when a profile changes, and its jobs.
+func (a *App) setUpLinkVerifier(cfg *config.Config, repo account.Repository, outbox queue.Outbox) {
+	hosts := []string{cfg.Host}
+	if u, err := url.Parse(cfg.WebOrigin); err == nil && u.Host != "" {
+		hosts = append(hosts, u.Host)
+	}
+	v := account.NewLinkVerifier(account.LinkVerifierDeps{
+		UnitOfWork: a.UnitOfWork, Repository: repo, Accounts: a.Accounts, HTTP: a.HTTPClient, Clock: a.Clock, Logger: a.Logger,
+		Outbox: outbox, Jobs: a.Jobs, ProfileHosts: hosts, LocalHosts: localHosts(cfg),
+		Refused: linkCardDomains{a}.FederationSuspended,
+	})
+	v.RegisterProjectors(a.Projectors)
+	v.RegisterJobs(a.Handlers, a.Scheduler)
 }
 
 // setUpAccountSuggestions builds the suggestions of accounts to follow (FR-308): the featured

@@ -79,6 +79,10 @@
     "defaultMessage": "Inscrit le {date}",
     "description": "When the account was created, on its profile. date is the month and the year."
   },
+  "profile.link_verified": {
+    "defaultMessage": "Renvoie vers ce profil",
+    "description": "Under a link in a profile's fields, beside a check mark, when the server found that the page it leads to links back to the profile. It says nothing about who the person is, so do not write verified person or official."
+  },
   "profile.featured": {
     "defaultMessage": "Hashtags mis en avant",
     "description": "The heading of the hashtags the account features on its profile."

@@ -30,8 +30,9 @@ type Deps struct {
 	// GenerateKey generates actor keys; nil means GenerateKey.
 	GenerateKey KeyGenerator
 	// RenderProfileText renders the typed note and field values of a local profile to HTML,
-	// as the text of a post is rendered (the content module); nil escapes the text.
-	RenderProfileText func(ctx context.Context, text string) (string, error)
+	// as the text of a post is rendered (the content module), with rel="me" on the links of a
+	// field; nil escapes the text.
+	RenderProfileText func(ctx context.Context, text string, field bool) (string, error)
 	// CheckProfileImage fails with an error wrapping ErrUnusableImage unless a media file is
 	// an image that the account uploaded and that was processed successfully (the content
 	// module), which then makes its variants for prop (account.PropertyAvatar or

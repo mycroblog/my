@@ -292,6 +292,13 @@ func erasureErasesDeletedAccounts(t *testing.T, e *erasureEnv) {
 		t.Fatal(err)
 	}
 	e.rows(t, "account_aliases", "account_id", aliceID, 1)
+	err = e.h.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
+		return e.h.Accounts.UpsertLinkVerification(ctx, tx, account.LinkVerification{AccountID: aliceID, URL: "https://alice.example", CheckedAt: e.Clock.Now()})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.rows(t, "account_link_verifications", "account_id", aliceID, 1)
 	// Alice lists bob, and bob lists alice (rows as the commands of lists write them).
 	aliceList, bobList := e.IDs.NewID(), e.IDs.NewID()
 	if feeds, ok := e.eh.TimelineErasure.(apptimeline.Repository); ok {
@@ -361,7 +368,7 @@ func erasureErasesDeletedAccounts(t *testing.T, e *erasureEnv) {
 		actor.Lifecycle.State != account.StateDeleted || actor.Account.URI == "" {
 		t.Errorf("erased actor = %+v, want the account, its username, and its lifecycle only", actor)
 	}
-	for _, table := range []string{"account_profile_revisions", "account_profile_heads", "account_keys", "account_aliases", "follow_counters",
+	for _, table := range []string{"account_profile_revisions", "account_profile_heads", "account_keys", "account_aliases", "account_link_verifications", "follow_counters",
 		"account_post_counters", "local_post_counters", "mutes", "account_domain_mutes", "favourites", "reactions", "bookmarks", "status_pins",
 		"notification_read_markers"} {
 		e.rows(t, table, "account_id", aliceID, 0)

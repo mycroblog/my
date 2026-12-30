@@ -265,10 +265,16 @@ type RenderOptions struct {
 	Host string
 	// Mentions are the resolved mentions. A mention without a target renders as text.
 	Mentions map[MentionHandle]MentionTarget
+	// RelMe marks the links of URLs with rel="me": the text is a field of a profile, whose pages
+	// are its owner's.
+	RelMe bool
 }
 
 // linkRel is the rel of every link (ADR-0019 §2).
 const linkRel = `rel="nofollow noopener noreferrer" target="_blank"`
+
+// linkRelMe is linkRel for the links of RenderOptions.RelMe.
+const linkRelMe = `rel="me nofollow noopener noreferrer" target="_blank"`
 
 // urlDisplayLength is the number of characters of a URL shown before it is cut with an ellipsis.
 const urlDisplayLength = 30
@@ -294,7 +300,11 @@ func (p ParsedText) HTML(o RenderOptions) string {
 			w.raw(`<a href="` + html.EscapeString(TagURL(o.Host, s.Hashtag.NameNormalized)) + `" class="mention hashtag" ` + linkRel +
 				`>#<span>` + html.EscapeString(s.Hashtag.Name) + `</span></a>`)
 		case SegmentURL:
-			w.raw(`<a href="` + html.EscapeString(s.Href) + `" ` + linkRel + `>` + urlDisplay(s.Text) + `</a>`)
+			rel := linkRel
+			if o.RelMe {
+				rel = linkRelMe
+			}
+			w.raw(`<a href="` + html.EscapeString(s.Href) + `" ` + rel + `>` + urlDisplay(s.Text) + `</a>`)
 		default:
 			w.text(s.Text)
 		}

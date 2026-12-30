@@ -4,6 +4,7 @@ package platform
 
 import (
 	"context"
+	"time"
 
 	"github.com/mycroblog/my/internal/app/account"
 	"github.com/mycroblog/my/internal/app/content"
@@ -72,6 +73,10 @@ func (r webhookReads) CustomEmojisTx(ctx context.Context, tx uow.Tx, ids []strin
 
 func (r webhookReads) RemoteProfileURLsTx(ctx context.Context, tx uow.Tx, accountIDs []string) (map[string]string, error) {
 	return r.a.Accounts.RemoteProfileURLsTx(ctx, tx, accountIDs)
+}
+
+func (r webhookReads) VerifiedLinksTx(ctx context.Context, tx uow.Tx, accountIDs []string) (map[string]map[string]time.Time, error) {
+	return r.a.Accounts.VerifiedLinks(ctx, tx, accountIDs)
 }
 
 func (r webhookReads) ReportRecordTx(ctx context.Context, tx uow.Tx, id string) (domainmoderation.ReportRecord, error) {

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appcontent "github.com/mycroblog/my/internal/app/content"
@@ -32,6 +33,9 @@ type presentReads interface {
 	Images(ctx context.Context, refs []appcontent.ImageRef) (map[appcontent.ImageRef]appcontent.Image, error)
 	CustomEmojis(ctx context.Context, ids []string) (map[string]appcontent.CustomEmojiView, error)
 	RemoteProfileURLs(ctx context.Context, accountIDs []string) (map[string]string, error)
+	// VerifiedLinks returns since when the links of the fields of local accounts are verified, by
+	// account ID and link.
+	VerifiedLinks(ctx context.Context, accountIDs []string) (map[string]map[string]time.Time, error)
 	// FindByIDs returns the actors of ids that exist, by ID, as FindByID returns each.
 	FindByIDs(ctx context.Context, ids []string) (map[string]appaccount.Actor, error)
 	// LocalAccountsOfUsers returns the local accounts of the users of userIDs that have one, by
@@ -87,6 +91,13 @@ func (r serverReads) RemoteProfileURLs(ctx context.Context, accountIDs []string)
 	return r.o.RemoteProfiles.RemoteProfileURLs(ctx, accountIDs)
 }
 
+func (r serverReads) VerifiedLinks(ctx context.Context, accountIDs []string) (map[string]map[string]time.Time, error) {
+	if r.o.VerifiedLinks == nil {
+		return nil, nil
+	}
+	return r.o.VerifiedLinks.VerifiedLinks(ctx, nil, accountIDs)
+}
+
 // WebhookReads are the reads in a transaction that the data of the webhook messages needs: each
 // answers as the use case of the same name without Tx does, read in tx with what tx has
 // written. The composition root implements it over the modules' use cases.
@@ -96,6 +107,7 @@ type WebhookReads interface {
 	ImagesTx(ctx context.Context, tx uow.Tx, refs []appcontent.ImageRef) (map[appcontent.ImageRef]appcontent.Image, error)
 	CustomEmojisTx(ctx context.Context, tx uow.Tx, ids []string) (map[string]appcontent.CustomEmojiView, error)
 	RemoteProfileURLsTx(ctx context.Context, tx uow.Tx, accountIDs []string) (map[string]string, error)
+	VerifiedLinksTx(ctx context.Context, tx uow.Tx, accountIDs []string) (map[string]map[string]time.Time, error)
 	ReportRecordTx(ctx context.Context, tx uow.Tx, id string) (moderation.ReportRecord, error)
 	AccountActionTx(ctx context.Context, tx uow.Tx, id string) (appmoderation.AccountActionView, error)
 	AppealTx(ctx context.Context, tx uow.Tx, id string) (appmoderation.AppealView, error)
@@ -123,6 +135,10 @@ func (r txReads) FindByIDs(ctx context.Context, ids []string) (map[string]appacc
 // LocalAccountsOfUsers reads each local account in the transaction, as FindByIDs.
 func (r txReads) LocalAccountsOfUsers(ctx context.Context, userIDs []string) (map[string]account.LocalAccount, error) {
 	return byOne(userIDs, func(id string) (account.LocalAccount, error) { return r.w.LocalAccountOfUserTx(ctx, r.tx, id) }, appaccount.ErrNotFound)
+}
+
+func (r txReads) VerifiedLinks(ctx context.Context, accountIDs []string) (map[string]map[string]time.Time, error) {
+	return r.w.VerifiedLinksTx(ctx, r.tx, accountIDs)
 }
 
 func (r txReads) LocalAccountOfUser(ctx context.Context, userID string) (account.LocalAccount, error) {

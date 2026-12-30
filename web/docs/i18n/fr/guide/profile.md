@@ -15,6 +15,18 @@ Votre profil est la page de votre compte que tout le monde voit, y compris les p
 
 Les émojis personnalisés de ce serveur fonctionnent dans le nom d’affichage, la bio et les champs. Si le serveur refuse un changement, le formulaire en donne la raison à côté de ce qu’il a refusé, et rien n’est enregistré.
 
+<!-- source: verifying-a-link 439bdc80a8df -->
+## Vérifier un lien
+
+Quand le contenu d’un champ est une seule adresse web et que la page renvoie vers votre profil, « Renvoie vers ce profil » s’affiche sous le lien. Cela montre que la personne qui contrôle la page désigne votre profil comme le sien, pas qui elle est.
+
+1. Placez sur la page un lien vers votre profil avec `rel="me"` : `<a rel="me" href="https://example.com/@you">Mon profil</a>`, avec l’adresse de votre propre profil. `<link rel="me" href="...">` dans le head de la page convient aussi.
+2. Saisissez l’adresse de la page, commençant par `https://`, seule dans le contenu d’un champ, puis enregistrez. Si elle y était déjà, enregistrez de nouveau votre profil.
+
+Le serveur lit la page peu après l’enregistrement, puis environ une fois par semaine. La marque disparaît quand la page ne renvoie plus vers le profil. Les liens des profils de comptes d’autres serveurs ne sont pas vérifiés ici.
+
+Votre propre profil renvoie lui aussi vers les pages de vos champs avec `rel="me"` : d’autres serveurs, comme Mastodon, peuvent ainsi vérifier un lien vers votre profil placé chez eux.
+
 <!-- source: what-your-profile-shows cb24353a03e8 -->
 ## Ce que montre votre profil
 

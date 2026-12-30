@@ -15,6 +15,7 @@ import (
 
 	"github.com/rivo/uniseg"
 
+	appaccount "github.com/mycroblog/my/internal/app/account"
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/domain/account"
 	"github.com/mycroblog/my/internal/domain/content"
@@ -79,6 +80,9 @@ type previewMeta struct {
 	// Feed is the Atom feed of the page (FR-213): of a profile, or of the hashtag in the generic
 	// shell of its page; nil for none.
 	Feed *feedLink
+	// Me are the web pages that the fields of a profile link to, which its owner names as theirs
+	// (rel="me"): other servers verify a link to the profile with them.
+	Me []string
 }
 
 // feedLink is the <link rel="alternate"> of an Atom feed.
@@ -198,6 +202,9 @@ func (h *Handler) renderProfile(ctx context.Context, p appcontent.ProfilePreview
 	meta.Username = p.Username() + "@" + h.o.AccountDomain
 	if prof := p.Actor.Profile; prof != nil {
 		meta.Description = description(plainText(prof.NoteHTML))
+		for _, f := range prof.Fields {
+			meta.Me = append(meta.Me, appaccount.ProfileLinks(f.ValueHTML)...)
+		}
 	}
 	img, err := h.profileImage(ctx, lang, p, nil)
 	if err != nil {
@@ -208,7 +215,7 @@ func (h *Handler) renderProfile(ctx context.Context, p appcontent.ProfilePreview
 	if p.Feed {
 		meta.Feed = &feedLink{Title: meta.Title, URL: meta.URL + feedSuffix}
 	}
-	version = append(version, "profile", imageVersion(meta.Image), strconv.FormatBool(p.Feed))
+	version = append(version, "profile", imageVersion(meta.Image), strconv.FormatBool(p.Feed), strings.Join(meta.Me, "\n"))
 	policy, err := h.ownerPolicy(ctx, p)
 	if err != nil {
 		return document{}, err

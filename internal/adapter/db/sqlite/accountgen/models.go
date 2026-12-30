@@ -58,6 +58,13 @@ type AccountLifecycleState struct {
 	DeletionDueAt sql.NullInt64
 }
 
+type AccountLinkVerification struct {
+	AccountID  string
+	Url        string
+	VerifiedAt sql.NullInt64
+	CheckedAt  int64
+}
+
 type AccountMove struct {
 	ID              string
 	AccountID       string

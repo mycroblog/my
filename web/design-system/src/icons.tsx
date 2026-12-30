@@ -364,6 +364,7 @@ export const icons = {
   subscribed: { off: IconBellRinging },
   // What the reader asked of another account answered: their reply, boost or quote approved, or refused.
   accepted: { off: IconCircleCheck },
+  verifiedLink: { off: IconCircleCheck },
   rejected: { off: IconCircleX },
   // A follow the reader lost when the moderators suspended a server or an account: a link broken.
   severed: { off: IconLinkOff },

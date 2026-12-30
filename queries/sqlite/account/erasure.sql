@@ -60,6 +60,9 @@ DELETE FROM account_keys WHERE account_id = sqlc.arg(account_id);
 -- name: EraseAliases :exec
 DELETE FROM account_aliases WHERE account_id = sqlc.arg(account_id);
 
+-- name: EraseLinkVerifications :exec
+DELETE FROM account_link_verifications WHERE account_id = sqlc.arg(account_id);
+
 -- A remote account keeps no snapshot, endpoint, or handle: the handle may be someone else's later.
 -- A local account has none of the first three and keeps its handle, so that its username is not
 -- used again.

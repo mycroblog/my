@@ -184,6 +184,18 @@ CREATE TABLE account_aliases (
   PRIMARY KEY (account_id, alias_uri)
 ) STRICT;
 
+-- Current value: what the last check of a link of a local profile's fields found (FR-006), apart
+-- from the versions of the profile. url is the link as the current profile has it. verified_at is
+-- since when its page links back to the profile with rel="me", NULL when it does not. Only local
+-- accounts have rows.
+CREATE TABLE account_link_verifications (
+  account_id TEXT NOT NULL,
+  url TEXT NOT NULL,
+  verified_at INTEGER,
+  checked_at INTEGER NOT NULL,
+  PRIMARY KEY (account_id, url)
+) STRICT;
+
 -- Projection: the words that the search of accounts matches by their start (ADR-0092 §1,
 -- FR-119, FR-306, FR-307), from the handles, the profile heads, the lifecycle states, and the
 -- suspensions of the moderation module. A username row is the normalized username, and for a

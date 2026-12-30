@@ -85,6 +85,7 @@ func AccountFlows(t *testing.T, newHarness AccountFactory) {
 		{"UpdatesLocalProfiles", accountUpdatesLocalProfiles},
 		{"KeepsTheAttributionDomains", accountKeepsAttributionDomains},
 		{"KeepsTheFeedChoiceApartFromIndexable", accountKeepsFeedChoice},
+		{"VerifiesTheLinksOfProfiles", accountVerifiesLinks},
 		{"KeepsConcurrentPartialProfileUpdates", accountKeepsConcurrentProfileUpdates},
 		{"RecordsLifecycleEvents", accountRecordsLifecycle},
 		{"ExecutesScheduledDeletions", accountExecutesDeletions},
@@ -239,7 +240,7 @@ func NewAccountEnvOn(h AccountHarness, projectors *uow.Projectors, register ...f
 		Sealer:      kernel.NewSealer(testkit.NewKeyManager("contract")),
 		Host:        testkit.ContractHost,
 		GenerateKey: CachedKey,
-		RenderProfileText: func(_ context.Context, text string) (string, error) {
+		RenderProfileText: func(_ context.Context, text string, _ bool) (string, error) {
 			return "<p>rendered " + text + "</p>", nil
 		},
 		CheckProfileImage: func(_ context.Context, _, mediaID string, _ account.ProfileProperty) error {
@@ -805,7 +806,7 @@ func accountKeepsConcurrentProfileUpdates(t *testing.T, e *AccountEnv) {
 	slow := appaccount.NewService(appaccount.Deps{
 		UnitOfWork: e.H.UnitOfWork, Repository: e.H.Accounts, Clock: e.Clock, IDs: e.IDs,
 		Sealer: kernel.NewSealer(testkit.NewKeyManager("contract")), Host: testkit.ContractHost, GenerateKey: CachedKey,
-		RenderProfileText: func(_ context.Context, text string) (string, error) {
+		RenderProfileText: func(_ context.Context, text string, _ bool) (string, error) {
 			// The first rendering waits for the concurrent update to commit.
 			once.Do(func() {
 				close(rendering)

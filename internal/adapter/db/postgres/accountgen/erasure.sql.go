@@ -51,6 +51,15 @@ func (q *Queries) EraseKeys(ctx context.Context, accountID string) error {
 	return err
 }
 
+const eraseLinkVerifications = `-- name: EraseLinkVerifications :exec
+DELETE FROM account_link_verifications WHERE account_id = $1
+`
+
+func (q *Queries) EraseLinkVerifications(ctx context.Context, accountID string) error {
+	_, err := q.db.Exec(ctx, eraseLinkVerifications, accountID)
+	return err
+}
+
 const erasePrivateKeys = `-- name: ErasePrivateKeys :exec
 DELETE FROM local_account_private_keys WHERE account_key_id IN (
   SELECT k.id FROM account_keys k WHERE k.account_id = $1)

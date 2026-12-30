@@ -15,6 +15,8 @@ var jobTypes = []string{
 	"account.erase_deleted",
 	"account.execute_deletions",
 	"account.prune_remote_profiles",
+	"account.recheck_links",
+	"account.verify_links",
 	"content.auto_delete_statuses",
 	"content.close_poll",
 	"content.fetch_link_card",

@@ -121,6 +121,9 @@ const shellSource = `<!doctype html>
 {{- if .ActivityPubID}}
 <link rel="alternate" type="application/activity+json" href="{{.ActivityPubID}}">
 {{- end}}
+{{- range .Me}}
+<link rel="me" href="{{.}}">
+{{- end}}
 {{- with .Feed}}
 <link rel="alternate" type="application/atom+xml" title="{{.Title}}" href="{{.URL}}">
 {{- end}}
