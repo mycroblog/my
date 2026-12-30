@@ -10,9 +10,11 @@ import { localeOf, localeSegment } from "./translations";
 /**
  * The URL of the document at the repository path `path` (or a file of sitePages), from the landing page at `pathname`:
  * the page of that page's locale, which is the English page where the locale has no translation. Read from the URL, not
- * Starlight's route, since the llms-full.txt of the site renders the landing page outside a route.
+ * Starlight's route, since the llms-full.txt of the site renders the landing page outside a route. An address outside
+ * the site (`https:`) stays as it is.
  */
 export async function landingLink(path: string, pathname: string): Promise<string> {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return path;
   if (isPublished(path) && (await getEntry("docs", slugOf(path))) === undefined) {
     throw new Error(`the landing page links ${path}, which has no page`);
   }

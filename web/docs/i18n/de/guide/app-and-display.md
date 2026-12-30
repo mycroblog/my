@@ -1,12 +1,23 @@
-<!-- source: the-app-and-how-it-looks abee221643e3 -->
+<!-- source: the-app-and-how-it-looks 8d2edbed6e27 -->
 # Die App und ihr Aussehen
 
-Der Webclient eines mycroblog-Servers funktioniert in jedem aktuellen Browser, auf einem Smartphone oder einem Computer, und lässt sich als App installieren. „Anzeige und Beiträge“ in den Einstellungen legt seine Sprache, seine Zeitzone, sein Aussehen, die Reihenfolge seiner Navigation und das fest, womit ein neuer Beitrag beginnt.
+Nutze auf einem Smartphone oder Tablet die mobile App. Der Webclient eines mycroblog-Servers funktioniert in jedem aktuellen Browser, auf einem Computer oder einem Smartphone, und lässt sich ebenfalls als App installieren. „Anzeige und Beiträge“ in seinen Einstellungen legt seine Sprache, seine Zeitzone, sein Aussehen, die Reihenfolge seiner Navigation und das fest, womit ein neuer Beitrag beginnt.
 
-<!-- source: installing-the-app f99d92543dbf -->
-## Die App installieren
+<!-- source: getting-the-mobile-app bdc758e04d83 -->
+## Die mobile App holen
 
-Die App wird aus dem Browser installiert, von der Adresse des Servers; sie hat keinen eigenen Store.
+Auf einem Smartphone oder Tablet nutzt du mycroblog am besten mit der mycroblog-App für iPhone, iPad und Android. Es gibt sie im App Store und bei Google Play: [Die Website der App](https://mobile.mycroblog.dev/) verlinkt beide und sagt, welche Systemversionen sie braucht.
+
+- Sie vereint deine Konten auf mehreren Servern, und du wählst, mit welchem du einen Beitrag schreibst.
+- Ein Sprachchat läuft weiter, während du andere Apps nutzt.
+- Push-Benachrichtigungen kommen an, ohne dass du eine Website zum Home-Bildschirm hinzufügst.
+
+Melde dich mit der Adresse deines Servers an oder scanne den QR-Code auf seiner Anmeldeseite (siehe [Anmelden](signing-in.md#signing-in)). Unterstützerpläne und Trinkgelder gibt es in der App nicht: Öffne dafür deinen Server in einem Browser.
+
+<!-- source: installing-the-web-app f50edb44762b -->
+## Die Web-App installieren
+
+Wo du die mobile App nicht nutzt, etwa auf einem Computer, installiere den Webclient als App. Er wird aus dem Browser installiert, von der Adresse des Servers, und der Rest dieser Seite handelt von ihm.
 
 - **Auf einem iPhone oder iPad**: Öffne den Server in Safari, wähle „Teilen“ und dann „Zum Home-Bildschirm“.
 - **Auf einem Android-Smartphone**: Öffne den Server in Chrome und wähle in seinem Menü „Zum Startbildschirm hinzufügen“ oder „App installieren“.

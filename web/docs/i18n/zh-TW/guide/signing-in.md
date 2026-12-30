@@ -1,7 +1,9 @@
-<!-- source: signing-up-and-signing-in e881fcb0feaa -->
+<!-- source: signing-up-and-signing-in 9e2d1303756d -->
 # 註冊與登入
 
 本頁說明如何在 mycroblog 伺服器（執行 `my` 的伺服器）上建立帳號並登入。每台伺服器都由各自的營運者經營，因此伺服器提供哪些功能（誰可以註冊、訪客能閱讀哪些時間軸、是否開放語音聊天）都由他們決定。伺服器的「關於」頁面，以及註冊時所連結的文件，會告訴你該伺服器的規則；本指南只說明 `my` 的行為。
+
+在手機或平板電腦上，請先[取得行動應用程式](app-and-display.md#getting-the-mobile-app)。
 
 <!-- source: creating-an-account 6f66cdf29cd2 -->
 ## 建立帳號

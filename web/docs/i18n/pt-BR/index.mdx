@@ -1,5 +1,5 @@
 ---
-# source: 673e84e7fd3d
+# source: 2b5061484b4b
 title: mycroblog
 description: Um microblog para o fediverso que começa pequeno e cresce com a sua comunidade.
 template: splash
@@ -8,12 +8,15 @@ hero:
   tagline: Um lugar para publicar, conversar em salas de chat de voz e se reunir em eventos, conectado ao resto do fediverso. Começa em uma máquina e cresce com a sua comunidade.
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
-    - text: Coloque um servidor no ar
-      link: docs/operations/overview.md
+    - text: Use o mycroblog
+      link: docs/guide/signing-in.md
       icon: right-arrow
       variant: primary
     - text: "Servidor oficial: mycroblog.com"
       link: https://mycroblog.com/
+      variant: minimal
+    - text: Coloque um servidor no ar
+      link: docs/operations/overview.md
       variant: minimal
     - text: Código-fonte no GitHub
       link: https://github.com/mycroblog/my
@@ -71,9 +74,10 @@ import TourTiles from "../../components/TourTiles.astro";
 <TourSection
   title="No seu celular"
   lines={[
-    "Instale o app web a partir do navegador na tela inicial.",
-    "Ele envia notificações push, permite entrar com uma passkey e está disponível em vários idiomas.",
+    "O app da mycroblog para iPhone, iPad e Android reúne todas as suas contas, envia notificações push e mantém a sala de voz enquanto você usa outros apps.",
+    "O app web também serve: instale-o a partir do navegador na tela inicial.",
   ]}
+  link={{ path: "https://mobile.mycroblog.dev/", label: "Obter o app" }}
   scene="phone"
 />
 
@@ -134,6 +138,17 @@ import TourTiles from "../../components/TourTiles.astro";
 
 <DocGroups title="Documentação">
   <DocLinks
+    title="Use o mycroblog"
+    links={[
+      { path: "docs/guide/signing-in.md", label: "Cadastrando-se e entrando" },
+      { path: "https://mobile.mycroblog.dev/", label: "O app para celular" },
+      { path: "docs/guide/posting.md", label: "Publicando e escolhendo quem vê uma publicação" },
+      { path: "docs/guide/following.md", label: "Seguindo pessoas e lendo linhas do tempo" },
+      { path: "docs/guide/voice-chat.md", label: "Chat de voz" },
+      { path: "docs/guide/events.md", label: "Eventos" },
+    ]}
+  />
+  <DocLinks
     title="Coloque um servidor no ar"
     links={[
       { path: "docs/operations/overview.md", label: "Visão geral de um servidor mycroblog" },
@@ -143,16 +158,6 @@ import TourTiles from "../../components/TourTiles.astro";
       { path: "docs/operations/deploy-docker-compose.md", label: "Implantando com Docker Compose" },
       { path: "docs/operations/deploy-ansible.md", label: "Implantando em um VPS com Ansible" },
       { path: "docs/operations/production-checklist.md", label: "Checklist de produção" },
-    ]}
-  />
-  <DocLinks
-    title="Use o mycroblog"
-    links={[
-      { path: "docs/guide/signing-in.md", label: "Cadastrando-se e entrando" },
-      { path: "docs/guide/posting.md", label: "Publicando e escolhendo quem vê uma publicação" },
-      { path: "docs/guide/following.md", label: "Seguindo pessoas e lendo linhas do tempo" },
-      { path: "docs/guide/voice-chat.md", label: "Chat de voz" },
-      { path: "docs/guide/events.md", label: "Eventos" },
     ]}
   />
   <DocLinks

@@ -1,12 +1,26 @@
 # The app and how it looks
 
-The web client of a mycroblog server works in any recent browser, on a phone or a computer, and can be installed as an
-app. "Display and posting", in the settings, chooses its language, its time zone, how it looks, the order of its
-navigation, and what a new post starts with.
+On a phone or a tablet, use the mobile app. The web client of a mycroblog server works in any recent browser, on a
+computer or a phone, and can be installed as an app too. "Display and posting", in its settings, chooses its language,
+its time zone, how it looks, the order of its navigation, and what a new post starts with.
 
-## Installing the app
+## Getting the mobile app
 
-The app installs from the browser, from the server's address; it has no store of its own.
+The mycroblog app for iPhone, iPad, and Android is the best way to use mycroblog on a phone or a tablet. It is in the App
+Store and on Google Play: [the app's site](https://mobile.mycroblog.dev/) links both, and says which versions of the system
+it needs.
+
+- It holds your accounts on several servers, and you choose which one to post from.
+- A voice chat goes on while you use other apps.
+- Push notifications arrive without a site added to the Home Screen.
+
+Sign in with the address of your server, or scan the QR code of its sign-in page (see
+[Signing in](signing-in.md#signing-in)). Supporter plans and tips are not in the app: open your server in a browser for them.
+
+## Installing the web app
+
+Where you do not use the mobile app, such as on a computer, install the web client as an app. It installs from the
+browser, from the server's address, and the rest of this page is about it.
 
 - **On an iPhone or iPad**: open the server in Safari, choose Share, then Add to Home Screen.
 - **On an Android phone**: open the server in Chrome and choose Add to Home screen, or Install app, in its menu.

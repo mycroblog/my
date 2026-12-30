@@ -4,6 +4,8 @@ How to create an account on a mycroblog server, a server that runs `my`, and sig
 offers (who may sign up, which timelines visitors can read, whether voice chat is on) is up to them. The server's
 "About" page and the documents it links at sign-up tell you its rules; this guide only describes how `my` behaves.
 
+On a phone or a tablet, start by [getting the mobile app](app-and-display.md#getting-the-mobile-app).
+
 ## Creating an account
 
 Choose "Sign up" in the navigation (or "Create an account" on the sign-in page). The form asks for:

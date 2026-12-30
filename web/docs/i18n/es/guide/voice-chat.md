@@ -6,7 +6,7 @@ voz está activado: cuando está desactivado, «Chat de voz» no aparece en la n
 ofrece chat de voz». Solo las personas con una cuenta en el servidor pueden unirse a sus salas, y unirse requiere un
 navegador compatible con llamadas, con una conexión segura (HTTPS).
 
-<!-- source: finding-and-joining-a-room fe19440b823c -->
+<!-- source: finding-and-joining-a-room 3a4b5af9249d -->
 ## Encontrar una sala y unirte
 
 Elige «Chat de voz» en la navegación. «Salas abiertas» lista las salas que puedes ver, cada una con su anfitrión y cuántas personas hay en ella. Una sala aparece ahí solo mientras está abierta. También puede haber un enlace a una sala en una publicación o en una página de etiqueta.
@@ -19,7 +19,7 @@ En una sala, las personas son «Oradores» u «Oyentes», y los roles son anfitr
 
 En «Sonido», entre los controles, eliges el micrófono y la salida de sonido, cuando tu navegador permite a la página elegirla. Mientras hablas, una barra junto a «Silenciar» muestra con qué volumen te oye el micrófono. Quien no puede hablar y no tiene la mano levantada solo ve ahí la salida de sonido. «Optimización del micrófono» es lo que el navegador hace con tu voz antes de que otras personas la oigan: «Reducir el ruido de fondo», «Ajustar el volumen automáticamente» y «Reducir el eco». Si tu voz suena apagada, desactiva «Reducir el ruido de fondo». Usa auriculares cuando «Reducir el eco» esté desactivado; de lo contrario, otras personas podrían oír su propia voz. Tus elecciones se guardan en este dispositivo. Unos auriculares Bluetooth también pueden sonar apagados mientras se usa su micrófono; prueba con otro micrófono.
 
-En un teléfono o una tableta, una llamada en el navegador o en la aplicación web instalada termina cuando cambias a otra aplicación o bloqueas la pantalla. Mantén la página abierta durante la llamada. La primera llamada en el dispositivo te lo advierte.
+En un teléfono o una tableta, una llamada en el navegador o en la aplicación web instalada termina cuando cambias a otra aplicación o bloqueas la pantalla. Mantén la página abierta durante la llamada. La primera llamada en el dispositivo te lo advierte. En [la aplicación móvil](app-and-display.md#getting-the-mobile-app), la llamada continúa.
 
 Si se interrumpe tu conexión, la llamada muestra «Reconectando…». Una llamada también termina cuando te unes a la misma sala desde otro dispositivo, cuando un anfitrión te expulsa, o cuando un bloqueo se interpone entre tú y el anfitrión o un coanfitrión: entonces la sala solo dice que ya no puedes estar en ella.
 

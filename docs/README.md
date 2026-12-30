@@ -9,7 +9,7 @@ reference is there too. The contributing and design documents below are read her
 - [Signing up and signing in](guide/signing-in.md) (and where each group of settings is explained)
 - [Keeping your account secure](guide/security.md) (password, passkeys, two-factor authentication, linked accounts, and browsers)
 - [Your profile](guide/profile.md) (how it looks, who may follow you, and how your account is found)
-- [The app and how it looks](guide/app-and-display.md) (installing the app, language, time zone, theme, and what a new post starts with)
+- [The app and how it looks](guide/app-and-display.md) (the mobile app, installing the web app, language, time zone, theme, and what a new post starts with)
 - [Posting and choosing who sees a post](guide/posting.md) (public, neighbors, quiet public, followers only, and direct)
 - [Following people and reading timelines](guide/following.md)
 - [Search](guide/search.md) (people, hashtags, accounts of other servers, and posts)

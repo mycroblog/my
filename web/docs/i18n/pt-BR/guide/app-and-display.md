@@ -1,14 +1,23 @@
-<!-- source: the-app-and-how-it-looks abee221643e3 -->
+<!-- source: the-app-and-how-it-looks 8d2edbed6e27 -->
 # O app e sua aparência
 
-O cliente web de um servidor mycroblog funciona em qualquer navegador recente, em um celular ou em um computador, e pode ser instalado como
-app. “Exibição e publicação”, nas configurações, escolhe o idioma, o fuso horário, a aparência, a ordem da navegação e com o que uma nova publicação
-começa.
+Em um celular ou tablet, use o app para celular. O cliente web de um servidor mycroblog funciona em qualquer navegador recente, em um computador ou em um celular, e também pode ser instalado como app. “Exibição e publicação”, nas configurações dele, escolhe o idioma, o fuso horário, a aparência, a ordem da navegação e com o que uma nova publicação começa.
 
-<!-- source: installing-the-app f99d92543dbf -->
-## Instalando o app
+<!-- source: getting-the-mobile-app bdc758e04d83 -->
+## Obtendo o app para celular
 
-O app é instalado pelo navegador, a partir do endereço do servidor; ele não tem loja própria.
+O app da mycroblog para iPhone, iPad e Android é a melhor forma de usar a mycroblog em um celular ou tablet. Ele está na App Store e no Google Play: [o site do app](https://mobile.mycroblog.dev/) tem os links das duas lojas e informa de quais versões do sistema ele precisa.
+
+- Ele reúne suas contas em vários servidores, e você escolhe com qual publicar.
+- Um chat de voz continua enquanto você usa outros apps.
+- As notificações push chegam sem adicionar um site à Tela de Início.
+
+Entre com o endereço do seu servidor ou escaneie o código QR da página de login dele (veja [Entrando](signing-in.md#signing-in)). Os planos de apoio e as gorjetas não estão no app: abra o seu servidor em um navegador para usá-los.
+
+<!-- source: installing-the-web-app f50edb44762b -->
+## Instalando o app web
+
+Onde você não usa o app para celular, como em um computador, instale o cliente web como app. Ele é instalado pelo navegador, a partir do endereço do servidor, e o restante desta página trata dele.
 
 - **Em um iPhone ou iPad**: abra o servidor no Safari, escolha Compartilhar e depois Adicionar à Tela de Início.
 - **Em um celular Android**: abra o servidor no Chrome e escolha Adicionar à tela inicial, ou Instalar app, no menu dele.

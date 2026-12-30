@@ -31,14 +31,14 @@ Choisir une notification ouvre ce dont elle parle.
 « Toutes » liste tout, des plus récentes aux plus anciennes ; « Mentions » liste les mentions, les citations et les nouvelles publications que vous avez demandées. Ouvrir un onglet lit ce qu’il liste, et les nouvelles notifications sont lues à leur arrivée tant que la page est visible ; celles qui étaient non lues gardent leur marque jusqu’à ce que vous quittiez la page. Ce qui est lu reste lu sur chaque appareil.
 « Ignorer la notification » dans le menu d’une notification la retire. « Mettre le fil en sourdine » dans le menu d’une publication arrête les notifications de son fil.
 
-<!-- source: choosing-how-they-reach-you 9fed7be3ac20 -->
+<!-- source: choosing-how-they-reach-you be449ee10d95 -->
 ## Choisir comment elles vous parviennent
 
 Sous « Notifications » dans les paramètres, vous choisissez, pour chaque type, s’il arrive « Dans l’application », par
 « Push », par « E-mail » ou avec « Son » ; « Tous » règle une colonne entière. Un type que vous désactivez dans l’application n’est pas créé : il
 ne vous parvient donc d’aucune autre façon.
 
-- **Push** : « Notifications push » à cet endroit, ou « Activer » au-dessus de vos notifications, les envoie sur cet appareil lorsque l’application est fermée. Votre navigateur demande d’abord l’autorisation. Sur un iPhone ou un iPad, ajoutez le site à l’écran d’accueil et ouvrez-le à partir de là.
+- **Push** : « Notifications push » à cet endroit, ou « Activer » au-dessus de vos notifications, les envoie sur cet appareil lorsque l’application est fermée. Votre navigateur demande d’abord l’autorisation. Sur un iPhone ou un iPad, utilisez [l’application mobile](app-and-display.md#getting-the-mobile-app), ou ajoutez le site à l’écran d’accueil et ouvrez-le à partir de là.
 - **Son** : « Son de notification » joue un son sur cet appareil lorsque l’application est ouverte ; « Jouer le son » l’essaie.
 - **E-mail** : uniquement sur les serveurs qui envoient des e-mails. Le lien en bas d’un e-mail de notification arrête les e-mails de ce type (« Arrêter ces e-mails ») ; les notifications apparaissent toujours dans l’application. Si les e-mails envoyés à votre adresse sont rejetés ou marqués comme spam, les paramètres l’indiquent (« L’envoi d’e-mails à votre adresse est arrêté »).
 

@@ -1,10 +1,12 @@
-<!-- source: signing-up-and-signing-in e881fcb0feaa -->
+<!-- source: signing-up-and-signing-in 9e2d1303756d -->
 # Cadastro e login
 
 Como criar uma conta em um servidor da mycroblog, um servidor que roda `my`, e entrar nela. Cada servidor é administrado
 pelos seus próprios operadores, então o que um servidor oferece (quem pode se cadastrar, quais linhas do tempo os
 visitantes podem ler, se o chat de voz está ativo) depende deles. A página “Sobre” do servidor e os documentos que ele
 linka no cadastro informam as regras dele; este guia descreve apenas como o `my` se comporta.
+
+Em um celular ou tablet, comece por [obter o app para celular](app-and-display.md#getting-the-mobile-app).
 
 <!-- source: creating-an-account 6f66cdf29cd2 -->
 ## Criando uma conta

@@ -33,14 +33,14 @@ a marca até você sair. O que foi lido continua lido em todos os dispositivos.
 “Dispensar notificação”, no menu de uma notificação, a remove. “Silenciar conversa”, no menu de uma publicação, interrompe as notificações
 da conversa dela.
 
-<!-- source: choosing-how-they-reach-you 9fed7be3ac20 -->
+<!-- source: choosing-how-they-reach-you be449ee10d95 -->
 ## Escolher como elas chegam até você
 
 Em “Notificações” nas configurações, você escolhe, para cada tipo, se ela chega “No app”, por
 “Push”, por “E-mail” ou com “Som”; “Todas” define uma coluna inteira. Um tipo que você desativa no app não é criado, por isso
 também não chega até você por nenhum outro meio.
 
-- **Push**: “Notificações push” ali, ou “Ativar” acima das suas notificações, as envia a este dispositivo mesmo com o app fechado. O seu navegador pede permissão antes. No iPhone ou iPad, adicione o site à Tela de Início e abra-o a partir dela.
+- **Push**: “Notificações push” ali, ou “Ativar” acima das suas notificações, as envia a este dispositivo mesmo com o app fechado. O seu navegador pede permissão antes. No iPhone ou iPad, use [o app para celular](app-and-display.md#getting-the-mobile-app), ou adicione o site à Tela de Início e abra-o a partir dela.
 - **Som**: “Som de notificação” toca um som neste dispositivo enquanto o app estiver aberto; “Tocar o som” o experimenta.
 - **E-mail**: somente em servidores que enviam e-mails. O link no fim de um e-mail de notificação para de enviar e-mails desse tipo (“Parar de receber estes e-mails”); as notificações continuam aparecendo no app. Se os e-mails para o seu endereço forem devolvidos ou marcados como spam, as configurações informam isso (“O envio de e-mails para o seu endereço está suspenso”).
 

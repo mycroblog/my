@@ -1,5 +1,5 @@
 ---
-# source: 673e84e7fd3d
+# source: 2b5061484b4b
 title: mycroblog
 description: 从小规模起步、随社区一同成长的联邦宇宙微博客。
 template: splash
@@ -8,12 +8,15 @@ hero:
   tagline: 一个可以发帖、在语音聊天房间里交谈、在活动中相聚，并与联邦宇宙其他部分相连的地方。它从一台机器起步，随社区一同成长。
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
-    - text: 运行服务器
-      link: docs/operations/overview.md
+    - text: 使用 mycroblog
+      link: docs/guide/signing-in.md
       icon: right-arrow
       variant: primary
     - text: "官方服务器：mycroblog.com"
       link: https://mycroblog.com/
+      variant: minimal
+    - text: 运行服务器
+      link: docs/operations/overview.md
       variant: minimal
     - text: GitHub 上的源代码
       link: https://github.com/mycroblog/my
@@ -71,9 +74,10 @@ import TourTiles from "../../components/TourTiles.astro";
 <TourSection
   title="在手机上"
   lines={[
-    "从浏览器把 Web 应用安装到主屏幕。",
-    "它会发送推送通知，可用通行密钥登录，并提供多种语言。",
+    "适用于 iPhone、iPad 和 Android 的 mycroblog 应用可以管理你的所有账号、发送推送通知，并且在你使用其他应用时语音房间也不会中断。",
+    "也可以使用 Web 应用：从浏览器安装到主屏幕即可。",
   ]}
+  link={{ path: "https://mobile.mycroblog.dev/", label: "获取应用" }}
   scene="phone"
 />
 
@@ -134,6 +138,17 @@ import TourTiles from "../../components/TourTiles.astro";
 
 <DocGroups title="文档">
   <DocLinks
+    title="使用 mycroblog"
+    links={[
+      { path: "docs/guide/signing-in.md", label: "注册和登录" },
+      { path: "https://mobile.mycroblog.dev/", label: "移动应用" },
+      { path: "docs/guide/posting.md", label: "发帖与可见范围" },
+      { path: "docs/guide/following.md", label: "关注他人与阅读时间线" },
+      { path: "docs/guide/voice-chat.md", label: "语音聊天" },
+      { path: "docs/guide/events.md", label: "活动" },
+    ]}
+  />
+  <DocLinks
     title="运行服务器"
     links={[
       { path: "docs/operations/overview.md", label: "mycroblog 服务器概览" },
@@ -143,16 +158,6 @@ import TourTiles from "../../components/TourTiles.astro";
       { path: "docs/operations/deploy-docker-compose.md", label: "使用 Docker Compose 部署" },
       { path: "docs/operations/deploy-ansible.md", label: "使用 Ansible 部署到 VPS" },
       { path: "docs/operations/production-checklist.md", label: "生产环境检查清单" },
-    ]}
-  />
-  <DocLinks
-    title="使用 mycroblog"
-    links={[
-      { path: "docs/guide/signing-in.md", label: "注册和登录" },
-      { path: "docs/guide/posting.md", label: "发帖与可见范围" },
-      { path: "docs/guide/following.md", label: "关注他人与阅读时间线" },
-      { path: "docs/guide/voice-chat.md", label: "语音聊天" },
-      { path: "docs/guide/events.md", label: "活动" },
     ]}
   />
   <DocLinks
