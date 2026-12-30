@@ -244,7 +244,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 - `Inspect`・`InspectAV` はアップロードの要求の中で動き、`Preview` はメディアプロキシの読み取りの経路で動く。どれも遅延を許す経路ではない
 - 重い変換という #2220 の目的は `Process` と `Remux` で足りる。`Preview` はプラグインとの出力の違いが問題にならない小さな変種である
 - 任意の `Placeholder` はリモートの画像の blurhash を読むジョブだけが呼ぶ。遅延を許し、縮小しながら復号できるプラグインのほうが安い。`unimplemented` なら次の `Describe` まで組み込みで作る
-- 任意の `Frame` は動画の 1 フレームを返す（ADR-0005 §10）。`Describe` の `frames` で申告したときだけジョブが呼ぶ。縮小と blurhash は組み込みが作る
+- 任意の `Frame` は動画の 1 フレームを返す（ADR-0005 §9、§10）。`Describe` の `frames` で申告したときだけジョブが呼ぶ。縮小と blurhash は組み込みが作る
 - adapter は `Options` で組み込みの `media.Processor` を受け、`internal/platform` が組み立てる。adapter 同士の import は要らない
 
 **kind はファイルの種類ごとに 3 つに分ける。** 画像は `media_image`、映像のトラックを持つファイルは `media_video`、音声だけのファイルは `media_audio` で、それぞれに設定（`media_image` など。値は `native` か `plugin`）と宛先（`plugin_media_<kind>_*`）、期限、同時の呼び出しのセマフォを持つ。
