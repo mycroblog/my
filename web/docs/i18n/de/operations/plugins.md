@@ -446,14 +446,14 @@ Ein fehlendes oder unbekanntes `outcome`, ein fehlgeschlagener Aufruf und eine S
 von einer solchen Seite wird angezeigt. Ein Aufruf dauert höchstens `plugin_search_timeout` (standardmäßig 10 Sekunden) und 10 Sekunden, was auch immer diese
 Einstellung sagt.
 
-<!-- source: converting-media 3715f565607e -->
+<!-- source: converting-media 0bc330704318 -->
 ## Medien konvertieren
 
 Ein Medien-Plugin erledigt den schweren Teil der Verarbeitung von Uploads, sodass sie auf einer anderen Maschine laufen kann. Es gibt drei Arten,
 und du wählst jede für sich:
 
 - `media_image` kodiert Bilder in ihre Varianten neu und liest den Blurhash von Remote-Bildern, die ohne einen kommen.
-- `media_video` remuxt Videos: Dateien mit einer Videospur, mit oder ohne Ton. Es kann HEVC-Videos in H.264 umwandeln und Vorschaubilder für Remote-Videos erstellen, die ohne eines kommen.
+- `media_video` remuxt Videos: Dateien mit einer Videospur, mit oder ohne Ton. Es kann HEVC-Videos in H.264 umwandeln und Vorschaubilder für Videos erstellen, die ohne eines kommen.
 - `media_audio` remuxt reine Audiodateien.
 
 Der Server erledigt den Rest weiterhin selbst. Er erkennt das Format jedes Uploads, unterscheidet Videos von Audiodateien, prüft jeden
@@ -474,6 +474,8 @@ mehr als eine Art übernehmen: Gib ihm für jede dieselbe Adresse. Jede Art füh
 `plugin_media_<kind>_timeout` (standardmäßig 4 Minuten), sodass ein langsames Video die Bilder nicht aufhält.
 
 Mit einem `media_video`-Plugin, das `frames` angibt, erstellt der Server ein Vorschaubild und einen Blurhash für jedes Video, das er ohne Vorschaubild von einem anderen Server empfängt, auch für die von Relays. Für jedes lädt der Job [`media.make_remote_poster`](../reference/jobs.md#posts-media-and-link-cards) das ganze Video herunter, bis zu 100 MiB, und sendet es an das Plugin. Der Server behält nur das kleine Vorschaubild, im Blob-Speicher unter `posters/` und unabhängig vom Wert von `remote_media_policy`, solange er den Eintrag des Videos behält. Ohne ein solches Plugin haben diese Videos kein Vorschaubild.
+
+Dasselbe Plugin erstellt das Vorschaubild eines hochgeladenen Videos, das ohne eines kommt: Die App hat keines gesendet, und in die Datei ist kein Titelbild eingebettet. Der Upload wartet höchstens eine Minute darauf. Wenn das Plugin fehlschlägt, wird das Video ohne Vorschaubild veröffentlicht.
 
 - **Das Entfernen von Metadaten ist Aufgabe des Plugins.** Die Uploads erreichen das Plugin so, wie sie gesendet wurden, mit ihren EXIF-Daten und
   Tags, die enthalten können, wo ein Foto aufgenommen wurde. Der Server prüft das Format und die Größe jeder Ausgabe, kann aber nicht

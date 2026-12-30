@@ -446,14 +446,14 @@ Un `outcome` ausente o desconocido, una llamada fallida y una página que incump
 de tal página. Una llamada dura como máximo `plugin_search_timeout` (10 segundos de forma predeterminada), y 10 segundos diga lo que diga ese
 configuración.
 
-<!-- source: converting-media 3715f565607e -->
+<!-- source: converting-media 0bc330704318 -->
 ## Convertir archivos multimedia
 
 Un plugin de multimedia hace la parte pesada del procesamiento de las subidas, de modo que pueda ejecutarse en otra máquina. Hay tres tipos,
 y eliges cada uno por separado:
 
 - `media_image` recodifica las imágenes en sus variantes y lee el blurhash de las imágenes remotas que llegan sin uno.
-- `media_video` reempaqueta videos: archivos con una pista de video, con o sin sonido. Puede convertir videos HEVC a H.264 y crear las imágenes de vista previa de los videos remotos que llegan sin una.
+- `media_video` reempaqueta videos: archivos con una pista de video, con o sin sonido. Puede convertir videos HEVC a H.264 y crear las imágenes de vista previa de los videos que llegan sin una.
 - `media_audio` reempaqueta archivos solo de audio.
 
 El servidor sigue haciendo el resto por sí mismo. Detecta el formato de cada subida, distingue los videos de los archivos de audio, comprueba cada
@@ -474,6 +474,8 @@ encargarse de más de un tipo: dale la misma dirección para cada uno. Cada tipo
 `plugin_media_<kind>_timeout` (4 minutos de forma predeterminada), de modo que un video lento no retiene las imágenes.
 
 Con un plugin de `media_video` que declara `frames`, el servidor crea una imagen de vista previa y un blurhash para cada video que recibe de otro servidor sin ella, incluidos los de los relays. Para cada uno, el job [`media.make_remote_poster`](../reference/jobs.md#posts-media-and-link-cards) descarga el video entero, de hasta 100 MiB, y lo envía al plugin. El servidor conserva solo la imagen pequeña, en el almacenamiento de blobs bajo `posters/` y sea cual sea el valor de `remote_media_policy`, mientras conserve el registro del video. Sin un plugin así, estos videos no tienen imagen de vista previa.
+
+El mismo plugin crea la imagen de vista previa de un video subido que llega sin ella: la aplicación no envió ninguna y el archivo no lleva una carátula incrustada. La subida la espera un minuto como máximo. Si el plugin falla, el video se publica sin imagen de vista previa.
 
 - **Quitar los metadatos es tarea del plugin.** Las subidas llegan al plugin tal como se enviaron, con sus datos EXIF y
   etiquetas, que pueden contener dónde se tomó una foto. El servidor comprueba el formato y el tamaño de cada salida, pero no puede

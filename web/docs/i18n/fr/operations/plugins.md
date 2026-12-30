@@ -443,14 +443,14 @@ Un `outcome` manquant ou inconnu, un appel échoué et une page qui enfreint ces
 d’une telle page n’est affiché. Un appel dure au plus `plugin_search_timeout` (10 secondes par défaut), et 10 secondes quelle que soit la valeur de ce
 paramètre.
 
-<!-- source: converting-media 3715f565607e -->
+<!-- source: converting-media 0bc330704318 -->
 ## Convertir des médias
 
 Un plugin média accomplit la partie lourde du traitement des téléversements, afin qu’elle puisse s’exécuter sur une autre machine. Il y a trois types,
 et vous choisissez chacun séparément :
 
 - `media_image` réencode les images en leurs variantes, et lit le blurhash des images distantes qui arrivent sans en avoir un.
-- `media_video` remuxe les vidéos : les fichiers avec une piste vidéo, avec ou sans son. Il peut convertir des vidéos HEVC en H.264 et créer les images d’aperçu des vidéos distantes qui arrivent sans.
+- `media_video` remuxe les vidéos : les fichiers avec une piste vidéo, avec ou sans son. Il peut convertir des vidéos HEVC en H.264 et créer les images d’aperçu des vidéos qui arrivent sans.
 - `media_audio` remuxe les fichiers uniquement audio.
 
 Le serveur fait toujours lui-même le reste. Il détecte le format de chaque téléversement, distingue les vidéos des fichiers audio, vérifie chaque
@@ -471,6 +471,8 @@ prendre plusieurs types : donnez-lui la même adresse pour chacun. Chaque type
 au plus `plugin_media_<kind>_timeout` (4 minutes par défaut) ; une vidéo lente ne retient donc pas les images.
 
 Avec un plugin `media_video` qui déclare `frames`, le serveur crée une image d’aperçu et un blurhash pour chaque vidéo qu’il reçoit d’un autre serveur sans image d’aperçu, y compris celles des relais. Pour chacune, le job [`media.make_remote_poster`](../reference/jobs.md#posts-media-and-link-cards) télécharge la vidéo entière, jusqu’à 100 Mio, et l’envoie au plugin. Le serveur ne conserve que la petite image d’aperçu, dans le stockage de blobs sous `posters/` et quelle que soit la valeur de `remote_media_policy`, aussi longtemps qu’il conserve l’enregistrement de la vidéo. Sans un tel plugin, ces vidéos n’ont pas d’image d’aperçu.
+
+Le même plugin crée l’image d’aperçu d’une vidéo téléversée qui arrive sans : l’application n’en a envoyé aucune, et le fichier n’intègre pas d’image de couverture. Le téléversement l’attend une minute au plus. Si le plugin échoue, la vidéo est publiée sans image d’aperçu.
 
 - **Retirer les métadonnées est le travail du plugin.** Les téléversements parviennent au plugin tels qu’ils ont été envoyés, avec leurs données EXIF et
   leurs balises, qui peuvent contenir l’endroit où une photo a été prise. Le serveur vérifie le format et la taille de chaque sortie, mais il ne peut pas

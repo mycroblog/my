@@ -445,14 +445,14 @@ Um `outcome` ausente ou desconhecido, uma chamada que falhou e uma página que q
 dessa página é mostrado. Uma chamada dura no máximo `plugin_search_timeout` (10 segundos por padrão), e 10 segundos seja qual for o valor dessa
 configuração.
 
-<!-- source: converting-media 3715f565607e -->
+<!-- source: converting-media 0bc330704318 -->
 ## Converter mídia
 
 Um plugin de mídia faz a parte pesada do processamento de envios, para que possa rodar em outra máquina. Há três tipos,
 e você escolhe cada um separadamente:
 
 - `media_image` recodifica imagens em suas variantes e lê o blurhash de imagens remotas que chegam sem um.
-- `media_video` faz o remux de vídeos: arquivos com uma faixa de vídeo, com ou sem som. Ele pode converter vídeos HEVC para H.264 e criar as imagens de prévia dos vídeos remotos que chegam sem uma.
+- `media_video` faz o remux de vídeos: arquivos com uma faixa de vídeo, com ou sem som. Ele pode converter vídeos HEVC para H.264 e criar as imagens de prévia dos vídeos que chegam sem uma.
 - `media_audio` faz o remux de arquivos somente de áudio.
 
 O servidor ainda faz o resto por conta própria. Ele detecta o formato de cada envio, distingue vídeos de arquivos de áudio, verifica cada
@@ -470,6 +470,8 @@ assumir mais de um tipo: dê a ele o mesmo endereço para cada um. Cada tipo exe
 `plugin_media_<kind>_timeout` (4 minutos por padrão), de modo que um vídeo lento não atrasa as imagens.
 
 Com um plugin de `media_video` que declara `frames`, o servidor cria uma imagem de prévia e um blurhash para cada vídeo que recebe de outro servidor sem ela, incluindo os de relays. Para cada um, o job [`media.make_remote_poster`](../reference/jobs.md#posts-media-and-link-cards) baixa o vídeo inteiro, de até 100 MiB, e o envia ao plugin. O servidor guarda só a imagem pequena, no armazenamento de blobs em `posters/` e seja qual for o valor de `remote_media_policy`, enquanto guardar o registro do vídeo. Sem um plugin assim, esses vídeos não têm imagem de prévia.
+
+O mesmo plugin cria a imagem de prévia de um vídeo enviado que chega sem ela: o app não mandou nenhuma, e o arquivo não traz uma imagem de capa embutida. O envio espera por ela no máximo um minuto. Se o plugin falhar, o vídeo é publicado sem imagem de prévia.
 
 - **Remover metadados é tarefa do plugin.** Os envios chegam ao plugin como foram enviados, com seus dados EXIF e
   tags, que podem conter onde uma foto foi tirada. O servidor verifica o formato e o tamanho de cada saída, mas não consegue
