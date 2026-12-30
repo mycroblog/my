@@ -18,17 +18,10 @@
   overscroll-behavior-y: auto;
 }
 
-/* Around the tour, Starlight's frame takes the product's surface, text and face, and the tour's column. */
+/* Around the tour, Starlight's frame takes the product's face and the tour's column (its colors are colors.css's). */
 :root:has(.landing) {
-  --sl-color-bg: var(--color-surface);
-  --sl-color-bg-nav: var(--color-surface);
-  --sl-color-text: var(--color-text);
-  --sl-color-text-accent: var(--color-accent-text);
   --sl-font: var(--font-sans);
   --sl-content-width: var(--landing-column);
-  /* The notice of a machine-translated page (Banner.astro), a quiet line on the product's raised surface. */
-  --sl-color-blue-low: var(--color-surface-raised);
-  --sl-color-blue-high: var(--color-muted-text);
 }
 
 /* The frame's own lines under the tour continue its last words: centered, in the product's link color. */
