@@ -858,5 +858,9 @@
   "app.newest": {
     "defaultMessage": "Zum Neuesten",
     "description": "The keyboard shortcut that shows the newest of the current screen (a timeline, the notifications) and scrolls to its top, as the keyboard shortcuts dialog lists it."
+  },
+  "app.enter_timeline": {
+    "defaultMessage": "Zum ersten sichtbaren Beitrag",
+    "description": "The keyboard shortcut that moves the focus from outside the posts to the first post the screen shows, as the keyboard shortcuts dialog lists it."
   }
 }

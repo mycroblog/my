@@ -56,6 +56,7 @@ import {
 import { useHeadcount, voiceRoomPath } from "@my/app-components";
 import {
   CallBar,
+  enterFeed,
   Frame,
   FeedPulls,
   FrameAction,
@@ -401,6 +402,11 @@ export function Shell({
   const compose = useAction("compose.open", signedIn ? openCompose : signIn, {
     scope: "screen",
     label: t("app.compose"),
+  });
+  // From outside the posts, into them where the reader looks; inside them, the timeline's own keys act first.
+  useAction("timeline.enter", ({ repeat }) => !repeat && enterFeed(document), {
+    scope: "screen",
+    label: t("app.enter_timeline"),
   });
   // The newest of the screen, as choosing its place in the navigation again shows it.
   useAction(

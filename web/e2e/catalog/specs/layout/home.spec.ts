@@ -68,3 +68,45 @@ test("a reader who chose small cards gets the picture beside the text, at the ca
       await expectNoSidewaysScroll(page);
     });
 });
+
+/** What the reader is at: the post that has the focus, and the first that starts in view, with its top down the view. */
+const reading = (page: Page) =>
+  page.evaluate(() => {
+    const posts = Array.from(document.querySelectorAll<HTMLElement>("main [data-entry]"));
+    const seen = posts.find((post) => post.getBoundingClientRect().top >= 0);
+    return {
+      focused: posts.indexOf(document.activeElement as HTMLElement),
+      focusedKey: (document.activeElement as HTMLElement | null)?.dataset["scrollKey"],
+      seenKey: seen?.dataset["scrollKey"],
+      top: Math.round(seen?.getBoundingClientRect().top ?? 0),
+    };
+  });
+
+test("a post sent from the composer gives the focus back to the post that had it and leaves the timeline in place; j goes on from what is in view", async ({
+  page,
+  open,
+}) => {
+  await open("screens-timeline--normal", { width: pc });
+  await expect(linkCard(page).card).toBeVisible();
+  await page.keyboard.press("j");
+  await expect.poll(async () => (await reading(page)).focused).toBe(0);
+
+  await page.mouse.move(pc / 2, 400);
+  await page.mouse.wheel(0, 1500);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+  const before = await reading(page);
+
+  await page.keyboard.press("n");
+  const dialog = page.getByRole("dialog", { name: "New post", exact: true });
+  await expect(dialog.getByRole("textbox", { name: "Text", exact: true })).toBeFocused();
+  await page.keyboard.type("Sent from the keyboard");
+  await page.keyboard.press("Control+Enter");
+  await expect(dialog).toHaveCount(0);
+
+  // The focus is on the old post again, above the view, and what the reader saw stands where it stood.
+  await expect.poll(() => reading(page)).toMatchObject({ focusedKey: before.focusedKey, seenKey: before.seenKey });
+  expect(Math.abs((await reading(page)).top - before.top)).toBeLessThan(2);
+
+  await page.keyboard.press("j");
+  await expect.poll(async () => (await reading(page)).focusedKey).toBe(before.seenKey);
+});

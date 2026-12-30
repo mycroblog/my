@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { act, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, onTestFinished, spyOn, test } from "bun:test";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Button, TextButton } from "./button";
 import { Entry } from "./entry";
 import { IconButton } from "./icon-button";
 import {
+  enterFeed,
   Feed,
   FeedItem,
   FeedNotice,
@@ -558,6 +559,23 @@ describe("bringing an entry to the top", () => {
     expect(scrolls).toEqual([]);
   });
 
+  test("a focus given back to an entry, as a composer that closes does, scrolls nothing", async () => {
+    const user = userEvent.setup();
+    timeline({ count: 2 });
+    await user.tab();
+    await user.tab();
+    await user.click(screen.getByRole("button", { name: "After" }));
+    await user.keyboard("x");
+    scrolls.length = 0;
+
+    act(() => {
+      entry(1).focus();
+    });
+
+    expect(document.activeElement).toBe(entry(1));
+    expect(scrolls).toEqual([]);
+  });
+
   test("with reduced motion it asks for a jump", () => {
     reduceMotion();
     timeline({ count: 2 });
@@ -587,5 +605,74 @@ describe("bringing an entry to the top", () => {
     await user.keyboard("{PageDown>2/}");
 
     expect(asked(3)).toEqual({ block: "start", inline: "nearest", behavior: "instant" });
+  });
+});
+
+describe("where the reader looks", () => {
+  /** Lays the entries out 100 px tall each, one under another, the page scrolled by `scrolled`. */
+  function layOut(count: number, scrolled: () => number) {
+    Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 300 });
+    for (let i = 0; i < count; i++)
+      entry(i + 1).getBoundingClientRect = () => new DOMRect(0, i * 100 - scrolled(), 600, 100);
+  }
+  /** Runs what enters the feed inside React's turn, and says whether it did. */
+  function enter() {
+    let did = false;
+    act(() => {
+      did = enterFeed(document);
+    });
+    return did;
+  }
+  afterEach(() => {
+    Reflect.deleteProperty(document.documentElement, "clientHeight");
+  });
+
+  test("enterFeed focuses the first entry that starts in view, and brings it to the top", () => {
+    timeline({ count: 6 });
+    layOut(6, () => 250);
+
+    expect(enter()).toBe(true);
+
+    expect(document.activeElement).toBe(entry(4));
+    expect(scrolls.map((scroll) => scroll.entry)).toEqual(["4"]);
+  });
+
+  test("enterFeed on a page without a feed moves nothing", () => {
+    render(<Button>Alone</Button>);
+
+    expect(enter()).toBe(false);
+  });
+
+  test("from an entry scrolled out of view a move goes to the first in view, but not while its own glide runs", async () => {
+    const now = spyOn(performance, "now");
+    onTestFinished(() => {
+      now.mockRestore();
+    });
+    let scrolled = 0;
+    timeline({ count: 9 });
+    layOut(9, () => scrolled);
+    now.mockReturnValue(5_000);
+    expect(move(entry(1), 1)).toBe(true);
+    expect(document.activeElement).toBe(entry(2));
+    await frame();
+
+    // Out of view while the page still glides to it: the next press goes on from it.
+    scrolled = 500;
+    now.mockReturnValue(5_100);
+    expect(move(entry(2), 1)).toBe(true);
+    expect(document.activeElement).toBe(entry(3));
+    await frame();
+
+    now.mockReturnValue(9_000);
+    expect(move(entry(3), 1)).toBe(true);
+    expect(document.activeElement).toBe(entry(6));
+    await frame();
+
+    // Scrolled on by hand at once: the glide is over.
+    scrolled = 700;
+    now.mockReturnValue(9_100);
+    fireEvent.wheel(entry(7));
+    expect(move(entry(6), 1)).toBe(true);
+    expect(document.activeElement).toBe(entry(8));
   });
 });
