@@ -53,6 +53,7 @@ const rowsAt = (at: string, { withInvites, here }: { withInvites: boolean; here?
   [
     "/settings/profile",
     display,
+    "/settings/shortcuts",
     "/settings/notifications",
     "/settings/voice",
     "/settings/events",

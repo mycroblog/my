@@ -31,6 +31,10 @@
     "defaultMessage": "Display and posting",
     "description": "An entry of the settings menu, and the title of its page: the language, the time zone, how the app shows things, and what a new post starts with."
   },
+  "settings.entry.shortcuts": {
+    "defaultMessage": "Keyboard shortcuts",
+    "description": "An entry of the settings: the keyboard shortcuts."
+  },
   "settings.entry.notifications": {
     "defaultMessage": "Notifications",
     "description": "An entry of the settings menu, and the title of its page, where the reader chooses what notifies them and how."
@@ -4030,5 +4034,17 @@
   "settings.supporter.kept": {
     "defaultMessage": "You keep {plan}, {interval, select, month {monthly} other {yearly}}.",
     "description": "Said once the change that waited for the period's end was cancelled."
+  },
+  "settings.shortcuts.keys": {
+    "defaultMessage": "Character keys",
+    "description": "The heading of the section of the settings' screen Keyboard shortcuts that turns the shortcuts made of character keys on or off."
+  },
+  "settings.shortcuts.characters": {
+    "defaultMessage": "Use character keys as shortcuts",
+    "description": "A switch in the settings' screen Keyboard shortcuts: whether shortcuts that are a character alone (j, ?, g then h) act."
+  },
+  "settings.shortcuts.characters.about": {
+    "defaultMessage": "Turn this off if keys such as j or g then h act when you do not mean them to, for example with voice input. Arrow keys, Enter and keys pressed with Ctrl or ⌘ still work. Kept on this device only, not with your account.",
+    "description": "The line under the switch Use character keys as shortcuts. Write \"g then h\" with the word that stands between two keys in the shortcuts dialog (shortcuts.then)."
   }
 }

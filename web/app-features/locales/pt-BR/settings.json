@@ -31,6 +31,10 @@
     "defaultMessage": "Exibição e publicação",
     "description": "An entry of the settings menu, and the title of its page: the language, the time zone, how the app shows things, and what a new post starts with."
   },
+  "settings.entry.shortcuts": {
+    "defaultMessage": "Atalhos de teclado",
+    "description": "An entry of the settings: the keyboard shortcuts."
+  },
   "settings.entry.notifications": {
     "defaultMessage": "Notificações",
     "description": "An entry of the settings menu, and the title of its page, where the reader chooses what notifies them and how."
@@ -4030,5 +4034,17 @@
   "settings.supporter.kept": {
     "defaultMessage": "Você continua no plano {plan}, {interval, select, month {mensal} other {anual}}.",
     "description": "Said once the change that waited for the period's end was cancelled."
+  },
+  "settings.shortcuts.keys": {
+    "defaultMessage": "Teclas de caracteres",
+    "description": "The heading of the section of the settings' screen Keyboard shortcuts that turns the shortcuts made of character keys on or off."
+  },
+  "settings.shortcuts.characters": {
+    "defaultMessage": "Usar teclas de caracteres como atalhos",
+    "description": "A switch in the settings' screen Keyboard shortcuts: whether shortcuts that are a character alone (j, ?, g then h) act."
+  },
+  "settings.shortcuts.characters.about": {
+    "defaultMessage": "Desative se teclas como j ou g depois h agirem sem você querer, por exemplo com a entrada por voz. As setas, Enter e as teclas com Ctrl ou ⌘ continuam funcionando. Guardado só neste dispositivo, não na sua conta.",
+    "description": "The line under the switch Use character keys as shortcuts. Write \"g then h\" with the word that stands between two keys in the shortcuts dialog (shortcuts.then)."
   }
 }

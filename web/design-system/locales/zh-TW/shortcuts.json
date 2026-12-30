@@ -22,5 +22,13 @@
   "shortcuts.then": {
     "defaultMessage": "然後",
     "description": "The word between two keys pressed one after the other (g then h), in the keyboard shortcuts dialog."
+  },
+  "shortcuts.characters": {
+    "defaultMessage": "將字元鍵用作快速鍵",
+    "description": "A switch at the top of the keyboard shortcuts dialog: whether shortcuts that are a character alone (j, ?, g then h) act."
+  },
+  "shortcuts.characters_about": {
+    "defaultMessage": "如果 j 或 g 然後 h 等按鍵在你無意時觸發（例如使用語音輸入時），請關閉此項。方向鍵、Enter 以及與 Ctrl 或 ⌘ 組合的按鍵仍然可用。只保存在這台裝置上，不會隨帳號保存。",
+    "description": "The line under the switch Use character keys as shortcuts in the keyboard shortcuts dialog. The same text as settings.shortcuts.characters.about."
   }
 }

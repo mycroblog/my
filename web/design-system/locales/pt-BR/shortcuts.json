@@ -22,5 +22,13 @@
   "shortcuts.then": {
     "defaultMessage": "depois",
     "description": "The word between two keys pressed one after the other (g then h), in the keyboard shortcuts dialog."
+  },
+  "shortcuts.characters": {
+    "defaultMessage": "Usar teclas de caracteres como atalhos",
+    "description": "A switch at the top of the keyboard shortcuts dialog: whether shortcuts that are a character alone (j, ?, g then h) act."
+  },
+  "shortcuts.characters_about": {
+    "defaultMessage": "Desative se teclas como j ou g depois h agirem sem você querer, por exemplo com a entrada por voz. As setas, Enter e as teclas com Ctrl ou ⌘ continuam funcionando. Guardado só neste dispositivo, não na sua conta.",
+    "description": "The line under the switch Use character keys as shortcuts in the keyboard shortcuts dialog. The same text as settings.shortcuts.characters.about."
   }
 }

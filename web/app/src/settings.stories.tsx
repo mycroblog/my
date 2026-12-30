@@ -79,3 +79,5 @@ export const NavigationOrder: Story = { parameters: screen({ at: `${display}/nav
 export const SigningOut: Story = { parameters: screen({ at: `${menu}?sign_out=true` }) };
 /** An address under /settings that names no entry. */
 export const Unknown: Story = { parameters: screen({ at: "/settings/nothing" }) };
+/** The keyboard shortcuts: whether those that are characters act on this device. */
+export const Shortcuts: Story = { parameters: screen({ at: "/settings/shortcuts" }) };

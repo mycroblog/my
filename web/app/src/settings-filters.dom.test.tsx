@@ -45,6 +45,7 @@ const beside = () =>
 const besideFilters = (at: string) => [
   ["Profile and privacy", "/settings/profile", null],
   ["Display and posting", "/settings/display", null],
+  ["Keyboard shortcuts", "/settings/shortcuts", null],
   ["Notifications", "/settings/notifications", null],
   ["Voice chats you hosted", "/settings/voice", null],
   ["Event reminders", "/settings/events", null],

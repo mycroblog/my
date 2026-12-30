@@ -5,8 +5,9 @@
 // newest, `j` enters the timeline, `j` and `k` move through the rows of a list, and
 // `g` with a letter goes to a screen. What each key of a post does is post-keys.dom.test.tsx's.
 
-import { expect, test } from "bun:test";
+import { expect, onTestFinished, test } from "bun:test";
 import { fakeOrigin } from "@my/e2e/fake";
+import { keepCharacterKeys } from "@my/platform";
 import { screen, waitFor, within } from "@testing-library/react";
 import { main, renderApp } from "./test/app";
 import { feedOf } from "./test/posts";
@@ -181,4 +182,59 @@ test("j and k move through the settings' menu", async () => {
   expect(app.focused()).toBe(links[1] ?? null);
   await app.user.keyboard("k");
   expect(app.focused()).toBe(links[0] ?? null);
+});
+
+/** Puts the character keys back on as the test ends: the choice is the device's. */
+const forgetsTheChoice = () => {
+  onTestFinished(() => {
+    keepCharacterKeys(true);
+  });
+};
+
+test("the settings turn the character keys off: none acts, a sequence neither, and the arrow keys still do", async () => {
+  forgetsTheChoice();
+  const app = await renderApp("/settings/shortcuts");
+  await app.user.click(await main().findByRole("switch", { name: "Use character keys as shortcuts" }));
+
+  await app.navigate("/home");
+  const posts = within(await feedOf("Home timeline")).getAllByRole("article");
+  await app.user.keyboard("jn?gl");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(posts.some((post) => post === app.focused())).toBe(false);
+  expect(app.path()).toBe("/home");
+
+  posts[0]?.focus();
+  await app.user.keyboard("{ArrowDown}");
+  expect(app.focused()).toBe(posts[1] ?? null);
+});
+
+test("a visitor turns them off in the list of shortcuts, which then lists the keys left, and on again", async () => {
+  forgetsTheChoice();
+  const app = await renderApp("/about", { visitor: true });
+  const open = async () => {
+    await app.user.click(await screen.findByRole("button", { name: "Keyboard shortcuts" }));
+    return within(await screen.findByRole("dialog", { name: "Keyboard shortcuts" }));
+  };
+  const list = await open();
+  expect(list.getByText("Local")).not.toBeNull();
+
+  await app.user.click(list.getByRole("switch", { name: "Use character keys as shortcuts" }));
+  expect(list.queryByText("Local")).toBeNull();
+  await app.user.keyboard("{Escape}");
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  await app.user.keyboard("gl");
+  expect(app.path()).toBe("/about");
+
+  const again = await open();
+  await app.user.click(again.getByRole("switch", { name: "Use character keys as shortcuts" }));
+  await app.user.keyboard("{Escape}");
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  await app.user.keyboard("gl");
+  await waitFor(() => {
+    expect(app.path()).toBe("/local");
+  });
 });

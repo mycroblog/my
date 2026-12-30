@@ -11,6 +11,7 @@ import {
   type KeyPress,
   type Place,
   type Scope,
+  withoutCharacters,
 } from "./keys";
 
 const keymap = {
@@ -329,6 +330,22 @@ describe("a sequence of two keys", () => {
     expect(groups.map((g) => [g.label, g.current, g.actions.map((a) => a.label)])).toEqual([
       ["Go to a screen", false, ["Home"]],
     ]);
+  });
+});
+
+test("without the characters, the arrow keys, Enter and the chords with a modifier stay", () => {
+  expect(
+    withoutCharacters({
+      "shortcuts.help": { keys: ["?"] },
+      "go.home": { keys: ["g h"] },
+      "timeline.next": { keys: ["j", "Shift+J", "ArrowDown"] },
+      "post.open": { keys: ["o", "Enter", "Mod+O"], inFields: true },
+    }),
+  ).toEqual({
+    "shortcuts.help": { keys: [] },
+    "go.home": { keys: [] },
+    "timeline.next": { keys: ["ArrowDown"] },
+    "post.open": { keys: ["Enter", "Mod+O"], inFields: true },
   });
 });
 

@@ -22,5 +22,13 @@
   "shortcuts.then": {
     "defaultMessage": "then",
     "description": "The word between two keys pressed one after the other (g then h), in the keyboard shortcuts dialog."
+  },
+  "shortcuts.characters": {
+    "defaultMessage": "Use character keys as shortcuts",
+    "description": "A switch at the top of the keyboard shortcuts dialog: whether shortcuts that are a character alone (j, ?, g then h) act."
+  },
+  "shortcuts.characters_about": {
+    "defaultMessage": "Turn this off if keys such as j or g then h act when you do not mean them to, for example with voice input. Arrow keys, Enter and keys pressed with Ctrl or ⌘ still work. Kept on this device only, not with your account.",
+    "description": "The line under the switch Use character keys as shortcuts in the keyboard shortcuts dialog. The same text as settings.shortcuts.characters.about."
   }
 }

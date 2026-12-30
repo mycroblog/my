@@ -159,6 +159,12 @@ const declared = [
     load: loadDisplaySettings,
   },
   {
+    path: "shortcuts",
+    group: "general",
+    icon: "shortcuts",
+    name: "settings.entry.shortcuts",
+  },
+  {
     path: "notifications",
     group: "general",
     icon: "notifications",

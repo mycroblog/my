@@ -20,6 +20,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -34,6 +35,7 @@ import {
   Shortcuts,
   spelled,
   stepsOf,
+  withoutCharacters,
   type Keymap,
   type Listed,
   type ListedGroup,
@@ -45,6 +47,7 @@ import { Row, Stack } from "./layout";
 import { timePress } from "./measure";
 import { stringsIn, useReader } from "./locale";
 import { ModalLayer, ModalPresence } from "./modal";
+import { Switch } from "./switch";
 
 /** The action that opens the list of shortcuts; the keymap gives its key ("?"). */
 export const helpAction = "shortcuts.help";
@@ -68,18 +71,40 @@ function placeOf(target: EventTarget | null): Place<Element> {
   return { path, inField: el !== null && isTextField(el), overlaid: layer !== null };
 }
 
+/** Whether the keys that are characters alone act (`withoutCharacters`), and what changes it. */
+export type CharacterKeys = { on: boolean; onChange: (on: boolean) => void };
+
 /**
  * Holds the keymap and the declared actions, runs the action of a key press, and shows the help. `keymap` is the
- * app's and is read once; a chord the browser keeps for itself throws. `mac` names the keys as on macOS (⌘): the app
- * passes what @my/platform says of the reader's keyboard.
+ * app's; a chord the browser keeps for itself throws. `mac` names the keys as on macOS (⌘): the app passes what
+ * @my/platform says of the reader's keyboard. With `characters`, the reader turns the keys that are characters on and
+ * off in the help too, where a reader without an account finds it.
  */
-export function ShortcutProvider({ keymap, mac, children }: { keymap: Keymap; mac: boolean; children: ReactNode }) {
-  const [store] = useState(() => new Shortcuts<Element>(keymap, mac));
+export function ShortcutProvider({
+  keymap,
+  mac,
+  characters,
+  children,
+}: {
+  keymap: Keymap;
+  mac: boolean;
+  characters?: CharacterKeys | undefined;
+  children: ReactNode;
+}) {
+  const typed = characters?.on ?? true;
+  // Another keymap is another store, in which the parts declare their actions again.
+  const store = useMemo(
+    () => new Shortcuts<Element>(typed ? keymap : withoutCharacters(keymap), mac),
+    [keymap, typed, mac],
+  );
+  // Where the focus was as the help opened, whose keys it lists first.
+  const from = useRef<readonly Element[]>([]);
   const [shown, setShown] = useState<ReturnType<Shortcuts<Element>["list"]> | null>(null);
   const { t } = stringsIn(useReader(undefined).lang);
   const label = t("shortcuts.help");
   const showHelp = useCallback(() => {
-    setShown(store.list(placeOf(document.activeElement).path));
+    from.current = placeOf(document.activeElement).path;
+    setShown(store.list(from.current));
   }, [store]);
   useEffect(
     () =>
@@ -92,6 +117,10 @@ export function ShortcutProvider({ keymap, mac, children }: { keymap: Keymap; ma
       }),
     [store, label, showHelp],
   );
+  // The help open as the keymap changes shows the new one, once the parts declared their actions in it.
+  useEffect(() => {
+    setShown((now) => (now === null ? null : store.list(from.current)));
+  }, [store]);
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!e.defaultPrevented && store.press(e, placeOf(e.target))) e.preventDefault();
@@ -114,7 +143,7 @@ export function ShortcutProvider({ keymap, mac, children }: { keymap: Keymap; ma
             place="center"
             panelClassName={help().modal()}
           >
-            <ShortcutList screen={shown.screen} groups={shown.groups} mac={store.mac} />
+            <ShortcutList screen={shown.screen} groups={shown.groups} mac={store.mac} characters={characters} />
           </ModalLayer>
         )}
       </ModalPresence>
@@ -219,6 +248,7 @@ export function LinkAction({
 const help = tv({
   slots: {
     modal: "rounded-overlay bg-surface p-dialog font-sans text-body text-text shadow-overlay outline-hidden",
+    scroll: "px-screen-row-inline",
     title: "text-title",
     caption: "text-caption font-strong text-muted-text",
     current: "rounded-control bg-surface-raised px-kbd-inline font-label text-text",
@@ -279,23 +309,37 @@ function Group({
 
 /**
  * The help: a dialog titled with what it lists, the screen's actions, then a section per group of focus actions (the
- * group focus is in now first, marked), and a button that closes it, as do Escape and a press outside.
+ * group focus is in now first, marked), and a button that closes it, as do Escape and a press outside. With
+ * `characters`, the switch of the keys that are characters stands under them.
  */
 export function ShortcutList({
   screen,
   groups,
   mac,
+  characters,
 }: {
   screen: readonly Listed[];
   groups: readonly ListedGroup[];
   mac: boolean;
+  characters?: CharacterKeys | undefined;
 }) {
   const s = help();
   const { lang, direction } = useReader(undefined);
   const { t } = stringsIn(lang);
   return (
     <Dialog className="outline-hidden">
-      <Stack gap="dialog-gap" scroll="y" max="viewport-dialog" lang={lang} dir={direction}>
+      {/* It reaches into the dialog's padding, so that the ring of a control at its edge is not cut, and is
+          the anchor of what it holds, so that the switch's unseen input scrolls into view as it takes the focus. */}
+      <Stack
+        anchor
+        gap="dialog-gap"
+        scroll="y"
+        max="viewport-dialog"
+        bleedInline="screen-row-inline"
+        className={s.scroll()}
+        lang={lang}
+        dir={direction}
+      >
         <Row align="center" justify="between" gap="dialog-gap">
           <Heading slot="title" className={s.title()}>
             {t("shortcuts.title")}
@@ -315,6 +359,15 @@ export function ShortcutList({
             mac={mac}
           />
         ))}
+        {characters !== undefined && (
+          <Switch
+            label={t("shortcuts.characters")}
+            description={t("shortcuts.characters_about")}
+            isSelected={characters.on}
+            onChange={characters.onChange}
+            save={null}
+          />
+        )}
       </Stack>
     </Dialog>
   );
