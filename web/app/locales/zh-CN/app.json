@@ -858,5 +858,9 @@
   "app.newest": {
     "defaultMessage": "转到最新",
     "description": "The keyboard shortcut that shows the newest of the current screen (a timeline, the notifications) and scrolls to its top, as the keyboard shortcuts dialog lists it."
+  },
+  "app.enter_timeline": {
+    "defaultMessage": "转到显示中的第一条帖子",
+    "description": "The keyboard shortcut that moves the focus from outside the posts to the first post the screen shows, as the keyboard shortcuts dialog lists it."
   }
 }

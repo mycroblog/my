@@ -3,8 +3,9 @@
 // A feed (ADR-0110 §10, the WAI-ARIA feed pattern): entries (entry.tsx) one under another, a space apart, on the page's
 // one surface. It carries role="feed" and aria-busy, and each entry its aria-posinset and aria-setsize (FeedItem).
 // Page Down and Page Up move the focus to the next and the previous entry. Whenever the keyboard brings the focus to
-// an entry (those keys, Tab, or a shortcut through `moveFeedFocus`), the page scrolls that entry to the top of the
-// view: a click does not. The scroll keeps the entry's scroll margin (--feed-scroll-margin, and under what is held at
+// an entry (those keys, Tab, or a shortcut through `moveFeedFocus` or `enterFeed`), the page scrolls that entry to the
+// top of the view: a click does not, nor does a focus given back to it (by a composer or a menu that closed, or a
+// window shown again), which leaves the page where the reader left it. The scroll keeps the entry's scroll margin (--feed-scroll-margin, and under what is held at
 // the column's head its height, `--shell-head`) and the scroller's scroll-padding-top, which the shell sets to the
 // height of a sticky header; with reduced motion it jumps instead of gliding. Near its end it asks for more (onNearEnd). It is the `ActionScope` of the focus actions declared inside
 // it (the next and the previous post), which act while focus is on an entry or inside one.
@@ -33,7 +34,7 @@ import {
 import { tv } from "tailwind-variants/lite";
 import { ButtonBase } from "./button";
 import { Box, Layers, Stack } from "./layout";
-import { anchoring, scrollerOf, scrollToTop, viewTopOf, watchViewStart, type Anchoring } from "./scroll";
+import { anchoring, firstInView, scrollerOf, scrollToTop, viewTopOf, watchViewStart, type Anchoring } from "./scroll";
 import { FeedPull, useFeedPulls } from "./pull";
 import { motionReduced } from "./reduced-motion";
 import { focusFrameHeading } from "./shell";
@@ -74,11 +75,59 @@ function scrollEntryToTop(entry: Element, jump = false): void {
 // instead of piling up moves the screen never shows.
 const movedThisFrame = new WeakSet<Element>();
 
+// When a feed last brought an entry to the top: until its glide has ended, or the reader scrolls by hand, the entry
+// may still be out of view.
+const broughtAt = new WeakMap<Element, number>();
+// What scrolls a page by hand, and ends a glide.
+const handScrolls = ["wheel", "touchmove"] as const;
+/** The longest a glide takes, in ms. */
+const glideTime = 1000;
+
+/** Focuses `entry` of `feed` and brings it to the top of the view. */
+function bring(feed: Element, entry: HTMLElement, jump = false): void {
+  entry.focus({ preventScroll: true });
+  broughtAt.set(feed, performance.now());
+  scrollEntryToTop(entry, jump);
+}
+
+/** Whether the reader scrolled `entry` of `feed` out of view since the feed brought one to the top. */
+function leftBehind(feed: Element, entry: Element): boolean {
+  if (performance.now() - (broughtAt.get(feed) ?? -glideTime) < glideTime) return false;
+  const { top, bottom, height } = entry.getBoundingClientRect();
+  const scroller = scrollerOf(feed);
+  const end =
+    scroller === entry.ownerDocument.scrollingElement ? scroller.clientHeight : scroller.getBoundingClientRect().bottom;
+  return height > 0 && (bottom <= viewTopOf(scroller) || top >= end);
+}
+
+/**
+ * The entry of `entries` a reader who looks at the page starts from: the first that starts in the view of their feed
+ * or after it, else, inside the last one, that one.
+ */
+function entryInView(feed: Element, entries: readonly HTMLElement[]): HTMLElement | undefined {
+  const viewTop = viewTopOf(scrollerOf(feed));
+  // An entry at the top of the view may stand a fraction of a pixel over it.
+  return entries.find((el) => el.getBoundingClientRect().top >= viewTop - 1) ?? firstInView(entries, viewTop)?.element;
+}
+
+/**
+ * Moves the focus from outside the posts into the first feed of the screen (`main`) of `doc`, to the first entry in
+ * view, and brings it to the top; whether there was one.
+ */
+export function enterFeed(doc: Document): boolean {
+  const feed = (doc.querySelector("main") ?? doc).querySelector('[role="feed"]');
+  const entry = feed ? entryInView(feed, entriesOf(feed)) : undefined;
+  if (!feed || !entry) return false;
+  bring(feed, entry);
+  return true;
+}
+
 /**
  * Moves the focus from `from` (an entry of a feed, or something inside one) to the entry `step` after it (1) or
  * before it (-1), and scrolls that entry to the top of the view: gliding for a single press, jumping while the key is
  * held (`repeat`), since each glide would cancel the one before and the screen would stand still. From inside the feed
- * but outside any entry, it moves to the first entry (1) or the last (-1). It moves at most once a frame; a press
+ * but outside any entry, it moves to the first entry (1) or the last (-1); from an entry the reader scrolled out of
+ * view, to the first entry in view. It moves at most once a frame; a press
  * within the same frame is taken without a move. It returns whether it took the press: not past either end, nor
  * outside a feed.
  */
@@ -88,7 +137,8 @@ export function moveFeedFocus(from: Element | null, step: 1 | -1, { repeat = fal
   const entries = entriesOf(feed);
   const current = from.closest<HTMLElement>(entrySelector);
   const i = current ? entries.indexOf(current) : -1;
-  const to = i < 0 ? (step > 0 ? entries[0] : entries.at(-1)) : entries[i + step];
+  const next = i < 0 ? (step > 0 ? entries[0] : entries.at(-1)) : entries[i + step];
+  const to = current && i >= 0 && leftBehind(feed, current) ? entryInView(feed, entries) : next;
   if (!to) return false;
   if (movedThisFrame.has(feed)) return true;
   const view = feed.ownerDocument.defaultView;
@@ -98,23 +148,24 @@ export function moveFeedFocus(from: Element | null, step: 1 | -1, { repeat = fal
       movedThisFrame.delete(feed);
     });
   }
-  to.focus({ preventScroll: true });
-  scrollEntryToTop(to, repeat);
+  bring(feed, to, repeat);
   return true;
 }
 
 /**
  * Moves the focus to the first entry of the page's feeds that starts under `held` (what is held over the view's
- * start: a composer kept on the screen); whether there was one. Its feed brings it to the top of the view, as every
- * entry the keyboard focuses.
+ * start: a composer kept on the screen), and brings it to the top of the view, as every entry the keyboard focuses;
+ * whether there was one.
  */
 export function focusEntryUnder(held: Element): boolean {
   const edge = held.getBoundingClientRect().bottom;
   const entry = Array.from(held.ownerDocument.querySelectorAll<HTMLElement>(entrySelector)).find(
     (el) => el.getBoundingClientRect().top >= edge,
   );
-  entry?.focus({ preventScroll: true });
-  return entry !== undefined;
+  if (entry === undefined) return false;
+  entry.focus({ preventScroll: true });
+  if (entry.matches(":focus-visible")) scrollEntryToTop(entry);
+  return true;
 }
 
 const keySteps: Readonly<Record<string, 1 | -1>> = { PageDown: 1, PageUp: -1 };
@@ -133,11 +184,28 @@ function onFeedKeyDown(
   if (moveFeedFocus(target, step, { repeat: e.repeat === true })) e.preventDefault();
 }
 
-/** Scrolls an entry the keyboard focused (Tab, a shortcut) to the top; an entry focused by a click stays put. */
+// Whether Tab is moving the focus: from its keydown until the browser has done what the key does.
+let tabbing = false;
+
+/** Hears Tab go down anywhere on the page, before the focus moves. */
+function onPageKeyDown(e: globalThis.KeyboardEvent): void {
+  if (e.key !== "Tab") return;
+  tabbing = true;
+  setTimeout(() => {
+    tabbing = false;
+  });
+}
+
+/**
+ * Scrolls an entry Tab focused to the top. An entry focused by a click stays put, and so does one the focus is given
+ * back to; what moves the focus by a key of the feed scrolls by itself (`bring`).
+ */
 function onFeedFocus(e: { target: Element; currentTarget: Element }): void {
   const { target, currentTarget } = e;
   if (!target.matches(entrySelector) || target.parentElement?.closest('[role="feed"]') !== currentTarget) return;
-  if (target.matches(":focus-visible")) scrollEntryToTop(target);
+  if (!tabbing) return;
+  broughtAt.set(currentTarget, performance.now());
+  scrollEntryToTop(target);
 }
 
 // The list, the mark at its top and the new entries' button share the first row of the grid, so that neither the
@@ -403,6 +471,21 @@ export function Feed({
     goToTop();
     return true;
   });
+  useEffect(() => {
+    // Each feed hears it by a listener of its own, so that one that goes leaves the others'.
+    const hear = (e: globalThis.KeyboardEvent) => {
+      onPageKeyDown(e);
+    };
+    const scrolledByHand = () => {
+      if (list.current) broughtAt.delete(list.current);
+    };
+    document.addEventListener("keydown", hear, true);
+    for (const type of handScrolls) document.addEventListener(type, scrolledByHand, { passive: true });
+    return () => {
+      document.removeEventListener("keydown", hear, true);
+      for (const type of handScrolls) document.removeEventListener(type, scrolledByHand);
+    };
+  }, []);
   useEffect(() => {
     const show = () => showOwnNewest();
     toNewest.add(show);

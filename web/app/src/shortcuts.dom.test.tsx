@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The app's own shortcuts on its screens (#4340, #4341): the list opens from the column beside the main one, where a
+// The app's own shortcuts on its screens (#4340, #4341, #4347): the list opens from the column beside the main one, where a
 // reader who knows no key finds it, never from the menu, and it holds the keys of the app's keymap; `.` shows the
-// newest. What each key of a post does is post-keys.dom.test.tsx's.
+// newest, and `j` enters the timeline. What each key of a post does is post-keys.dom.test.tsx's.
 
 import { expect, test } from "bun:test";
 import { screen, within } from "@testing-library/react";
@@ -54,4 +54,19 @@ test(". moves the focus from a post to the screen's heading, at its newest", asy
   await app.user.keyboard(".");
 
   expect(app.focused()).toBe(main().getByRole("heading", { level: 1, name: "Home" }));
+});
+
+test("j enters the timeline from the screen's heading, then moves on; the arrow keys outside it are the page's", async () => {
+  const app = await renderApp("/home");
+  const posts = within(await feedOf("Home timeline")).getAllByRole("article");
+
+  await app.user.keyboard("{ArrowDown}");
+  expect(posts.some((post) => post === app.focused())).toBe(false);
+
+  await app.user.keyboard("j");
+  expect(app.focused()).toBe(posts[0] ?? null);
+
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await app.user.keyboard("j");
+  expect(app.focused()).toBe(posts[1] ?? null);
 });

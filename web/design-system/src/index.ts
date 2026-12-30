@@ -115,7 +115,16 @@ export {
   type EntryProps,
   type StampProps,
 } from "./entry";
-export { Feed, FeedItem, FeedNotice, moveFeedFocus, showNewest, type FeedProps, type NewItems } from "./feed";
+export {
+  enterFeed,
+  Feed,
+  FeedItem,
+  FeedNotice,
+  moveFeedFocus,
+  showNewest,
+  type FeedProps,
+  type NewItems,
+} from "./feed";
 export { FeedPulls } from "./pull";
 export { Faces, type FacesProps } from "./faces";
 export {
