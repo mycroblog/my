@@ -15,7 +15,6 @@ import (
 
 	"github.com/rivo/uniseg"
 
-	appaccount "github.com/mycroblog/my/internal/app/account"
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/domain/account"
 	"github.com/mycroblog/my/internal/domain/content"
@@ -203,7 +202,7 @@ func (h *Handler) renderProfile(ctx context.Context, p appcontent.ProfilePreview
 	if prof := p.Actor.Profile; prof != nil {
 		meta.Description = description(plainText(prof.NoteHTML))
 		for _, f := range prof.Fields {
-			meta.Me = append(meta.Me, appaccount.ProfileLinks(f.ValueHTML)...)
+			meta.Me = append(meta.Me, appcontent.ProfileLinks(f.ValueHTML)...)
 		}
 	}
 	img, err := h.profileImage(ctx, lang, p, nil)

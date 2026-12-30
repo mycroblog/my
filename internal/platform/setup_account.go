@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/mycroblog/my/internal/app/account"
+	"github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/federation"
 	"github.com/mycroblog/my/internal/app/moderation"
 	"github.com/mycroblog/my/internal/app/queue"
@@ -85,6 +86,7 @@ func (a *App) setUpLinkVerifier(cfg *config.Config, repo account.Repository, out
 	v := account.NewLinkVerifier(account.LinkVerifierDeps{
 		UnitOfWork: a.UnitOfWork, Repository: repo, Accounts: a.Accounts, HTTP: a.HTTPClient, Clock: a.Clock, Logger: a.Logger,
 		Outbox: outbox, Jobs: a.Jobs, ProfileHosts: hosts, LocalHosts: localHosts(cfg),
+		FieldLink: content.FieldLink, HasMeLink: content.HasMeLink,
 		Refused: linkCardDomains{a}.FederationSuspended,
 	})
 	v.RegisterProjectors(a.Projectors)

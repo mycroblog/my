@@ -16,9 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"golang.org/x/net/html"
-	"golang.org/x/net/html/charset"
-
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/app/uow"
@@ -69,69 +66,6 @@ type LinkVerificationRepository interface {
 	DeleteLinkVerificationsExcept(ctx context.Context, tx uow.Tx, accountID string, urls []string) error
 }
 
-// ProfileLinks returns the addresses of the web pages that the HTML of a profile field links to,
-// in order: its links without those of mentions and hashtags.
-func ProfileLinks(valueHTML string) []string {
-	links, _ := parseFieldLinks(valueHTML)
-	return links
-}
-
-// FieldLink returns the link of a profile field that can be verified: the only thing in its value,
-// over https and without credentials, which could pass for another host; "" for any other value.
-func FieldLink(valueHTML string) string {
-	links, alone := parseFieldLinks(valueHTML)
-	if len(links) != 1 || !alone {
-		return ""
-	}
-	u, err := url.Parse(links[0])
-	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
-		return ""
-	}
-	return links[0]
-}
-
-// parseFieldLinks returns the web links of valueHTML, and whether there is no text outside them.
-func parseFieldLinks(valueHTML string) (links []string, alone bool) {
-	alone = true
-	inLink := false
-	z := html.NewTokenizer(strings.NewReader(valueHTML))
-	for {
-		switch z.Next() {
-		case html.ErrorToken:
-			return links, alone
-		case html.TextToken:
-			if !inLink && strings.TrimSpace(string(z.Text())) != "" {
-				alone = false
-			}
-		case html.EndTagToken:
-			if name, _ := z.TagName(); string(name) == "a" {
-				inLink = false
-			}
-		case html.StartTagToken:
-			t := z.Token()
-			if t.Data != "a" {
-				continue
-			}
-			classes := strings.Fields(attr(t, "class"))
-			href := attr(t, "href")
-			if slices.Contains(classes, "mention") || slices.Contains(classes, "hashtag") || href == "" {
-				continue
-			}
-			inLink = true
-			links = append(links, href)
-		}
-	}
-}
-
-func attr(t html.Token, name string) string {
-	for _, a := range t.Attr {
-		if a.Key == name {
-			return a.Val
-		}
-	}
-	return ""
-}
-
 // VerifiedLinks returns since when the links of the fields of accounts are verified, by account ID
 // and link; a link that is not verified has no entry. A nil tx reads outside any transaction.
 func (s *Service) VerifiedLinks(ctx context.Context, tx uow.Tx, accountIDs []string) (map[string]map[string]time.Time, error) {
@@ -170,6 +104,11 @@ type LinkVerifierDeps struct {
 	// LocalHosts are the hosts of this server, lowercase and without a port, whose pages are never
 	// checked: a profile page links its own fields with rel="me".
 	LocalHosts []string
+	// FieldLink returns the link of a profile field that can be verified, "" for none, and HasMeLink
+	// reports whether the page r, of a Content-Type, has a link with rel="me" whose href matches
+	// (the content module).
+	FieldLink func(valueHTML string) string
+	HasMeLink func(r io.Reader, contentType string, matches func(href string) bool) (bool, error)
 	// Refused reports whether nothing may be fetched from a host.
 	Refused func(ctx context.Context, host string) (bool, error)
 }
@@ -229,7 +168,7 @@ func (l *LinkVerifier) RegisterJobs(reg *queue.JobHandlerRegistry, sched *queue.
 func (l *LinkVerifier) links(rev account.ProfileRevision) []string {
 	var out []string
 	for _, f := range rev.Fields {
-		link := FieldLink(f.ValueHTML)
+		link := l.d.FieldLink(f.ValueHTML)
 		if link == "" || slices.Contains(out, link) {
 			continue
 		}
@@ -398,11 +337,7 @@ func (l *LinkVerifier) linksBack(ctx context.Context, link string, a Actor) (boo
 	if err != nil {
 		return false, nil
 	}
-	body, err := charset.NewReader(res.Body, contentType)
-	if err != nil {
-		return false, &pageUnreadError{err}
-	}
-	found, err := hasMeLink(body, func(href string) bool {
+	found, err := l.d.HasMeLink(res.Body, contentType, func(href string) bool {
 		to, err := base.Parse(strings.TrimSpace(href))
 		return err == nil && l.isProfile(to, a)
 	})
@@ -430,29 +365,6 @@ func (l *LinkVerifier) isProfile(u *url.URL, a Actor) bool {
 	name, domain, qualified := strings.Cut(strings.TrimSuffix(strings.TrimPrefix(u.Path, "/@"), "/"), "@")
 	return strings.HasPrefix(u.Path, "/@") && strings.EqualFold(name, a.Local.Username) &&
 		(!qualified || slices.Contains(l.d.LocalHosts, strings.ToLower(domain)))
-}
-
-// hasMeLink reports whether the HTML of r has an <a> or a <link> with rel="me" whose href matches. It
-// fails with the error that ended the page early, when no link was found before.
-func hasMeLink(r io.Reader, matches func(href string) bool) (bool, error) {
-	z := html.NewTokenizer(r)
-	for {
-		switch z.Next() {
-		case html.ErrorToken:
-			if err := z.Err(); !errors.Is(err, io.EOF) {
-				return false, err
-			}
-			return false, nil
-		case html.StartTagToken, html.SelfClosingTagToken:
-			t := z.Token()
-			if t.Data != "a" && t.Data != "link" {
-				continue
-			}
-			if slices.Contains(strings.Fields(strings.ToLower(attr(t, "rel"))), "me") && matches(attr(t, "href")) {
-				return true, nil
-			}
-		}
-	}
 }
 
 // handleRecheck walks the local accounts and enqueues the check of those with a link that is due.

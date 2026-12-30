@@ -146,7 +146,7 @@ func (s *Server) readAccountPartsWith(ctx context.Context, reads presentReads, a
 			}
 			emojis = append(emojis, p.EmojiIDs...)
 			if a.Local != nil && !slices.Contains(linking, a.Account.ID) &&
-				slices.ContainsFunc(p.Fields, func(f account.ProfileField) bool { return appaccount.FieldLink(f.ValueHTML) != "" }) {
+				slices.ContainsFunc(p.Fields, func(f account.ProfileField) bool { return appcontent.FieldLink(f.ValueHTML) != "" }) {
 				linking = append(linking, a.Account.ID)
 			}
 		}
@@ -217,7 +217,7 @@ func (s *Server) newAccount(a appaccount.Actor, parts accountParts) Account {
 		out.DisplayName, out.Note, out.Locked, out.Bot = p.DisplayName, p.NoteHTML, p.Locked, p.Bot
 		for _, f := range p.Fields {
 			field := ProfileField{Name: f.Name, Value: f.ValueHTML}
-			if at, ok := parts.verified[a.Account.ID][appaccount.FieldLink(f.ValueHTML)]; ok {
+			if at, ok := parts.verified[a.Account.ID][appcontent.FieldLink(f.ValueHTML)]; ok {
 				field.VerifiedAt = &at
 			}
 			out.Fields = append(out.Fields, field)

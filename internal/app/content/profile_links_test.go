@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-package account_test
+package content_test
 
 import (
 	"testing"
 
-	"github.com/mycroblog/my/internal/app/account"
+	"github.com/mycroblog/my/internal/app/content"
 )
 
 func TestFieldLink(t *testing.T) {
@@ -19,7 +19,7 @@ func TestFieldLink(t *testing.T) {
 		`<p>she/her</p>`: "",
 		``:               "",
 	} {
-		if got := account.FieldLink(value); got != want {
+		if got := content.FieldLink(value); got != want {
 			t.Errorf("FieldLink(%s) = %q, want %q", value, got, want)
 		}
 	}

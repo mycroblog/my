@@ -15,6 +15,7 @@ import (
 	"time"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
+	appcontent "github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/domain/account"
@@ -90,6 +91,7 @@ func newLinkEnv(t *testing.T, e *AccountEnv) *linkEnv {
 	v := appaccount.NewLinkVerifier(appaccount.LinkVerifierDeps{
 		UnitOfWork: e.H.UnitOfWork, Repository: e.H.Accounts, Accounts: e.Accounts, HTTP: l.web, Clock: e.Clock, Logger: slog.New(slog.DiscardHandler),
 		Outbox: l.outbox, Jobs: recordedJobs{l.enqueued}, ProfileHosts: []string{testkit.ContractHost}, LocalHosts: []string{testkit.ContractHost},
+		FieldLink: appcontent.FieldLink, HasMeLink: appcontent.HasMeLink,
 		Refused: func(_ context.Context, host string) (bool, error) { return host == "suspended.example", nil },
 	})
 	v.RegisterProjectors(e.Projectors)
@@ -280,4 +282,15 @@ func accountVerifiesLinks(t *testing.T, e *AccountEnv) {
 	l.web.pages[site] = linkedPage{body: "moved"}
 	l.run(t, recheck(1)[0], 1)
 	l.want(t, "no longer links back")
+
+	// An empty page links to nothing.
+	e.Clock.Advance(appaccount.LinkRecheckAge)
+	l.web.pages[site] = linkedPage{body: meLink}
+	l.run(t, recheck(1)[0], 1)
+	e.Clock.Advance(appaccount.LinkRecheckAge)
+	l.web.pages[site] = linkedPage{}
+	if r := l.run(t, recheck(1)[0], 1); !r.IsDone() {
+		t.Errorf("the check of an empty page = %+v, want done", r)
+	}
+	l.want(t, "an empty page")
 }

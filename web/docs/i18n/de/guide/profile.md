@@ -20,7 +20,7 @@ Die eigenen Emojis dieses Servers funktionieren im Anzeigenamen, in der Bio und 
 
 Wenn der Inhalt eines Feldes genau eine Webadresse ist und die Seite dort auf dein Profil zurückverlinkt, steht unter dem Link „Verlinkt zurück auf dieses Profil“. Das zeigt, dass die Person, die die Seite verwaltet, dein Profil als ihres nennt, nicht, wer sie ist.
 
-1. Setze auf die Seite einen Link zu deinem Profil mit `rel="me"`: `<a rel="me" href="https://example.com/@you">Mein Profil</a>`, mit der Adresse deines eigenen Profils. `<link rel="me" href="...">` im Head der Seite geht auch.
+1. Setze auf die Seite einen Link zu deinem Profil mit `rel="me"`: `<a rel="me" href="https://example.com/@you">My profile</a>`, mit der Adresse deines eigenen Profils. `<link rel="me" href="...">` im Head der Seite geht auch.
 2. Gib die Adresse der Seite, beginnend mit `https://`, allein in den Inhalt eines Feldes ein und speichere. Stand sie schon dort, speichere dein Profil noch einmal.
 
 Der Server liest die Seite kurz nach dem Speichern und danach etwa einmal pro Woche. Die Markierung verschwindet, wenn die Seite nicht mehr zurückverlinkt. Links in den Profilen von Konten anderer Server werden hier nicht geprüft.
