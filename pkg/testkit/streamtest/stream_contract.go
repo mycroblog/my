@@ -229,7 +229,10 @@ func busCloses(t *testing.T, h StreamBus) {
 		t.Fatalf("Close: %v", err)
 	}
 	if h.Resources != nil {
-		if got := h.Resources(t); got != before+1 {
+		// A broker may let go of a closed listener a moment after Close returned: PostgreSQL lists
+		// the backend of a closed connection until its process has exited.
+		got := 0
+		if !testkit.Eventually(t, h.Timeout, func() bool { got = h.Resources(t); return got == before+1 }) {
 			t.Errorf("resources after Close = %d, want %d", got, before+1)
 		}
 	}

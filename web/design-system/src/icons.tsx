@@ -197,7 +197,10 @@ export const icons = {
   public: { off: IconWorld },
   unlisted: { off: IconMoon },
   followers: { off: IconLock },
-  direct: { off: IconAt },
+  // A letter, as the place of the direct messages is.
+  direct: { off: IconMail },
+  // Those a post mentions, as the audience of a reply, a boost or a quote.
+  mentioned: { off: IconAt },
   // Seen on this server alone: its community, not the world; on, where the reader is in the navigation.
   local: { off: IconBuildingCommunity, on: "tile" },
   bookmark: { off: IconBookmark, on: IconBookmarkFilled },
@@ -225,7 +228,7 @@ export const icons = {
   // The places of the navigation, on where the reader is, and the entry to write a post.
   home: { off: IconHome, on: IconHomeFilled },
   notifications: { off: IconBell, on: IconBellFilled },
-  // The direct messages, by conversation: a letter, apart from reply's bubble and from the visibility's @.
+  // The direct messages, by conversation: a letter, apart from reply's bubble.
   directMessages: { off: IconMail, on: IconMailFilled },
   search: { off: IconSearch, on: IconSearchFilled },
   profile: { off: IconUser, on: IconUserFilled },

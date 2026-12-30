@@ -29,7 +29,7 @@ export const visibilityIcon: Record<Visibility, IconName> = {
 const audienceIcon: Record<Audience, IconName> = {
   everyone: "public",
   followers: "followers",
-  mentioned: "direct",
+  mentioned: "mentioned",
   nobody: "profile",
 };
 const interactionIcon: Record<Interaction, IconName> = { reply: "reply", announce: "boost", quote: "quote" };

@@ -251,6 +251,16 @@ void test("the hero is the title, the tagline and the ways on, beside the produc
   assert.ok(elementsOf(pictureOf(section), tagged("article")).length >= 2);
 });
 
+void test("the hero's action below is the last of its ways on", async () => {
+  const below = { text: "Try it", href: "https://mycroblog.com/", primary: false };
+  const section = only(await renderHero("en", { ...hero, below }), "section");
+
+  assert.deepEqual(
+    links(section),
+    [...hero.actions, below].map(({ text, href }) => ({ text, href })),
+  );
+});
+
 /** The tiles under `heading` in `locale`: each one's name, its lines, and its pictures. */
 async function tiles(locale: string, heading: string) {
   const section = only(await renderTiles(locale, heading), "section");
