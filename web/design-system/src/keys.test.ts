@@ -94,6 +94,14 @@ describe("scopes", () => {
     expect(ran).toEqual([]);
   });
 
+  test("Enter runs an action of the focused element itself, and is the control's inside it", () => {
+    const keys = new Shortcuts<El>({ "post.open": { keys: ["o", "Enter"] } }, false);
+    keys.declare({ id: "post.open", label: "Open", scope: "focus", owner: () => post, run: () => undefined });
+    expect(keys.find(press("Enter"), at([post, body]))?.id).toBe("post.open");
+    expect(keys.find(press("Enter"), at([button, post, body]))).toBeUndefined();
+    expect(keys.find(press("o"), at([button, post, body]))?.id).toBe("post.open");
+  });
+
   test("an action declared twice acts once, by its latest declaration", () => {
     const { ran, declare, fire } = setup();
     declare("compose.open", "screen");

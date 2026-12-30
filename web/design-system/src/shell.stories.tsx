@@ -218,6 +218,7 @@ function Item({ place, at }: { place: Place; at: At }) {
 const footer = (
   <FrameFooter
     label="This server"
+    shortcuts="Keyboard shortcuts"
     links={[
       { href: "/about", label: "About", icon: "about" },
       { href: "/terms", label: "Terms", icon: "file" },

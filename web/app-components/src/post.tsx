@@ -11,7 +11,8 @@
 // translate line, and the actions (reply, boost with its menu of boost and quote, favourite, react, and more at the
 // end, whose menu holds Show thread, which opens the post's own page, but on that page, and edit, delete and redraft
 // on one's own post), whose keys
-// (post.reply, post.boost, post.favourite, post.more) act while focus is inside it. A screen may add a line of its own
+// (post.open, post.reply, post.boost, post.quote, post.favourite, post.react, post.bookmark, post.author, post.warning,
+// post.media, post.more) act while focus is inside it. A screen may add a line of its own
 // over it (`context`: pinned, or the heading of a thread's replies), lines under the reactions (`details`: a focused
 // post's date and counts), and a line after the actions (`after`: a thread's fold), inside its surface. Its author's name leads to their profile and its time to the post's own page (paths.ts), as a click or a tap on its text does
 // outside the text's links, wherever the time is its link (not on that page, where `details` says it). It shows its
@@ -45,6 +46,7 @@ import {
   EmojiPickerSheet,
   Entry,
   IconButton,
+  LinkAction,
   LinkCard,
   LivePart,
   MediaGrid,
@@ -886,6 +888,15 @@ function MoreItems({
 const keyOf = (r: PostReaction) =>
   r.shortcode === undefined ? r.name.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, "") : `:${r.shortcode}:`;
 
+/** How a key of the focused post is declared. */
+type Keyed = { scope: "focus"; label: string; groupLabel: string };
+
+/** An action a held key runs once, on its first press: one that answers a post, or turns something on and off. */
+const once =
+  (run: () => unknown) =>
+  ({ repeat }: { repeat: boolean }) =>
+    repeat ? undefined : run();
+
 /**
  * The react action: with a picker, it opens it (a popover beside the button, or a sheet on a phone, as the app says),
  * the reader's own reaction knocked out in it; picking an emoji reacts with it (moving the reader's reaction there, or
@@ -896,13 +907,29 @@ function ReactAction({
   t,
   act,
   picker,
+  keyed,
 }: {
   status: PostStatus;
   t: T;
   act: Act;
   picker: PostPicker | undefined;
+  /** How the key of the action is declared, for the label it is listed by. */
+  keyed: (label: string) => Keyed;
 }) {
   const [open, setOpen] = useState(picker?.defaultOpen ?? false);
+  // The key does what a press of the button does: it opens the picker, or asks the screen.
+  const keys = useAction(
+    "post.react",
+    once(() => {
+      if (picker === undefined) act({ type: "react", id: status.id });
+      else {
+        picker.preload?.();
+        picker.onOpen?.();
+        setOpen(true);
+      }
+    }),
+    keyed(t("post.react")),
+  );
   if (picker === undefined)
     return (
       <IconButton
@@ -911,6 +938,7 @@ function ReactAction({
         onPress={() => {
           act({ type: "react", id: status.id });
         }}
+        {...keys}
       />
     );
   const { sheet, title, closeLabel, preload, onOpen, defaultOpen: _, ...rest } = picker;
@@ -944,6 +972,7 @@ function ReactAction({
       onHoverStart={warm}
       onFocus={warm}
       onPressStart={warm}
+      {...keys}
       {...(sheet
         ? {
             onPress: () => {
@@ -991,6 +1020,8 @@ function Actions({
   authorMenu,
   authorSub,
   defaultMenuOpen,
+  onWarning,
+  onMedia,
 }: {
   status: PostStatus;
   own: boolean;
@@ -1003,8 +1034,12 @@ function Actions({
   authorMenu: ReactNode;
   authorSub: PostSubmenu | undefined;
   defaultMenuOpen: boolean;
+  /** Shows or folds what its content warning covers; none without a warning. */
+  onWarning: (() => void) | undefined;
+  /** Opens its media, or uncovers it first; none while there is no media in sight. */
+  onMedia: (() => void) | undefined;
 }) {
-  const on = (type: "reply" | "boost" | "quote" | "favourite" | "react") => () => {
+  const on = (type: "reply" | "boost" | "quote" | "favourite" | "bookmark") => () => {
     act({ type, id: status.id });
   };
   const boosted = status.boosted ?? false;
@@ -1019,12 +1054,19 @@ function Actions({
   const [moreOpen, setMoreOpen] = useState(defaultMenuOpen);
   // The author's submenu stands in the menu's place; one's own post has none.
   const sub = own ? undefined : authorSub;
-  // The keys of the focused post: reply, boost (or take it back) and favourite at once, and more opens its menu.
+  // The keys of the focused post: each does at once what its control or its menu's item does, and more opens the menu.
+  // A key whose action the post does not offer does nothing.
   // The help lists them once for every post, under the post's group.
-  const keyed = (label: string) => ({ scope: "focus" as const, label, groupLabel: t("post.shortcuts") });
-  const reply = useAction("post.reply", on("reply"), keyed(t("post.reply")));
-  const boost = useAction("post.boost", boosts ? on("boost") : () => false, keyed(t("post.boost")));
-  const favourite = useAction("post.favourite", on("favourite"), keyed(t("post.favourite")));
+  const groupLabel = t("post.shortcuts");
+  const keyed = (label: string): Keyed => ({ scope: "focus", label, groupLabel });
+  const none = () => false;
+  const reply = useAction("post.reply", once(on("reply")), keyed(t("post.reply")));
+  const boost = useAction("post.boost", boosts ? once(on("boost")) : none, keyed(t("post.boost")));
+  useAction("post.quote", boosts ? once(on("quote")) : none, keyed(t("post.quote")));
+  const favourite = useAction("post.favourite", once(on("favourite")), keyed(t("post.favourite")));
+  useAction("post.bookmark", isBoardPost(status) ? none : once(on("bookmark")), keyed(t("post.bookmark")));
+  useAction("post.warning", onWarning === undefined ? none : once(onWarning), keyed(t("post.warning_shortcut")));
+  useAction("post.media", onMedia === undefined ? none : once(onMedia), keyed(t("post.media_shortcut")));
   const more = useAction(
     "post.more",
     () => {
@@ -1096,7 +1138,14 @@ function Actions({
         onPress={on("favourite")}
         {...favourite}
       />
-      <ReactAction status={status} t={t} act={act} picker={picker} />
+      <ReactAction status={status} t={t} act={act} picker={picker} keyed={keyed} />
+      <LinkAction id="post.open" href={page} label={t("post.open_shortcut")} groupLabel={groupLabel} />
+      <LinkAction
+        id="post.author"
+        href={accountPath(status.account)}
+        label={t("post.author_shortcut")}
+        groupLabel={groupLabel}
+      />
     </ActionRow>
   );
 }
@@ -1166,6 +1215,22 @@ export function Post({
   const [viewing, setViewing] = useState<number | null>(defaultViewing ?? null);
   const media = mediaItems(shown.media_attachments, translation);
   const pictures = media.filter(isPicture);
+  const sensitive = shown.sensitive ?? false;
+  // Whether what its warning folds shows, and its sensitive media, which its keys show too (post.warning, post.media).
+  const [unwarned, setUnwarned] = useState(defaultShown);
+  const [uncovered, setUncovered] = useState(defaultShown);
+  // The key of its media does what a press on the first picture does: covered, it is uncovered, and then it opens.
+  // Media a folded warning covers is out of sight, so the key leaves it there.
+  const inSight = shown.article === undefined && media.length > 0 && (!cw || unwarned);
+  let onMedia: (() => void) | undefined;
+  if (inSight && sensitive && !uncovered)
+    onMedia = () => {
+      setUncovered(true);
+    };
+  else if (inSight && pictures.length > 0)
+    onMedia = () => {
+      setViewing(0);
+    };
   // The card stands for the link that ends the text, which is left out; a card that fails to draw gives it back.
   const drawn = drawnPage(shown);
   const card = drawnCard(shown);
@@ -1192,8 +1257,9 @@ export function Post({
       <Poll status={shown} translation={translation} own={own} voting={voting} t={t} lang={lang} act={act} />
       <MediaGrid
         items={media}
-        sensitive={shown.sensitive ?? false}
-        defaultShown={defaultShown}
+        sensitive={sensitive}
+        shown={uncovered}
+        onShownChange={setUncovered}
         onOpen={(index) => {
           setViewing(index);
         }}
@@ -1257,7 +1323,8 @@ export function Post({
   );
   const article = shown.article;
   const cover = article === undefined ? undefined : coverOf(article);
-  const sensitive = shown.sensitive ?? false;
+  // What its warning folds: a post's text and media, or on its page a sensitive article's cover and text.
+  const warns = article === undefined ? Boolean(cw) : reading !== undefined && sensitive;
   // An article in a list is its card, in place of a post's text; on its page, its head and its text, a sensitive
   // article's cover and text folded under one line, its title and summary shown.
   let body: ReactNode;
@@ -1285,7 +1352,12 @@ export function Post({
         {byline}
         <ArticleTitle title={article.title} summary={article.summary} lang={textLang} />
         {sensitive ? (
-          <Disclosure summary={t("post.article_sensitive")} icon="hidden" defaultExpanded={defaultShown}>
+          <Disclosure
+            summary={t("post.article_sensitive")}
+            icon="hidden"
+            expanded={unwarned}
+            onExpandedChange={setUnwarned}
+          >
             <Stack gap="entry" lang={textLang}>
               {coverPart}
               {text}
@@ -1318,7 +1390,8 @@ export function Post({
               )
             }
             icon="hidden"
-            defaultExpanded={defaultShown}
+            expanded={unwarned}
+            onExpandedChange={setUnwarned}
           >
             <Stack gap="entry" lang={textLang}>
               {content}
@@ -1348,6 +1421,14 @@ export function Post({
           authorMenu={authorMenu}
           authorSub={authorSub}
           defaultMenuOpen={defaultMenuOpen}
+          onWarning={
+            warns
+              ? () => {
+                  setUnwarned(!unwarned);
+                }
+              : undefined
+          }
+          onMedia={onMedia}
         />
       )}
     </>

@@ -3,7 +3,7 @@
 // The one keymap of the web client (ADR-0025 §4): which keys run which action, by the action's ID, which AppRoot
 // gives ShortcutProvider. The keys follow other fediverse clients, and none is one the browser keeps (Ctrl or ⌘ with
 // N, T or W), which the provider refuses. timeline.next and timeline.previous are bound by the column of
-// @my/app-components, compose.open by the app's frame.
+// @my/app-components, compose.open and timeline.newest by the app's frame.
 
 import type { Keymap } from "@my/design-system";
 
@@ -12,8 +12,16 @@ export const keymap = {
   "compose.open": { keys: ["n"] },
   "timeline.next": { keys: ["j", "ArrowDown"] },
   "timeline.previous": { keys: ["k", "ArrowUp"] },
+  "timeline.newest": { keys: ["."] },
+  "post.open": { keys: ["o", "Enter"] },
   "post.reply": { keys: ["r"] },
   "post.boost": { keys: ["b"] },
+  "post.quote": { keys: ["q"] },
   "post.favourite": { keys: ["f"] },
+  "post.react": { keys: ["e"] },
+  "post.bookmark": { keys: ["s"] },
+  "post.author": { keys: ["p"] },
+  "post.warning": { keys: ["x"] },
+  "post.media": { keys: ["v"] },
   "post.more": { keys: ["m"] },
 } as const satisfies Keymap;

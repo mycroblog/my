@@ -42,12 +42,16 @@ import {
 } from "@my/design-system";
 import { useStrings } from "../locale";
 
-/** The links to the server's pages: about, and the terms and the privacy policy when the instance has them. */
+/**
+ * The links to the server's pages: about, and the terms and the privacy policy when the instance has them; after them,
+ * in the column beside the main one, the button that opens the list of keyboard shortcuts.
+ */
 export function ServerFooter({ instance }: { instance: Instance | undefined }) {
   const t = useStrings();
   return (
     <FrameFooter
       label={t("app.footer")}
+      shortcuts={t("app.footer_shortcuts")}
       links={[
         { href: aboutPagePath, label: t("app.footer_about"), icon: "about" },
         // The app's own pages of the documents, which the instance's addresses are, opened in place.

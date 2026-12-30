@@ -99,6 +99,10 @@
     "defaultMessage": "Datenschutz",
     "description": "The link to the server's privacy policy, among the links to the server's pages."
   },
+  "app.footer_shortcuts": {
+    "defaultMessage": "Tastenkürzel",
+    "description": "The button after the links to the server's pages, at the end of the column beside the timeline on wide screens, that opens the dialog that lists the keyboard shortcuts."
+  },
   "app.sign_in": {
     "defaultMessage": "Anmelden",
     "description": "The link after the line that asks a reader who is not signed in to sign in; it opens the server's sign-in page."
@@ -850,5 +854,9 @@
   "app.intent_search": {
     "defaultMessage": "Dieses Konto suchen",
     "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: the primary button when the account to follow was not found; opens search with the account's handle or address in it."
+  },
+  "app.newest": {
+    "defaultMessage": "Zum Neuesten",
+    "description": "The keyboard shortcut that shows the newest of the current screen (a timeline, the notifications) and scrolls to its top, as the keyboard shortcuts dialog lists it."
   }
 }

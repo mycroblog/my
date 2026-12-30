@@ -71,6 +71,7 @@ import {
   NavItem,
   NavList,
   NavMenu,
+  showNewest,
   useAction,
   useLocale,
 } from "@my/design-system";
@@ -401,6 +402,14 @@ export function Shell({
     scope: "screen",
     label: t("app.compose"),
   });
+  // The newest of the screen, as choosing its place in the navigation again shows it.
+  useAction(
+    "timeline.newest",
+    () => {
+      showNewest(document);
+    },
+    { scope: "screen", label: t("app.newest") },
+  );
   // What the primary action writes, in its menu: a post, and an article, for a reader the server lets write them.
   const composeMenu = writesArticles
     ? {

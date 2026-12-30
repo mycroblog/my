@@ -41,6 +41,7 @@ import { UnreadMark } from "./list";
 import { useReader } from "./locale";
 import { MenuGroup, MenuItem, MenuSurface } from "./menu";
 import { Placeholder, type PlaceholderState } from "./placeholder";
+import { useShortcutHelp } from "./shortcuts";
 import { HeadcountMark, type Headcount } from "./voice";
 import { Tip, TipTarget, useBesidesTip } from "./tooltip";
 
@@ -980,16 +981,20 @@ const footer = tv({
 
 /**
  * The server's pages (about, terms, privacy) at the end of the column beside the main one, or of the Menu, where they
- * are its last group of items, each by its glyph.
+ * are its last group of items, each by its glyph. After them in the column, never in the Menu, `shortcuts` names the
+ * button that opens the list of keyboard shortcuts.
  */
 export function FrameFooter({
   label,
   links,
+  shortcuts,
 }: {
   label: string;
   links: { href: string; label: string; icon: IconName }[];
+  shortcuts?: string | undefined;
 }) {
   const s = footer();
+  const help = useShortcutHelp();
   if (use(PlaceContext) === "menu")
     return (
       <MenuGroup>
@@ -1011,6 +1016,22 @@ export function FrameFooter({
               </Box>
             </li>
           ))}
+          {shortcuts !== undefined && help !== undefined && (
+            <li>
+              <Box
+                display="inline-block"
+                as={
+                  <AriaButton
+                    className={`${s.link()} cursor-pointer border-0 bg-transparent px-0 font-sans text-caption`}
+                    onPress={help.onPress}
+                    render={(props) => <button {...props} {...help.keys} />}
+                  />
+                }
+              >
+                {shortcuts}
+              </Box>
+            </li>
+          )}
         </Row>
       </nav>
     </footer>

@@ -128,3 +128,21 @@ test("without a locale of its own it reads the locale and the direction of the I
   );
   expect(screen.getByRole("button", { name: "表示", expanded: false })).not.toBeNull();
 });
+
+test("folded by its holder over the focus, it gives the focus to its button; focus elsewhere stays", () => {
+  const held = (expanded: boolean) => (
+    <Disclosure summary="Spoilers for the finale" locale="en" expanded={expanded}>
+      <a href="/posts/1">The ending</a>
+    </Disclosure>
+  );
+  const page = render(held(true));
+  screen.getByRole("link", { name: "The ending" }).focus();
+
+  page.rerender(held(false));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Show" }));
+
+  page.rerender(held(true));
+  screen.getByRole("button", { name: "Hide" }).blur();
+  page.rerender(held(false));
+  expect(document.activeElement).toBe(document.body);
+});
