@@ -73,13 +73,13 @@ Elige «Cerrar sesión…», la última fila de la configuración, y confirma co
 navegadores y aplicaciones siguen con la sesión iniciada. Para cerrar la sesión de tus otros navegadores, consulta
 [Cerrar la sesión de otros navegadores](security.md#signing-out-other-browsers).
 
-<!-- source: settings 513bfe424c10 -->
+<!-- source: settings 8da7febba30d -->
 ## Configuración
 
 «Configuración», en la navegación, abre la configuración, en cuatro grupos. Algunas entradas solo se muestran donde se aplican.
 
 - «General»: «Perfil y privacidad» ([Tu perfil](profile.md)); «Visualización y publicación» (
-  [La aplicación y su aspecto](app-and-display.md)); «Notificaciones» ([Notificaciones](notifications.md)); «Chats de voz que organizaste» (
+  [La aplicación y su aspecto](app-and-display.md)); «Atajos de teclado», que activa o desactiva los atajos con teclas de caracteres en este dispositivo y te deja elegir la tecla de cada uno; «Notificaciones» ([Notificaciones](notifications.md)); «Chats de voz que organizaste» (
   [Chat de voz](voice-chat.md#hosting)); «Recordatorios de eventos» ([Eventos](events.md#organizing-an-event)); «Emojis personalizados»
   ([Solicitar emojis personalizados](custom-emoji.md)); y «Planes de apoyo y propinas» (
   [Apoyar a tu servidor](supporters.md)).
