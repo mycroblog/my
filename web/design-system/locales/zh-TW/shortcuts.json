@@ -18,5 +18,9 @@
   "shortcuts.current": {
     "defaultMessage": "目前",
     "description": "A mark beside the heading of the group of keyboard shortcuts that act on what has focus now, in the keyboard shortcuts dialog."
+  },
+  "shortcuts.then": {
+    "defaultMessage": "然後",
+    "description": "The word between two keys pressed one after the other (g then h), in the keyboard shortcuts dialog."
   }
 }

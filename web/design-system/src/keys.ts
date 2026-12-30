@@ -4,7 +4,8 @@
 // matches one, the check of a keymap, and the declared actions with the one a press runs and the list the help shows.
 // shortcuts.tsx connects it to the page. A chord is the key as KeyboardEvent.key names it ("n", "?", "ArrowDown"),
 // after modifiers joined by "+": Mod (⌘ on macOS, Ctrl elsewhere), Ctrl, Meta, Alt and Shift. A letter matches in
-// either case unless the chord has Shift; a printable key that is no letter ("?") matches whatever Shift made it.
+// either case unless the chord has Shift; a printable key that is no letter ("?") matches whatever Shift made it. Two
+// chords with a space between them are a sequence ("g h"): one key pressed after the other, for a screen action alone.
 
 /** An action's keys in the keymap, and whether they act inside a text field too. */
 export type Binding = { keys: readonly string[]; inFields?: boolean };
@@ -38,6 +39,11 @@ function parse(chord: string): Chord {
   };
 }
 
+/** The chords of a binding's keys, in the order they are pressed: one, or the two of a sequence ("g h"). */
+export const stepsOf = (keys: string): string[] => keys.split(/(?<=[^ +]) (?=[^ ])/);
+
+const isSequence = (keys: string) => stepsOf(keys).length > 1;
+
 const isLetter = (key: string) => key.length === 1 && key.toLowerCase() !== key.toUpperCase();
 
 /** The chord as one string per platform, Mod resolved, so that two spellings of one chord compare equal. */
@@ -47,6 +53,15 @@ function canonical(c: Chord, mac: boolean): string {
   const key = c.key.length === 1 ? c.key.toLowerCase() : c.key;
   return [ctrl && "ctrl", meta && "meta", c.alt && "alt", c.shift && "shift", key].filter(Boolean).join("+");
 }
+
+/** The keys of a binding as one string per platform, each step as `canonical` writes it. */
+const canonicalKeys = (keys: string, mac: boolean): string =>
+  stepsOf(keys)
+    .map((step) => canonical(parse(step), mac))
+    .join(" ");
+
+/** Whether two bindings' keys cannot both act: they are the same, or one is how the other starts. */
+const collide = (a: string, b: string): boolean => a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
 
 /** What a key press says: the key, its modifiers, and whether an input method is composing it. */
 export type KeyPress = {
@@ -101,7 +116,8 @@ const reserved = [
 export function keymapProblems(keymap: Keymap): string[] {
   const problems: string[] = [];
   for (const [id, { keys }] of Object.entries(keymap)) {
-    for (const chord of keys) {
+    for (const long of keys) if (stepsOf(long).length > 2) problems.push(`${id}: "${long}" has more than two keys`);
+    for (const chord of keys.flatMap(stepsOf)) {
       let c: Chord;
       try {
         c = parse(chord);
@@ -152,9 +168,13 @@ export function display(chord: string, mac: boolean): string[] {
 /** A chord in one string, as the reader's platform writes it: "⌘Enter" on macOS, "Ctrl+Enter" elsewhere. */
 export const spelled = (chord: string, mac: boolean) => display(chord, mac).join(mac ? "" : "+");
 
-/** The keys of an action as aria-keyshortcuts says them: "Control+Enter j", Mod resolved for the platform. */
+/**
+ * The keys of an action as aria-keyshortcuts says them: "Control+Enter j", Mod resolved for the platform. It has no way
+ * to say a sequence (a space there parts alternatives), so a sequence is left out.
+ */
 export function ariaKeys(keys: readonly string[], mac: boolean): string {
   return keys
+    .filter((k) => !isSequence(k))
     .map((chord) => {
       const c = parse(chord);
       const parts: string[] = [];
@@ -180,7 +200,10 @@ export type Declared<E> = {
   owner: () => E | null;
   /** Runs the action; `false` says it did nothing (the first post has no previous one), and the key goes on. */
   run: (press: Pressed) => unknown;
-  /** The group of a focus action in the help: the ID's namespace (`post` of `post.reply`) unless given. */
+  /**
+   * The group of the action in the help: a focus action's is its ID's namespace (`post` of `post.reply`) unless given;
+   * a screen action has one only when given, and else is among the screen's.
+   */
   group?: string | undefined;
   /** The group's heading in the help ("When a post is focused"), from the declaring part's catalog. */
   groupLabel?: string | undefined;
@@ -189,7 +212,7 @@ export type Declared<E> = {
 /** An action and its keys, as the help lists it. */
 export type Listed = { id: string; label: string; keys: readonly string[] };
 
-/** A group of focus actions in the help: its heading, whether focus is in it now, and its actions. */
+/** A group of actions in the help, a focus action's or a screen action's that names one: its heading, whether focus is in it now, and its actions. */
 export type ListedGroup = { id: string; label: string; current: boolean; actions: Listed[] };
 
 /** The group of a focus action: given, else its ID's namespace. */
@@ -205,11 +228,16 @@ export type Place<E> = {
   overlaid: boolean;
 };
 
+/** How long a sequence waits for its second key, in ms. */
+const sequenceTime = 1500;
+
 /** The declared actions of one keymap, and which of them acts on a press or shows in the help. */
 export class Shortcuts<E> {
   readonly #keymap: Keymap;
   readonly #mac: boolean;
   readonly #declared: Declared<E>[] = [];
+  /** The first key of a sequence that was pressed, as `canonical` writes it, and until when it waits for the second. */
+  #started: { step: string; until: number } | undefined;
 
   constructor(keymap: Keymap, mac: boolean) {
     this.#keymap = checkKeymap(keymap);
@@ -224,20 +252,26 @@ export class Shortcuts<E> {
   /** The keys of an action, as aria-keyshortcuts says them; none for an action the keymap gives no key. */
   aria(id: string): string | undefined {
     const keys = this.#keymap[id]?.keys ?? [];
-    return keys.length === 0 ? undefined : ariaKeys(keys, this.#mac);
+    return ariaKeys(keys, this.#mac) || undefined;
   }
 
   /**
    * Declares an action until the returned function takes it back. Throws when another action of the same scope (on
-   * the same element, for a focus action) has one of its keys: a conflict.
+   * the same element, for a focus action) has one of its keys, or a key its sequence starts with: a conflict. Throws
+   * for a focus action with a sequence, which only a screen action may have.
    */
   declare(action: Declared<E>): () => void {
     const owner = action.owner();
-    const mine = new Set((this.#keymap[action.id]?.keys ?? []).map((k) => canonical(parse(k), this.#mac)));
+    const keys = this.#keymap[action.id]?.keys ?? [];
+    if (action.scope === "focus" && keys.some(isSequence))
+      throw new Error(`${action.id} acts on the focused element, and only a screen action may have a sequence of keys`);
+    const mine = keys.map((k) => canonicalKeys(k, this.#mac));
     for (const other of this.#declared) {
       if (other.id === action.id || other.scope !== action.scope) continue;
       if (action.scope === "focus" && other.owner() !== owner) continue;
-      const shared = (this.#keymap[other.id]?.keys ?? []).find((k) => mine.has(canonical(parse(k), this.#mac)));
+      const shared = (this.#keymap[other.id]?.keys ?? []).find((k) =>
+        mine.some((m) => collide(m, canonicalKeys(k, this.#mac))),
+      );
       if (shared !== undefined)
         throw new Error(
           `${action.id} and ${other.id} share ${shared} in the ${action.scope} scope${action.scope === "focus" ? " of one element" : ""}: give one of them another key in the keymap`,
@@ -253,7 +287,45 @@ export class Shortcuts<E> {
   #acts(action: Declared<E>, e: KeyPress, inField: boolean): boolean {
     const binding = this.#keymap[action.id];
     if (binding === undefined || (inField && binding.inFields !== true)) return false;
-    return binding.keys.some((k) => matches(parse(k), e, this.#mac));
+    return binding.keys.some((k) => !isSequence(k) && matches(parse(k), e, this.#mac));
+  }
+
+  /** The screen's actions with a sequence, each by the two steps of its keys. */
+  #sequences(): { action: Declared<E>; first: string; second: string }[] {
+    return this.#latest(this.#declared.filter((a) => a.scope === "screen")).flatMap((action) =>
+      (this.#keymap[action.id]?.keys ?? []).flatMap((k) => {
+        const [first = "", second] = stepsOf(k);
+        return second === undefined ? [] : [{ action, first, second }];
+      }),
+    );
+  }
+
+  /**
+   * What a press does to a sequence: runs the action whose second key it is, or starts one. While one waits, a key
+   * that types belongs to it, so an unknown one ends it and does nothing else; any other key, a chord with a modifier,
+   * or a press in a text field or on a layer ends it and acts as it does alone. Undefined when the press is no part
+   * of a sequence.
+   */
+  #sequence(e: KeyPress, place: Place<E>, now: number): boolean | undefined {
+    // A modifier on its way down (Shift, for an upper-case letter) is no key of its own.
+    if (["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock"].includes(e.key)) return undefined;
+    const started = this.#started !== undefined && now < this.#started.until ? this.#started.step : undefined;
+    const types = e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey;
+    const free = types && !place.inField && !place.overlaid && !composing(e);
+    // The first key held down is still the first key.
+    if (started !== undefined && e.repeat === true) return free ? true : undefined;
+    this.#started = undefined;
+    if (!free) return undefined;
+    if (started !== undefined) {
+      const hit = this.#sequences().find((s) => s.first === started && matches(parse(s.second), e, this.#mac));
+      hit?.action.run({ repeat: false });
+      return true;
+    }
+    if (this.find(e, place) !== undefined) return undefined;
+    const start = this.#sequences().find((s) => matches(parse(s.first), e, this.#mac));
+    if (start === undefined) return undefined;
+    if (e.repeat !== true) this.#started = { step: start.first, until: now + sequenceTime };
+    return true;
   }
 
   /** The latest declaration of each ID among `actions`. */
@@ -264,16 +336,18 @@ export class Shortcuts<E> {
   }
 
   /**
-   * Runs the action of a press, if any, and returns whether it took the key: false for no action, or for one that
-   * returned `false` (it did nothing), so that the key goes on to the page.
+   * Runs the action of a press at `now` (ms), if any, and returns whether it took the key: false for no action, or for
+   * one that returned `false` (it did nothing), so that the key goes on to the page. A key of a sequence is taken.
    */
-  press(e: KeyPress, place: Place<E>): boolean {
+  press(e: KeyPress, place: Place<E>, now: number = performance.now()): boolean {
+    const taken = this.#sequence(e, place, now);
+    if (taken !== undefined) return taken;
     const action = this.find(e, place);
     return action !== undefined && action.run({ repeat: e.repeat === true }) !== false;
   }
 
   /**
-   * The action a press runs: one of the focused element's, else of the nearest ancestor that declares one, else the
+   * The action a press runs by itself, not as a part of a sequence: one of the focused element's, else of the nearest ancestor that declares one, else the
    * screen's; none while an input method composes, in a text field (but for keys allowed there), or for a free key.
    * Enter and Space press the control that holds focus, so without a modifier they run only an action of the focused
    * element itself, never one of what it is inside.
@@ -293,8 +367,9 @@ export class Shortcuts<E> {
   }
 
   /**
-   * What the help lists with focus at `path`: the screen's actions, then a group per kind of thing that takes focus
-   * (`post`, `timeline`) of the focus actions declared on the screen, each action once with its keys in the keymap's
+   * What the help lists with focus at `path`: the screen's actions that name no group, then the groups: one per kind of
+   * thing that takes focus (`post`, `timeline`) of the focus actions declared on the screen, and those the screen's
+   * actions name, each action once with its keys in the keymap's
    * order. The groups focus is in now come first, the nearest first, marked current; the others follow in the
    * keymap's order. An action the keymap gives no key, and a group left with none, are left out.
    */
@@ -306,12 +381,13 @@ export class Shortcuts<E> {
         .filter((a) => (this.#keymap[a.id]?.keys.length ?? 0) > 0)
         .sort((a, b) => rank(a.id) - rank(b.id))
         .map((a) => ({ id: a.id, label: a.label, keys: this.#keymap[a.id]?.keys ?? [] }));
-    const focus = this.#declared.filter((a) => a.scope === "focus");
+    const grouped = this.#declared.filter((a) => a.scope === "focus" || a.group !== undefined);
     const current: string[] = [];
     for (const el of path)
-      for (const a of focus) if (a.owner() === el && !current.includes(groupOf(a))) current.push(groupOf(a));
-    const groups = [...new Set(focus.map(groupOf))].flatMap((id): ListedGroup[] => {
-      const members = focus.filter((a) => groupOf(a) === id);
+      for (const a of grouped)
+        if (a.scope === "focus" && a.owner() === el && !current.includes(groupOf(a))) current.push(groupOf(a));
+    const groups = [...new Set(grouped.map(groupOf))].flatMap((id): ListedGroup[] => {
+      const members = grouped.filter((a) => groupOf(a) === id);
       const actions = listed(members);
       if (actions.length === 0) return [];
       const label = members.find((a) => a.groupLabel !== undefined)?.groupLabel ?? id;
@@ -320,7 +396,7 @@ export class Shortcuts<E> {
     const first = (g: ListedGroup) => Math.min(...g.actions.map((a) => rank(a.id)));
     const place = (g: ListedGroup) => (g.current ? current.indexOf(g.id) - current.length : first(g));
     groups.sort((a, b) => place(a) - place(b));
-    return { screen: listed(this.#declared.filter((a) => a.scope === "screen")), groups };
+    return { screen: listed(this.#declared.filter((a) => !grouped.includes(a))), groups };
   }
 }
 

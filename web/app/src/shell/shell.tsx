@@ -84,6 +84,7 @@ import { signInReturningTo } from "../sign-in";
 import { editArticlePath, newArticlePath } from "./article";
 import { Around, ServerFooter } from "./around";
 import { useCompose } from "./compose";
+import { GoToKeys } from "./go";
 import { useHoldsComposer } from "./composer-on-screen";
 import { ServerBanners, UpdateToast } from "./notices";
 import { composesAt, isPlaceAt, navigationFor, phoneTabs, signInPlace, type Place } from "./places";
@@ -466,7 +467,8 @@ export function Shell({
   ) : (
     newPost(undefined)
   );
-  const { bar, menu, rights: staff } = navigationFor(useNavigationOrder(signedIn).order, rights);
+  const { order } = useNavigationOrder(signedIn);
+  const { bar, menu, rights: staff } = navigationFor(order, rights);
   const tabs = bar.slice(0, phoneTabs);
   // A visitor's menu leads to the sign-in.
   const signInPlaces = signedIn ? [] : [signInPlace(signInHref)];
@@ -481,6 +483,7 @@ export function Shell({
         {signedIn && <AppBadge />}
         {signedIn && <NotificationSound />}
         {signedIn && <HandSound />}
+        <GoToKeys order={order} signedIn={signedIn} />
         <Frame>
           <FrameSide label={t("app.navigation")}>
             <Mark instance={instance} serverName={serverName} />
