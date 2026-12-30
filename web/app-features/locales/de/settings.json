@@ -4046,5 +4046,69 @@
   "settings.shortcuts.characters.about": {
     "defaultMessage": "Deaktiviere dies, wenn Tasten wie j oder g dann h ungewollt etwas auslösen, zum Beispiel bei der Spracheingabe. Pfeiltasten, Enter und Tasten mit Strg oder ⌘ funktionieren weiter. Wird nur auf diesem Gerät gespeichert, nicht bei deinem Konto.",
     "description": "The line under the switch Use character keys as shortcuts. Write \"g then h\" with the word that stands between two keys in the shortcuts dialog (shortcuts.then)."
+  },
+  "settings.shortcuts.assigned": {
+    "defaultMessage": "Tastenbelegung",
+    "description": "The heading of the settings' part that lists every keyboard shortcut with its keys, each of which the reader can change."
+  },
+  "settings.shortcuts.assigned.about": {
+    "defaultMessage": "Nur Zeichentasten lassen sich ändern. Wird nur auf diesem Gerät gespeichert, nicht in deinem Konto.",
+    "description": "Under the heading Assigned keys: what can be changed there and where the choice is kept."
+  },
+  "settings.shortcuts.none": {
+    "defaultMessage": "Keine Taste",
+    "description": "In the row of a keyboard shortcut, in place of its keys: it has no key now."
+  },
+  "settings.shortcuts.change": {
+    "defaultMessage": "Ändern",
+    "description": "The button in the row of a keyboard shortcut that opens the dialog to change its key."
+  },
+  "settings.shortcuts.reset": {
+    "defaultMessage": "Zurücksetzen",
+    "description": "The button of the dialog that changes a shortcut's key, and of the one that asks before all are reset: the default keys again."
+  },
+  "settings.shortcuts.reset_all": {
+    "defaultMessage": "Alle Tasten auf Standard zurücksetzen",
+    "description": "The button that gives every keyboard shortcut its default key again, after a question."
+  },
+  "settings.shortcuts.reset_all.title": {
+    "defaultMessage": "Alle Tasten auf Standard zurücksetzen?",
+    "description": "The title of the dialog that asks before every keyboard shortcut gets its default key again."
+  },
+  "settings.shortcuts.reset_all.text": {
+    "defaultMessage": "Die Tasten, die du auf diesem Gerät gewählt hast, gehen verloren. Das kann nicht rückgängig gemacht werden.",
+    "description": "In the dialog Reset all keys?: what follows."
+  },
+  "settings.shortcuts.change_title": {
+    "defaultMessage": "Taste für „{action}“ ändern",
+    "description": "The title of the dialog that changes the key of one keyboard shortcut. {action} is the shortcut's name, such as Reply."
+  },
+  "settings.shortcuts.change_about": {
+    "defaultMessage": "{sequence, select, yes {Gib ein Zeichen ein oder zwei, die nacheinander gedrückt werden.} other {Gib ein Zeichen ein.}} Ein Großbuchstabe steht für die Umschalttaste. Lass das Feld leer, um keine Taste zu belegen.",
+    "description": "In the dialog that changes the key of a keyboard shortcut: what can be typed. {sequence} is yes where two keys pressed one after the other are allowed."
+  },
+  "settings.shortcuts.field": {
+    "defaultMessage": "Taste",
+    "description": "The label of the field that holds the key of a keyboard shortcut."
+  },
+  "settings.shortcuts.cancel": {
+    "defaultMessage": "Abbrechen",
+    "description": "The button that closes a dialog of the keyboard shortcuts' settings and changes nothing."
+  },
+  "settings.shortcuts.save": {
+    "defaultMessage": "Speichern",
+    "description": "The button of the dialog that changes the key of a keyboard shortcut."
+  },
+  "settings.shortcuts.taken": {
+    "defaultMessage": "„{key}“ überschneidet sich mit der Taste für „{action}“. Wähle eine andere Taste oder ändere jene.",
+    "description": "The error under the field that asks for a shortcut's key: another shortcut has that key, or one that begins with it or that it begins with. {key} is the key, such as g h; {action} the name of the other shortcut."
+  },
+  "settings.shortcuts.refused": {
+    "defaultMessage": "{why, select, character {Verwende Buchstaben, Ziffern oder Symbole. Kana, chinesische Schriftzeichen, Hangul und Emojis sind nicht möglich.} yes {Verwende ein oder zwei Zeichen.} other {Verwende ein Zeichen.}}",
+    "description": "The error under the field of a keyboard shortcut's key. {why}: character, a character no key types by itself; yes, more than two characters where two are allowed; other, more than one where one is."
+  },
+  "settings.shortcuts.lost": {
+    "defaultMessage": "„{key}“ überschneidet sich mit der Taste für „{action}“.",
+    "description": "In the row of a shortcut that goes without its default key, since the reader chose that key, or one it overlaps, for another shortcut. {key} is the default key, such as g h; {action} the name of the other shortcut."
   }
 }

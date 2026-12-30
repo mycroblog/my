@@ -4046,5 +4046,69 @@
   "settings.shortcuts.characters.about": {
     "defaultMessage": "Turn this off if keys such as j or g then h act when you do not mean them to, for example with voice input. Arrow keys, Enter and keys pressed with Ctrl or ⌘ still work. Kept on this device only, not with your account.",
     "description": "The line under the switch Use character keys as shortcuts. Write \"g then h\" with the word that stands between two keys in the shortcuts dialog (shortcuts.then)."
+  },
+  "settings.shortcuts.assigned": {
+    "defaultMessage": "Assigned keys",
+    "description": "The heading of the settings' part that lists every keyboard shortcut with its keys, each of which the reader can change."
+  },
+  "settings.shortcuts.assigned.about": {
+    "defaultMessage": "Only character keys can be changed. Kept on this device only, not with your account.",
+    "description": "Under the heading Assigned keys: what can be changed there and where the choice is kept."
+  },
+  "settings.shortcuts.none": {
+    "defaultMessage": "No key",
+    "description": "In the row of a keyboard shortcut, in place of its keys: it has no key now."
+  },
+  "settings.shortcuts.change": {
+    "defaultMessage": "Change",
+    "description": "The button in the row of a keyboard shortcut that opens the dialog to change its key."
+  },
+  "settings.shortcuts.reset": {
+    "defaultMessage": "Reset",
+    "description": "The button of the dialog that changes a shortcut's key, and of the one that asks before all are reset: the default keys again."
+  },
+  "settings.shortcuts.reset_all": {
+    "defaultMessage": "Reset all keys to the defaults",
+    "description": "The button that gives every keyboard shortcut its default key again, after a question."
+  },
+  "settings.shortcuts.reset_all.title": {
+    "defaultMessage": "Reset all keys to the defaults?",
+    "description": "The title of the dialog that asks before every keyboard shortcut gets its default key again."
+  },
+  "settings.shortcuts.reset_all.text": {
+    "defaultMessage": "The keys you chose on this device will be lost. This cannot be undone.",
+    "description": "In the dialog Reset all keys?: what follows."
+  },
+  "settings.shortcuts.change_title": {
+    "defaultMessage": "Change the key for “{action}”",
+    "description": "The title of the dialog that changes the key of one keyboard shortcut. {action} is the shortcut's name, such as Reply."
+  },
+  "settings.shortcuts.change_about": {
+    "defaultMessage": "{sequence, select, yes {Type one character, or two to press one after the other.} other {Type one character.}} An uppercase letter means Shift. Leave it empty for no key.",
+    "description": "In the dialog that changes the key of a keyboard shortcut: what can be typed. {sequence} is yes where two keys pressed one after the other are allowed."
+  },
+  "settings.shortcuts.field": {
+    "defaultMessage": "Key",
+    "description": "The label of the field that holds the key of a keyboard shortcut."
+  },
+  "settings.shortcuts.cancel": {
+    "defaultMessage": "Cancel",
+    "description": "The button that closes a dialog of the keyboard shortcuts' settings and changes nothing."
+  },
+  "settings.shortcuts.save": {
+    "defaultMessage": "Save",
+    "description": "The button of the dialog that changes the key of a keyboard shortcut."
+  },
+  "settings.shortcuts.taken": {
+    "defaultMessage": "“{key}” clashes with the key for “{action}”. Choose another key, or change that one.",
+    "description": "The error under the field that asks for a shortcut's key: another shortcut has that key, or one that begins with it or that it begins with. {key} is the key, such as g h; {action} the name of the other shortcut."
+  },
+  "settings.shortcuts.refused": {
+    "defaultMessage": "{why, select, character {Use letters, digits or symbols. Kana, Chinese characters, Hangul and emoji cannot be used.} yes {Use one or two characters.} other {Use one character.}}",
+    "description": "The error under the field of a keyboard shortcut's key. {why}: character, a character no key types by itself; yes, more than two characters where two are allowed; other, more than one where one is."
+  },
+  "settings.shortcuts.lost": {
+    "defaultMessage": "“{key}” clashes with the key for “{action}”.",
+    "description": "In the row of a shortcut that goes without its default key, since the reader chose that key, or one it overlaps, for another shortcut. {key} is the default key, such as g h; {action} the name of the other shortcut."
   }
 }

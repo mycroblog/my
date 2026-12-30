@@ -882,5 +882,9 @@
   "app.go_muted": {
     "defaultMessage": "Cuentas silenciadas",
     "description": "In the keyboard shortcuts dialog, under Go to a screen, the row of the keys that open the list of the accounts the reader muted."
+  },
+  "app.shortcuts_everywhere": {
+    "defaultMessage": "En todas las pantallas",
+    "description": "In the settings' list of keyboard shortcuts: the heading of those that are of no post, timeline or call, such as writing a post or moving through a list."
   }
 }

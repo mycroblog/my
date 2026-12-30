@@ -21,7 +21,7 @@ import {
   type AppData,
   type Permission,
 } from "@my/app-data";
-import { useLocale, type IconName } from "@my/design-system";
+import { useLocale, type IconName, type ScopedKeymap } from "@my/design-system";
 import type { ReactNode } from "react";
 import { stringsIn } from "../locale";
 import type { MessageId } from "../messages.gen";
@@ -73,12 +73,24 @@ export type SettingsAddress = {
   leave: (href: string) => void;
 };
 
+/** The keyboard shortcuts of the app, for the screen that changes their keys. */
+export type ShortcutActions = {
+  /** The app's keymap, every action's default. */
+  readonly keymap: ScopedKeymap;
+  /** The name of every action of the keymap. */
+  readonly names: Readonly<Record<string, string>>;
+  /** The same names in the groups the screen lists them by, under their headings. */
+  readonly groups: readonly { readonly heading: string; readonly names: Readonly<Record<string, string>> }[];
+};
+
 /** What an entry's screen is given by the screen that places it. */
 export type SettingsEntryProps = SettingsAddress & {
   /** The way back to the menu (a `BackButton`), for the head of the entry's `SettingsScreen`. */
   back: ReactNode;
   /** The languages the app can be shown in, as BCP 47 tags. */
   languages: readonly string[];
+  /** The keyboard shortcuts; without them their screen turns them on and off alone. */
+  shortcuts?: ShortcutActions | undefined;
 };
 
 /** What a screen under an entry (changing the password) is given by the route that places it. */

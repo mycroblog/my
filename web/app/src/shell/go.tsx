@@ -19,7 +19,7 @@ export function goTo(router: ReturnType<typeof useRouter>, href: string): void {
 }
 
 /** The places of the navigation with keys. */
-const keyed: ReadonlySet<NavigationPlace> = new Set<NavigationPlace>([
+const keyedPlaces = [
   "home",
   "notifications",
   "local",
@@ -31,14 +31,25 @@ const keyed: ReadonlySet<NavigationPlace> = new Set<NavigationPlace>([
   "voice_rooms",
   "events",
   "settings",
-]);
+] as const satisfies readonly NavigationPlace[];
+
+const keyed: ReadonlySet<NavigationPlace> = new Set<NavigationPlace>(keyedPlaces);
 
 /** The lists with keys that are no place of the navigation. */
-const lists: readonly { id: string; href: string; label: MessageId }[] = [
+const lists = [
   { id: "follow_requests", href: followRequestsPath, label: "app.go_follow_requests" },
   { id: "blocked", href: "/settings/relationships/blocked", label: "app.go_blocked" },
   { id: "muted", href: "/settings/relationships/muted", label: "app.go_muted" },
-];
+] as const satisfies readonly { id: string; href: string; label: MessageId }[];
+
+/** The ID of an action that goes to a screen. */
+type GoId = `go.${(typeof keyedPlaces)[number] | (typeof lists)[number]["id"]}`;
+
+/** The name of each action that goes to a screen: the screen's. */
+export const goNames = Object.fromEntries([
+  ...keyedPlaces.map((place) => [`go.${place}`, placeOf(place).label]),
+  ...lists.map(({ id, label }) => [`go.${id}`, label]),
+]) as Readonly<Record<GoId, MessageId>>;
 
 /** The keys of one screen, listed by its name. */
 function GoToKey({ id, href, label }: { id: string; href: string; label: MessageId }) {

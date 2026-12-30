@@ -3,14 +3,21 @@
 // The app under the I18nProvider of the browser's locale, which the entry places (ADR-0025 §3, §4): the server's data
 // (the session's when there is a session, else a visitor's, which reads what the server shows everyone), the reader's
 // language and time zone over everything it shows (reader.tsx), the keymap's shortcuts, named for the reader's
-// keyboard, those that are characters only while the reader keeps them on this device, the router's screens, and over them, once the session ended elsewhere and the page the app left for does not
+// keyboard, with the keys the reader chose on this device, those that are characters only while they keep them on, the router's screens, and over them, once the session ended elsewhere and the page the app left for does not
 // come, what is left to do (sign-out.tsx). It holds no state and fetches nothing of its own.
 
 import { AppDataProvider, type AppData } from "@my/app-data";
-import { ShortcutProvider } from "@my/design-system";
-import { keepCharacterKeys, namesCommandKey, readCharacterKeys, watchCharacterKeys } from "@my/platform";
+import { applyChoices, parseChoices, ShortcutProvider } from "@my/design-system";
+import {
+  keepCharacterKeys,
+  namesCommandKey,
+  readCharacterKeys,
+  readShortcutKeys,
+  watchCharacterKeys,
+  watchShortcutKeys,
+} from "@my/platform";
 import { RouterProvider } from "@tanstack/react-router";
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { keymap } from "./keymap";
 import { Reader } from "./reader";
 import type { createAppRouter } from "./router";
@@ -30,10 +37,12 @@ export function AppRoot({
 }) {
   const { data, leave } = router.options.context;
   const characters = useSyncExternalStore(watchCharacterKeys, readCharacterKeys, () => true);
+  const chosen = useSyncExternalStore(watchShortcutKeys, readShortcutKeys, () => null);
+  const inForce = useMemo(() => applyChoices(keymap, parseChoices(chosen)).keymap, [chosen]);
   return (
     <AppDataProvider data={data ?? visitor}>
       <Reader signedIn={data !== null} unasked={unasked}>
-        <ShortcutProvider keymap={keymap} mac={mac} characters={{ on: characters, onChange: keepCharacterKeys }}>
+        <ShortcutProvider keymap={inForce} mac={mac} characters={{ on: characters, onChange: keepCharacterKeys }}>
           <RouterProvider router={router} />
         </ShortcutProvider>
         <SignedOutOffer data={data} leave={leave} />

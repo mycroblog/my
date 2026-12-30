@@ -255,25 +255,45 @@ const help = tv({
     then: "text-caption text-muted-text",
     key: [
       "box-border h-kbd min-w-kbd-min-width rounded-control bg-surface-raised px-kbd-inline font-sans text-caption",
-      "text-text",
+      "text-text [[data-surface-raised]_&]:bg-surface",
     ],
   },
 });
+
+/** The keys of an action, each as the reader's platform names it, the two of a sequence with a word between them. */
+export function ShortcutKeys({ keys, mac }: { keys: readonly string[]; mac: boolean }) {
+  const s = help();
+  const { t } = stringsIn(useReader(undefined).lang);
+  return (
+    <Row as="span" inline rigid align="center" gap="kbd-gap">
+      {keys.map((k) =>
+        stepsOf(k).map((step, i) => (
+          <Fragment key={`${k}:${String(i)}`}>
+            {i > 0 && <span className={s.then()}>{t("shortcuts.then")}</span>}
+            <Row as="kbd" inline align="center" justify="center" className={s.key()}>
+              {spelled(step, mac)}
+            </Row>
+          </Fragment>
+        )),
+      )}
+    </Row>
+  );
+}
+
+/** The name of the action that opens the help, as the help lists it. */
+export const useShortcutHelpName = (): string => stringsIn(useReader(undefined).lang).t("shortcuts.help");
 
 /** A group of the help: its heading, marked when focus is in it now, and each action's label and keys. */
 function Group({
   title,
   current,
   actions,
-  then,
   mac,
 }: {
   title: string;
   /** The words that mark the group focus is in now; none for another group. */
   current?: string | undefined;
   actions: readonly Listed[];
-  /** The word between the two keys of a sequence. */
-  then: string;
   mac: boolean;
 }) {
   const s = help();
@@ -288,18 +308,9 @@ function Group({
         {actions.map((a) => (
           <Row key={a.id} align="center" justify="between" gap="dialog-gap" data-action={a.id}>
             <dt>{a.label}</dt>
-            <Row as="dd" rigid align="center" gap="kbd-gap">
-              {a.keys.map((k) =>
-                stepsOf(k).map((step, i) => (
-                  <Fragment key={`${k}:${String(i)}`}>
-                    {i > 0 && <span className={s.then()}>{then}</span>}
-                    <Row as="kbd" inline align="center" justify="center" className={s.key()}>
-                      {spelled(step, mac)}
-                    </Row>
-                  </Fragment>
-                )),
-              )}
-            </Row>
+            <dd>
+              <ShortcutKeys keys={a.keys} mac={mac} />
+            </dd>
           </Row>
         ))}
       </Stack>
@@ -346,16 +357,14 @@ export function ShortcutList({
           </Heading>
           <IconButton icon="close" label={t("shortcuts.close")} slot="close" />
         </Row>
-        {screen.length > 0 && (
-          <Group title={t("shortcuts.screen")} actions={screen} then={t("shortcuts.then")} mac={mac} />
-        )}
+        {screen.length > 0 && <Group title={t("shortcuts.screen")} actions={screen} mac={mac} />}
         {groups.map((g) => (
           <Group
             key={g.id}
             title={g.label}
             current={g.current ? t("shortcuts.current") : undefined}
             actions={g.actions}
-            then={t("shortcuts.then")}
+
             mac={mac}
           />
         ))}

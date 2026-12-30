@@ -694,5 +694,13 @@
   "voice.background.confirm": {
     "defaultMessage": "OK",
     "description": "The one button of the warning on the first voice call on a phone or tablet: closes it for good on this device."
+  },
+  "voice.key_microphone": {
+    "defaultMessage": "Ligar ou desligar o microfone",
+    "description": "In the settings' list of keyboard shortcuts: the key that turns the reader's microphone in a voice chat on or off."
+  },
+  "voice.key_hand": {
+    "defaultMessage": "Levantar ou abaixar a mão",
+    "description": "In the settings' list of keyboard shortcuts: the key that raises or lowers the reader's hand in a voice chat."
   }
 }

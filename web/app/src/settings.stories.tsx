@@ -6,6 +6,7 @@
 // change (saving, saved, not saved) is the design system's own story (Settings parts, the save states of a control);
 // here the account's choices show as the server holds them.
 
+import { keepShortcutKeys } from "@my/platform";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, screenMeta } from "./app.samples";
 import { keepsComposerOnScreen } from "./composer-on-screen.samples";
@@ -81,3 +82,13 @@ export const SigningOut: Story = { parameters: screen({ at: `${menu}?sign_out=tr
 export const Unknown: Story = { parameters: screen({ at: "/settings/nothing" }) };
 /** The keyboard shortcuts: whether those that are characters act on this device. */
 export const Shortcuts: Story = { parameters: screen({ at: "/settings/shortcuts" }) };
+/** The same, once the reader gave Reply the key of Boost, which goes without, and took away that of Quote. */
+export const ShortcutsChosen: Story = {
+  parameters: screen({ at: "/settings/shortcuts" }),
+  beforeEach: () => {
+    keepShortcutKeys('{"post.reply":"b","post.quote":null,"go.local":"z z"}');
+    return () => {
+      keepShortcutKeys(null);
+    };
+  },
+};

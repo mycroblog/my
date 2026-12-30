@@ -49,7 +49,7 @@ export { useVoiceRoomTitle, VoiceRoomScreen, VoiceRoomVisitor } from "./call/roo
 export { loadVoiceRoom, loadVoiceRooms } from "./call/load";
 export { dismissRoomEnd, joinRoom, openRoom, useRoomEnd, type RoomEnd } from "./call/room-end";
 export { VoiceRoomOpen, VoiceRoomSettingsScreen } from "./call/room-form";
-export { CallBarKeys } from "./call/keys";
+export { CallBarKeys, useCallActionNames } from "./call/keys";
 export { VoiceRooms } from "./call/rooms";
 export {
   endCall,
@@ -172,6 +172,7 @@ export {
   settingsEntries,
   useSettingsTitle,
   type SettingsAddress,
+  type ShortcutActions,
   type SettingsEntry,
   type SettingsEntryProps,
   type SettingsFacts,

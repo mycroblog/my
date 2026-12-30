@@ -4,21 +4,31 @@
 // control shows and can be pressed. The room's page declares those of its controls (room.tsx, room-foot.tsx); on the
 // other screens the call's bar has the microphone and leaving (`CallBarKeys`).
 
+import type { ActionNames } from "@my/app-components";
 import { Spoken, useAction, useLocale } from "@my/design-system";
 import { useState } from "react";
 import { stringsIn } from "../locale";
 import { muteCall, type Call } from "./store";
 
+type CallKeyId = "join" | "microphone" | "hand" | "react" | "leave";
+
+/** The names of the keys of a call apart from what a press does now, for the settings that change them. */
+export function useCallActionNames(): ActionNames<`call.${CallKeyId}`> {
+  const { t } = stringsIn(useLocale().locale);
+  return {
+    heading: t("voice.keys"),
+    names: {
+      "call.join": t("voice.join"),
+      "call.microphone": t("voice.key_microphone"),
+      "call.hand": t("voice.key_hand"),
+      "call.react": t("voice.react"),
+      "call.leave": t("voice.leave"),
+    },
+  };
+}
+
 /** The key of one control of the call, listed by the control's name (`label`), which says what a press does now. */
-export function CallKey({
-  id,
-  label,
-  onPress,
-}: {
-  id: "join" | "microphone" | "hand" | "react" | "leave";
-  label: string;
-  onPress: () => void;
-}) {
+export function CallKey({ id, label, onPress }: { id: CallKeyId; label: string; onPress: () => void }) {
   const { t } = stringsIn(useLocale().locale);
   useAction(
     `call.${id}`,

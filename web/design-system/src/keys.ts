@@ -22,7 +22,7 @@ const modifiers = ["Mod", "Ctrl", "Meta", "Alt", "Shift"] as const;
 
 function parse(chord: string): Chord {
   // The key is what follows the last "+", unless the key is "+" itself.
-  const cut = chord.endsWith("++") ? chord.length - 1 : chord.lastIndexOf("+") + 1;
+  const cut = chord === "+" ? 0 : chord.endsWith("++") ? chord.length - 1 : chord.lastIndexOf("+") + 1;
   const key = chord.slice(cut);
   const mods = cut === 0 ? [] : chord.slice(0, cut - 1).split("+");
   if (key === "") throw new Error(`"${chord}" names no key`);
@@ -40,12 +40,12 @@ function parse(chord: string): Chord {
 }
 
 /** The chords of a binding's keys, in the order they are pressed: one, or the two of a sequence ("g h"). */
-export const stepsOf = (keys: string): string[] => keys.split(/(?<=[^ +]) (?=[^ ])/);
+export const stepsOf = (keys: string): string[] => keys.split(/(?<=[^ ]) (?=[^ ])/);
 
-const isSequence = (keys: string) => stepsOf(keys).length > 1;
+export const isSequence = (keys: string) => stepsOf(keys).length > 1;
 
 /** Whether a binding's keys are characters alone, typed without Ctrl, ⌘ or Alt: "n", "?", "g h". */
-const isCharacters = (keys: string): boolean =>
+export const isCharacters = (keys: string): boolean =>
   stepsOf(keys).every((step) => {
     const c = parse(step);
     return c.key.length === 1 && c.key !== " " && !c.mod && !c.ctrl && !c.meta && !c.alt;
@@ -64,7 +64,7 @@ export function withoutCharacters(keymap: Keymap): Keymap {
   );
 }
 
-const isLetter = (key: string) => key.length === 1 && key.toLowerCase() !== key.toUpperCase();
+export const isLetter = (key: string) => key.length === 1 && key.toLowerCase() !== key.toUpperCase();
 
 /** The chord as one string per platform, Mod resolved, so that two spellings of one chord compare equal. */
 function canonical(c: Chord, mac: boolean): string {
@@ -75,13 +75,13 @@ function canonical(c: Chord, mac: boolean): string {
 }
 
 /** The keys of a binding as one string per platform, each step as `canonical` writes it. */
-const canonicalKeys = (keys: string, mac: boolean): string =>
+export const canonicalKeys = (keys: string, mac: boolean): string =>
   stepsOf(keys)
     .map((step) => canonical(parse(step), mac))
     .join(" ");
 
 /** Whether two bindings' keys cannot both act: they are the same, or one is how the other starts. */
-const collide = (a: string, b: string): boolean => a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
+export const collide = (a: string, b: string): boolean => a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
 
 /** What a key press says: the key, its modifiers, and whether an input method is composing it. */
 export type KeyPress = {

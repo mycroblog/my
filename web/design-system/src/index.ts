@@ -456,7 +456,26 @@ export {
 } from "./pager";
 export { NavOrder, navOrderDivider, type NavOrderPlace, type NavOrderProps } from "./nav-order";
 export { RestoringPosition, useRestoringPosition, useScrollRestoration, type ScrollMode } from "./scroll";
-export { ActionScope, helpAction, LinkAction, ShortcutProvider, useAction } from "./shortcuts";
+export {
+  ActionScope,
+  helpAction,
+  LinkAction,
+  ShortcutKeys,
+  ShortcutProvider,
+  useAction,
+  useShortcutHelpName,
+} from "./shortcuts";
+export {
+  applyChoices,
+  choicesText,
+  holderOfKeys,
+  parseChoices,
+  readKeys,
+  typedKeys,
+  withChoice,
+  type KeyChoices,
+  type ScopedKeymap,
+} from "./key-choices";
 export { RelativeTime, type RelativeTimeProps } from "./time";
 export { dateFormat, instantAt, TimeZoneProvider, timeZoneName, useTimeZone, wallTime, type WallTime } from "./zone";
 // The app's router reaches the links of the parts through React Aria's RouterProvider, which the app places.
