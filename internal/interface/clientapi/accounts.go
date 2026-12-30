@@ -9,10 +9,12 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	appfederation "github.com/mycroblog/my/internal/app/federation"
+	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/account"
 )
 
@@ -63,6 +65,14 @@ func cacheFor(v *Viewer) *string {
 	return &c
 }
 
+// VerifiedLinks reads the verified links of the fields of local accounts. *appaccount.Service
+// implements it.
+type VerifiedLinks interface {
+	// VerifiedLinks returns since when the links are verified, by account ID and link. A nil tx
+	// reads outside any transaction.
+	VerifiedLinks(ctx context.Context, tx uow.Tx, accountIDs []string) (map[string]map[string]time.Time, error)
+}
+
 // accountParts are what the accounts of one response show beyond their own rows, read together
 // by Server.accountParts: the URLs of their avatars and headers, and the profile pages of the
 // remote ones. The zero value has none.
@@ -70,6 +80,9 @@ type accountParts struct {
 	images map[appcontent.ImageRef]appcontent.Image
 	// profiles are the profile pages of remote accounts, by account ID.
 	profiles map[string]string
+	// verified are since when the links of the fields of local accounts are verified, by account ID
+	// and link.
+	verified map[string]map[string]time.Time
 	// emojis are the custom emoji that can be shown, by ID.
 	emojis map[string]appcontent.CustomEmojiView
 	// threadMuted are, by viewer account and then status, the statuses of the views presented
@@ -122,7 +135,7 @@ func (s *Server) readAccountParts(ctx context.Context, actors, linked []appaccou
 func (s *Server) readAccountPartsWith(ctx context.Context, reads presentReads, actors, linked []appaccount.Actor, emojiIDs []string) (accountParts, error) {
 	var parts accountParts
 	var refs []appcontent.ImageRef
-	var remote []string
+	var remote, linking []string
 	emojis := slices.Clone(emojiIDs)
 	for _, a := range actors {
 		if p := a.Profile; p != nil {
@@ -132,6 +145,10 @@ func (s *Server) readAccountPartsWith(ctx context.Context, reads presentReads, a
 				}
 			}
 			emojis = append(emojis, p.EmojiIDs...)
+			if a.Local != nil && !slices.Contains(linking, a.Account.ID) &&
+				slices.ContainsFunc(p.Fields, func(f account.ProfileField) bool { return appcontent.FieldLink(f.ValueHTML) != "" }) {
+				linking = append(linking, a.Account.ID)
+			}
 		}
 	}
 	for _, a := range slices.Concat(actors, linked) {
@@ -159,6 +176,13 @@ func (s *Server) readAccountPartsWith(ctx context.Context, reads presentReads, a
 			return accountParts{}, fmt.Errorf("clientapi: the remote profile pages: %w", err)
 		}
 		parts.profiles = urls
+	}
+	if len(linking) > 0 {
+		verified, err := reads.VerifiedLinks(ctx, linking)
+		if err != nil {
+			return accountParts{}, fmt.Errorf("clientapi: the verified links: %w", err)
+		}
+		parts.verified = verified
 	}
 	return parts, nil
 }
@@ -192,7 +216,11 @@ func (s *Server) newAccount(a appaccount.Actor, parts accountParts) Account {
 	if p := a.Profile; p != nil {
 		out.DisplayName, out.Note, out.Locked, out.Bot = p.DisplayName, p.NoteHTML, p.Locked, p.Bot
 		for _, f := range p.Fields {
-			out.Fields = append(out.Fields, ProfileField{Name: f.Name, Value: f.ValueHTML})
+			field := ProfileField{Name: f.Name, Value: f.ValueHTML}
+			if at, ok := parts.verified[a.Account.ID][appcontent.FieldLink(f.ValueHTML)]; ok {
+				field.VerifiedAt = &at
+			}
+			out.Fields = append(out.Fields, field)
 		}
 		out.Avatar, out.Header = parts.image(a.Account.ID, p.AvatarMediaID), parts.image(a.Account.ID, p.HeaderMediaID)
 		out.Emojis = parts.customEmojis(p.EmojiIDs)

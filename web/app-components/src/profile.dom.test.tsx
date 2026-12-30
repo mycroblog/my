@@ -64,7 +64,11 @@ test("a profile's fields are terms with their values", () => {
   render(
     <FieldList
       items={[
-        { name: "Site", value: <a href="https://alice.example">alice.example</a> },
+        {
+          name: "Site",
+          value: <a href="https://alice.example">alice.example</a>,
+          verified: "Links back to this profile",
+        },
         { name: "Pronouns", value: "she/her" },
       ]}
     />,
@@ -74,6 +78,7 @@ test("a profile's fields are terms with their values", () => {
   const [site, pronouns] = screen.getAllByRole("definition");
   if (site === undefined || pronouns === undefined) throw new Error("the list has no two values");
   expect(within(site).getByRole("link", { name: "alice.example" }).getAttribute("href")).toBe("https://alice.example");
+  expect(within(site).getByText("Links back to this profile")).not.toBeNull();
   expect(pronouns.textContent).toBe("she/her");
 });
 

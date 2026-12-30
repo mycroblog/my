@@ -102,8 +102,15 @@ export function ProfileHead({
   );
 }
 
-/** A profile's fields: each name, muted and small, over its value. */
-export function FieldList({ items }: { items: readonly { name: ReactNode; value: ReactNode }[] }) {
+export type ProfileFieldItem = {
+  name: ReactNode;
+  value: ReactNode;
+  /** What a verified link says under it: that its page links back to the profile. */
+  verified?: string | undefined;
+};
+
+/** A profile's fields: each name, muted and small, over its value, and a verified link's line under it. */
+export function FieldList({ items }: { items: readonly ProfileFieldItem[] }) {
   return (
     <Stack as="dl" gap="screen-field-gap">
       {items.map((item, i) => (
@@ -111,7 +118,15 @@ export function FieldList({ items }: { items: readonly { name: ReactNode; value:
           <Box as="dt" clip="marks" text="caption" tone="muted">
             {item.name}
           </Box>
-          <dd>{item.value}</dd>
+          <dd>
+            {item.value}
+            {item.verified !== undefined && (
+              <Row as="span" align="center" gap="screen-name-gap" text="caption" tone="muted">
+                <Icon name="verifiedLink" place="caption" />
+                {item.verified}
+              </Row>
+            )}
+          </dd>
         </Stack>
       ))}
     </Stack>

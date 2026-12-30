@@ -784,6 +784,7 @@ function Head({
               items={account.fields.map((f) => ({
                 name: f.name,
                 value: <PostContent html={f.value} emojis={account.emojis} lang={undefined} />,
+                verified: f.verified_at === undefined ? undefined : t("profile.link_verified"),
               }))}
             />
           )}

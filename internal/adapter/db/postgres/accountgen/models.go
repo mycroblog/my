@@ -58,6 +58,13 @@ type AccountLifecycleState struct {
 	DeletionDueAt *time.Time
 }
 
+type AccountLinkVerification struct {
+	AccountID  string
+	Url        string
+	VerifiedAt *time.Time
+	CheckedAt  time.Time
+}
+
 type AccountMove struct {
 	ID              string
 	AccountID       string

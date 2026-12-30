@@ -15,6 +15,18 @@ Tu perfil es la página de tu cuenta que ve todo el mundo, también las personas
 
 Los emojis personalizados de este servidor funcionan en el nombre visible, la biografía y los campos. Si el servidor rechaza un cambio, el formulario dice por qué junto a lo que rechazó, y no se guarda nada.
 
+<!-- source: verifying-a-link 439bdc80a8df -->
+## Verificar un enlace
+
+Cuando el contenido de un campo es una sola dirección web y la página enlaza de vuelta a tu perfil, bajo el enlace aparece «Enlaza de vuelta a este perfil». Indica que quien controla la página señala tu perfil como suyo, no quién es.
+
+1. Pon en la página un enlace a tu perfil con `rel="me"`: `<a rel="me" href="https://example.com/@you">My profile</a>`, con la dirección de tu propio perfil. También sirve `<link rel="me" href="...">` en el head de la página.
+2. Escribe la dirección de la página, que empiece por `https://`, sola en el contenido de un campo, y guarda. Si ya estaba, vuelve a guardar tu perfil.
+
+El servidor lee la página poco después de que guardes y, luego, más o menos una vez por semana. La marca desaparece cuando la página deja de enlazar de vuelta. Los enlaces de los perfiles de cuentas de otros servidores no se comprueban aquí.
+
+Tu propio perfil también enlaza con `rel="me"` a las páginas de tus campos, así que otros servidores, como Mastodon, pueden verificar un enlace a tu perfil puesto allí.
+
 <!-- source: what-your-profile-shows cb24353a03e8 -->
 ## Lo que muestra tu perfil
 

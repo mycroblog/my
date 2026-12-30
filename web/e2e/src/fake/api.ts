@@ -974,9 +974,10 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       locked: own ? (edit.locked ?? p.locked ?? false) : (p.locked ?? false),
       bot: own ? (edit.bot ?? false) : false,
       created_at: new Date(started - 30 * day).toISOString(),
-      fields: (own ? (edit.fields ?? p.fields) : p.fields).map(([name, value]) => ({
+      fields: (own ? (edit.fields ?? p.fields) : p.fields).map(([name, value, verifiedAt]) => ({
         name,
         value: serverHtml(value, fakeHost),
+        ...(verifiedAt === undefined ? {} : { verified_at: verifiedAt }),
       })),
       badges: own ? shownBadges() : [],
       ...(own && edit.header !== undefined

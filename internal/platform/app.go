@@ -627,6 +627,7 @@ func NewApp(ctx context.Context, cfg *config.Config, opts AppOptions) (_ *App, e
 		return nil, err
 	}
 	a.setUpLinkCards(cfg, repos.linkCards, repos.statuses, fedOutbox)
+	a.setUpLinkVerifier(cfg, repos.accounts, fedOutbox)
 	a.setUpExports(repos.identities)
 	a.setUpImports(repos.identities)
 	paymentProvider, err := a.setUpSupporters(ctx, cfg, repos.supporters, opts)

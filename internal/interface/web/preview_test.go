@@ -162,6 +162,30 @@ func TestProfilePreview(t *testing.T) {
 	}
 }
 
+// TestProfilePreviewNamesTheLinkedPages checks that the page of a profile links to the web pages of its
+// fields with rel="me" without any script, not to mentions, and that its ETag changes with them.
+func TestProfilePreviewNamesTheLinkedPages(t *testing.T) {
+	a := alice("Alice", `<p><a href="https://note.example">note.example</a></p>`)
+	p := &fakePreviews{profiles: map[string]appcontent.ProfilePreview{"alice": a}}
+	mux := previewHandler(t, p, web.Options{})
+	before := get(mux, "/@alice", nil)
+	if strings.Contains(before.Body.String(), `rel="me"`) {
+		t.Errorf("a profile without fields has a rel=me link:\n%s", before.Body)
+	}
+	a.Actor.Profile.Fields = []account.ProfileField{
+		{Name: "Site", ValueHTML: `<p><a href="https://alice.example/?a=1&amp;b=2" rel="nofollow">alice.example</a></p>`},
+		{Name: "Friend", ValueHTML: `<p><a href="https://social.example/@bob" class="u-url mention">@bob</a></p>`},
+	}
+	after := get(mux, "/@alice", nil)
+	body := after.Body.String()
+	if !strings.Contains(body, `<link rel="me" href="https://alice.example/?a=1&amp;b=2">`) || strings.Count(body, `rel="me"`) != 1 {
+		t.Errorf("rel=me links of the page:\n%s", body)
+	}
+	if before.Header().Get("ETag") == after.Header().Get("ETag") {
+		t.Error("the ETag did not change with the fields")
+	}
+}
+
 // TestPreviewSiteName checks that a preview and the runtime config name the instance by its
 // name, the same in every locale, and that the handle keeps the account domain.
 func TestPreviewSiteName(t *testing.T) {

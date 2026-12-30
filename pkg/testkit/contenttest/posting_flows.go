@@ -319,7 +319,7 @@ func EventTypes(events []uow.Event) []string {
 // postingRendersProfileText checks that profile text renders through the rules of posts.
 func postingRendersProfileText(t *testing.T, e *postingEnv) {
 	e.user(t, "Bob")
-	html, err := e.content.RenderProfileText(t.Context(), "hi @bob <b>\n\n#Go https://example.com")
+	html, err := e.content.RenderProfileText(t.Context(), "hi @bob <b>\n\n#Go https://example.com", false)
 	if err != nil {
 		t.Fatalf("RenderProfileText = %v", err)
 	}
@@ -330,6 +330,13 @@ func postingRendersProfileText(t *testing.T, e *postingEnv) {
 		if !strings.Contains(html, want) {
 			t.Errorf("RenderProfileText = %s, want it to contain %s", html, want)
 		}
+	}
+	if strings.Contains(html, `rel="me`) {
+		t.Errorf("RenderProfileText of a note = %s, want no rel=me", html)
+	}
+	field, err := e.content.RenderProfileText(t.Context(), "@bob https://example.com", true)
+	if err != nil || strings.Count(field, `rel="me `) != 1 || !strings.Contains(field, `<a href="https://example.com" rel="me nofollow noopener noreferrer"`) {
+		t.Errorf("RenderProfileText of a field = %s, %v; want rel=me on the URL alone", field, err)
 	}
 }
 

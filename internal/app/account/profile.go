@@ -119,14 +119,14 @@ func (s *Service) updateProfile(ctx context.Context, accountID string, in Profil
 		Fields:             cur.Fields, Source: &account.ProfileSource{Note: text.Note, FieldValues: src.FieldValues},
 	}
 	if in.Note != nil {
-		if next.NoteHTML, err = s.renderProfileText(ctx, text.Note); err != nil {
+		if next.NoteHTML, err = s.renderProfileText(ctx, text.Note, false); err != nil {
 			return Actor{}, err
 		}
 	}
 	if in.Fields != nil {
 		next.Fields, next.Source.FieldValues = nil, nil
 		for _, f := range text.Fields {
-			value, err := s.renderProfileText(ctx, f.Value)
+			value, err := s.renderProfileText(ctx, f.Value, true)
 			if err != nil {
 				return Actor{}, err
 			}
@@ -200,14 +200,14 @@ func (s *Service) profileEmojis(ctx context.Context, text account.ProfileText) (
 	return ids, nil
 }
 
-func (s *Service) renderProfileText(ctx context.Context, text string) (string, error) {
+func (s *Service) renderProfileText(ctx context.Context, text string, field bool) (string, error) {
 	if text == "" {
 		return "", nil
 	}
 	if s.d.RenderProfileText == nil {
 		return "<p>" + html.EscapeString(text) + "</p>", nil
 	}
-	out, err := s.d.RenderProfileText(ctx, text)
+	out, err := s.d.RenderProfileText(ctx, text, field)
 	if err != nil {
 		return "", fmt.Errorf("account: render profile text: %w", err)
 	}

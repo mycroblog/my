@@ -42,6 +42,7 @@ func AccountRepositoryContract(t *testing.T, newHarness AccountFactory) {
 		{"KeepsOneInstanceActor", accountRepoInstanceActor},
 		{"KeepsOneUsernamePerLocalAccount", accountRepoLocalAccounts},
 		{"KeepsProfileRevisionsAndTheirHead", accountRepoProfiles},
+		{"KeepsLinkVerifications", accountRepoLinkVerifications},
 		{"KeepsKeys", accountRepoKeys},
 		{"ReadsTheActorPartsOfManyAccounts", accountRepoActorParts},
 		{"KeepsLifecycleEventsAndStates", accountRepoLifecycle},

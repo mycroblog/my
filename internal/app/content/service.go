@@ -1104,13 +1104,17 @@ func (s *Service) resolveMentions(ctx context.Context, handles []MentionHandle) 
 	return targets, mentions, nil
 }
 
-// RenderProfileText renders the typed note or field value of a local profile to HTML through
+// RenderProfileText renders the typed note of a local profile, or the value of a field (field), to HTML through
 // the same rules as the text of a post (FR-006, ADR-0019 §2): mentions of active accounts,
-// hashtags, and URLs become links and everything else is escaped. It implements the
+// hashtags, and URLs become links and everything else is escaped. The URLs of a field get rel="me". It implements the
 // account module's RenderProfileText.
-func (s *Service) RenderProfileText(ctx context.Context, text string) (string, error) {
-	html, _, err := s.render(ctx, ParseText(text))
-	return html, err
+func (s *Service) RenderProfileText(ctx context.Context, text string, field bool) (string, error) {
+	parsed := ParseText(text)
+	targets, _, err := s.resolveMentions(ctx, parsed.Mentions())
+	if err != nil {
+		return "", err
+	}
+	return parsed.HTML(RenderOptions{Host: s.d.Host, Mentions: targets, RelMe: field}), nil
 }
 
 // attachments checks the media files that authorID attaches (FR-105): at most MaxAttachments

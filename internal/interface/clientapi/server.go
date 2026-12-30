@@ -71,6 +71,9 @@ type Options struct {
 	// RemoteProfiles reads the profile pages of remote accounts for Account.url; nil links
 	// remote accounts to their uri.
 	RemoteProfiles RemoteProfiles
+	// VerifiedLinks reads the verified links of local profiles for ProfileField.verified_at; nil
+	// verifies none.
+	VerifiedLinks VerifiedLinks
 	// AccountSearch is the search of accounts by name (searchAccounts); nil finds none.
 	AccountSearch AccountSearch
 	// AccountSuggestions suggests accounts to follow (listAccountSuggestions); nil suggests

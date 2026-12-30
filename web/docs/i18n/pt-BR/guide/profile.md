@@ -29,6 +29,18 @@ e os outros servidores que conhecem a sua conta recebem a mudança. Se você sai
 Os emojis personalizados deste servidor funcionam no nome de exibição, na bio e nos campos. Se o servidor recusa uma mudança, o formulário
 diz por quê ao lado do que ele recusou, e nada é salvo.
 
+<!-- source: verifying-a-link 439bdc80a8df -->
+## Verificar um link
+
+Quando o conteúdo de um campo é um único endereço web e a página tem um link de volta para o seu perfil, “Tem um link de volta para este perfil” aparece sob o link. Isso mostra que quem controla a página indica o seu perfil como próprio, não quem a pessoa é.
+
+1. Coloque na página um link para o seu perfil com `rel="me"`: `<a rel="me" href="https://example.com/@you">My profile</a>`, com o endereço do seu próprio perfil. `<link rel="me" href="...">` no head da página também funciona.
+2. Digite o endereço da página, começando com `https://`, sozinho no conteúdo de um campo e salve. Se ele já estava lá, salve o perfil de novo.
+
+O servidor lê a página logo depois que você salva e, depois, cerca de uma vez por semana. A marca some quando a página deixa de ter o link de volta. Os links dos perfis de contas de outros servidores não são verificados aqui.
+
+O seu próprio perfil também aponta para as páginas dos seus campos com `rel="me"`, então outros servidores, como o Mastodon, podem verificar um link para o seu perfil colocado lá.
+
 <!-- source: what-your-profile-shows cb24353a03e8 -->
 ## O que seu perfil mostra
 

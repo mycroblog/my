@@ -27,6 +27,22 @@ and other servers that know your account get the change. If you leave with chang
 This server's custom emoji work in the display name, the bio, and the fields. If the server refuses a change, the form
 says why next to what it refused, and nothing is saved.
 
+## Verifying a link
+
+When a field's content is one web address and the page there links back to your profile, the profile says "Links back to
+this profile" under the link. It shows that whoever controls the page names your profile as theirs, not who they are.
+
+1. Put a link to your profile on the page, with `rel="me"`: `<a rel="me" href="https://example.com/@you">My profile</a>`,
+   with the address of your own profile. `<link rel="me" href="...">` in the page's head works too.
+2. Enter the page's address, starting with `https://`, alone in the content of a field, and save. If it was there
+   already, save your profile again.
+
+The server reads the page soon after you save, and again about once a week. The mark goes when the page no longer links
+back. Links on the profiles of other servers' accounts are not checked here.
+
+Your own profile links to the pages in your fields with `rel="me"` too, so other servers, such as Mastodon, can verify a
+link to your profile on theirs.
+
 ## What your profile shows
 
 The top of a profile shows the header image, the avatar, the display name, and the handle; the lock that means

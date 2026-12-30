@@ -25,8 +25,8 @@ export type Person = {
   displayName: string;
   /** The profile text, as its author writes it. */
   note: string;
-  /** The profile's fields, name and value. */
-  fields: readonly (readonly [string, string])[];
+  /** The profile's fields: name, value, and since when a verified link is verified. */
+  fields: readonly (readonly [name: string, value: string, verifiedAt?: string])[];
   /** The UI locale and the language of the person's posts. */
   locale: "en" | "ja";
   /** Whether a follow waits for the person's approval. */

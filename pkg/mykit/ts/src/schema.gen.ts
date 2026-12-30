@@ -18961,6 +18961,12 @@ export interface components {
             name: string;
             /** @description The field's value as sanitized HTML. */
             value: string;
+            /**
+             * Format: date-time
+             * @description Since when the value, one link, is verified: its page links back to the profile with `rel="me"`. It says that whoever controls the page names the
+             *     profile as theirs, nothing about who they are. Absent when the value is not verified, and always absent for the accounts of other servers.
+             */
+            verified_at?: string;
         };
         /** @description The Web Push subscription of a grant. */
         PushSubscription: {

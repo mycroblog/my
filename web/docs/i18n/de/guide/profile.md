@@ -15,6 +15,18 @@ Dein Profil ist die Seite deines Kontos, die alle sehen, auch Personen, die nich
 
 Die eigenen Emojis dieses Servers funktionieren im Anzeigenamen, in der Bio und in den Feldern. Wenn der Server eine Änderung ablehnt, sagt das Formular neben dem Abgelehnten, warum, und nichts wird gespeichert.
 
+<!-- source: verifying-a-link 439bdc80a8df -->
+## Einen Link verifizieren
+
+Wenn der Inhalt eines Feldes genau eine Webadresse ist und die Seite dort auf dein Profil zurückverlinkt, steht unter dem Link „Verlinkt zurück auf dieses Profil“. Das zeigt, dass die Person, die die Seite verwaltet, dein Profil als ihres nennt, nicht, wer sie ist.
+
+1. Setze auf die Seite einen Link zu deinem Profil mit `rel="me"`: `<a rel="me" href="https://example.com/@you">My profile</a>`, mit der Adresse deines eigenen Profils. `<link rel="me" href="...">` im Head der Seite geht auch.
+2. Gib die Adresse der Seite, beginnend mit `https://`, allein in den Inhalt eines Feldes ein und speichere. Stand sie schon dort, speichere dein Profil noch einmal.
+
+Der Server liest die Seite kurz nach dem Speichern und danach etwa einmal pro Woche. Die Markierung verschwindet, wenn die Seite nicht mehr zurückverlinkt. Links in den Profilen von Konten anderer Server werden hier nicht geprüft.
+
+Auch dein eigenes Profil verlinkt die Seiten in deinen Feldern mit `rel="me"`. So können andere Server wie Mastodon einen dortigen Link auf dein Profil verifizieren.
+
 <!-- source: what-your-profile-shows cb24353a03e8 -->
 ## Was dein Profil zeigt
 

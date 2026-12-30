@@ -4,7 +4,7 @@ Every job type the server runs and every job it starts on a schedule: what the j
 again by hand does. Use this page to read the types on the admin jobs page, in `my job list`, and in the `my.job.*` metrics. How the queue runs, and the commands and pages that manage it, are in
 [The job queue and failed (dead) jobs](../operations/running.md#the-job-queue-and-failed-dead-jobs).
 
-The server has 117 job types. 47 periodic jobs start some of them on a schedule; [Periodic jobs](#periodic-jobs) lists those.
+The server has 119 job types. 48 periodic jobs start some of them on a schedule; [Periodic jobs](#periodic-jobs) lists those.
 
 A worker can run only some of these types: [Splitting workers by job type](../operations/running.md#splitting-workers-by-job-type).
 
@@ -88,6 +88,8 @@ A job type can also be registered or do its work only with some settings; **Need
 | `account.execute_deletions` | Deletes the accounts whose scheduled deletion is due, from a ban or from the owner's request, and the accounts that their owners deactivated 30 days ago. An account that came back, or whose deletion was cancelled meanwhile, is left alone, and so is a deactivated account that is the last administrator, with a warning in the log. | Schedule | Default | Next run |
 | `account.erase_deleted` | Erases the data of deleted accounts, local and remote, in bounded batches. First fetches a remote account again when only a `410 Gone` marked it deleted. | Schedule, then itself | Default | Next run |
 | `account.prune_remote_profiles` | Shrinks the profile history of remote accounts that nothing local relates to, in batches, and deletes checks of remote handles after 90 days, keeping the newest of each account. | Schedule, then itself | Default | Next run |
+| `account.verify_links` | Fetches the pages that the fields of a local profile link to, and records which of them link back to the profile with `rel="me"`. A link checked within the last minute postpones the job. | A profile being saved, `account.recheck_links` | A page that cannot be read for now is tried 3 times, 10 minutes apart. A verified link then stays verified for 30 days after its last check. | Safe |
+| `account.recheck_links` | Starts `account.verify_links`, spread over an hour, for the local accounts with a link that was not checked for 7 days. | Schedule, then itself | Default | Next run |
 | `graph.expire_mutes` | Deletes the mutes that have expired. | Schedule | Default | Next run |
 | `graph.migrate_follows` | Moves one page of the relationships of a moved account, waiting 10 seconds between pages to spread its deliveries. | An account move being recorded | Default. A step whose data is gone is dead at once. | Safe. It does nothing once the move is cancelled or replaced. While the move is in force, a run much later also moves the accounts that follow, block, or mute the account by then. |
 | `identity.process_import` | Carries out one batch of a user's data import and records each item's result. An item that keeps failing is recorded as failed after 5 tries, and the import goes on. | A user's import, then itself | Default | Safe |
@@ -253,6 +255,7 @@ The scheduler queues one job per period, however many processes run it, and the 
 | `voice.purge_records` | 1 hour |
 | `webhook.purge_messages` | 1 hour |
 | `account.prune_remote_profiles` | 24 hours |
+| `account.recheck_links` | 24 hours |
 | `content.purge_link_cards` | 24 hours |
 | `moderation.fetch_domain_lists` | 24 hours |
 | `content.purge_remote_emojis` | 24 hours |
