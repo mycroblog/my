@@ -168,7 +168,7 @@ une clé qui ne peut utiliser que l’index du serveur ([Meilisearch](search-eng
 avec cette clé. L’index peut être reconstruit à partir de la base de données (`sudo my search rebuild`, [Recherche en texte intégral](search.md)), si bien
 qu’une mise à niveau ne le sauvegarde pas. Un Meilisearch plus récent met à niveau sa base de données à son démarrage. Pour revenir à une version antérieure, videz `my_meilisearch_dir` et reconstruisez l’index.
 
-<!-- source: plugins 007c03af5c16 -->
+<!-- source: plugins d0319475b899 -->
 ## Plugins
 
 `my_plugins` nomme les [plugins officiels](plugins.md) à installer depuis le dépôt apt de mycroblog/plugin
@@ -188,6 +188,15 @@ my_config:
   plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
   billing_sources: plugin
   plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
+```
+
+`EXTRA_ARGS` ajoute des options du plugin à celles avec lesquelles le rôle le démarre (`-address` et `-socket-mode`),
+séparées par des espaces ; la valeur d’une option ne peut pas en contenir :
+
+```yaml
+my_plugins:
+  my-media-ffmpeg:
+    EXTRA_ARGS: -hevc=false
 ```
 
 L’exécution installe la version la plus récente de chacun, le démarre sur `unix:///run/<plugin>/plugin.sock` et ajoute

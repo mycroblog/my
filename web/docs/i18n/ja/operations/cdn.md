@@ -24,7 +24,7 @@ MY_MEDIA_ORIGIN=https://media.example.org
 - URL は読み出すたびに組み立てられ、データベースには保存されません。そのため `media_origin` を変えると、既存のメディアの URL も変わります。
   リモートのサーバーが保存した古い URL は、古いオリジンの `/media/` が配信を続ける限り使えます。
 
-<!-- source: point-the-cdn-at-the-server c9ebf6b731e5 -->
+<!-- source: point-the-cdn-at-the-server 39ea99f67775 -->
 ## CDN の向き先をサーバーにする
 
 - オリジン（バックエンド）は、サーバーの公開ホスト名（`https://{host}`）にします。CDN がサーバーから取得する必要があるのは、`/media/` の下のパスだけです。
@@ -37,6 +37,8 @@ MY_MEDIA_ORIGIN=https://media.example.org
 | --- | --- |
 | `/media/{...}`（ローカルのメディア） | `public, max-age=31536000, immutable`（1 年） |
 | `/media/proxy/{...}`（リモートのメディア） | `public, max-age=` にインスタンスの設定 `remote_media_cache_ttl_seconds` の秒数 |
+
+どちらも、動画と音声への `Range` リクエストには求められた部分だけを返す（`206`）ので、プレーヤーはファイル全体を読まずに最初のフレームを表示したり、再生位置を移したりできます。リモートのメディアでは、これは相手のサーバー次第です。相手が範囲の取得に対応していないときや、1 つのリクエストが複数の部分を同時に求めたときは、ファイル全体（`200`）を返します。ファイル全体を取得して自分で範囲を切り出す CDN でも動作します。
 
 どちらも `Cross-Origin-Resource-Policy: cross-origin` 付きで返されるので、ほかのオリジンのページからも読み込めます。
 

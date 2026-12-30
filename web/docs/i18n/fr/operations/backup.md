@@ -133,10 +133,10 @@ docker run --rm -v my_data:/data -v "$PWD":/backup busybox \
 
 `rsync` vers l’hôte de sauvegarde garde la copie petite après la première fois, puisque les fichiers médias ne changent jamais une fois écrits.
 
-<!-- source: media-in-a-bucket ff4b1024347c -->
+<!-- source: media-in-a-bucket 440596a576a7 -->
 ### Médias dans un bucket
 
-Les magasins de blobs `s3` et `gcs` conservent chaque fichier comme un objet du bucket `blob_s3_bucket` ou `blob_gcs_bucket`, nommé par sa clé : les médias traités sous `media/`, les téléversements tels que reçus sous `uploads/`, et les fichiers distants mis en cache sous `remote/`. Le bucket reste privé : le serveur lit les fichiers et les sert sous `/media/`. Un objet n’apparaît qu’une fois écrit en entier ; une copie réalisée pendant que le serveur fonctionne ne contient donc jamais un fichier à moitié écrit. Protégez le bucket en trois couches, de la moins coûteuse à la plus sûre.
+Les magasins de blobs `s3` et `gcs` conservent chaque fichier comme un objet du bucket `blob_s3_bucket` ou `blob_gcs_bucket`, nommé par sa clé : les médias traités sous `media/`, les téléversements tels que reçus sous `uploads/`, les fichiers distants mis en cache sous `remote/`, et les images d’aperçu que le serveur a créées à partir de vidéos distantes sous `posters/`. Le bucket reste privé : le serveur lit les fichiers et les sert sous `/media/`. Un objet n’apparaît qu’une fois écrit en entier ; une copie réalisée pendant que le serveur fonctionne ne contient donc jamais un fichier à moitié écrit. Protégez le bucket en trois couches, de la moins coûteuse à la plus sûre.
 
 **Versionnement.** Activez le versionnement des objets du bucket lorsque le service le propose (Amazon S3, Google Cloud Storage, MinIO, et d’autres). Un objet supprimé ou écrasé reste alors comme version non courante, et le bucket peut revenir au moment d’une sauvegarde de la base de données.
 

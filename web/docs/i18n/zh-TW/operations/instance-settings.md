@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 鍵
 
-<!-- source: settings-one-key-one-value 66106fef1632 -->
+<!-- source: settings-one-key-one-value 13da0ef244d7 -->
 ### 設定（一個鍵，一個值）
 
 | 鍵 | 型別 | 預設值 | 說明 |
@@ -39,7 +39,7 @@
 | `contact_account` | 本站帳號的使用者名稱（空白 = 未設定） | 空白 | 用來聯絡營運者的帳號。請參閱[聯絡方式與縮圖](#contact-and-thumbnail) |
 | `contact_email` | 電子郵件地址（空白 = 未設定） | 空白 | 用來聯絡營運者的電子郵件地址。它也是伺服器寄出郵件的 `Reply-To` 和署名 |
 | `thumbnail` | 媒體 ID（空白 = 未設定） | 空白 | 代表這個實例的圖片（縮圖），用於關於頁面與首頁，並在 `preview_image` 未設定時用於連結預覽 |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留遠端媒體的副本。`none`：媒體代理會轉送每個請求。`avatars`：大頭貼、頁首圖片和自訂表情符號會在 blob 儲存區中快取 `remote_media_cache_ttl_seconds` 的時間。`all`：所有遠端媒體都會快取。對於 `avatars` 和 `all`，送達本機帳號的貼文中的圖片會被[預先擷取](#remote-images-fetched-ahead)。快取的總大小受設定 `remote_media_cache_max_bytes` 限制 |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留遠端媒體的副本。`none`：媒體代理會轉送每個請求。`avatars`：大頭貼、頁首圖片和自訂表情符號會在 blob 儲存區中快取 `remote_media_cache_ttl_seconds` 的時間。`all`：所有遠端媒體都會快取。對於 `avatars` 和 `all`，送達本機帳號的貼文中的圖片會被[預先擷取](#remote-images-fetched-ahead)。快取的總大小受設定 `remote_media_cache_max_bytes` 限制。伺服器[為遠端影片製作](plugins.md#converting-media)的預覽圖，不論設為哪個值都會保留 |
 | `remote_media_cache_ttl_seconds` | 整數 60-31536000（秒） | `86400` | 擷取的遠端媒體可以保留多久。它也是媒體代理回應的 `Cache-Control: max-age`，所以 CDN 和瀏覽器會快取這麼久 |
 | `remote_media_cache_max_bytes` | 1 以上的整數（位元組） | `1073741824` | 媒體代理保留的遠端媒體副本的大小上限。每小時的清理會刪除過期的副本，接著刪除超過此上限、最久未被存取的副本 |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch（安全模式）。為 `true` 時，沒有可驗證 HTTP 簽章的 ActivityPub GET，對物件和集合會回應 `401`，對使用者的 actor 則回應一份只帶有金鑰的最小文件。實例 actor 一律回傳完整文件，讓任何伺服器都能擷取金鑰來驗證簽章 |
@@ -213,7 +213,7 @@
 - 舊貼文的自動刪除會保留文章，除非使用者將它關閉（新帳號為 `auto_delete_default_keep_articles`，在上限之下為 `auto_delete_max_allow_articles`）。
 - `GET /api/v1/instance` 會在 `limits.articles` 中回傳上限，並在 `article_authoring` 中回傳撰寫設定。請以 `my instance set` 設定它們，例如 `my instance set article_authoring permission`。
 
-<!-- source: events b51d3b629557 -->
+<!-- source: events f360461ce413 -->
 ### 活動
 
 本站使用者可以規劃活動，包含日期、時區，以及最多三個地點：這台伺服器的語音聊天室、實體聚會的地點，以及一個連結。主辦人可以改為提供最多 20 個候選日期：看得到活動的使用者對每一個回答可以、可能或不行，然後由主辦人或共同主辦人確認其中一個，這就確定了日期。在那之前，沒有人回答自己是否會來。活動只屬於這台伺服器的使用者：它們永遠不會進行聯邦，遠端使用者和未登入的訪客完全看不到它們。
@@ -224,7 +224,7 @@
 - 主辦人選擇誰能看到活動：所有本站使用者、主辦人的追蹤者、主辦人追蹤的人、互相追蹤的人，或只有受邀者。受邀者，以及回覆了活動或它的候選日期的人，一律看得到它，而使用者與主辦人或共同主辦人之間的封鎖，會對該使用者隱藏它。
 - 活動的地址與連結，只會顯示給主辦人或共同主辦人核准的參加者，除非主辦人將它們顯示給所有看得到活動的人。連結必須是 `http` 或 `https`，而伺服器從不開啟它們。
 - 看得到活動的使用者可以將它儲存為 iCalendar（`.ics`）檔案，加入自己的行事曆。檔案只會指名該使用者看得到的地點，所以保留給已核准參加者的地址絕不會出現在其中。沒有行事曆訂閱位址。
-- 使用者每小時最多建立 10 個活動，一個活動每小時最多送出 100 個邀請。
+- 預設情況下，使用者每小時最多建立 10 個活動，一個活動每小時最多送出 100 個邀請（[`rate_limit_event_creations`](../reference/configuration.md#rate_limit_event_creations)、[`rate_limit_event_invitations`](../reference/configuration.md#rate_limit_event_invitations)）。
 - 使用者可以檢舉活動，版主可以取消活動；停權或刪除主辦人，會取消該主辦人尚未開始的活動（[審核](moderation.md#events)）。誰回覆了以及誰受邀，會在活動之後保留 `event_records_retention_days`，對其候選日期的投票與它公布欄上的貼文也一樣。
 
 <!-- source: texts-one-key-one-value cc74b8e2bdda -->

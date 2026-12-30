@@ -22,7 +22,7 @@
 
 以下の設定やサービスを変えたとき、またリリースノートに個人データへの言及があるアップグレードのたびに、ポリシーを見直してください。
 
-<!-- source: the-periods-and-their-settings d37a266f5e41 -->
+<!-- source: the-periods-and-their-settings 3d07ee374f69 -->
 ## 期間とその設定
 
 `my instance list` は、すべてのインスタンスの設定と、それが既定値かどうかを表示します。期間の変更は、その期間を扱う 1 時間ごとのジョブの次の実行から有効になります。範囲外の値は受け付けられません。
@@ -40,7 +40,7 @@
 | このサーバーの何からも参照されていないリモートの投稿 | 90 日 | `remote_status_retention_days` | 1-3650 | 投稿の公開 |
 | すべてのリモートの投稿 | 無制限（`0`） | `remote_status_max_retention_days` | 0-3650 | 投稿の公開 |
 | リレーだけが運んできたリモートの投稿 | 7 日 | `relay_status_retention_days` | 1-3650 | 投稿の公開 |
-| リモートのメディアのコピー | 1 日。`remote_media_policy` が `none` の間は保存しない | `remote_media_cache_ttl_seconds`、`remote_media_policy` | 60-31536000 秒 | 取得 |
+| リモートのメディアのコピー | 1 日。`remote_media_policy` が `none` の間は保存しない。ただし、[`media_video` のプラグイン](plugins.md#converting-media)がリモートの動画から作るポスター画像は、作者のアカウントが消去されるまで残る | `remote_media_cache_ttl_seconds`、`remote_media_policy` | 60-31536000 秒 | 取得 |
 | 投稿の翻訳 | 30 日 | `translation_retention_days` | 1-3650 | 翻訳。読んでも期間は延びず、投稿が削除されると消えます |
 
 次のものはインスタンスの設定ではなく、デプロイの設定です（[設定リファレンス](../reference/configuration.md)）。

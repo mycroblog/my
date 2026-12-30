@@ -168,7 +168,7 @@ einen Schlüssel an, der nur den Index des Servers verwenden kann ([Meilisearch]
 mit diesem Schlüssel. Der Index lässt sich aus der Datenbank neu aufbauen (`sudo my search rebuild`, [Volltextsuche](search.md)), daher
 sichert ein Upgrade ihn nicht. Ein neueres Meilisearch aktualisiert seine Datenbank beim Start. Um zu einer älteren Version zurückzugehen, leere `my_meilisearch_dir` und baue den Index neu auf.
 
-<!-- source: plugins 007c03af5c16 -->
+<!-- source: plugins d0319475b899 -->
 ## Plugins
 
 `my_plugins` nennt die [offiziellen Plugins](plugins.md), die aus dem apt-Repository von mycroblog/plugin
@@ -190,10 +190,19 @@ my_config:
   plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
 ```
 
+`EXTRA_ARGS` ergänzt die Flags, mit denen die Rolle das Plugin startet (`-address` und `-socket-mode`), um weitere Flags
+des Plugins, durch Leerzeichen getrennt; der Wert eines Flags kann keines enthalten:
+
+```yaml
+my_plugins:
+  my-media-ffmpeg:
+    EXTRA_ARGS: -hevc=false
+```
+
 Der Lauf installiert jeweils die neueste Version, startet sie auf `unix:///run/<plugin>/plugin.sock` und fügt den Nutzer
-`my` der Gruppe des Plugins hinzu. Setzen Sie die Einstellungen, mit denen der Server es nutzt, in `my_config`. Ein
-Plugin spricht das Protokoll eines Releases von my: Aktualisieren Sie es mit `apt`, wenn Sie `my_version` ändern, und
-prüfen Sie es mit `sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock`.
+`my` der Gruppe des Plugins hinzu. Setze die Einstellungen, mit denen der Server es nutzt, in `my_config`. Ein
+Plugin spricht das Protokoll eines Releases von my: Aktualisiere es mit `apt`, wenn du `my_version` änderst, und
+prüfe es mit `sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock`.
 
 <!-- source: postgresql 347122673a25 -->
 ## PostgreSQL

@@ -22,7 +22,7 @@ El texto tiene un único valor para todos los idiomas. Si tienes lectores en var
 
 Revisa la política cuando cambies un ajuste de los siguientes o un servicio, y después de cada actualización cuyas notas de la versión mencionen datos personales.
 
-<!-- source: the-periods-and-their-settings d37a266f5e41 -->
+<!-- source: the-periods-and-their-settings 3d07ee374f69 -->
 ## Los periodos y su configuración
 
 `my instance list` muestra toda la configuración de la instancia y si cada ajuste tiene su valor por defecto. Un cambio en un periodo surte efecto en la siguiente ejecución de su trabajo horario. Los valores fuera del intervalo se rechazan.
@@ -40,7 +40,7 @@ Revisa la política cuando cambies un ajuste de los siguientes o un servicio, y 
 | Publicaciones remotas a las que nada de aquí hace referencia | 90 días | `remote_status_retention_days` | 1-3650 | La publicación del mensaje |
 | Cualquier publicación remota | Sin límite (`0`) | `remote_status_max_retention_days` | 0-3650 | La publicación del mensaje |
 | Publicaciones remotas que solo trajo un relay | 7 días | `relay_status_retention_days` | 1-3650 | La publicación del mensaje |
-| Copias de archivos multimedia remotos | 1 día, y ninguna se conserva mientras `remote_media_policy` sea `none` | `remote_media_cache_ttl_seconds`, `remote_media_policy` | 60-31536000 segundos | La obtención |
+| Copias de archivos multimedia remotos | 1 día, y ninguna se conserva mientras `remote_media_policy` sea `none`, salvo las imágenes de vista previa que un [plugin de `media_video`](plugins.md#converting-media) crea de los videos remotos, que permanecen hasta que se borra la cuenta del autor | `remote_media_cache_ttl_seconds`, `remote_media_policy` | 60-31536000 segundos | La obtención |
 | Traducciones de publicaciones | 30 días | `translation_retention_days` | 1-3650 | La traducción. Leerla no prolonga el periodo, y desaparece cuando se elimina la publicación |
 
 Estos son valores de configuración del despliegue ([referencia de configuración](../reference/configuration.md)), no de la configuración de la instancia:

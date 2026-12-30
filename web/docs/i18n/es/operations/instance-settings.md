@@ -28,7 +28,7 @@ idioma predeterminado, quién puede ver las líneas de tiempo, el nombre de la i
 <!-- source: keys ae25d36239c2 -->
 ## Claves
 
-<!-- source: settings-one-key-one-value 66106fef1632 -->
+<!-- source: settings-one-key-one-value 13da0ef244d7 -->
 ### Ajustes (una clave, un valor)
 
 | Clave | Tipo | Valor predeterminado | Descripción |
@@ -42,7 +42,7 @@ idioma predeterminado, quién puede ver las líneas de tiempo, el nombre de la i
 | `contact_account` | nombre de usuario de una cuenta local (vacío = sin definir) | vacío | La cuenta para contactar con los operadores. Consulta [contacto y miniatura](#contact-and-thumbnail) |
 | `contact_email` | dirección de correo (vacío = sin definir) | vacío | La dirección de correo para contactar con los operadores. Es también el `Reply-To` y la firma de los correos que envía el servidor |
 | `thumbnail` | ID de multimedia (vacío = sin definir) | vacío | Una imagen que representa a la instancia (miniatura), en las páginas «Acerca de» y de inicio, y en las vistas previas de enlaces cuando `preview_image` no está definida |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Si se conservan copias de la multimedia remota. `none`: el proxy de multimedia retransmite cada solicitud. `avatars`: los avatares, las cabeceras y los emoji personalizados se almacenan en caché en el almacén de blobs durante `remote_media_cache_ttl_seconds`. `all`: toda la multimedia remota. Con `avatars` y `all`, las imágenes de las publicaciones que llegan a una cuenta local se [obtienen por adelantado](#remote-images-fetched-ahead). El tamaño total de la caché está limitado por la configuración `remote_media_cache_max_bytes` |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Si se conservan copias de la multimedia remota. `none`: el proxy de multimedia retransmite cada solicitud. `avatars`: los avatares, las cabeceras y los emoji personalizados se almacenan en caché en el almacén de blobs durante `remote_media_cache_ttl_seconds`. `all`: toda la multimedia remota. Con `avatars` y `all`, las imágenes de las publicaciones que llegan a una cuenta local se [obtienen por adelantado](#remote-images-fetched-ahead). El tamaño total de la caché está limitado por la configuración `remote_media_cache_max_bytes`. Las imágenes de vista previa que el servidor [crea de los videos remotos](plugins.md#converting-media) se conservan con cualquier valor |
 | `remote_media_cache_ttl_seconds` | entero 60-31536000 (segundos) | `86400` | Cuánto tiempo puede conservarse la multimedia remota obtenida. Es también el `Cache-Control: max-age` de las respuestas del proxy de multimedia, así que las CDN y los navegadores la almacenan en caché durante ese tiempo |
 | `remote_media_cache_max_bytes` | entero desde 1 (bytes) | `1073741824` | El límite de tamaño de las copias de multimedia remota que conserva el proxy de multimedia. La limpieza horaria elimina las copias caducadas, y luego las de acceso menos reciente que superen este límite |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (modo seguro). Cuando es `true`, un GET de ActivityPub sin una firma HTTP verificable recibe `401` para objetos y colecciones, y un documento mínimo que lleva la clave para el actor de un usuario. El actor de la instancia siempre devuelve su documento completo, de modo que cualquier servidor puede obtener la clave para verificar una firma |
@@ -278,7 +278,7 @@ el resumen y la portada; el cuerpo se muestra donde se abre el artículo.
 - `GET /api/v1/instance` devuelve los límites en `limits.articles` y el ajuste de autoría en `article_authoring`. Defínelos
   con `my instance set`, por ejemplo `my instance set article_authoring permission`.
 
-<!-- source: events b51d3b629557 -->
+<!-- source: events f360461ce413 -->
 ### Eventos
 
 Los usuarios locales organizan eventos con una fecha, una zona horaria y hasta tres lugares: una sala de chat de voz de este servidor, un lugar de
@@ -308,7 +308,7 @@ y los visitantes sin sesión iniciada no ven ninguno.
 - Un usuario que ve un evento puede guardarlo como un archivo iCalendar (`.ics`) para añadirlo a su propio calendario. El archivo nombra solo
   los lugares que ese usuario ve, así que una dirección reservada a los asistentes aprobados nunca aparece en él. No hay ninguna
   dirección de suscripción al calendario.
-- Un usuario crea como máximo 10 eventos por hora, y un evento envía como máximo 100 invitaciones por hora.
+- De forma predeterminada, un usuario crea como máximo 10 eventos por hora, y un evento envía como máximo 100 invitaciones por hora ([`rate_limit_event_creations`](../reference/configuration.md#rate_limit_event_creations), [`rate_limit_event_invitations`](../reference/configuration.md#rate_limit_event_invitations)).
 - Los usuarios pueden denunciar un evento y los moderadores pueden cancelar uno; suspender o eliminar a un organizador cancela los eventos
   del organizador que no han empezado ([moderación](moderation.md#events)). Quién respondió y quién fue invitado se conserva durante
   `event_records_retention_days` después del evento, y también los votos sobre sus fechas candidatas y las publicaciones de su tablón.

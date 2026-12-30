@@ -133,7 +133,7 @@ my_config:
 
 设置 `my_meilisearch: true` 后，运行会安装 `my_meilisearch_version` 的二进制文件并用 `my_meilisearch_sha256` 校验，把它作为服务 `meilisearch` 以带主密钥的生产模式运行在 `127.0.0.1:7700` 上，创建一个只能使用服务器索引的密钥（[Meilisearch](search-engines.md#meilisearch)），并用该密钥设置 `search = meilisearch`。索引可以从数据库重建（`sudo my search rebuild`，[全文搜索](search.md)），所以升级不会备份它。较新的 Meilisearch 会在启动时升级自己的数据库。要退回到旧版本，请清空 `my_meilisearch_dir` 并重建索引。
 
-<!-- source: plugins 007c03af5c16 -->
+<!-- source: plugins d0319475b899 -->
 ## 插件
 
 `my_plugins` 列出要在 Debian 13、Ubuntu 24.04 或 Ubuntu 26.04 上从 mycroblog/plugin 的 apt 仓库（<https://plugins.mycroblog.dev/>）安装的[官方插件](plugins.md)。每个插件带上它的 `/etc/default/<plugin>` 中的环境变量（从 vault 写入），或者 `{}`：
@@ -151,6 +151,14 @@ my_config:
   plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
   billing_sources: plugin
   plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
+```
+
+`EXTRA_ARGS` 会在 role 启动插件所用的标志（`-address` 和 `-socket-mode`）之外，再加上插件的其他标志，以空格分隔；标志的值不能包含空格：
+
+```yaml
+my_plugins:
+  my-media-ffmpeg:
+    EXTRA_ARGS: -hevc=false
 ```
 
 运行会安装每个插件的最新版本，在 `unix:///run/<plugin>/plugin.sock` 上启动它，并把用户 `my` 加入插件的组。让服务器使用插件的设置写在 `my_config` 中。插件讲的是 my 某个版本的协议：更改 `my_version` 时，用 `apt` 升级插件，并用 `sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock` 检查它。

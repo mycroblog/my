@@ -316,13 +316,13 @@ Content-Type: application/json
 
 不存在或未知的 `outcome`、失敗的呼叫，以及違反這些規則的頁面，都視為 `OUTCOME_FAILED`，這種頁面的內容不會顯示。一個呼叫最多持續 `plugin_search_timeout`（預設 10 秒），而且不論該設定為何，最多 10 秒。
 
-<!-- source: converting-media b67b221346e9 -->
+<!-- source: converting-media 3715f565607e -->
 ## 轉換媒體
 
 媒體外掛負責上傳處理中繁重的部分，讓它可以在另一台機器上執行。共有三個種類，每個種類可以分別選擇：
 
 - `media_image` 將圖片重新編碼為各種變體，並為沒有 blurhash 的遠端圖片讀取其 blurhash。
-- `media_video` 重新封裝（remux）影片：帶有影像軌的檔案，不論有沒有聲音。它可以將 HEVC 影片轉換為 H.264。
+- `media_video` 重新封裝（remux）影片：帶有影像軌的檔案，不論有沒有聲音。它可以將 HEVC 影片轉換為 H.264，並為沒有預覽圖的遠端影片製作預覽圖。
 - `media_audio` 重新封裝只有音訊的檔案。
 
 其餘的任務仍由伺服器自己處理。它會偵測每個上傳檔案的格式、區分影片和音訊檔案、在上傳到達時依上限檢查，並製作遠端媒體的預覽。設定維持 `native` 的種類會在伺服器中處理。`media_image` 外掛也可以接收 AVIF、HEIC 和 APNG 上傳檔案，`media_video` 外掛則可以接收 HEVC 影片，例如手機的「高效率」錄影，而伺服器從不解碼這些格式：它會在從檔頭讀出尺寸、影格和長度之後，接受外掛所宣告的那些格式。沒有這樣的外掛時，HEVC 影片會因編解碼器不受支援而被拒絕。
@@ -335,15 +335,17 @@ MY_PLUGIN_MEDIA_VIDEO_ADDRESS=https://media.internal:9000
 
 為每個要交出的種類設定 `media_<kind> = plugin` 和 `plugin_media_<kind>_address`，然後重新啟動。一個外掛可以負責多個種類：為每個種類設定相同的位址即可。每個種類同時最多執行兩個呼叫，每個呼叫最多持續 `plugin_media_<kind>_timeout`（預設 4 分鐘），因此處理緩慢的影片不會耽誤圖片。
 
+如果 `media_video` 外掛宣告了 `frames`，伺服器會為從其他伺服器收到的每部沒有預覽圖的影片（包括來自中繼站的影片）製作預覽圖和 blurhash。對每部影片，任務 [`media.make_remote_poster`](../reference/jobs.md#posts-media-and-link-cards) 會下載整部影片（最大 100 MiB）並送給外掛。伺服器只保留小尺寸的預覽圖：不論 `remote_media_policy` 的值為何，都放在 blob 儲存區的 `posters/` 之下，保留時間與該影片的紀錄相同。沒有這樣的外掛時，這些影片沒有預覽圖。
+
 - **移除中繼資料是外掛的任務**。上傳檔案會以送來時的原樣到達外掛，包含其 EXIF 資料和標籤，其中可能含有照片的拍攝地點。伺服器會檢查每個輸出的格式和大小，但無法判斷中繼資料是否已完全清除。`my plugin test --kind media_image` 會檢查其測試檔案的位置不會再出現；其餘部分請在外掛中確認。
 - **純 TCP 會以未加密的方式傳送上傳檔案**。媒體種類接受 `http://`，並在啟動時發出警告。這時上傳檔案及其中繼資料會以明文通過網路，而且兩端都沒有驗證：該網路上的任何人都可以讀取它們，或冒充外掛回應。除非網路只屬於你，否則請使用 Unix socket 或 `https://`。
 - **伺服器不信任輸出**。它會從內容偵測每個輸出的格式，絕不依據外掛的宣告，並以該格式的內容類型和副檔名提供。它會在與上傳相同的上限下解碼每個輸出，並檢查其大小是否相符。如果輸出比宣告的大或超過這些上限、格式不是外掛宣告的格式，或是該變體不接受的格式，上傳就會以伺服器無法處理的檔案失敗。
 - **失敗只會造成延遲**。外掛停止運作或失敗時，任務會在稍後重試，與內建處理器相同。需要立即取得自訂表情符號圖片的操作（例如複製遠端表情符號，或接受表情符號申請），在外掛失敗期間會失敗。
 
-<!-- source: the-contract-2 43c2084cc7e1 -->
+<!-- source: the-contract-2 53076ad61a8c -->
 ### 契約
 
-服務是 `my.plugin.media.v1.MediaService`，RPC 為處理圖片的 `Process`、處理影片或音訊檔案的 `Remux`、選用的 `Placeholder`，以及 `Describe`，它會宣告 `Process` 除了 JPEG、PNG、GIF 和 WebP 之外還接收哪些格式，以及 `Remux` 轉換為 H.264 的影片編解碼器。伺服器在啟動時以及之後每 5 分鐘呼叫一次 `Describe`；沒有它的外掛只會得到那四種格式，APNG 會被當作靜態 PNG，也不接收 HEVC。`Process` 和 `Remux` 是雙向串流，`Placeholder` 則是串流其請求，因此外掛需要 Connect 或 gRPC 函式庫和 HTTP/2：使用 `proto` 或 `grpc`，透過 ALPN 為 `h2` 的 TLS，或在 Unix socket 或純 TCP 上透過明文 HTTP/2（h2c）。
+服務是 `my.plugin.media.v1.MediaService`，RPC 為處理圖片的 `Process`、處理影片或音訊檔案的 `Remux`、選用的 `Placeholder` 和 `Frame`，以及 `Describe`，它會宣告 `Process` 除了 JPEG、PNG、GIF 和 WebP 之外還接收哪些格式、`Remux` 轉換為 H.264 的影片編解碼器，以及外掛是否有 `Frame`。伺服器在啟動時以及之後每 5 分鐘呼叫一次 `Describe`；沒有它的外掛只會得到那四種格式，APNG 會被當作靜態 PNG，不接收 HEVC，也不會呼叫 `Frame`。`Process`、`Remux` 和 `Frame` 是雙向串流，`Placeholder` 則是串流其請求，因此外掛需要 Connect 或 gRPC 函式庫和 HTTP/2：使用 `proto` 或 `grpc`，透過 ALPN 為 `h2` 的 TLS，或在 Unix socket 或純 TCP 上透過明文 HTTP/2（h2c）。
 
 呼叫是半雙工的：
 
@@ -362,6 +364,8 @@ MY_PLUGIN_MEDIA_VIDEO_ADDRESS=https://media.internal:9000
 不存在或未知的 `outcome` 以及失敗的呼叫，都視為 `OUTCOME_TEMPORARY`。
 
 `Placeholder` 接收與 `Process` 相同的 `head` 和 chunk，並只回應一次，內容為 `outcome`、套用 EXIF 方向後的尺寸，以及小型靜態輸出的 blurhash，不產生任何輸出。伺服器會在一個任務中為沒有宣告 blurhash 的遠端圖片呼叫它，並以檢查 `Process` 的 head 的方式檢查其回應。外掛可以不實作它：伺服器接著會自己製作 blurhash，直到下一次 `Describe`。
+
+`Frame` 接收一部影片（任何編解碼器的 MP4 或 WebM），並傳回它的一張靜態圖片。它的 `head` 包含圖片的限制、尺寸框和檔案的長度。外掛先以一個 `head` 回應，其中有 `outcome` 和影片播放時的尺寸，接著送出一個 `OUTPUT_FRAME`：一張不超出尺寸框的 JPEG 或 PNG，方向與影片播放時相同，並保持影片的長寬比。伺服器在任務中呼叫它，而且只在 `Describe` 回應 `frames` 時呼叫。如果外掛拒絕某部影片，或輸出違反這些規則，該影片就沒有預覽圖。收到 `unimplemented` 之後，伺服器在下一次 `Describe` 之前不會製作預覽圖。
 
 <!-- source: exchange-rates 89e334b9ff75 -->
 ## 匯率

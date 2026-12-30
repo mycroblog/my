@@ -316,13 +316,13 @@ Content-Type: application/json
 
 缺失或未知的 `outcome`、失败的调用，以及违反这些规则的页面，都按 `OUTCOME_FAILED` 处理，这样的页面中任何内容都不会显示。一次调用最长持续 `plugin_search_timeout`（默认 10 秒），无论该设置是多少，最多 10 秒。
 
-<!-- source: converting-media b67b221346e9 -->
+<!-- source: converting-media 3715f565607e -->
 ## 转换媒体
 
 媒体插件承担处理上传文件中最繁重的部分，因此可以在另一台机器上运行。媒体插件有三个类别，你可以分别选择：
 
 - `media_image` 把图片重新编码为各个变体，并读取没有附带 blurhash 的远程图片的 blurhash。
-- `media_video` 对视频重新封装：带视频轨的文件，无论是否有声音。它可以把 HEVC 视频转换为 H.264。
+- `media_video` 对视频重新封装：带视频轨的文件，无论是否有声音。它可以把 HEVC 视频转换为 H.264，并为没有预览图的远程视频生成预览图。
 - `media_audio` 对纯音频文件重新封装。
 
 其余部分仍由服务器自己完成。它检测每个上传文件的格式，区分视频和音频文件，在上传文件到达时检查它是否超出限制，并为远程媒体生成预览。设置仍为 `native` 的类别在服务器中处理。`media_image` 插件还可以接收 AVIF、HEIC 和 APNG 上传文件，`media_video` 插件则可以接收 HEVC 视频，例如手机的“高效率”录制文件，这些格式服务器自己从不解码：服务器会接受插件声明的格式，并先从文件头中读取其尺寸、帧数和时长。没有这样的插件时，HEVC 视频会因编解码器不受支持而被拒绝。
@@ -335,15 +335,17 @@ MY_PLUGIN_MEDIA_VIDEO_ADDRESS=https://media.internal:9000
 
 为每个要交出的类别设置 `media_<kind> = plugin` 和 `plugin_media_<kind>_address`，然后重启。一个插件可以承担多个类别：为每个类别设置相同的地址即可。每个类别同时最多运行两个调用，每个调用最长持续 `plugin_media_<kind>_timeout`（默认 4 分钟），所以较慢的视频不会拖住图片。
 
+如果 `media_video` 插件声明了 `frames`，服务器会为从其他服务器收到的每个没有预览图的视频（包括来自中继的视频）生成预览图和 blurhash。对每个视频，任务 [`media.make_remote_poster`](../reference/jobs.md#posts-media-and-link-cards) 会下载整个视频（最大 100 MiB）并发送给插件。服务器只保留小尺寸的预览图：无论 `remote_media_policy` 的值是什么，都存放在 blob 存储的 `posters/` 下，保留时间与该视频的记录相同。没有这样的插件时，这些视频没有预览图。
+
 - **删除元数据是插件的工作**。上传文件以发送时的原样到达插件，带有 EXIF 数据和标签，其中可能含有照片的拍摄地点。服务器会检查每个输出的格式和大小，但无法判断元数据是否已全部清除。`my plugin test --kind media_image` 会检查测试文件中的位置没有出现在输出中；其余部分请在插件中检查。
 - **普通 TCP 以未加密的方式发送上传文件**。媒体类别接受 `http://`，启动时会给出警告。这时上传文件及其元数据会以明文穿过网络，两端都没有身份验证：该网络上的任何人都能读取它们，或者冒充插件作出回答。除非网络只供你自己使用，否则请使用 Unix 套接字或 `https://`。
 - **服务器不信任输出**。它根据内容检测每个输出的格式，绝不依据插件声明的格式，并以该格式的内容类型和文件扩展名提供它。它在与上传文件相同的限制下解码每个输出，并检查其大小是否符合。如果输出大于声明的大小或超出这些限制、格式不是插件声明的格式，或者格式不是该变体接受的格式，上传就会作为服务器无法处理的文件而失败。
 - **失败只是延迟**。插件没有运行或失败时，任务会稍后重试，与内置处理器相同。需要立即获得自定义表情符号图片的操作（例如复制远程表情符号或接受相关请求）在插件失败期间会失败。
 
-<!-- source: the-contract-2 43c2084cc7e1 -->
+<!-- source: the-contract-2 53076ad61a8c -->
 ### 契约
 
-服务是 `my.plugin.media.v1.MediaService`，RPC `Process` 用于图片，`Remux` 用于视频或音频文件，可选的 `Placeholder`，以及 `Describe`，后者声明 `Process` 除 JPEG、PNG、GIF 和 WebP 之外还接受的格式，以及 `Remux` 转换为 H.264 的视频编解码器。服务器在启动时以及之后每 5 分钟调用一次 `Describe`；没有它的插件只获得这四种格式，APNG 会被当作静态 PNG，也不接受 HEVC。`Process` 和 `Remux` 是双向流式传输，`Placeholder` 则以流的方式发送请求，所以插件需要 Connect 或 gRPC 库以及 HTTP/2：`proto` 或 `grpc`，通过带 ALPN `h2` 的 TLS，或者在 Unix 套接字或普通 TCP 上使用明文 HTTP/2（h2c）。
+服务是 `my.plugin.media.v1.MediaService`，RPC `Process` 用于图片，`Remux` 用于视频或音频文件，可选的 `Placeholder` 和 `Frame`，以及 `Describe`，后者声明 `Process` 除 JPEG、PNG、GIF 和 WebP 之外还接受的格式、`Remux` 转换为 H.264 的视频编解码器，以及插件是否有 `Frame`。服务器在启动时以及之后每 5 分钟调用一次 `Describe`；没有它的插件只获得这四种格式，APNG 会被当作静态 PNG，不接受 HEVC，也不会调用 `Frame`。`Process`、`Remux` 和 `Frame` 是双向流式传输，`Placeholder` 则以流的方式发送请求，所以插件需要 Connect 或 gRPC 库以及 HTTP/2：`proto` 或 `grpc`，通过带 ALPN `h2` 的 TLS，或者在 Unix 套接字或普通 TCP 上使用明文 HTTP/2（h2c）。
 
 调用是半双工的：
 
@@ -362,6 +364,8 @@ MY_PLUGIN_MEDIA_VIDEO_ADDRESS=https://media.internal:9000
 缺失或未知的 `outcome` 以及失败的调用按 `OUTCOME_TEMPORARY` 处理。
 
 `Placeholder` 接收与 `Process` 相同的 `head` 和 chunk，只应答一次，内容是 `outcome`、按 EXIF 方向调整后的尺寸，以及小尺寸静态输出的 blurhash，不生成任何输出。服务器在为未声明 blurhash 的远程图片运行任务时调用它，并像检查 `Process` 的 head 那样检查应答。插件可以不实现它：服务器随后会自己生成 blurhash，直到下一次 `Describe`。
+
+`Frame` 接收一个视频（任意编解码器的 MP4 或 WebM），并返回它的一张静态图片。它的 `head` 包含图片的限制、尺寸框和文件的长度。插件先用一个 `head` 应答，其中有 `outcome` 和视频播放时的尺寸，然后发送一个 `OUTPUT_FRAME`：一张不超出尺寸框的 JPEG 或 PNG，方向与视频播放时一致，并保持视频的宽高比。服务器在任务中调用它，而且只在 `Describe` 返回 `frames` 时调用。如果插件拒绝某个视频，或者输出违反这些规则，该视频就没有预览图。返回 `unimplemented` 之后，服务器在下一次 `Describe` 之前不生成预览图。
 
 <!-- source: exchange-rates 89e334b9ff75 -->
 ## 汇率

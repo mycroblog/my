@@ -22,7 +22,7 @@ O texto tem um único valor para todos os idiomas. Se você tem leitores em vár
 
 Revise a política quando mudar uma configuração abaixo ou um serviço, e após cada atualização cujas notas de versão mencionem dados pessoais.
 
-<!-- source: the-periods-and-their-settings d37a266f5e41 -->
+<!-- source: the-periods-and-their-settings 3d07ee374f69 -->
 ## Os prazos e suas configurações
 
 `my instance list` mostra todas as configurações da instância e se cada uma está no valor padrão. Uma mudança em um prazo vale a partir da próxima execução do seu job horário. Valores fora do intervalo são recusados.
@@ -40,7 +40,7 @@ Revise a política quando mudar uma configuração abaixo ou um serviço, e apó
 | Publicações remotas a que nada aqui se refere | 90 dias | `remote_status_retention_days` | 1-3650 | A publicação do post |
 | Qualquer publicação remota | Sem limite (`0`) | `remote_status_max_retention_days` | 0-3650 | A publicação do post |
 | Publicações remotas que só um relay trouxe | 7 dias | `relay_status_retention_days` | 1-3650 | A publicação do post |
-| Cópias de mídia remota | 1 dia, e nenhuma é guardada enquanto `remote_media_policy` for `none` | `remote_media_cache_ttl_seconds`, `remote_media_policy` | 60-31536000 segundos | A busca |
+| Cópias de mídia remota | 1 dia, e nenhuma é guardada enquanto `remote_media_policy` for `none`, exceto as imagens de prévia que um [plugin de `media_video`](plugins.md#converting-media) cria dos vídeos remotos, que permanecem até a conta do autor ser apagada | `remote_media_cache_ttl_seconds`, `remote_media_policy` | 60-31536000 segundos | A busca |
 | Traduções de publicações | 30 dias | `translation_retention_days` | 1-3650 | A tradução. Ler a tradução não prorroga o prazo, e ela some quando a publicação é excluída |
 
 Estas são configurações da implantação ([referência de configuração](../reference/configuration.md)), não configurações da instância:

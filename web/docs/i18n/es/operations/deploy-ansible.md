@@ -169,7 +169,7 @@ una clave que solo puede usar el índice del servidor ([Meilisearch](search-engi
 con esa clave. El índice puede reconstruirse a partir de la base de datos (`sudo my search rebuild`, [Búsqueda de texto completo](search.md)), así que
 una actualización no hace copia de seguridad de él. Un Meilisearch más reciente actualiza su base de datos al iniciarse. Para volver a uno anterior, vacía `my_meilisearch_dir` y reconstruye el índice.
 
-<!-- source: plugins 007c03af5c16 -->
+<!-- source: plugins d0319475b899 -->
 ## Plugins
 
 `my_plugins` nombra los [plugins oficiales](plugins.md) que se instalan desde el repositorio apt de mycroblog/plugin
@@ -191,9 +191,18 @@ my_config:
   plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
 ```
 
+`EXTRA_ARGS` añade opciones del plugin a las que el rol usa para iniciarlo (`-address` y `-socket-mode`), separadas por
+espacios; el valor de una opción no puede contener ninguno:
+
+```yaml
+my_plugins:
+  my-media-ffmpeg:
+    EXTRA_ARGS: -hevc=false
+```
+
 La ejecución instala la versión más reciente de cada uno, lo inicia en `unix:///run/<plugin>/plugin.sock` y añade al
-usuario `my` al grupo del plugin. Escriba en `my_config` los ajustes que hacen que el servidor lo use. Un plugin habla el
-protocolo de una versión de my: actualícelo con `apt` cuando cambie `my_version`, y compruébelo con
+usuario `my` al grupo del plugin. Escribe en `my_config` los ajustes que hacen que el servidor lo use. Un plugin habla el
+protocolo de una versión de my: actualízalo con `apt` cuando cambies `my_version`, y compruébalo con
 `sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock`.
 
 <!-- source: postgresql 347122673a25 -->

@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## キー
 
-<!-- source: settings-one-key-one-value 66106fef1632 -->
+<!-- source: settings-one-key-one-value 13da0ef244d7 -->
 ### 設定（1 つのキーに 1 つの値）
 
 | キー | 型 | 既定値 | 説明 |
@@ -39,7 +39,7 @@
 | `contact_account` | ローカルアカウントのユーザー名（空 = 未設定） | 空 | 運営者への連絡先のアカウント。[連絡先とサムネイル](#contact-and-thumbnail)を参照してください |
 | `contact_email` | メールアドレス（空 = 未設定） | 空 | 運営者への連絡先のメールアドレス。サーバーが送るメールの `Reply-To` と署名にも使われます |
 | `thumbnail` | メディア ID（空 = 未設定） | 空 | インスタンスを表す画像（サムネイル）。概要のページとランディングページに表示され、`preview_image` が未設定のときはリンクプレビューにも使われます |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | リモートのメディアの複製を保持するかどうか。`none`: メディアプロキシがすべてのリクエストを中継します。`avatars`: アバター、ヘッダー、カスタム絵文字を `remote_media_cache_ttl_seconds` の間 blob ストレージにキャッシュします。`all`: リモートのメディアをすべてキャッシュします。`avatars` と `all` では、ローカルのアカウントに届く投稿の画像は[先に取得されます](#remote-images-fetched-ahead)。キャッシュの合計サイズは構成 `remote_media_cache_max_bytes` で制限されます |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | リモートのメディアの複製を保持するかどうか。`none`: メディアプロキシがすべてのリクエストを中継します。`avatars`: アバター、ヘッダー、カスタム絵文字を `remote_media_cache_ttl_seconds` の間 blob ストレージにキャッシュします。`all`: リモートのメディアをすべてキャッシュします。`avatars` と `all` では、ローカルのアカウントに届く投稿の画像は[先に取得されます](#remote-images-fetched-ahead)。キャッシュの合計サイズは構成 `remote_media_cache_max_bytes` で制限されます。サーバーが[リモートの動画から作る](plugins.md#converting-media)ポスター画像は、どの値でも保持されます |
 | `remote_media_cache_ttl_seconds` | 整数 60-31536000（秒） | `86400` | 取得したリモートのメディアを保持してよい期間。メディアプロキシの応答の `Cache-Control: max-age` にもなるので、CDN やブラウザーもこの期間キャッシュします |
 | `remote_media_cache_max_bytes` | 1 以上の整数（バイト） | `1073741824` | メディアプロキシが保持するリモートのメディアの複製のサイズの上限。1 時間ごとの掃除で、期限切れの複製を削除し、そのあと上限を超えた分を最後にアクセスされたのが古いものから削除します |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch（セキュアモード）。`true` のとき、検証できる HTTP 署名のない ActivityPub の GET には、オブジェクトとコレクションでは `401` を返し、利用者のアクターでは鍵を含む最小限の文書を返します。インスタンスのアクターは常に文書全体を返すので、どのサーバーも署名の検証のために鍵を取得できます |
@@ -217,7 +217,7 @@
 - 古い投稿の自動削除は、利用者がオフにしないかぎり記事を残します（新しいアカウントでは `auto_delete_default_keep_articles`、上限のもとでは `auto_delete_max_allow_articles`）。
 - `GET /api/v1/instance` は、制限を `limits.articles` に、執筆の設定を `article_authoring` に返します。これらは `my instance set` で設定します。たとえば `my instance set article_authoring permission` のようにします。
 
-<!-- source: events b51d3b629557 -->
+<!-- source: events f360461ce413 -->
 ### イベント
 
 ローカルの利用者は、日付、タイムゾーン、最大 3 つの場所を決めてイベントを計画できます。場所は、このサーバーの通話のルーム、会う場所、リンクです。主催者は日付の代わりに、最大 20 の候補日を示せます。イベントを見られる利用者がそれぞれに「はい」「たぶん」「いいえ」で答え、主催者か共同主催者がそのうち 1 つを確定すると、日付が決まります。それまでは、誰も参加するかどうかを回答しません。イベントはこのサーバーの利用者のためのもので、連合されることはなく、リモートの利用者とログインしていない訪問者には一切表示されません。
@@ -228,7 +228,7 @@
 - 主催者は、イベントを見られる人を選びます。ローカルの利用者全員、主催者のフォロワー、主催者がフォローしている人、相互フォロー、招待された人だけのいずれかです。招待された人と、イベントや候補日に回答した人には常に表示されます。利用者と主催者または共同主催者のあいだにブロックがあると、その利用者にはイベントが表示されません。
 - イベントの住所とリンクが表示されるのは、主催者か共同主催者が承認した参加者だけです。ただし、主催者がイベントを見られる全員に表示することもできます。リンクは `http` か `https` でなければならず、サーバーがリンクを開くことはありません。
 - イベントを見られる利用者は、自分のカレンダーに追加するために、iCalendar（`.ics`）ファイルとして保存できます。ファイルに書かれるのはその利用者が見られる場所だけなので、承認された参加者のために伏せてある住所がファイルに現れることはありません。カレンダーの購読用のアドレスはありません。
-- 1 人の利用者が作れるイベントは 1 時間に最大 10 件で、1 つのイベントが送れる招待は 1 時間に最大 100 件です。
+- 既定では、1 人の利用者が作れるイベントは 1 時間に最大 10 件で、1 つのイベントが送れる招待は 1 時間に最大 100 件です（[`rate_limit_event_creations`](../reference/configuration.md#rate_limit_event_creations)、[`rate_limit_event_invitations`](../reference/configuration.md#rate_limit_event_invitations)）。
 - 利用者はイベントを通報でき、モデレーターはイベントを中止できます。主催者を凍結または削除すると、まだ始まっていないその主催者のイベントが中止されます（[モデレーション](moderation.md#events)）。誰が回答し、誰が招待されたかは、イベントのあと `event_records_retention_days` の間保持され、候補日への投票と掲示板の投稿も同じです。
 
 <!-- source: texts-one-key-one-value cc74b8e2bdda -->

@@ -24,7 +24,7 @@ MY_MEDIA_ORIGIN=https://media.example.org
 - As URLs são montadas a cada leitura e não são armazenadas no banco de dados, então mudar `media_origin` também muda as URLs da mídia existente.
   As URLs antigas que outros servidores guardaram continuam funcionando enquanto `/media/` na origem antiga continuar sendo servido.
 
-<!-- source: point-the-cdn-at-the-server c9ebf6b731e5 -->
+<!-- source: point-the-cdn-at-the-server 39ea99f67775 -->
 ## Apontar a CDN para o servidor
 
 - Faça da origem (backend) o nome de host público do servidor (`https://{host}`). A CDN só precisa buscar no servidor os caminhos sob `/media/`.
@@ -37,6 +37,8 @@ MY_MEDIA_ORIGIN=https://media.example.org
 | --- | --- |
 | `/media/{...}` (mídia local) | `public, max-age=31536000, immutable` (um ano) |
 | `/media/proxy/{...}` (mídia remota) | `public, max-age=` o número de segundos da configuração da instância `remote_media_cache_ttl_seconds` |
+
+Ambos respondem a requisições `Range` de vídeo e áudio com a parte pedida (`206`), de modo que um player pode mostrar o primeiro quadro ou pular para outro ponto sem o arquivo inteiro. Na mídia remota, isso depende do outro servidor: quando ele não serve intervalos, ou quando uma requisição pede várias partes de uma vez, a resposta é o arquivo inteiro (`200`). Uma CDN que pede o arquivo inteiro e corta os intervalos por conta própria também funciona.
 
 Ambos são devolvidos com `Cross-Origin-Resource-Policy: cross-origin`, para que páginas de outras origens possam lê-los.
 

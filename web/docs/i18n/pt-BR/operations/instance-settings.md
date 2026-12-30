@@ -28,7 +28,7 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
 <!-- source: keys ae25d36239c2 -->
 ## Chaves
 
-<!-- source: settings-one-key-one-value 66106fef1632 -->
+<!-- source: settings-one-key-one-value 13da0ef244d7 -->
 ### Configurações (uma chave, um valor)
 
 | Chave | Tipo | Padrão | Descrição |
@@ -42,7 +42,7 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
 | `contact_account` | nome de usuário de uma conta local (vazio = não definido) | vazio | A conta para contatar os operadores. Veja [contato e miniatura](#contact-and-thumbnail) |
 | `contact_email` | endereço de e-mail (vazio = não definido) | vazio | O endereço de e-mail para contatar os operadores. Também é o `Reply-To` e a assinatura dos e-mails que o servidor envia |
 | `thumbnail` | ID de mídia (vazio = não definido) | vazio | Uma imagem que representa a instância (miniatura), nas páginas sobre e de entrada e, nas prévias de link, quando `preview_image` não está definida |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Se devem ser mantidas cópias da mídia remota. `none`: o proxy de mídia repassa cada requisição. `avatars`: avatares, cabeçalhos e emojis personalizados ficam em cache no armazenamento de blobs por `remote_media_cache_ttl_seconds`. `all`: toda a mídia remota fica. Com `avatars` e `all`, as imagens das publicações que chegam a uma conta local são [buscadas antecipadamente](#remote-images-fetched-ahead). O tamanho total do cache é limitado pela configuração `remote_media_cache_max_bytes` |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Se devem ser mantidas cópias da mídia remota. `none`: o proxy de mídia repassa cada requisição. `avatars`: avatares, cabeçalhos e emojis personalizados ficam em cache no armazenamento de blobs por `remote_media_cache_ttl_seconds`. `all`: toda a mídia remota fica. Com `avatars` e `all`, as imagens das publicações que chegam a uma conta local são [buscadas antecipadamente](#remote-images-fetched-ahead). O tamanho total do cache é limitado pela configuração `remote_media_cache_max_bytes`. As imagens de prévia que o servidor [cria dos vídeos remotos](plugins.md#converting-media) são mantidas com qualquer valor |
 | `remote_media_cache_ttl_seconds` | inteiro 60-31536000 (segundos) | `86400` | Por quanto tempo a mídia remota buscada pode ser mantida. É também o `Cache-Control: max-age` das respostas do proxy de mídia, então CDNs e navegadores guardam em cache por esse tempo |
 | `remote_media_cache_max_bytes` | inteiro a partir de 1 (bytes) | `1073741824` | O limite de tamanho das cópias de mídia remota que o proxy de mídia mantém. A limpeza por hora exclui as cópias expiradas e depois as menos acessadas recentemente acima desse limite |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (modo seguro). Quando `true`, um GET do ActivityPub sem uma assinatura HTTP verificável é respondido com `401` para objetos e coleções, e com um documento mínimo que traz a chave para o actor de um usuário. O actor da instância sempre retorna seu documento completo, para que qualquer servidor possa buscar a chave e verificar uma assinatura |
@@ -254,7 +254,7 @@ Um artigo é uma publicação longa com título, resumo e imagem de capa, cujo c
 - A exclusão automática de publicações antigas mantém os artigos, a menos que o usuário desative isso (`auto_delete_default_keep_articles` para contas novas, `auto_delete_max_allow_articles` sob um máximo).
 - `GET /api/v1/instance` retorna os limites em `limits.articles` e a configuração de autoria em `article_authoring`. Defina-os com `my instance set`, por exemplo `my instance set article_authoring permission`.
 
-<!-- source: events b51d3b629557 -->
+<!-- source: events f360461ce413 -->
 ### Eventos
 
 Os usuários locais planejam eventos com uma data, um fuso horário e até três lugares: uma sala de chat de voz deste servidor, um lugar para encontro presencial e um link. Em vez de uma data, um organizador pode oferecer até 20 datas candidatas: os usuários que veem o evento respondem a cada uma com sim, talvez ou não, e o organizador ou um coorganizador então confirma uma, o que fixa a data. Até lá, ninguém responde se vai. Os eventos são apenas para os usuários deste servidor: eles nunca são federados, e usuários remotos e visitantes sem sessão iniciada não veem nenhum.
@@ -265,7 +265,7 @@ Os usuários locais planejam eventos com uma data, um fuso horário e até três
 - O organizador escolhe quem vê o evento: todo usuário local, os seguidores do organizador, as pessoas que o organizador segue, seguimentos mútuos ou somente as pessoas convidadas. As pessoas convidadas e as que responderam a ele ou às datas candidatas sempre o veem, e um bloqueio entre um usuário e o organizador ou um coorganizador o oculta desse usuário.
 - O endereço e o link de um evento são mostrados apenas aos participantes que o organizador ou um coorganizador aprovou, a menos que o organizador os mostre a todos que veem o evento. Os links devem ser `http` ou `https`, e o servidor nunca os abre.
 - Um usuário que vê um evento pode salvá-lo como um arquivo iCalendar (`.ics`) para adicionar ao próprio calendário. O arquivo nomeia apenas os lugares que esse usuário vê, então um endereço mantido para os participantes aprovados nunca aparece nele. Não há endereço de assinatura de calendário.
-- Um usuário cria no máximo 10 eventos por hora, e um evento envia no máximo 100 convites por hora.
+- Por padrão, um usuário cria no máximo 10 eventos por hora, e um evento envia no máximo 100 convites por hora ([`rate_limit_event_creations`](../reference/configuration.md#rate_limit_event_creations), [`rate_limit_event_invitations`](../reference/configuration.md#rate_limit_event_invitations)).
 - Os usuários podem denunciar um evento, e os moderadores podem cancelar um; suspender ou excluir um organizador cancela os eventos dele que não começaram ([moderação](moderation.md#events)). Quem respondeu e quem foi convidado é mantido por `event_records_retention_days` depois do evento, assim como os votos nas datas candidatas dele e as publicações do mural dele.
 
 <!-- source: texts-one-key-one-value cc74b8e2bdda -->

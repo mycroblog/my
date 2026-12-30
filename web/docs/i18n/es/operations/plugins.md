@@ -446,14 +446,14 @@ Un `outcome` ausente o desconocido, una llamada fallida y una página que incump
 de tal página. Una llamada dura como máximo `plugin_search_timeout` (10 segundos de forma predeterminada), y 10 segundos diga lo que diga ese
 configuración.
 
-<!-- source: converting-media b67b221346e9 -->
+<!-- source: converting-media 3715f565607e -->
 ## Convertir archivos multimedia
 
 Un plugin de multimedia hace la parte pesada del procesamiento de las subidas, de modo que pueda ejecutarse en otra máquina. Hay tres tipos,
 y eliges cada uno por separado:
 
 - `media_image` recodifica las imágenes en sus variantes y lee el blurhash de las imágenes remotas que llegan sin uno.
-- `media_video` reempaqueta videos: archivos con una pista de video, con o sin sonido. Puede convertir videos HEVC a H.264.
+- `media_video` reempaqueta videos: archivos con una pista de video, con o sin sonido. Puede convertir videos HEVC a H.264 y crear las imágenes de vista previa de los videos remotos que llegan sin una.
 - `media_audio` reempaqueta archivos solo de audio.
 
 El servidor sigue haciendo el resto por sí mismo. Detecta el formato de cada subida, distingue los videos de los archivos de audio, comprueba cada
@@ -473,6 +473,8 @@ Define `media_<kind> = plugin` y `plugin_media_<kind>_address` para cada tipo qu
 encargarse de más de un tipo: dale la misma dirección para cada uno. Cada tipo ejecuta como máximo dos llamadas a la vez, y cada llamada dura como máximo
 `plugin_media_<kind>_timeout` (4 minutos de forma predeterminada), de modo que un video lento no retiene las imágenes.
 
+Con un plugin de `media_video` que declara `frames`, el servidor crea una imagen de vista previa y un blurhash para cada video que recibe de otro servidor sin ella, incluidos los de los relays. Para cada uno, el job [`media.make_remote_poster`](../reference/jobs.md#posts-media-and-link-cards) descarga el video entero, de hasta 100 MiB, y lo envía al plugin. El servidor conserva solo la imagen pequeña, en el almacenamiento de blobs bajo `posters/` y sea cual sea el valor de `remote_media_policy`, mientras conserve el registro del video. Sin un plugin así, estos videos no tienen imagen de vista previa.
+
 - **Quitar los metadatos es tarea del plugin.** Las subidas llegan al plugin tal como se enviaron, con sus datos EXIF y
   etiquetas, que pueden contener dónde se tomó una foto. El servidor comprueba el formato y el tamaño de cada salida, pero no puede
   saber que no queda ningún rastro de metadatos. `my plugin test --kind media_image` comprueba que la ubicación de sus archivos de prueba
@@ -489,14 +491,14 @@ encargarse de más de un tipo: dale la misma dirección para cada uno. Cada tipo
   acción que necesita de inmediato la imagen de un emoji personalizado, como copiar un emoji remoto o aceptar una solicitud de uno, falla
   mientras falla el plugin.
 
-<!-- source: the-contract-2 43c2084cc7e1 -->
+<!-- source: the-contract-2 53076ad61a8c -->
 ### El contrato
 
 El servicio es `my.plugin.media.v1.MediaService`, con los RPC `Process` para una imagen y `Remux` para un archivo de video o audio,
-el opcional `Placeholder`, y `Describe`, que declara los formatos, además de JPEG, PNG, GIF y WebP, que acepta `Process`, y los códecs de video
-que `Remux` convierte a H.264. El servidor llama a `Describe` al arrancar y cada 5 minutos; un plugin que no lo tiene recibe solo esos
-cuatro, un APNG como un PNG fijo y ningún HEVC. `Process`
-y `Remux` transmiten en ambos sentidos, y `Placeholder` transmite su solicitud, así que el plugin necesita una biblioteca de Connect o gRPC y HTTP/2: `proto` o `grpc`, sobre TLS con ALPN
+los opcionales `Placeholder` y `Frame`, y `Describe`, que declara los formatos, además de JPEG, PNG, GIF y WebP, que acepta `Process`, los códecs de video
+que `Remux` convierte a H.264 y si el plugin tiene `Frame`. El servidor llama a `Describe` al arrancar y cada 5 minutos; un plugin que no lo tiene recibe solo esos
+cuatro, un APNG como un PNG fijo, ningún HEVC y ningún `Frame`. `Process`, `Remux`
+y `Frame` transmiten en ambos sentidos, y `Placeholder` transmite su solicitud, así que el plugin necesita una biblioteca de Connect o gRPC y HTTP/2: `proto` o `grpc`, sobre TLS con ALPN
 `h2`, o sobre HTTP/2 sin cifrar (h2c) en un socket Unix o TCP sin cifrar.
 
 Una llamada es semidúplex:
@@ -526,6 +528,8 @@ Un `outcome` ausente o desconocido y una llamada fallida cuentan como `OUTCOME_T
 orientación EXIF y el blurhash de la salida fija pequeña, sin crear ninguna salida. El servidor la llama desde un job para
 una imagen remota que no declara blurhash, y comprueba la respuesta como comprueba el head de `Process`. Un plugin puede dejarla
 sin implementar: el servidor crea entonces el blurhash él mismo hasta el siguiente `Describe`.
+
+`Frame` recibe un video, un MP4 o un WebM de cualquier códec, y devuelve una imagen fija de él. Su `head` contiene los límites de una imagen, el recuadro y la longitud del archivo. El plugin responde con un `head` que contiene el `outcome` y las dimensiones del video tal como se reproduce, y luego con un `OUTPUT_FRAME`: un JPEG o un PNG dentro del recuadro, girado como se reproduce el video y con su relación de aspecto. El servidor la llama desde un job, y solo mientras `Describe` responda `frames`. Un video que el plugin rechaza, o una salida que incumple estas reglas, deja el video sin imagen de vista previa. Después de `unimplemented`, el servidor no crea imágenes de vista previa hasta el siguiente `Describe`.
 
 <!-- source: exchange-rates 89e334b9ff75 -->
 ## Tipos de cambio

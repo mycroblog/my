@@ -22,7 +22,7 @@
 
 當你變更下方的設定或服務時，以及在每次版本說明提到個人資料的升級之後，請重新檢視這份政策。
 
-<!-- source: the-periods-and-their-settings d37a266f5e41 -->
+<!-- source: the-periods-and-their-settings 3d07ee374f69 -->
 ## 期間與它們的設定
 
 `my instance list` 會顯示每個實例設定，以及它是否為預設值。期間的變更會在其每小時任務的下一次執行時生效。超出範圍的值會被拒絕。
@@ -40,7 +40,7 @@
 | 此處沒有任何東西參照的遠端貼文 | 90 天 | `remote_status_retention_days` | 1-3650 | 貼文的發布 |
 | 任何遠端貼文 | 無上限（`0`） | `remote_status_max_retention_days` | 0-3650 | 貼文的發布 |
 | 只由中繼帶來的遠端貼文 | 7 天 | `relay_status_retention_days` | 1-3650 | 貼文的發布 |
-| 遠端媒體的副本 | 1 天；當 `remote_media_policy` 為 `none` 時不保留 | `remote_media_cache_ttl_seconds`、`remote_media_policy` | 60-31536000 秒 | 取得 |
+| 遠端媒體的副本 | 1 天；當 `remote_media_policy` 為 `none` 時不保留，但 [`media_video` 外掛](plugins.md#converting-media)為遠端影片製作的預覽圖除外，它們會保留到作者的帳號被清除為止 | `remote_media_cache_ttl_seconds`、`remote_media_policy` | 60-31536000 秒 | 取得 |
 | 貼文的翻譯 | 30 天 | `translation_retention_days` | 1-3650 | 該翻譯。閱讀它不會延長期間，而且貼文被刪除時它也會一併消失 |
 
 以下是部署的設定（[設定參考](../reference/configuration.md)），不是實例設定：
