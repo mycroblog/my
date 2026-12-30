@@ -52,11 +52,11 @@ service MediaService {
   // up to limits.max_bytes, and the cover up to its own limit of an image.
   rpc Remux(stream RemuxRequest) returns (stream RemuxResponse);
   // Frame makes a still image of a video: one frame that stands for it, the first or a better one near the start, turned
-  // as the video plays. The server makes the poster of a remote video that declares none from it, and its blurhash. It
-  // calls Frame in a job, never in a request, and only on a plugin of videos that declared DescribeResponse.frames, so
-  // implementing it is optional. The video comes from another server and passed no check but that of its size and its
-  // container (MP4 or WebM): its codec may be any, and OUTCOME_UNSUPPORTED_CODEC refuses it. It lasts
-  // plugin_media_video_timeout at most.
+  // as the video plays. The server makes the poster and the blurhash of a video that comes without a poster from it: a
+  // remote one that declares none, or an upload, as Remux wrote it. It calls Frame in a job, never in a request, and only
+  // on a plugin of videos that declared DescribeResponse.frames, so implementing it is optional. A remote video passed no
+  // check but that of its size and its container (MP4 or WebM): its codec may be any, and OUTCOME_UNSUPPORTED_CODEC
+  // refuses it. It lasts plugin_media_video_timeout at most, and one minute at most for an upload.
   //
   // The server sends FrameRequest.head first, then the file in chunks, then closes its side. The plugin answers
   // FrameResponse.head; with OUTCOME_OK, it then sends the part OUTPUT_FRAME, a JPEG or a PNG, and its chunks. The frame

@@ -56,6 +56,8 @@ const (
 	// ReprocessBatchInterval the wait before the next one.
 	ReprocessBatch         = 100
 	ReprocessBatchInterval = time.Minute
+	// uploadFrameTimeout is the longest wait for the frame of an uploaded video.
+	uploadFrameTimeout = time.Minute
 	// cleanupBatch is the number of uploads one cleanup query looks at; cleanupMaxBatches
 	// bounds the batches of one run, and the next run continues.
 	cleanupBatch      = 100
@@ -102,8 +104,8 @@ type MediaDeps struct {
 	// Proxy signs the media proxy URLs that present remote media files (ADR-0005 §10);
 	// nil presents no remote file.
 	Proxy *MediaProxy
-	// Frames makes the posters of the remote videos that declare none (JobMakeRemotePoster); nil makes
-	// none.
+	// Frames makes the posters of the uploaded videos that come without one, and of the remote videos
+	// that declare none (JobMakeRemotePoster); nil makes none.
 	Frames media.FrameMaker
 	// Review asks the hook media.check about each upload before its result is ready; nil asks
 	// nothing.
@@ -127,8 +129,8 @@ type MediaDeps struct {
 //
 // A video or audio file is never transcoded (ADR-0005 §9): the job remuxes it without metadata
 // into one large animated variant (media/<id>/<result>/large-animated.<ext>), and processes the
-// poster that the client sent with it, or else the cover embedded in the file, into the still
-// variants and the blurhash of an attachment.
+// poster that the client sent with it, or else the cover embedded in the file, or else a frame of
+// the video (MediaDeps.Frames), into the still variants and the blurhash of an attachment.
 type MediaService struct {
 	d MediaDeps
 	// prefetches holds the runs of JobPrefetchRemoteImage in progress.
@@ -1039,7 +1041,7 @@ func (s *MediaService) record(ctx context.Context, up *content.UploadedMedia, re
 
 // processAV remuxes a video or audio upload into result (ADR-0005 §9): the file without
 // metadata as its large animated variant, and the poster, or else the cover embedded in the
-// file, as its still variants and blurhash. A poster that is not an accepted image is left out.
+// file, or else a frame of the video, as its still variants and blurhash. A poster that is not an accepted image is left out.
 // Content the processor rejects makes result a failure. It returns the variants to store, the
 // function that releases them once they are stored, and the job's result when the job must stop
 // or be retried, nil when result is to be recorded.
@@ -1092,6 +1094,11 @@ func (s *MediaService) processAV(ctx context.Context, up *content.UploadedMedia,
 	case err != nil:
 		return retry(err)
 	}
+	if poster == nil && out.Kind == media.AVVideo {
+		if poster = s.uploadFrame(ctx, up.MediaID, file.Bytes()); ctx.Err() != nil {
+			return retry(ctx.Err())
+		}
+	}
 	var variants []sizedVariant
 	if poster != nil {
 		req.Purpose = media.PurposeAttachment
@@ -1112,6 +1119,30 @@ func (s *MediaService) processAV(ctx context.Context, up *content.UploadedMedia,
 		v: media.Variant{Data: file.Bytes(), ContentType: out.ContentType, Extension: out.Extension, Width: out.Width, Height: out.Height},
 	})
 	return variants, release, nil
+}
+
+// uploadFrame returns a frame of the remuxed video of an upload, for its poster, or nil when
+// MediaDeps.Frames makes none. The author waits for the upload, so a failure leaves the video
+// without a poster instead of holding it back, and the call may take no more than
+// uploadFrameTimeout, nor than half of what ctx has left: the rest stores the video.
+func (s *MediaService) uploadFrame(ctx context.Context, mediaID string, video []byte) []byte {
+	if s.d.Frames == nil {
+		return nil
+	}
+	timeout := uploadFrameTimeout
+	if deadline, ok := ctx.Deadline(); ok {
+		timeout = min(timeout, time.Until(deadline)/2)
+	}
+	fctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	f, err := s.d.Frames.MakeFrame(fctx, video, s.d.Limits, s.d.Sizes.Attachment.Medium)
+	if err != nil {
+		if !errors.Is(err, media.ErrNoFrames) {
+			s.d.Logger.WarnContext(ctx, "media poster not made", slog.String("media_id", mediaID), slog.Any("error", err))
+		}
+		return nil
+	}
+	return f.Data
 }
 
 // spoolBlob spools the blob of key (media.Spool), failing past maxBytes with media.ErrTooLarge.

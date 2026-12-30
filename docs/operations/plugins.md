@@ -437,7 +437,7 @@ and you choose each one on its own:
 
 - `media_image` re-encodes images into their variants, and reads the blurhash of remote images that come without one.
 - `media_video` remuxes videos: files with a video track, with or without sound. It may convert HEVC videos to H.264, and
-  make the posters of remote videos that come without one.
+  make the posters of videos that come without one.
 - `media_audio` remuxes audio-only files.
 
 The server still does the rest itself. It detects the format of each upload, tells videos from audio files, checks each
@@ -462,6 +462,9 @@ from another server without a poster, those of relays included. For each one, th
 [`media.make_remote_poster`](../reference/jobs.md#posts-media-and-link-cards) downloads the whole video, up to 100 MiB, and
 sends it to the plugin. The server keeps only the small poster, in the blob storage under `posters/` and whatever
 `remote_media_policy` says, for as long as it keeps the record of the video. Without such a plugin these videos have no poster.
+
+The same plugin makes the poster of an uploaded video that comes without one: the app sent none, and the file embeds no cover
+picture. The upload waits for it one minute at most. When the plugin fails, the video is published without a poster.
 
 - **Removing metadata is the plugin's job.** The uploads reach the plugin as they were sent, with their EXIF data and
   tags, which may hold where a photo was taken. The server checks the format and the size of every output, but it cannot
