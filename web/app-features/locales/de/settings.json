@@ -31,6 +31,10 @@
     "defaultMessage": "Anzeige und Beiträge",
     "description": "An entry of the settings menu, and the title of its page: the language, the time zone, how the app shows things, and what a new post starts with."
   },
+  "settings.entry.shortcuts": {
+    "defaultMessage": "Tastenkürzel",
+    "description": "An entry of the settings: the keyboard shortcuts."
+  },
   "settings.entry.notifications": {
     "defaultMessage": "Benachrichtigungen",
     "description": "An entry of the settings menu, and the title of its page, where the reader chooses what notifies them and how."
@@ -4030,5 +4034,17 @@
   "settings.supporter.kept": {
     "defaultMessage": "Du behältst {plan}, {interval, select, month {monatlich} other {jährlich}}.",
     "description": "Said once the change that waited for the period's end was cancelled."
+  },
+  "settings.shortcuts.keys": {
+    "defaultMessage": "Zeichentasten",
+    "description": "The heading of the section of the settings' screen Keyboard shortcuts that turns the shortcuts made of character keys on or off."
+  },
+  "settings.shortcuts.characters": {
+    "defaultMessage": "Zeichentasten als Tastenkürzel verwenden",
+    "description": "A switch in the settings' screen Keyboard shortcuts: whether shortcuts that are a character alone (j, ?, g then h) act."
+  },
+  "settings.shortcuts.characters.about": {
+    "defaultMessage": "Deaktiviere dies, wenn Tasten wie j oder g dann h ungewollt etwas auslösen, zum Beispiel bei der Spracheingabe. Pfeiltasten, Enter und Tasten mit Strg oder ⌘ funktionieren weiter. Wird nur auf diesem Gerät gespeichert, nicht bei deinem Konto.",
+    "description": "The line under the switch Use character keys as shortcuts. Write \"g then h\" with the word that stands between two keys in the shortcuts dialog (shortcuts.then)."
   }
 }

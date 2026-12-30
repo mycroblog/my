@@ -74,6 +74,7 @@ describe("the menu", () => {
     const [
       profile,
       display,
+      shortcuts,
       notifications,
       voice,
       events,
@@ -90,6 +91,8 @@ describe("the menu", () => {
     expect(profile?.slice(1)).toEqual(["/settings/profile", null]);
     expect(display?.[0]).toBe("Display and posting");
     expect(display?.slice(1)).toEqual(["/settings/display", null]);
+    expect(shortcuts?.[0]).toBe("Keyboard shortcuts");
+    expect(shortcuts?.slice(1)).toEqual(["/settings/shortcuts", null]);
     expect(notifications?.[0]).toBe("Notifications");
     expect(notifications?.slice(1)).toEqual(["/settings/notifications", null]);
     expect(voice?.[0]).toBe("Voice chats you hosted");
@@ -159,6 +162,7 @@ describe("an entry", () => {
     expect(rows(menu)).toEqual([
       ["Profile and privacy", "/settings/profile", null],
       ["Display and posting", "/settings/display", "page"],
+      ["Keyboard shortcuts", "/settings/shortcuts", null],
       ["Notifications", "/settings/notifications", null],
       ["Voice chats you hosted", "/settings/voice", null],
       ["Event reminders", "/settings/events", null],
@@ -189,6 +193,7 @@ describe("an entry", () => {
     expect(beside().flatMap(rows)).toEqual([
       ["Profile and privacy", "/settings/profile", null],
       ["Display and posting", "/settings/display", null],
+      ["Keyboard shortcuts", "/settings/shortcuts", null],
       ["Notifications", "/settings/notifications", null],
       ["Voice chats you hosted", "/settings/voice", null],
       ["Event reminders", "/settings/events", null],
@@ -257,6 +262,7 @@ describe("the display language", () => {
     expect(beside("設定").flatMap(rows)).toEqual([
       ["プロフィールとプライバシー", "/settings/profile", null],
       ["表示と投稿", "/settings/display", "page"],
+      ["キーボードショートカット", "/settings/shortcuts", null],
       ["通知", "/settings/notifications", null],
       ["ホストをした通話", "/settings/voice", null],
       ["イベントのリマインダー", "/settings/events", null],

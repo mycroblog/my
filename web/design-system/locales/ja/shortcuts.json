@@ -22,5 +22,13 @@
   "shortcuts.then": {
     "defaultMessage": "次に",
     "description": "The word between two keys pressed one after the other (g then h), in the keyboard shortcuts dialog."
+  },
+  "shortcuts.characters": {
+    "defaultMessage": "文字キーのショートカットを使う",
+    "description": "A switch at the top of the keyboard shortcuts dialog: whether shortcuts that are a character alone (j, ?, g then h) act."
+  },
+  "shortcuts.characters_about": {
+    "defaultMessage": "音声入力などで、j や g 次に h のような文字キーが意図せず働くときはオフにします。矢印キー、Enter、Ctrl や ⌘ と組み合わせるキーは引き続き使えます。アカウントではなく、この端末にだけ保存します。",
+    "description": "The line under the switch Use character keys as shortcuts in the keyboard shortcuts dialog. The same text as settings.shortcuts.characters.about."
   }
 }

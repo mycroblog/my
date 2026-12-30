@@ -73,7 +73,8 @@ browsers and apps stay signed in. To sign out your other browsers, see
 "Settings" in the navigation opens the settings, in four groups. Some entries show only where they apply.
 
 - "General": "Profile and privacy" ([Your profile](profile.md)); "Display and posting" (
-  [The app and how it looks](app-and-display.md)); "Notifications" ([Notifications](notifications.md)); "Voice chats you hosted" (
+  [The app and how it looks](app-and-display.md)); "Keyboard shortcuts", which turns the
+  shortcuts made of character keys on or off for this device; "Notifications" ([Notifications](notifications.md)); "Voice chats you hosted" (
   [Voice chat](voice-chat.md#hosting)); "Event reminders" ([Events](events.md#organizing-an-event)); "Custom emoji"
   ([Requesting custom emoji](custom-emoji.md)); and "Supporter plans and tips" (
   [Supporting your server](supporters.md)).

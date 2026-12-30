@@ -22,5 +22,13 @@
   "shortcuts.then": {
     "defaultMessage": "puis",
     "description": "The word between two keys pressed one after the other (g then h), in the keyboard shortcuts dialog."
+  },
+  "shortcuts.characters": {
+    "defaultMessage": "Utiliser les touches de caractères comme raccourcis",
+    "description": "A switch at the top of the keyboard shortcuts dialog: whether shortcuts that are a character alone (j, ?, g then h) act."
+  },
+  "shortcuts.characters_about": {
+    "defaultMessage": "Désactivez cette option si des touches comme j ou g puis h agissent sans que vous le vouliez, par exemple avec la saisie vocale. Les flèches, Entrée et les touches combinées à Ctrl ou ⌘ fonctionnent toujours. Conservé uniquement sur cet appareil, pas avec votre compte.",
+    "description": "The line under the switch Use character keys as shortcuts in the keyboard shortcuts dialog. The same text as settings.shortcuts.characters.about."
   }
 }

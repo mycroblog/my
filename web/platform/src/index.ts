@@ -5,6 +5,7 @@
 // whether something can be done, and hold the screen for when it cannot.
 
 export { clearCaches } from "./caches";
+export { keepCharacterKeys, readCharacterKeys, watchCharacterKeys } from "./character-keys";
 export { keepComposerOnScreen, readComposerOnScreen, watchComposerOnScreen } from "./composer-on-screen";
 export { isOnline, watchOnline } from "./connection";
 export { readDeviceValue, writeDeviceValue } from "./device-values";

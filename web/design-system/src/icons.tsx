@@ -94,6 +94,7 @@ import {
   IconInfoCircle,
   IconInfoCircleFilled,
   IconKey,
+  IconKeyboard,
   IconLanguage,
   IconLink,
   IconLinkOff,
@@ -412,11 +413,12 @@ export const icons = {
   answerMaybe: { off: IconQuestionMark },
   answerNo: { off: IconX },
   // The screens of the settings with no glyph of their own elsewhere (ADR-0110 §5): how the app shows and posts
-  // (sliders), the keyword filters (a funnel), signing in and who is signed in (a lock, as what only the reader
+  // (sliders), the keyboard shortcuts (a keyboard), the keyword filters (a funnel), signing in and who is signed in (a lock, as what only the reader
   // opens), the apps the account lets in (a grid of them), the invitations (a ticket), the account's data (a store of
   // it), and signing out: an arrow out of a door, as signing in is one into it. Within signing in, the second check
   // after the password: a shield that passed one.
   display: { off: IconAdjustmentsHorizontal },
+  shortcuts: { off: IconKeyboard },
   filter: { off: IconFilter },
   security: { off: IconLock },
   twoFactor: { off: IconShieldCheck },

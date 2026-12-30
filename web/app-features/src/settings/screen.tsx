@@ -17,6 +17,7 @@ import { SettingsMissing } from "./missing";
 const screens: Readonly<Record<SettingsPath, ScreenChunk<SettingsEntryProps>>> = {
   profile: screenChunk(() => import("./profile").then((m) => m.ProfileSettings)),
   display: screenChunk(() => import("./display").then((m) => m.DisplaySettings)),
+  shortcuts: screenChunk(() => import("./shortcuts").then((m) => m.ShortcutSettings)),
   notifications: screenChunk(() => import("./notifications").then((m) => m.NotificationSettings)),
   voice: screenChunk(() => import("./voice").then((m) => m.VoiceSettings)),
   events: screenChunk(() => import("./events").then((m) => m.EventSettings)),

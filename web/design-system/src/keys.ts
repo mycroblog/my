@@ -44,6 +44,26 @@ export const stepsOf = (keys: string): string[] => keys.split(/(?<=[^ +]) (?=[^ 
 
 const isSequence = (keys: string) => stepsOf(keys).length > 1;
 
+/** Whether a binding's keys are characters alone, typed without Ctrl, ⌘ or Alt: "n", "?", "g h". */
+const isCharacters = (keys: string): boolean =>
+  stepsOf(keys).every((step) => {
+    const c = parse(step);
+    return c.key.length === 1 && c.key !== " " && !c.mod && !c.ctrl && !c.meta && !c.alt;
+  });
+
+/**
+ * `keymap` without the keys that are characters alone, which a stray press or speech input types (WCAG 2.1.4): the
+ * arrow keys, Enter and the chords with a modifier stay, and an action left with none has no key.
+ */
+export function withoutCharacters(keymap: Keymap): Keymap {
+  return Object.fromEntries(
+    Object.entries(keymap).map(([id, binding]) => [
+      id,
+      { ...binding, keys: binding.keys.filter((k) => !isCharacters(k)) },
+    ]),
+  );
+}
+
 const isLetter = (key: string) => key.length === 1 && key.toLowerCase() !== key.toUpperCase();
 
 /** The chord as one string per platform, Mod resolved, so that two spellings of one chord compare equal. */
