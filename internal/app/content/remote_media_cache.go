@@ -57,6 +57,9 @@ const (
 	JobCleanupRemoteMedia = "media.purge_remote_cache"
 	// DefaultRemoteMediaCacheMaxSize is the default size limit of the remote media cache.
 	DefaultRemoteMediaCacheMaxSize int64 = 1 << 30
+	// cacheCleanupTime bounds a run of JobCleanupRemoteMedia: it starts no batch after it, so that the
+	// run ends well within the lease of its job (queue.DefaultLease).
+	cacheCleanupTime = 2 * time.Minute
 	// remoteMediaPrefix starts the private blob keys of the cached copies.
 	remoteMediaPrefix = "remote/"
 	// cacheTouchInterval is the granularity of last_accessed_at: a copy served again within it
@@ -428,8 +431,8 @@ func (p *MediaProxy) openCopy(ctx context.Context, remoteURL string, ttl time.Du
 // (blobJournal), such as those of copies that a refresh replaced. Each copy's row goes in a
 // transaction that records its blob key on that list, and then the blobs of a batch of rows go
 // together; a failure leaves the key for the next run. A row fetched again since it was read is kept, and so is its blob,
-// which has a key of its own. One run looks at a bounded number of copies; the next run
-// continues.
+// which has a key of its own. A run ends after cacheCleanupTime, or when it can delete none of a
+// batch; the next run continues.
 func (p *MediaProxy) CleanupCache(ctx context.Context) (int, error) {
 	if p.d.Blobs == nil || p.d.UnitOfWork == nil || p.d.Clock == nil {
 		return 0, nil
@@ -439,7 +442,8 @@ func (p *MediaProxy) CleanupCache(ctx context.Context) (int, error) {
 	}
 	deleted := 0
 	now := p.d.Clock.Now()
-	for range cleanupMaxBatches {
+	inTime := func() bool { return p.d.Clock.Now().Sub(now) < cacheCleanupTime }
+	for inTime() {
 		entries, err := p.d.Repository.ListExpiredRemoteMediaCache(ctx, now, cleanupBatch)
 		if err != nil {
 			return deleted, err
@@ -449,7 +453,7 @@ func (p *MediaProxy) CleanupCache(ctx context.Context) (int, error) {
 		if err != nil {
 			return deleted, err
 		}
-		if len(entries) < cleanupBatch {
+		if len(entries) < cleanupBatch || n == 0 {
 			break
 		}
 	}
@@ -466,19 +470,19 @@ func (p *MediaProxy) CleanupCache(ctx context.Context) (int, error) {
 	if err != nil {
 		return deleted, err
 	}
-	for batch := 0; size > maxSize && batch < cleanupMaxBatches; batch++ {
+	for size > maxSize && inTime() {
 		entries, err := p.d.Repository.ListLeastRecentlyAccessedRemoteMediaCache(ctx, cleanupBatch)
 		if err != nil {
 			return deleted, err
-		}
-		if len(entries) == 0 {
-			break
 		}
 		n, freed, err := p.evict(ctx, entries, size-maxSize)
 		deleted += n
 		size -= freed
 		if err != nil {
 			return deleted, err
+		}
+		if n == 0 {
+			break
 		}
 	}
 	return deleted, nil

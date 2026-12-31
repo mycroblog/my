@@ -14,6 +14,7 @@ import (
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	"github.com/mycroblog/my/internal/app/blob"
 	appcontent "github.com/mycroblog/my/internal/app/content"
+	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/content"
 	"github.com/mycroblog/my/pkg/testkit"
@@ -238,6 +239,88 @@ func mediaEvictsRemoteCopiesDownToTheLimit(t *testing.T, e *mediaEnv) {
 	c.checkRows(t, entries[:evicted], entries[evicted:])
 	if got := e.blobs.Keys(); !slices.Equal(got, copyKeys(entries[evicted:])) {
 		t.Errorf("blobs %v, want the %d most recently accessed", got, kept)
+	}
+}
+
+// mediaEvictsManyRemoteCopiesInOneRun checks that one run of the cleanup deletes every expired copy,
+// and every copy over the limit but no more, when they are more than a thousand.
+func mediaEvictsManyRemoteCopiesInOneRun(t *testing.T, e *mediaEnv) {
+	const evicted, kept = 10*maxDeleteBatch + 20, 5
+	for _, tc := range []struct {
+		name    string
+		expiry  time.Duration
+		maxSize int64
+		kept    int
+	}{{"expired", -time.Hour, 0, 0}, {"over the limit", time.Hour, kept * copySize, kept}} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newCacheEnv(t, e, 0)
+			entries := c.addCopies(t, evicted+tc.kept, e.clock.Now().Add(tc.expiry))
+			if n, err := c.proxyOn(t, e.h.Media, tc.maxSize).CleanupCache(t.Context()); err != nil || n != evicted {
+				t.Fatalf("CleanupCache = %d, %v; want %d", n, err, evicted)
+			}
+			c.checkKeptAndClear(t, entries[evicted:])
+		})
+	}
+}
+
+// checkKeptAndClear checks that the blobs of kept are the only ones left, and deletes these copies.
+func (c *cacheEnv) checkKeptAndClear(t *testing.T, kept []content.RemoteMediaCacheEntry) {
+	t.Helper()
+	if got := c.blobs.Keys(); !slices.Equal(got, copyKeys(kept)) {
+		t.Errorf("%d blobs are left, want the %d most recently accessed", len(got), len(kept))
+	}
+	c.clock.Advance(48 * time.Hour)
+	if _, err := c.proxyOn(t, c.h.Media, 0).CleanupCache(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// slowCleanup is a media repository on which each batch of the cleanup of the remote media cache
+// takes a minute.
+type slowCleanup struct {
+	appcontent.MediaRepository
+	advance func(time.Duration)
+}
+
+func (s slowCleanup) ListExpiredRemoteMediaCache(ctx context.Context, now time.Time, limit int) ([]content.RemoteMediaCacheEntry, error) {
+	s.advance(time.Minute)
+	return s.MediaRepository.ListExpiredRemoteMediaCache(ctx, now, limit)
+}
+
+func (s slowCleanup) ListLeastRecentlyAccessedRemoteMediaCache(ctx context.Context, limit int) ([]content.RemoteMediaCacheEntry, error) {
+	s.advance(time.Minute)
+	return s.MediaRepository.ListLeastRecentlyAccessedRemoteMediaCache(ctx, limit)
+}
+
+// mediaEndsRemoteCopyCleanupInTime checks that a slow run of the cleanup ends without an error, within
+// the lease of its job, before it has deleted every copy, and that the next runs delete the rest.
+func mediaEndsRemoteCopyCleanupInTime(t *testing.T, e *mediaEnv) {
+	const evicted, kept = 6 * maxDeleteBatch, 5
+	for _, tc := range []struct {
+		name    string
+		expiry  time.Duration
+		maxSize int64
+		kept    int
+	}{{"expired", -time.Hour, 0, 0}, {"over the limit", 24 * time.Hour, kept * copySize, kept}} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newCacheEnv(t, e, 0)
+			entries := c.addCopies(t, evicted+tc.kept, e.clock.Now().Add(tc.expiry))
+			proxy := c.proxyOn(t, slowCleanup{MediaRepository: e.h.Media, advance: func(d time.Duration) { e.clock.Advance(d) }}, tc.maxSize)
+			start := e.clock.Now()
+			n, err := proxy.CleanupCache(t.Context())
+			if err != nil || n == 0 || n >= evicted {
+				t.Fatalf("a slow CleanupCache = %d, %v; want some of the %d copies", n, err, evicted)
+			}
+			if took := e.clock.Now().Sub(start); took >= queue.DefaultLease {
+				t.Errorf("the run took %v, want less than the lease of %v", took, queue.DefaultLease)
+			}
+			for deleted := n; deleted < evicted; deleted += n {
+				if n, err = proxy.CleanupCache(t.Context()); err != nil || n == 0 {
+					t.Fatalf("CleanupCache after %d copies = %d, %v; want more", deleted, n, err)
+				}
+			}
+			c.checkKeptAndClear(t, entries[evicted:])
+		})
 	}
 }
 
