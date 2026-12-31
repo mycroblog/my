@@ -45,6 +45,10 @@ const (
 	LogStatusCode = "http.response.status_code"
 )
 
+// breakerTrialWait is how long a delivery waits for the result of another one that tries whether
+// their server is back.
+const breakerTrialWait = 30 * time.Second
+
 // maxAttemptError is the longest error text kept in delivery_attempts.error.
 const maxAttemptError = 1000
 
@@ -178,7 +182,7 @@ type DeliverDeps struct {
 //     (federation.Sends, ADR-0006), it records a skipped attempt and is done: a skipped
 //     delivery is never sent again.
 //  2. When the circuit breaker of the host is open, it records a retryable failure without
-//     sending and retries on the schedule.
+//     sending. While another delivery tries whether the host is back, it is postponed.
 //  3. It adds the linked data signature of the actor's key to the stored document of the
 //     Create, Update, or Delete of a public post (ADR-0006), or else the integrity proof of the
 //     actor's Ed25519 key (withProof), signs the request with the actor's key, and POSTs it. A
@@ -187,7 +191,8 @@ type DeliverDeps struct {
 //  4. It classifies the result (federation.ClassifyResponse) and records the attempt in
 //     delivery_attempts, whose projector updates instance_health in the same transaction.
 //  5. A success or a permanent failure is Done; a retryable failure is Retry, after the
-//     server's Retry-After when it gives one, otherwise on DeliveryRetryPolicy.
+//     server's Retry-After when it gives one, otherwise on DeliveryRetryPolicy, and never while
+//     the circuit breaker is open.
 type Deliverer struct {
 	d        DeliverDeps
 	attempts kernel.Counter
@@ -262,7 +267,11 @@ func (d *Deliverer) Deliver(ctx context.Context, deliveryID string) queue.Result
 	}
 
 	now := d.d.Clock.Now()
-	if !d.d.Breaker.Allows(del.Domain, now) {
+	switch d.d.Breaker.Admit(del.Domain, now) {
+	case federation.BreakerSends:
+	case federation.BreakerTrying:
+		return queue.Postpone(breakerTrialWait)
+	case federation.BreakerHolds:
 		return finish(federation.DeliveryAttempt{
 			Outcome: federation.DeliveryRetryableFailure, Error: "circuit breaker open",
 		}, 0)
@@ -472,7 +481,8 @@ func (d *Deliverer) finish(ctx context.Context, del federation.Delivery, act fed
 			cause = fmt.Sprintf("inbox answered %d", a.HTTPStatus)
 		}
 		// The server failed, not this one: a delivery that gives up is no error to report.
-		return queue.RetryRemote(retryAfter, fmt.Errorf("deliver to %s: %s", del.InboxURL, cause))
+		return queue.RetryRemote(retryAfter, fmt.Errorf("deliver to %s: %s", del.InboxURL, cause)).
+			NoSooner(d.d.Breaker.Remaining(del.Domain, d.d.Clock.Now()))
 	case federation.DeliveryPermanentFailure:
 		d.d.Logger.InfoContext(ctx, "delivery refused", slog.String("delivery_id", del.ID),
 			slog.String("inbox", string(del.InboxURL)), slog.Int("status", a.HTTPStatus), slog.String("error", a.Error))

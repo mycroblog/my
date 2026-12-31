@@ -13,7 +13,7 @@ Base: <https://github.com/mastodon/mastodon/blob/v4.7.3/> unless a line says oth
 
 ## Delivery and health
 
-- `Stoplight`: 10 consecutive failures open the circuit of a host for 60 s -> my uses the same values [internal/domain/federation/delivery.go BreakerThreshold]
+- `Stoplight`: 10 consecutive failures open the circuit of a host for 60 s -> my uses the same threshold and first pause, then longer pauses up to 6 h [internal/domain/federation/delivery.go BreakerThreshold]
 - `DeliveryFailureTracker`: failures on 7 distinct days mark a server unavailable -> same threshold [ft: MarksServersUnavailableAndBack]
 - Resends a `Follow` with a new id until an `Accept` arrives -> my records it in follow_resends and sends `Accept` again [ft: InboxProcessingContract OrderAndDuplicates]
 - Sends `Like` without addressing, `Flag` without to/cc with the instance actor as actor, `Block` to the personal inbox -> my sends the same shapes [live: TestReportForwarding]

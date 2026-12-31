@@ -10,8 +10,7 @@ import (
 )
 
 // CircuitBreaker is the short-term, in-process circuit breaker of inbox hosts (ADR-0006
-// §3): after federation.BreakerThreshold consecutive retryable failures of a host, it sends
-// nothing there for federation.BreakerCooldown. Each process has its own; the long-term state
+// §3), by the rules of federation.BreakerState. Each process has its own; the long-term state
 // that every process shares is instance_health. The zero value is not usable; use
 // NewCircuitBreaker. It is safe for concurrent use.
 type CircuitBreaker struct {
@@ -24,11 +23,25 @@ func NewCircuitBreaker() *CircuitBreaker {
 	return &CircuitBreaker{hosts: map[string]federation.BreakerState{}}
 }
 
-// Allows reports whether a request to host may be sent at now.
-func (b *CircuitBreaker) Allows(host string, now time.Time) bool {
+// Admit returns whether a request to host may be sent at now. The caller sends one that may, and
+// reports its outcome with Record.
+func (b *CircuitBreaker) Admit(host string, now time.Time) federation.BreakerAdmission {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.hosts[host].Allows(now)
+	s, ok := b.hosts[host]
+	if !ok {
+		return federation.BreakerSends
+	}
+	s, admission := s.Admit(now)
+	b.hosts[host] = s
+	return admission
+}
+
+// Remaining returns how long the breaker of host stays open after now, 0 when it is not open.
+func (b *CircuitBreaker) Remaining(host string, now time.Time) time.Duration {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return max(b.hosts[host].OpenUntil.Sub(now), 0)
 }
 
 // Record updates host with the outcome of a request sent at now. A retryable failure counts; any

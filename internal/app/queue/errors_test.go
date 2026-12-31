@@ -106,3 +106,25 @@ func TestRetryRemote(t *testing.T) {
 		t.Error("Retry or Fail is remote")
 	}
 }
+
+func TestNoSooner(t *testing.T) {
+	policy := queue.RetryPolicy{Delays: []time.Duration{time.Minute, time.Hour}, Jitter: -1}
+	for _, c := range []struct {
+		name    string
+		r       queue.Result
+		attempt int
+		random  float64
+		want    time.Duration
+	}{
+		{"backoff", queue.Retry(0, nil), 1, 0.5, time.Minute},
+		{"own delay", queue.Retry(time.Second, nil), 1, 0.5, time.Second},
+		{"longer than the backoff", queue.Retry(0, nil).NoSooner(5 * time.Minute), 1, 0, 5 * time.Minute},
+		{"spread", queue.Retry(0, nil).NoSooner(5 * time.Minute), 1, 0.5, 5*time.Minute + queue.NoSoonerSpread/2},
+		{"longer than the own delay", queue.RetryRemote(time.Second, nil).NoSooner(5 * time.Minute), 1, 0, 5 * time.Minute},
+		{"shorter than the backoff", queue.Retry(0, nil).NoSooner(5 * time.Minute), 2, 0.5, time.Hour},
+	} {
+		if got := c.r.Delay(policy, c.attempt, func() float64 { return c.random }); got != c.want {
+			t.Errorf("%s: Delay = %v, want %v", c.name, got, c.want)
+		}
+	}
+}

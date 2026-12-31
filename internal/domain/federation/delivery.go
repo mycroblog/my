@@ -90,39 +90,83 @@ func RetryAfter(value string, now time.Time) time.Duration {
 // does not park a job beyond the retry schedule.
 const MaxRetryAfter = 24 * time.Hour
 
-// The circuit breaker of an inbox host (ADR-0006 §3, Mastodon's Stoplight values).
+// The circuit breaker of an inbox host (ADR-0006 §3).
 const (
 	// BreakerThreshold is the number of consecutive failures that opens the breaker.
 	BreakerThreshold = 10
-	// BreakerCooldown is how long an open breaker sends nothing.
-	BreakerCooldown = 60 * time.Second
+	// BreakerTrialLimit is how long a trial keeps the other requests waiting for its result: one
+	// that ended without reporting it gives its place to another after that.
+	BreakerTrialLimit = time.Minute
 )
 
-// BreakerState is the short-term state of one inbox host: its consecutive failures and, once
-// they reach BreakerThreshold, when the breaker lets a request through again. The zero value is
-// a closed breaker.
-type BreakerState struct {
-	Failures  int
-	OpenUntil time.Time
+// breakerCooldowns are how long the breaker stays open: the first time, then after each failed
+// trial in a row. The last one repeats.
+var breakerCooldowns = [...]time.Duration{time.Minute, 5 * time.Minute, 30 * time.Minute, 2 * time.Hour, 6 * time.Hour}
+
+// BreakerCooldown returns how long the breaker stays open after failedTrials trials in a row
+// failed, 0 for its first opening.
+func BreakerCooldown(failedTrials int) time.Duration {
+	return breakerCooldowns[min(max(failedTrials, 0), len(breakerCooldowns)-1)]
 }
 
-// Allows reports whether a request may be sent at now.
-func (s BreakerState) Allows(now time.Time) bool { return !now.Before(s.OpenUntil) }
+// BreakerAdmission is what the breaker says to a request.
+type BreakerAdmission int
 
-// Failed returns the state after a failed request at now. The breaker opens for
-// BreakerCooldown when the failures reach BreakerThreshold; once it lets a request through
-// again, a single further failure opens it again.
-func (s BreakerState) Failed(now time.Time) BreakerState {
-	s.Failures++
-	if s.Failures >= BreakerThreshold {
-		s.OpenUntil = now.Add(BreakerCooldown)
+// Breaker admissions.
+const (
+	// BreakerSends lets the request go.
+	BreakerSends BreakerAdmission = iota
+	// BreakerHolds sends nothing before BreakerState.OpenUntil.
+	BreakerHolds
+	// BreakerTrying sends nothing while another request tries whether the server is back.
+	BreakerTrying
+)
+
+// BreakerState is the short-term state of one inbox host. Its breaker is closed until
+// BreakerThreshold consecutive failures open it; when the time is up, one request at a time tries
+// the server, and each failed trial opens the breaker for longer. The zero value is a closed
+// breaker.
+type BreakerState struct {
+	Failures int
+	// FailedTrials is the number of trials that failed since the breaker first opened.
+	FailedTrials int
+	OpenUntil    time.Time
+	// TrialUntil is when the trial under way gives its place to another, zero without one.
+	TrialUntil time.Time
+}
+
+// Admit returns what the breaker says to a request at now, and the state after it: a request
+// that goes once the breaker's time is up is the trial.
+func (s BreakerState) Admit(now time.Time) (BreakerState, BreakerAdmission) {
+	switch {
+	case s.Failures < BreakerThreshold:
+		return s, BreakerSends
+	case now.Before(s.OpenUntil):
+		return s, BreakerHolds
+	case now.Before(s.TrialUntil):
+		return s, BreakerTrying
 	}
+	s.TrialUntil = now.Add(BreakerTrialLimit)
+	return s, BreakerSends
+}
+
+// Failed returns the state after a failed request at now. Once the breaker has opened, only a
+// trial's failure counts, not those of the requests that were on their way when it opened.
+func (s BreakerState) Failed(now time.Time) BreakerState {
+	if s.Failures < BreakerThreshold {
+		if s.Failures++; s.Failures < BreakerThreshold {
+			return s
+		}
+	} else {
+		if s.TrialUntil.IsZero() {
+			return s
+		}
+		s.FailedTrials++
+	}
+	s.OpenUntil = now.Add(BreakerCooldown(s.FailedTrials))
+	s.TrialUntil = time.Time{}
 	return s
 }
-
-// Succeeded returns the state after a request that got an answer from the server (a success or
-// a permanent failure): a closed breaker.
-func (s BreakerState) Succeeded() BreakerState { return BreakerState{} }
 
 // FailureDaysThreshold is the number of distinct UTC days with a retryable failure, without a
 // success in between, that make a server unavailable (ADR-0006 §3, Mastodon's
