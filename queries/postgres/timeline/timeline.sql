@@ -143,7 +143,8 @@ SELECT viewer_account_id, domain FROM feed_domain_mutes ORDER BY viewer_account_
 
 -- ListHomeEntries is the home timeline (FR-201) of a viewer: the posts of the viewer and of the
 -- accounts the viewer follows, their boosts unless the follow hides them, and the viewer's own
--- boosts, within the read window (id >= window_floor). A reply is listed only when its parent's
+-- boosts, within the read window (id >= window_floor), both of whose bounds a generic plan, that of
+-- the read of one entry, can scan an index between. A reply is listed only when its parent's
 -- author is known and is the viewer, the reply's own author, or an account the viewer follows.
 -- The accounts among follower_ids whose home timelines follow the followee.
 -- name: ListFeedFollowersAmong :many
@@ -158,7 +159,7 @@ FROM feed_entries e
 WHERE e.author_account_id IN (
     SELECT f.followee_account_id FROM feed_follow_edges f WHERE f.follower_account_id = sqlc.arg(viewer)
     UNION ALL SELECT sqlc.arg(viewer)::uuid)
-  AND (sqlc.narg(before)::uuid IS NULL OR e.id < sqlc.narg(before)::uuid)
+  AND e.id < COALESCE(sqlc.narg(before)::uuid, 'ffffffff-ffff-ffff-ffff-ffffffffffff')
   AND e.id >= COALESCE(sqlc.narg(window_floor)::uuid, '00000000-0000-0000-0000-000000000000')
   AND (e.kind = 'post' OR e.author_account_id = sqlc.arg(viewer) OR EXISTS (
     SELECT 1 FROM feed_follow_edges f

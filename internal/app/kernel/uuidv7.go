@@ -30,6 +30,22 @@ func UUIDv7Floor(t time.Time) string {
 	return u.String()
 }
 
+// UUIDAfter returns the UUID that follows id in order, so that `id >= x AND id < UUIDAfter(x)`
+// selects x alone in a keyset scan; "" when id is not a UUID or the last one.
+func UUIDAfter(id string) string {
+	u, err := uuid.Parse(id)
+	if err != nil {
+		return ""
+	}
+	for i := len(u) - 1; i >= 0; i-- {
+		u[i]++
+		if u[i] != 0 {
+			return u.String()
+		}
+	}
+	return ""
+}
+
 // UUIDv7Time returns the millisecond that the UUIDv7 id was generated in, in UTC, and false
 // when id is not a UUIDv7.
 func UUIDv7Time(id string) (time.Time, bool) {

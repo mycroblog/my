@@ -3,6 +3,7 @@
 package timelinetest
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"testing"
@@ -107,6 +108,34 @@ func timelinePublicEntries(t *testing.T, e *timelineEnv) {
 		}
 		if _, _, err := tl.entry(anonymous, pub.ID, apptimeline.Query{}); !errors.Is(err, apptimeline.ErrLoginRequired) {
 			t.Errorf("%sEntry(anonymous) = %v, want ErrLoginRequired", tl.name, err)
+		}
+	}
+}
+
+// timelineOldEntriesForStreams checks that the streams find an entry that more than a page of newer
+// entries follow, as they find a new one: a post delivered late is as old as its publication.
+func timelineOldEntriesForStreams(t *testing.T, e *timelineEnv) {
+	ctx := t.Context()
+	viewer, bob := e.account(true), e.account(true)
+	e.follow(t, viewer, bob)
+	old := e.public(t, bob)
+	for range apptimeline.MaxLimit + 5 {
+		e.public(t, bob)
+	}
+	v := viewerOf(viewer)
+	for name, lookup := range map[string]func(context.Context, appcontent.Viewer, string, apptimeline.Query) (apptimeline.Entry, bool, error){
+		"HomeEntry": e.svc.HomeEntry, "LocalEntry": e.svc.LocalEntry, "PublicEntry": e.svc.PublicEntry,
+	} {
+		if got, ok, err := lookup(ctx, v, old.ID, apptimeline.Query{}); err != nil || !ok || got.ID != old.ID {
+			t.Errorf("%s(an old entry) = %+v, %v, %v; want it", name, got, ok, err)
+		}
+	}
+	viewers := []apptimeline.StreamViewer{{Viewer: v}}
+	for name, lookup := range map[string]func(context.Context, []apptimeline.StreamViewer, string) (map[string]apptimeline.Entry, error){
+		"LocalEntryFor": e.svc.LocalEntryFor, "PublicEntryFor": e.svc.PublicEntryFor,
+	} {
+		if got, err := lookup(ctx, viewers, old.ID); err != nil || got[viewer].ID != old.ID {
+			t.Errorf("%s(an old entry) = %+v, %v; want it for the viewer", name, got, err)
 		}
 	}
 }
