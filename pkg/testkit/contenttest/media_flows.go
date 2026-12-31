@@ -127,6 +127,8 @@ func MediaFlows(t *testing.T, newHarness MediaFactory) {
 		{"RetriesReceivedFilesNotDeleted", mediaRetriesReceivedFiles},
 		{"EvictsRemoteCopiesInBatches", mediaEvictsRemoteCopiesInBatches},
 		{"EvictsRemoteCopiesDownToTheLimit", mediaEvictsRemoteCopiesDownToTheLimit},
+		{"EvictsManyRemoteCopiesInOneRun", mediaEvictsManyRemoteCopiesInOneRun},
+		{"EndsRemoteCopyCleanupInTime", mediaEndsRemoteCopyCleanupInTime},
 		{"RetriesOnlyTheFailedRemoteCopies", mediaRetriesFailedRemoteCopies},
 		{"KeepsCopiesRefreshedAmongOthers", mediaKeepsCopiesRefreshedAmongOthers},
 		{"DeletesTheBlobsOfRowsBeforeAFailedOne", mediaDeletesBlobsBeforeAFailedRow},
