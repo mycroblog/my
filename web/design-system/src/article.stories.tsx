@@ -9,7 +9,8 @@ import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { useLocale } from "react-aria-components";
-import { ArticleCover, ArticleText, ArticleTitle } from "./article";
+import { ArticleBrief, ArticleCover, ArticleText, ArticleTitle } from "./article";
+import { ContentBody } from "./content";
 import { articleCover as cover, articleText } from "./article.samples";
 
 const rem = (px: number) => `${px / rootPx}rem`;
@@ -47,6 +48,28 @@ function HeadShown({ sensitive }: { sensitive: boolean }) {
   );
 }
 
+function BriefShown() {
+  const lang = useLang();
+  return (
+    <Column>
+      {[true, false].map((unread, i) => (
+        <ArticleBrief
+          key={i}
+          href="#"
+          title={head[lang].title}
+          titleId={`brief-${String(i)}`}
+          date="2026-11-10T09:00:00Z"
+          unread={unread ? "Unread" : undefined}
+        >
+          <ContentBody lang={lang}>
+            <p>{head[lang].summary}</p>
+          </ContentBody>
+        </ArticleBrief>
+      ))}
+    </Column>
+  );
+}
+
 // Tagged `themes`: the check of every story shows it in dark too.
 const meta = { title: "Article", tags: ["themes"] } satisfies Meta;
 export default meta;
@@ -56,3 +79,5 @@ type Story = StoryObj<typeof meta>;
 export const Text: Story = { render: () => <TextShown /> };
 export const Head: Story = { render: () => <HeadShown sensitive={false} /> };
 export const HeadSensitive: Story = { render: () => <HeadShown sensitive /> };
+/** In a list, as the server's announcements are: unread, then read. */
+export const Brief: Story = { render: () => <BriefShown /> };

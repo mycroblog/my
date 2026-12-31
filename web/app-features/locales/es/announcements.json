@@ -41,15 +41,15 @@
   },
   "announcements.period_open": {
     "defaultMessage": "Visible desde {from}",
-    "description": "Under an announcement on its page: since when it shows ({from}, a date written out in the reader's language), with no end set."
+    "description": "Under an announcement's title on its page: since when it shows ({from}, a date written out in the reader's language), with no end set."
   },
   "announcements.period_until": {
     "defaultMessage": "Visible desde {from} hasta {until}",
-    "description": "Under an announcement on its page: when it started to show and when it stops ({from}, {until}, dates written out in the reader's language)."
+    "description": "Under an announcement's title on its page: when it started to show and when it stops ({from}, {until}, dates written out in the reader's language)."
   },
   "announcements.period_ended": {
     "defaultMessage": "Visible de {from} a {until}",
-    "description": "Under an announcement on its page whose showing period is over: when it showed ({from}, {until}, dates written out in the reader's language)."
+    "description": "Under an announcement's title on its page, once its showing period is over: when it showed ({from}, {until}, dates written out in the reader's language)."
   },
   "announcements.back": {
     "defaultMessage": "Anuncios",

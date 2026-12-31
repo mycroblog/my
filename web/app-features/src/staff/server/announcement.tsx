@@ -456,7 +456,7 @@ function AsReadersSee({ a, t }: { a: AdminAnnouncement; t: T }) {
       heading={t("staff_announcements.preview")}
       about={t(a.state === "draft" ? "staff_announcements.preview.about_draft" : "staff_announcements.preview.about")}
     >
-      <AnnouncementEntry a={asReadersGet(a, now)} />
+      <AnnouncementEntry a={asReadersGet(a, now)} level={4} />
     </SettingsSection>
   );
 }
