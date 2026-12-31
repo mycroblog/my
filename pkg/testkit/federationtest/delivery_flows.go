@@ -597,9 +597,12 @@ func fedBreaksTheCircuit(t *testing.T, e *fedEnv) {
 	if n := d.net.count("busy.example"); n != federation.BreakerThreshold {
 		t.Fatalf("requests = %d, want %d", n, federation.BreakerThreshold)
 	}
-	// The breaker is open: the attempt is a retryable failure that sends nothing.
-	if r := d.deliver(t, del); !r.IsRetry() {
-		t.Fatalf("open breaker: %+v, want Retry", r)
+	// The breaker is open: the attempt is a retryable failure that sends nothing, and the job
+	// waits for the breaker.
+	none := func() float64 { return 0 }
+	hasty := queue.RetryPolicy{Delays: []time.Duration{time.Second}}
+	if r := d.deliver(t, del); !r.IsRetry() || r.Delay(hasty, 1, none) != federation.BreakerCooldown(0) {
+		t.Fatalf("open breaker: %+v, want Retry after %v", r, federation.BreakerCooldown(0))
 	}
 	if a := d.last(t, del); d.net.count("busy.example") != federation.BreakerThreshold ||
 		a.Outcome != federation.DeliveryRetryableFailure || a.Scheme != "" || a.HTTPStatus != 0 || a.Error == "" {
@@ -610,14 +613,43 @@ func fedBreaksTheCircuit(t *testing.T, e *fedEnv) {
 	if r := d.deliver(t, d.delivery(t, federation.ActivityCreate, "fine.example")); !r.IsDone() {
 		t.Fatalf("other host: %+v, want Done", r)
 	}
-	// After the cooldown the request goes out again, and a success closes the breaker.
-	d.clock.Advance(federation.BreakerCooldown)
-	d.net.answer("busy.example", http.StatusAccepted)
-	if r := d.deliver(t, del); !r.IsDone() || d.net.count("busy.example") != federation.BreakerThreshold+1 {
-		t.Fatalf("after the cooldown: %+v, %d requests", r, d.net.count("busy.example"))
+	// After the cooldown one delivery tries the server. Another one meanwhile waits without an
+	// attempt, and the failed trial opens the breaker for longer.
+	d.clock.Advance(federation.BreakerCooldown(0))
+	other := d.delivery(t, federation.ActivityCreate, "busy.example")
+	d.net.route("busy.example", func(*kernel.HTTPRequest) (int, http.Header, string, error) {
+		if r := d.deliver(t, other); !r.IsPostponed() || len(d.attempts(t, other)) != 0 {
+			t.Errorf("during the trial: %+v with %d attempts, want Postpone with none", r, len(d.attempts(t, other)))
+		}
+		return http.StatusServiceUnavailable, nil, "", nil
+	})
+	if r := d.deliver(t, del); !r.IsRetry() || r.Delay(hasty, 1, none) != federation.BreakerCooldown(1) {
+		t.Fatalf("failed trial: %+v, want Retry after %v", r, federation.BreakerCooldown(1))
 	}
-	if !d.breaker.Allows("busy.example", d.clock.Now()) {
-		t.Fatal("breaker still open after a success")
+	if n := d.net.count("busy.example"); n != federation.BreakerThreshold+1 {
+		t.Fatalf("requests after the trial = %d, want %d", n, federation.BreakerThreshold+1)
+	}
+	// A trial that succeeds closes the breaker: the others go too.
+	d.clock.Advance(federation.BreakerCooldown(1))
+	d.net.answer("busy.example", http.StatusAccepted)
+	for _, del := range []federation.Delivery{del, other} {
+		if r := d.deliver(t, del); !r.IsDone() {
+			t.Fatalf("after the cooldown: %+v, want Done", r)
+		}
+	}
+	if n := d.net.count("busy.example"); n != federation.BreakerThreshold+3 {
+		t.Fatalf("requests after the server is back = %d, want %d", n, federation.BreakerThreshold+3)
+	}
+	// It counts from the start again.
+	d.net.answer("busy.example", http.StatusServiceUnavailable)
+	for range federation.BreakerThreshold {
+		d.deliver(t, del)
+	}
+	if n := d.net.count("busy.example"); n != 2*federation.BreakerThreshold+3 {
+		t.Fatalf("requests after the server failed again = %d, want %d", n, 2*federation.BreakerThreshold+3)
+	}
+	if r := d.deliver(t, del); r.Delay(hasty, 1, none) != federation.BreakerCooldown(0) {
+		t.Fatalf("breaker open again: %+v, want Retry after %v", r, federation.BreakerCooldown(0))
 	}
 }
 

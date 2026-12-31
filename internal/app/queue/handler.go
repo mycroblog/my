@@ -33,12 +33,17 @@ const (
 type Result struct {
 	outcome outcome
 	after   time.Duration
-	err     error
+	// noSooner is the least delay of a Retry (NoSooner).
+	noSooner time.Duration
+	err      error
 	// remote marks a failure that a remote server causes (RetryRemote).
 	remote bool
 	// unordered takes the job out of its ordering key (Unordered).
 	unordered bool
 }
+
+// NoSoonerSpread is the most that Delay adds to the wait of NoSooner.
+const NoSoonerSpread = time.Minute
 
 // Done reports that the job finished; the runner removes it.
 func Done() Result { return Result{outcome: outcomeDone} }
@@ -75,6 +80,15 @@ func (r Result) Unordered() Result {
 	return r
 }
 
+// NoSooner returns the Retry r that waits for at least d, however short its delay or its backoff
+// is. It is for a job that cannot succeed before then. On another Result it changes nothing.
+func (r Result) NoSooner(d time.Duration) Result {
+	if r.IsRetry() {
+		r.noSooner = d
+	}
+	return r
+}
+
 // Fail reports that the job can never succeed; the runner moves it to the dead jobs at once.
 func Fail(cause error) Result { return Result{outcome: outcomeFail, err: cause} }
 
@@ -93,6 +107,20 @@ func (r Result) IsRetry() bool { return !r.IsDone() && !r.IsFail() && !r.IsPostp
 // After returns the delay a Retry or a Postpone asked for; for a Retry, zero or less means the
 // policy's backoff.
 func (r Result) After() time.Duration { return r.after }
+
+// Delay returns the wait of the Retry r after the failed run number attempt under policy: After or
+// the policy's backoff, or the wait of NoSooner when that is longer. The latter gets up to
+// NoSoonerSpread on top at random, since many jobs can wait for the same moment.
+func (r Result) Delay(policy RetryPolicy, attempt int, random func() float64) time.Duration {
+	d := r.after
+	if d <= 0 {
+		d = policy.Backoff(attempt, random)
+	}
+	if d >= r.noSooner {
+		return d
+	}
+	return r.noSooner + time.Duration(random()*float64(NoSoonerSpread))
+}
 
 // Err returns the cause given to Retry or Fail.
 func (r Result) Err() error { return r.err }

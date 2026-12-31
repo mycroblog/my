@@ -57,30 +57,50 @@ func TestRetryAfter(t *testing.T) {
 	}
 }
 
-func TestBreaker(t *testing.T) {
-	now := time.Date(2026, 10, 17, 12, 0, 0, 0, time.UTC)
+// openBreaker returns a breaker that BreakerThreshold failures at now opened.
+func openBreaker(t *testing.T, now time.Time) federation.BreakerState {
+	t.Helper()
 	var s federation.BreakerState
-	for i := 1; i < federation.BreakerThreshold; i++ {
-		s = s.Failed(now)
-		if !s.Allows(now) {
-			t.Fatalf("breaker open after %d failures, want closed until %d", i, federation.BreakerThreshold)
+	for i := range federation.BreakerThreshold {
+		if s = admit(t, s, now, federation.BreakerSends); s != (federation.BreakerState{Failures: i}) {
+			t.Fatalf("breaker after %d failures = %+v", i, s)
 		}
+		s = s.Failed(now)
 	}
-	s = s.Failed(now)
-	if s.Allows(now) || s.Allows(now.Add(federation.BreakerCooldown-time.Second)) {
-		t.Fatalf("breaker closed after %d failures, want open for %v", federation.BreakerThreshold, federation.BreakerCooldown)
+	return s
+}
+
+func admit(t *testing.T, s federation.BreakerState, now time.Time, want federation.BreakerAdmission) federation.BreakerState {
+	t.Helper()
+	s, got := s.Admit(now)
+	if got != want {
+		t.Fatalf("Admit(%v) = %v, want %v (%+v)", now, got, want, s)
 	}
-	later := now.Add(federation.BreakerCooldown)
-	if !s.Allows(later) {
-		t.Fatal("breaker still open after the cooldown")
+	return s
+}
+
+func TestBreakerStaysOpenLongerAfterEachFailedTrial(t *testing.T) {
+	now := time.Date(2026, 10, 17, 12, 0, 0, 0, time.UTC)
+	s := openBreaker(t, now)
+	for i, open := range []time.Duration{time.Minute, 5 * time.Minute, 30 * time.Minute, 2 * time.Hour, 6 * time.Hour, 6 * time.Hour} {
+		admit(t, s, now.Add(open-time.Second), federation.BreakerHolds)
+		// A request that was on its way when the breaker opened changes nothing.
+		if late := s.Failed(now.Add(time.Second)); late != s {
+			t.Fatalf("opening %d: a late failure changed %+v to %+v", i+1, s, late)
+		}
+		now = now.Add(open)
+		s = admit(t, s, now, federation.BreakerSends).Failed(now)
 	}
-	// One more failure after the cooldown opens it again at once.
-	if s = s.Failed(later); s.Allows(later) {
-		t.Fatal("breaker closed after a failure past the cooldown")
-	}
-	if s = s.Succeeded(); !s.Allows(later) || s.Failures != 0 {
-		t.Fatalf("breaker after a success = %+v, want closed", s)
-	}
+}
+
+func TestBreakerLetsOneTrialThrough(t *testing.T) {
+	now := time.Date(2026, 10, 17, 12, 0, 0, 0, time.UTC)
+	s := openBreaker(t, now)
+	now = now.Add(federation.BreakerCooldown(0))
+	s = admit(t, s, now, federation.BreakerSends)
+	admit(t, s, now.Add(federation.BreakerTrialLimit-time.Second), federation.BreakerTrying)
+	// A trial that never reports gives its place to another.
+	admit(t, s, now.Add(federation.BreakerTrialLimit), federation.BreakerSends)
 }
 
 func TestInstanceHealthFailureDays(t *testing.T) {

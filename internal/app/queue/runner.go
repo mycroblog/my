@@ -362,13 +362,9 @@ func (r *PullRunner) runClaimed(ctx context.Context, j Job, now, leaseEnd time.T
 		return settlement{}, r.src.Bury(recordCtx, r.opts.Worker, j, lastErr, done)
 	default:
 		ran(OutcomeRetry)
-		after := res.After()
-		if after <= 0 {
-			after = policy.Backoff(j.Attempt, r.opts.Random)
-		}
 		lastErr := errorText(res.Err(), "retried")
 		r.recordAttempt(recordCtx, j, OutcomeRetry, lastErr, now, done)
-		runAt := done.Add(after)
+		runAt := done.Add(res.Delay(policy, j.Attempt, r.opts.Random))
 		if res.IsUnordered() && j.OrderingKey != "" {
 			s := settlement{released: true, runAt: runAt, leftKey: j.OrderingKey}
 			return s, r.src.ReleaseUnordered(recordCtx, r.opts.Worker, j, j.Attempt, runAt, lastErr)
