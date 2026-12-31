@@ -26,7 +26,7 @@ import {
   notificationActorPath,
   notificationPath,
   PostContent,
-  sentenceHandleOf,
+  handleOf,
 } from "@my/app-components";
 import {
   refusalDetail,
@@ -175,7 +175,7 @@ function More({ n, t }: { n: NotificationItem; t: T }) {
   return (
     <>
       <MenuButton icon="more" label={t("report.notification_more")}>
-        <MenuGroup title={sentenceHandleOf(account)}>
+        <MenuGroup title={handleOf(account)}>
           <MenuItem
             id="report"
             icon="report"

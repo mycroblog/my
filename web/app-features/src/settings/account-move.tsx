@@ -23,7 +23,7 @@
 // once the dialog over it has left. The account named waits in the tab while the reader confirms at a login
 // provider's page, and is in the field again on the return (confirmation.tsx).
 
-import { accountMovePath, dataExportPath, handleOf } from "@my/app-components";
+import { accountMovePath, dataExportPath, fullHandleOf, handleOf } from "@my/app-components";
 import {
   accountNotFound,
   confirmationFields,
@@ -96,7 +96,7 @@ function AliasFirst({ account, t }: { account: Account; t: T }) {
     <SettingsSection heading={t("settings.account.move.alias")} about={t("settings.account.move.alias.about")}>
       <Kept
         label={t("settings.account.move.alias.handle")}
-        values={[handleOf(account)]}
+        values={[fullHandleOf(account)]}
         copy={t("settings.account.move.alias.copy")}
       />
     </SettingsSection>

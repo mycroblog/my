@@ -73,13 +73,13 @@ describe("the entry", () => {
     expect(screen.queryAllByRole("alert")).toHaveLength(0);
   });
 
-  test("a blocked account's row links to its profile by its name, says its whole handle, and holds Unblock in a group named by the handle", async () => {
+  test("a blocked account's row links to its profile by its name, says its handle, and holds Unblock in a group named by the handle", async () => {
     await entry();
 
     const [quickdeals, sora] = rows(section("Blocked accounts"));
     if (quickdeals === undefined || sora === undefined) throw new Error("test: the list has no two rows");
     expect(rows(section("Blocked accounts"))).toHaveLength(2);
-    expect(plain(quickdeals.textContent)).toMatch(inOrder("QuickDeals", "@quickdeals@demo.test", "Unblock"));
+    expect(plain(quickdeals.textContent)).toMatch(inOrder("QuickDeals", "@quickdeals", "Unblock"));
     expect(within(quickdeals).getByRole("link", { name: "QuickDeals" }).getAttribute("href")).toBe("/@quickdeals");
     expect(quickdeals.contains(undoOf(section("Blocked accounts"), "@quickdeals", "Unblock"))).toBe(true);
     // An account of another server, by its whole handle.
@@ -95,7 +95,7 @@ describe("the entry", () => {
 
     const [kai] = rows(section("Muted accounts"));
     if (kai === undefined) throw new Error("test: the list has no row");
-    expect(plain(kai.textContent)).toMatch(inOrder("Kai", "@kai@demo.test", "Notifications hidden too", "Unmute"));
+    expect(plain(kai.textContent)).toMatch(inOrder("Kai", "@kai", "Notifications hidden too", "Unmute"));
     expect(within(kai).getByRole("link", { name: "Kai" }).getAttribute("href")).toBe("/@kai");
     expect(kai.contains(undoOf(section("Muted accounts"), "@kai", "Unmute"))).toBe(true);
   });
@@ -117,9 +117,7 @@ describe("the entry", () => {
 
     const until = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(ends);
     expect(texts(section("Muted accounts"))).toHaveLength(1);
-    expect(texts(section("Muted accounts"))[0]).toMatch(
-      inOrder("Kai", "@kai@demo.test", plain(`Until ${until}`), "Unmute"),
-    );
+    expect(texts(section("Muted accounts"))[0]).toMatch(inOrder("Kai", "@kai", plain(`Until ${until}`), "Unmute"));
     expect(within(section("Muted accounts")).queryAllByText("Notifications hidden too")).toHaveLength(0);
   });
 
@@ -138,8 +136,8 @@ describe("the entry", () => {
     const at = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
     // The minute may turn while the mute is sent.
     const ends = [...new Set([from, to].map((now) => plain(`Until ${at.format(now + 3_600_000)}`)))];
-    const marco = rowOf("@marco@demo.test") ?? "";
-    const hana = rowOf("@hana@demo.test") ?? "";
+    const marco = rowOf("@marco") ?? "";
+    const hana = rowOf("@hana") ?? "";
     expect([marco, ends.some((until) => marco.includes(until))]).toEqual([marco, true]);
     expect(hana).toMatch(/^Hana/);
     expect(hana).not.toMatch(/Until/);
@@ -580,7 +578,7 @@ describe("undoing", () => {
         throw new Error("test: the list is not back yet");
     });
     expect(texts(section("Blocked accounts"))[0]).toMatch(
-      inOrder("QuickDeals", "@quickdeals@demo.test", "Unblocked", "You unblocked @quickdeals."),
+      inOrder("QuickDeals", "@quickdeals", "Unblocked", "You unblocked @quickdeals."),
     );
     expect(rows(section("Blocked accounts"))).toHaveLength(2);
     expect(headed("Blocked accounts")).toBe("Blocked accounts 1");

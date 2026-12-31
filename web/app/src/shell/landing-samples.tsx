@@ -83,10 +83,7 @@ function person(username: string, name: string, domain: string, face: SampleFace
   };
 }
 
-/**
- * The domain of the made-up people: one reserved for examples, which no server has, so that a made-up post never bears
- * the handle of an account of this server.
- */
+/** The domain of the made-up people of this server: one reserved for examples, which no server has. */
 const sampleDomain = "mycroblog.example";
 
 /** The made-up people, as accounts. */

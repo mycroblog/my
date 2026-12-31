@@ -12,7 +12,7 @@ import {
   EventListLine,
   Post,
   reportPath,
-  sentenceHandleOf,
+  handleOf,
   VoiceRoomLine,
   type EventShown,
   type PostAccount,
@@ -89,8 +89,8 @@ export function ModerationScene() {
     mine = false,
   ): RecordRow<ReportColumn> => ({
     id,
-    head: sentenceHandleOf(about),
-    caption: words.by(sentenceHandleOf(by)),
+    head: handleOf(about),
+    caption: words.by(handleOf(by)),
     href: reportPath(id),
     cells: {
       category: words.category(category),
@@ -127,8 +127,8 @@ export function ModerationScene() {
         <LogList label={words.auditLog}>
           <LogEntry icon="report" date={new Date(now - 11 * minute)}>
             {words.assigned({
-              actor: <SentenceName>{sentenceHandleOf(people.hana)}</SentenceName>,
-              target: <SentenceName>{sentenceHandleOf(people.theo)}</SentenceName>,
+              actor: <SentenceName>{handleOf(people.hana)}</SentenceName>,
+              target: <SentenceName>{handleOf(people.theo)}</SentenceName>,
             })}
           </LogEntry>
         </LogList>

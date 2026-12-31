@@ -4,7 +4,7 @@
 // the server's cursor, the way back along them kept in the address; the status a press says what it did in, which takes
 // the focus; the words of a refused write; a labelled choice; and the words of an action's kind, its state and its end.
 
-import { sentenceHandleOf } from "@my/app-components";
+import { handleOf } from "@my/app-components";
 import {
   staffRefusalOf,
   type Account,
@@ -138,5 +138,5 @@ export function whoIn(t: T, accounts: ReadonlyMap<string, Account | null>, id: s
   if (id === undefined) return t("staff.account_gone");
   const account = accounts.get(id);
   if (account === undefined) return t("staff_accounts.account.loading");
-  return account === null ? t("staff.account_gone") : sentenceHandleOf(account);
+  return account === null ? t("staff.account_gone") : handleOf(account);
 }

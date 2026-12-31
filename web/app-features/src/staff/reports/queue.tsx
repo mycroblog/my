@@ -6,7 +6,7 @@
 // time by the server's cursor, Previous going back along the pages the reader came by. The column beside a report's
 // screen shows the same page, compact (`ReportQueueBeside`). Where the queue has nothing to show, it says why.
 
-import { reportPath, reportQueuePath, sentenceHandleOf } from "@my/app-components";
+import { reportPath, reportQueuePath, handleOf } from "@my/app-components";
 import {
   reportCategories,
   useReportAccount,
@@ -76,7 +76,7 @@ function ReportStateMark({ report }: { report: QueuedReport }): ReactNode {
               "assigned",
               assignee === undefined
                 ? t("staff.report.state.assigned_someone")
-                : t("staff.report.state.assigned", { handle: sentenceHandleOf(assignee) }),
+                : t("staff.report.state.assigned", { handle: handleOf(assignee) }),
             ];
   return <StateMark state={state}>{words}</StateMark>;
 }
@@ -93,7 +93,7 @@ function filedBy(t: T, report: QueuedReport): string {
   }
   return report.reporter_account === undefined
     ? t("staff.reports.by_gone")
-    : t("staff.reports.by", { handle: sentenceHandleOf(report.reporter_account) });
+    : t("staff.reports.by", { handle: handleOf(report.reporter_account) });
 }
 
 type Column = "category" | "filed" | "state";
@@ -128,7 +128,7 @@ function QueueTable({
       ];
   const rows = reports.map((r): RecordRow<Column> => ({
     id: r.id,
-    head: r.target_account === undefined ? t("staff.account_gone") : sentenceHandleOf(r.target_account),
+    head: r.target_account === undefined ? t("staff.account_gone") : handleOf(r.target_account),
     // Beside a report, two reports of one account are told apart by their categories.
     // Who reported a moderator is never shown to them (ADR-0058 §9).
     caption: compact ? categoryWords(t, r.category) : r.target_account_id === me ? undefined : filedBy(t, r),

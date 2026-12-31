@@ -170,7 +170,7 @@ export const first: Record<
 > = {
   blocked: {
     group: "@quickdeals",
-    title: ["QuickDeals", "@quickdeals@demo.test"],
+    title: ["QuickDeals", "@quickdeals"],
     username: "quickdeals",
     path: (id) => `DELETE /accounts/${id}/block`,
     said: "You unblocked @quickdeals.",
@@ -178,7 +178,7 @@ export const first: Record<
   },
   muted: {
     group: "@kai",
-    title: ["Kai", "@kai@demo.test"],
+    title: ["Kai", "@kai"],
     username: "kai",
     path: (id) => `DELETE /accounts/${id}/mute`,
     said: "You unmuted @kai.",

@@ -53,10 +53,10 @@ describe("the author's line", () => {
     ).toBe(true);
   });
 
-  test("a local account's handle names its domain too, a name keeps its custom emoji, and the avatar is decoration", () => {
+  test("a local account's handle is its username alone, a name keeps its custom emoji, and the avatar is decoration", () => {
     const { part } = post({ status: status({ account: ken }) });
 
-    expect(part.getByText("@kenji@my.example").dir).toBe("ltr");
+    expect(part.getByText("@kenji").dir).toBe("ltr");
     const name = part.getByRole("link", { name: /^Kenji\s*:ramen:$/ });
     expect(within(name).getByRole("img", { name: ":ramen:" }).getAttribute("src")).toBe("https://my.example/ramen.png");
     const avatar = part
@@ -287,7 +287,7 @@ describe("the body", () => {
 
     const text = part.getByText("小さなサーバー");
     expect(text.closest("[lang]")?.getAttribute("lang")).toBe("ja");
-    expect(part.getByText("@kenji@my.example").dir).toBe("ltr");
+    expect(part.getByText("@kenji").dir).toBe("ltr");
     expect(part.getByRole("img", { name: "森" }).getAttribute("src")).toBe("https://m.example/q.webp");
     expect(part.getAllByRole("time")).toHaveLength(2);
     // The quoting post's own text comes first.
@@ -383,7 +383,7 @@ describe("the body", () => {
     const { part } = post({ status: status({ quote: { state: "deleted" } }) });
 
     expect(part.getAllByRole("time")).toHaveLength(1);
-    expect(part.queryByText("@kenji@my.example")).toBeNull();
+    expect(part.queryByText("@kenji")).toBeNull();
   });
 });
 

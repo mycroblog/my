@@ -14,9 +14,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * it tells whose account a signed-in person's own profile (the navigation's Profile) is.
  */
 export function ownProfileHeading(page: Page, username: string): Locator {
-  return page
-    .getByRole("main")
-    .getByRole("heading", { level: 1, name: new RegExp(`^.+ \\(@${escape(username)}@[^)]+\\)$`) });
+  return page.getByRole("main").getByRole("heading", { level: 1, name: new RegExp(`^.+ \\(@${escape(username)}\\)$`) });
 }
 
 export class Profile {
@@ -33,11 +31,11 @@ export class Profile {
     await this.page.goto(`/@${this.person.username}`);
   }
 
-  /** The screen's heading: the display name and the full handle. */
+  /** The screen's heading: the display name and the handle. */
   get heading(): Locator {
     return this.page.getByRole("main").getByRole("heading", {
       level: 1,
-      name: new RegExp(`^${escape(this.person.displayName)} \\(@${this.person.username}@[^)]+\\)$`),
+      name: new RegExp(`^${escape(this.person.displayName)} \\(@${this.person.username}\\)$`),
     });
   }
 

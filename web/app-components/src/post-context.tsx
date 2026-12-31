@@ -5,12 +5,11 @@
 // preview on the raised surface, with its remove. Both above the text. The text is drawn by the one content renderer.
 
 import { Avatar, Byline, Embed, MediaGrid, Stamp } from "@my/design-system";
+import { handleOf } from "./account";
 import { ComposerQuote, ComposerReply } from "./compose";
 import { EmojiText, excerptHtml, PostContent } from "./post-content";
 import type { PostAccount, PostStatus } from "./status";
 
-const handleOf = (account: PostAccount) =>
-  account.username === "" ? account.domain : `@${account.username}@${account.domain}`;
 const nameOf = (account: PostAccount) => account.display_name || account.username || account.domain;
 const known = (tag: string) => (tag === "und" || tag === "" ? undefined : tag);
 

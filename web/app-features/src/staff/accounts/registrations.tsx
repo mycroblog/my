@@ -6,7 +6,7 @@
 // moderators, each asked first, since a registration is decided once. A decided row stays where it was with its
 // decision until the screen reads the list again. A one-person server has none (ADR-0152), and its entry is not shown.
 
-import { moderatedAccountPath, sentenceHandleOf } from "@my/app-components";
+import { moderatedAccountPath, handleOf } from "@my/app-components";
 import {
   registrationNoteLimit,
   useDecideRegistrations,
@@ -111,8 +111,7 @@ export function RegistrationsScreen(address: StaffAddress): ReactNode {
   ];
   const rows = page.items.map((r): RecordRow<Column> => ({
     id: r.id,
-    head:
-      r.username === undefined ? t("staff.account_gone") : sentenceHandleOf({ username: r.username, acct: r.username }),
+    head: r.username === undefined ? t("staff.account_gone") : handleOf({ username: r.username, acct: r.username }),
     caption: r.email_verified === false ? t("staff_accounts.registrations.unconfirmed") : undefined,
     ...(r.account_id === undefined ? {} : { href: moderatedAccountPath(r.account_id) }),
     cells: {

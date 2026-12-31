@@ -7,7 +7,7 @@
 // once it is enabled. A door leads to /admin/oauth-apps/hosts: the hosts whose client metadata documents are denied,
 // a host denied (which revokes the tokens of its apps at once, asked first), and a denial lifted.
 
-import { sentenceHandleOf } from "@my/app-components";
+import { handleOf } from "@my/app-components";
 import {
   oAuthClientRegistrations,
   refusalDetail,
@@ -62,7 +62,7 @@ function AppRow({
   const { t } = useStaffStrings();
   const owner =
     app.owner !== undefined
-      ? t("staff_settings.apps.owner", { handle: sentenceHandleOf(app.owner) })
+      ? t("staff_settings.apps.owner", { handle: handleOf(app.owner) })
       : app.owner_deleted
         ? t("staff_settings.apps.owner_gone")
         : undefined;

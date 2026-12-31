@@ -36,8 +36,8 @@ const words = (element: Element): string => element.textContent.replaceAll(/\s+/
 const before = (first: Element, second: Element): boolean =>
   (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
-/** The made-up places the samples live in: this server, and a remote one. */
-const sampleDomains = ["mycroblog.example", "another.example"];
+/** The made-up server the samples' remote people are of. */
+const remoteDomain = "another.example";
 
 /** Each text of `part` on its own: a handle is one of them, whatever stands beside it. */
 function textsOf(part: Node): string[] {
@@ -45,12 +45,8 @@ function textsOf(part: Node): string[] {
   return [...part.childNodes].flatMap(textsOf);
 }
 
-/** The servers of the handles `part` shows in full (`@name@server`), one for each handle. */
-const serversNamed = (part: Element): string[] =>
-  textsOf(part).flatMap((text) => {
-    const server = /^@[\w.-]+@([\w.-]+)$/.exec(text)?.[1];
-    return server === undefined ? [] : [server];
-  });
+/** The handles `part` shows: `@name` for a person of this server, `@name@server` for one of another. */
+const handlesIn = (part: Element): string[] => textsOf(part).filter((text) => /^@[\w.-]+(?:@[\w.-]+)?$/.test(text));
 
 test("the moderation scene shows the queue of three reports with their states, the report in hand with what a moderator does next, and the audit log", () => {
   draw(<ModerationScene />);
@@ -107,7 +103,7 @@ test("the supporters scene shows the two plans with what each costs, and a suppo
     const supporters = within(screen.getByRole("list", { name })).getAllByRole("listitem");
     expect(supporters).toHaveLength(1);
     expect(before(listed, supporters[0] ?? card)).toBe(true);
-    expect(serversNamed(supporters[0] ?? card)).toEqual(["mycroblog.example"]);
+    expect(handlesIn(supporters[0] ?? card).join(" ")).toMatch(/^@\w+$/);
   }
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
   // What a plan costs, by the month.
@@ -213,7 +209,10 @@ test("the extend scene shows the echo bot's source, a post that mentions the bot
     .map(words)
     .find((line) => line.endsWith(question));
   expect(reply).toBeDefined();
-  expect(serversNamed(scene)).toEqual(["mycroblog.example", "mycroblog.example"]);
+  // The post's author, then the bot, by their usernames alone.
+  expect(handlesIn(asked)).toContain("@sam");
+  expect(handlesIn(answered)).toContain("@echo");
+  expect(handlesIn(scene).filter((handle) => !/^@\w+$/.test(handle))).toEqual([]);
 });
 
 test("the glimpse shows a post with its reactions and a reply, a voice chat room's line and an event's line", () => {
@@ -281,10 +280,10 @@ test("every scene draws only sample content: the people it names are of the made
     </>,
   );
 
-  const servers = serversNamed(scene);
-  expect(servers.length).toBeGreaterThan(5);
-  expect(servers.filter((server) => !sampleDomains.includes(server))).toEqual([]);
-  expect(new Set(servers)).toEqual(new Set(sampleDomains));
+  const handles = handlesIn(scene);
+  expect(handles.length).toBeGreaterThan(5);
+  const servers = handles.map((handle) => handle.split("@")[2]);
+  expect(new Set(servers)).toEqual(new Set([undefined, remoteDomain]));
   // A drawing is made in the page, never a file of some server; with no browser it is in the markup itself, which
   // the site's test reads.
   const drawings = [...scene.getElementsByTagName("img")].map((drawing) => drawing.getAttribute("src") ?? "");

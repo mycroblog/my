@@ -68,7 +68,7 @@ import {
   type MediaItem,
 } from "@my/design-system";
 import { Component, useId, useState, type ReactNode } from "react";
-import { AccountName as Name, handleOf, nameOf, sentenceHandleOf } from "./account";
+import { AccountName as Name, handleOf, nameOf } from "./account";
 import { format } from "./format";
 import { languageName, stringsIn } from "./locale";
 import type { MessageId } from "./messages.gen";
@@ -305,7 +305,7 @@ function Context({
   if (who === undefined) return null;
   return (
     <CaptionLine icon="reply" lang={lang}>
-      {format(t, "post.replying_to", { handle: <bdi dir="ltr">{sentenceHandleOf(who)}</bdi> })}
+      {format(t, "post.replying_to", { handle: <bdi dir="ltr">{handleOf(who)}</bdi> })}
     </CaptionLine>
   );
 }
@@ -1050,7 +1050,7 @@ function Actions({
     announce: status.permissions?.announce === "pending",
     quote: status.permissions?.quote === "pending",
   };
-  const handle = sentenceHandleOf(status.account);
+  const handle = handleOf(status.account);
   const [moreOpen, setMoreOpen] = useState(defaultMenuOpen);
   // The author's submenu stands in the menu's place; one's own post has none.
   const sub = own ? undefined : authorSub;

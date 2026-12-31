@@ -88,11 +88,9 @@ describe("the cards of this server's pages", () => {
     const { rerender } = render(
       <PostAccountCard account={{ ...mika, note: "<p>Tea &amp; books</p>" }} kind="Profile" />,
     );
-    expect(screen.getByRole("link", { name: "Profile Mika @mika@my.example Tea & books" }).getAttribute("href")).toBe(
-      "/@mika",
-    );
+    expect(screen.getByRole("link", { name: "Profile Mika @mika Tea & books" }).getAttribute("href")).toBe("/@mika");
 
     rerender(<PostAccountCard account={{ ...mika, note: "" }} kind="Profile" />);
-    expect(screen.getByRole("link", { name: "Profile Mika @mika@my.example" })).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Profile Mika @mika" })).not.toBeNull();
   });
 });

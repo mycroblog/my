@@ -6,7 +6,7 @@
 // effect, Lift, with the reason for lifting. A ban cannot be lifted: its page says that only an appeal can overturn
 // it, with the way to its appeal where there is one.
 
-import { reportPath, sentenceHandleOf } from "@my/app-components";
+import { reportPath, handleOf } from "@my/app-components";
 import {
   actionTextLimit,
   refusedMember,
@@ -126,7 +126,7 @@ export function useAccountActionTitle(account: string, id: string): string | und
   const target = useModeratedAccount(account).value;
   return action === undefined || target === undefined
     ? undefined
-    : t("staff_accounts.action.title", { kind: kindWords(t, action.kind), handle: sentenceHandleOf(target.account) });
+    : t("staff_accounts.action.title", { kind: kindWords(t, action.kind), handle: handleOf(target.account) });
 }
 
 /** The action of `id` on its page, or why it shows none. */

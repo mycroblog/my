@@ -10,10 +10,10 @@ export {
   AccountFollow,
   AccountLine,
   AccountName,
+  fullHandleOf,
   handleOf,
   isUnavailable,
   nameOf,
-  sentenceHandleOf,
   type FollowState,
 } from "./account";
 export { BlockConfirm, type BlockConfirmProps } from "./block-confirm";

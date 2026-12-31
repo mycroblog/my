@@ -45,7 +45,7 @@ import {
   scheduleTime,
   ScheduleTime,
   ScheduleZone,
-  sentenceHandleOf,
+  handleOf,
 } from "@my/app-components";
 import {
   AttachButton,
@@ -453,7 +453,7 @@ export function ComposerView({
   // error until the next files, an attachment removed, or Post.
   const [skipped, setSkipped] = useState(0);
   const alert = alertOf(c, t, { locale, timeZone }, skipped);
-  const handle = answered ? sentenceHandleOf((answered.boost ?? answered).account) : "";
+  const handle = answered ? handleOf((answered.boost ?? answered).account) : "";
   // A reply to a post whose author approves the reader's replies says so over the row, before it is sent.
   const waits = kind === "reply" && (answered?.boost ?? answered)?.permissions?.reply === "pending";
   const tooLong = problems.over > 0;

@@ -8,7 +8,7 @@
 // (server/account-roles.tsx). For a remote account, refetching its posts from its server
 // (`manage_domains`). Each section shows only to the reader whose permissions it needs.
 
-import { moderatedAccountPath, sentenceHandleOf } from "@my/app-components";
+import { moderatedAccountPath, handleOf } from "@my/app-components";
 import {
   usePermissions,
   useAccountSignIns,
@@ -56,7 +56,7 @@ export function ManagePage({ account }: { account: ModeratedAccountDetail }): Re
       {account.local && account.email_suppression !== undefined && <EmailSuppression account={account} say={say} />}
       {account.local && permissions.includes("manage_login_recovery") && <LoginRecovery account={account} say={say} />}
       {account.local && permissions.includes("manage_roles") && (
-        <AccountRoles accountId={account.id} handle={sentenceHandleOf(account.account)} say={say} />
+        <AccountRoles accountId={account.id} handle={handleOf(account.account)} say={say} />
       )}
       {!account.local && permissions.includes("manage_domains") && <Refetch account={account} say={say} />}
     </ScreenStack>
@@ -207,7 +207,7 @@ function SameIpGroup({ account, ip, newest }: { account: string; ip: string; new
   ];
   const rows = list.items.map((a): RecordRow<SameColumn> => ({
     id: a.id,
-    head: sentenceHandleOf(a.account),
+    head: handleOf(a.account),
     href: moderatedAccountPath(a.id),
     cells: { ip, state: <AccountStateMark state={a.state} /> },
   }));
@@ -282,7 +282,7 @@ function LoginRecovery({ account, say }: { account: ModeratedAccountDetail; say:
   const { t } = useStaffStrings();
   const moment = useMoment();
   const { passwordResetLink, disableTwoFactor } = useAccountWrites();
-  const handle = sentenceHandleOf(account.account);
+  const handle = handleOf(account.account);
   const [asking, setAsking] = useState<"link" | "two_factor" | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<PasswordResetLink | undefined>(undefined);

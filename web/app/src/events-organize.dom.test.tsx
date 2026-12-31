@@ -755,7 +755,7 @@ describe("an attendee who organizes the event (ADR-0161 §6, #3359)", () => {
     const rows = main()
       .getAllByRole("list", { name: /^(Going|Maybe)/ })
       .flatMap((list) => within(list).getAllByRole("listitem"))
-      .filter((row) => words(row).includes(`@${handle}@`));
+      .filter((row) => within(row).queryAllByText(`@${handle}`).length > 0);
     const [row] = rows;
     if (row === undefined || rows.length !== 1) throw new Error(`test: ${rows.length} rows of @${handle}`);
     return row;

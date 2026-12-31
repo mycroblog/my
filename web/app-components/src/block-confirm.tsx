@@ -8,7 +8,7 @@ import { Box, ConfirmDialog, Stack, useLocale } from "@my/design-system";
 import { stringsIn } from "./locale";
 
 export type BlockConfirmProps = {
-  /** The account's handle, as a sentence names it (`sentenceHandleOf`). */
+  /** The account's handle, as a sentence names it (`handleOf`). */
   handle: string;
   /** The account is of this server, whose people alone answer its events. */
   local: boolean;

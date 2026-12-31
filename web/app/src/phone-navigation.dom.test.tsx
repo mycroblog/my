@@ -56,7 +56,7 @@ test("a place chosen in the Menu closes it and moves the focus to the heading of
 
   await app.user.click(within(await openMenu(app)).getByRole("menuitem", { name: "Profile" }));
 
-  expect(app.focused()).toBe(await heading(/^Yuki 雪 \(@yuki@/));
+  expect(app.focused()).toBe(await heading(/^Yuki 雪 \(@yuki\)$/));
   expect(screen.queryByRole("menu")).toBeNull();
 });
 
@@ -68,7 +68,7 @@ test("a place of the Menu opens by Enter", async () => {
   profile.focus();
   await app.user.keyboard("{Enter}");
 
-  expect(app.focused()).toBe(await heading(/^Yuki 雪 \(@yuki@/));
+  expect(app.focused()).toBe(await heading(/^Yuki 雪 \(@yuki\)$/));
   expect(screen.queryByRole("menu")).toBeNull();
 });
 

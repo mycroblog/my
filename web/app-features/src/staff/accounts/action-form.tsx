@@ -9,7 +9,7 @@
 // deletion of posts asks first too, since it is final. What the server refuses stands under its field, or beside the
 // button for what names none; what the press did is said in the form's status.
 
-import { plainText, sentenceHandleOf } from "@my/app-components";
+import { plainText, handleOf } from "@my/app-components";
 import {
   actionCategories,
   actionTextLimit,
@@ -82,7 +82,7 @@ export function ActionForm({ account, report }: { account: ModeratedAccountDetai
   const shown = kinds.includes(kind) ? kind : (kinds[0] ?? "warn");
   const onPosts = postActionKinds.has(shown);
   const lasts = shown !== "ban" && !onPosts;
-  const handle = sentenceHandleOf(account.account);
+  const handle = handleOf(account.account);
 
   const request = (): NewAccountAction => {
     const seconds = lasts ? secondsOf(length) : undefined;

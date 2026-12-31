@@ -35,7 +35,7 @@ import {
   BlockConfirm,
   DeleteConfirm,
   EditHistory,
-  sentenceHandleOf,
+  handleOf,
   ServerDomain,
   statusPath,
   type MuteDuration,
@@ -612,7 +612,7 @@ export function PostActions({
         {blocking && (
           <BlockConfirm
             key={`block:${blocking.status.id}`}
-            handle={sentenceHandleOf(blocking.status.account)}
+            handle={handleOf(blocking.status.account)}
             local={!blocking.status.account.acct.includes("@")}
             onCancel={() => {
               setBlocking(undefined);

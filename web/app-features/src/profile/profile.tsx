@@ -38,7 +38,6 @@ import {
   PostContent,
   type PostStatus,
   ProfileHead,
-  sentenceHandleOf,
   statusPath,
   TagList,
   useMuteForTitle,
@@ -316,7 +315,7 @@ function More({
   const blocking = relationship.blocking ?? false;
   const boostsHidden = hidesBoosts(relationship);
   const remote = account.acct.includes("@");
-  const handle = sentenceHandleOf(account);
+  const handle = handleOf(account);
   const confirm = () => {
     if (asking === undefined || asking.busy) return;
     setAsking({ ...asking, busy: true });
@@ -549,7 +548,7 @@ function VisitorActions({ account, signIn, t }: { account: Account; signIn: (ret
             {t("profile.share")}
           </MenuItem>
         </MenuGroup>
-        <MenuGroup title={sentenceHandleOf(account)}>
+        <MenuGroup title={handleOf(account)}>
           <MenuItem id="report" icon="report" onAction={back}>
             {t("report.menu")}
           </MenuItem>

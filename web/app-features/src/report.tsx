@@ -14,7 +14,7 @@ import {
   BlockConfirm,
   reportDraft,
   ReportPanel,
-  sentenceHandleOf,
+  handleOf,
   type MuteDuration,
   type ReportAccount,
   type ReportAfter,
@@ -201,7 +201,7 @@ export function ReportDialog({
         {asking && (
           <BlockConfirm
             key="block"
-            handle={sentenceHandleOf(subject.account)}
+            handle={handleOf(subject.account)}
             local={!subject.account.acct.includes("@")}
             onCancel={() => {
               setAsking(false);

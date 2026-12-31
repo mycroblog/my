@@ -40,7 +40,7 @@ import {
   useLocale,
 } from "@my/design-system";
 import { useEffect, useId, useRef, useState } from "react";
-import { isUnavailable, sentenceHandleOf } from "./account";
+import { isUnavailable, handleOf } from "./account";
 import { stringsIn } from "./locale";
 import { MuteDurationItems, useMuteForTitle, type MuteDuration } from "./mute-duration";
 import { excerptHtml, PostContent, type ContentEmoji } from "./post-content";
@@ -359,7 +359,7 @@ function Sent({
   block: ReportAfter | undefined;
   t: T;
 }) {
-  const handle = sentenceHandleOf(target.account);
+  const handle = handleOf(target.account);
   if (isUnavailable(target.account) || (mute === undefined && block === undefined)) return null;
   return (
     <Stack gap="entry-line">
@@ -416,7 +416,7 @@ export function ReportPanel({
   const { t } = stringsIn(useLocale().locale);
   const id = useId();
   const [tried, setTried] = useState(false);
-  const handle = sentenceHandleOf(target.account);
+  const handle = handleOf(target.account);
   const sending = phase === "sending";
   const commentId = `${id}-comment`;
   useEffect(() => {

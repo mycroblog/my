@@ -112,7 +112,7 @@ test("each tile of what the server offers besides shows a sample post, over its 
   ]);
   for (const tile of tiles) {
     // A sample post is drawn with its author's handle, which no tile's own words hold.
-    const authors = within(tile).getAllByText(/^@\w+@[\w.]+$/);
+    const authors = within(tile).getAllByText(/^@\w+(?:@[\w.]+)?$/);
     expect(authors.filter((author) => !isInaccessible(author))).toHaveLength(0);
     expect(lines(tile)).toHaveLength(1);
   }
@@ -351,7 +351,7 @@ test("a server with a contact and no rules shows the contact, and claims no rule
   // The contact's card, in the picture: the account the server names, under the word for it.
   expect(isInaccessible(within(part).getByText("Contact"))).toBe(true);
   expect(words(part)).toContain(contact.display_name);
-  expect(words(part)).toContain(`@${contact.acct}@`);
+  expect(words(part)).toContain(`@${contact.acct}`);
 });
 
 test("the plans and the meter in the picture are the server's own", async () => {

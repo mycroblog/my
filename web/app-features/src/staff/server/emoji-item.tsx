@@ -19,7 +19,7 @@ import {
   type AdminCustomEmoji,
   type EmojiSettings,
 } from "@my/app-data";
-import { sentenceHandleOf } from "@my/app-components";
+import { handleOf } from "@my/app-components";
 import {
   Box,
   Button,
@@ -443,7 +443,7 @@ function EmojiFacts({ emoji }: { emoji: AdminCustomEmoji }) {
                   term: t("staff_emoji.created_by"),
                   value:
                     emoji.created_by !== undefined
-                      ? sentenceHandleOf(emoji.created_by)
+                      ? handleOf(emoji.created_by)
                       : t(emoji.created_by_deleted ? "staff.account_gone" : "staff_emoji.created_by.none"),
                 },
               ]
