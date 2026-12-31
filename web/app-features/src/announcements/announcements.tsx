@@ -1,23 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The server's announcements (ADR-0125 §3, §5): their list, every one that showed, newest first, a page at a time,
-// each with its title (a link to its page), when it started to show and its first lines; those showing now marked while
-// unread, with an action that marks them read, and those whose window ended said to be over. And the page of one: its
-// title, its text as the server renders its Markdown, and when it shows; opening it marks it read while it shows and is
-// unread. One that never showed, or was withdrawn, is not found, with a link to the list.
+// each as an article's card: when it started to show, its title (a link to its page) and its first lines; those
+// showing now marked while unread, with an action that marks them read, and those whose window ended said to be over.
+// And the page of one, set as an article's: its title, when it shows, and its text as the server renders its Markdown;
+// opening it marks it read while it shows and is unread. One that never showed, or was withdrawn, is not found, with a
+// link to the list.
 
 import { PostContent, ListColumn } from "@my/app-components";
 import { useAnnouncement, useAnnouncementHistory, useMarkAnnouncementRead, type Announcement } from "@my/app-data";
 import {
+  ArticleBrief,
+  ArticleParts,
+  ArticleText,
+  ArticleTitle,
   BackButton,
-  CaptionLine,
   dateFormat,
   Entry,
-  Excerpt,
   FeedNotice,
-  NoticeLine,
   Placeholder,
-  StateText,
+  Row,
+  ScreenStack,
   TextButton,
   TextLink,
   useLocale,
@@ -43,36 +46,35 @@ function period(a: Announcement, t: T, lang: string, timeZone: string | undefine
 }
 
 /** An announcement of the list. */
-function Row({ a, t }: { a: Announcement; t: T }) {
+function Item({ a, t }: { a: Announcement; t: T }) {
   const id = useId();
   const markRead = useMarkAnnouncementRead();
   const unread = !a.read && !a.ended;
   return (
     <Entry labelledBy={id}>
-      <NoticeLine
-        icon="announcements"
+      <ArticleBrief
+        href={pathOf(a)}
+        title={titleOf(a, t)}
+        titleId={id}
         date={a.published_at}
-        id={id}
         unread={unread ? t("announcements.unread") : undefined}
+        state={a.ended ? t("announcements.ended") : undefined}
+        end={
+          unread && (
+            <Row>
+              <TextButton
+                onPress={() => {
+                  void markRead(a.id).catch(() => undefined);
+                }}
+              >
+                {t("announcements.mark_read")}
+              </TextButton>
+            </Row>
+          )
+        }
       >
-        <TextLink href={pathOf(a)}>{titleOf(a, t)}</TextLink>
-      </NoticeLine>
-      <Excerpt>
         <PostContent html={a.content} lang={undefined} />
-      </Excerpt>
-      {a.ended ? (
-        <StateText>{t("announcements.ended")}</StateText>
-      ) : (
-        unread && (
-          <TextButton
-            onPress={() => {
-              void markRead(a.id).catch(() => undefined);
-            }}
-          >
-            {t("announcements.mark_read")}
-          </TextButton>
-        )
-      )}
+      </ArticleBrief>
     </Entry>
   );
 }
@@ -96,7 +98,7 @@ export function AnnouncementList() {
       }}
       shape="post"
     >
-      {(a) => <Row a={a} t={t} />}
+      {(a) => <Item a={a} t={t} />}
     </ListColumn>
   );
 }
@@ -109,19 +111,20 @@ export function useAnnouncementTitle(id: string): string | undefined {
 }
 
 /**
- * An announcement as its readers see it on its page: its title, its text as the server renders its Markdown, and when
- * it shows. The staff's page of one shows it so too.
+ * An announcement as its readers see it on its page, which reads as an article's does: its title over when it shows,
+ * then its text as the server renders its Markdown. The staff's page of one shows it so too, in a section (`level`).
  */
-export function AnnouncementEntry({ a }: { a: Announcement }) {
+export function AnnouncementEntry({ a, level = 2 }: { a: Announcement; level?: 2 | 4 | undefined }) {
   const { t, lang } = stringsIn(useLocale().locale);
   const timeZone = useTimeZone();
   return (
     <Entry>
-      <NoticeLine icon="announcements" date={a.published_at}>
-        <strong dir="auto">{titleOf(a, t)}</strong>
-      </NoticeLine>
-      <PostContent html={a.content} lang={undefined} />
-      <CaptionLine icon="events">{period(a, t, lang, timeZone)}</CaptionLine>
+      <ArticleParts>
+        <ArticleTitle level={level} title={titleOf(a, t)} summary={period(a, t, lang, timeZone)} />
+        <ArticleText lang="">
+          <PostContent html={a.content} lang="" article />
+        </ArticleText>
+      </ArticleParts>
     </Entry>
   );
 }
@@ -148,7 +151,7 @@ export function AnnouncementPage({ id, onBack }: { id: string; onBack: () => voi
       <>
         {back}
         {error === null ? (
-          <Placeholder place="section" state="loading" shape="notice" label={t("announcements.loading_one")} />
+          <Placeholder place="section" state="loading" shape="row" label={t("announcements.loading_one")} />
         ) : (
           <FeedNotice alert action={<TextLink href="/announcements">{t("announcements.all")}</TextLink>}>
             {t("announcements.not_found")}
@@ -157,9 +160,9 @@ export function AnnouncementPage({ id, onBack }: { id: string; onBack: () => voi
       </>
     );
   return (
-    <>
+    <ScreenStack>
       {back}
       <AnnouncementEntry a={a} />
-    </>
+    </ScreenStack>
   );
 }

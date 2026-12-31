@@ -12,8 +12,10 @@ import { use, useId, useState, type ReactNode } from "react";
 import { DisclosureStateContext, Link } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Blurhash } from "./blurhash";
+import { Stamp } from "./entry";
 import { Icon } from "./icons";
 import { Box, Row, Stack } from "./layout";
+import { Excerpt, UnreadMark } from "./list";
 import { stringsIn, useReader } from "./locale";
 import { SensitiveLine, sensitiveLabel } from "./media";
 
@@ -156,6 +158,70 @@ export function ArticleCard({
   );
 }
 
+const brief = tv({
+  slots: {
+    line: "text-caption",
+    state: "text-muted-text",
+    title: ["text-title text-text", titleWrap],
+    link: [
+      "rounded-control text-text no-underline outline-hidden hover:underline focus-visible:shadow-focus",
+      "data-[hovered]:underline",
+    ],
+  },
+});
+
+/**
+ * Something the server wrote, in a list, as an article's card reads: when it is from, with the unread mark or where it
+ * stands, on one line, its title, the link to its page, and the start of its text, all from the same edge; what the reader may do with it
+ * last.
+ */
+export function ArticleBrief({
+  href,
+  title,
+  titleId,
+  date,
+  unread,
+  state,
+  children,
+  end,
+}: {
+  /** Its page in the app. */
+  href: string;
+  title: string;
+  /** The id of the title, which names the entry it is in. */
+  titleId: string;
+  date: string;
+  /** What the unread mark says, while it is unread. */
+  unread?: string | undefined;
+  /** Where it stands, when that is worth saying (it is over). */
+  state?: string | undefined;
+  /** Its text as rendered: its first lines show, its blocks run on. */
+  children: ReactNode;
+  end?: ReactNode;
+}) {
+  const s = brief();
+  return (
+    <Stack gap="entry">
+      <Stack gap="entry-line">
+        <Row align="center" gap="entry-avatar" className={s.line()}>
+          <Stamp date={date} />
+          {unread !== undefined && <UnreadMark label={unread} />}
+          {state !== undefined && <span className={s.state()}>{state}</span>}
+        </Row>
+        <Box as="span" id={titleId} lines={3} className={s.title()} dir="auto">
+          <Link href={href} className={s.link()}>
+            {title}
+          </Link>
+        </Box>
+        <Excerpt lines={3} tone="text" body>
+          {children}
+        </Excerpt>
+      </Stack>
+      {end}
+    </Stack>
+  );
+}
+
 const head = tv({
   slots: {
     title: ["text-headline text-text", titleWrap],
@@ -182,7 +248,7 @@ export function ArticleParts({ children }: { children: ReactNode }) {
 
 /**
  * The head of an article's page: its title, the page's h1, over its summary; an h2 (`level`) where the page has its own
- * h1, as the article editor's preview shows it under the editor's title.
+ * h1, as the article editor's preview shows it under the editor's title; an h4 in a section of a screen of settings.
  */
 export function ArticleTitle({
   title,
@@ -193,10 +259,10 @@ export function ArticleTitle({
   title: ReactNode;
   summary: ReactNode;
   lang?: string | undefined;
-  level?: 1 | 2 | undefined;
+  level?: 1 | 2 | 4 | undefined;
 }) {
   const s = head();
-  const Heading = level === 1 ? "h1" : "h2";
+  const Heading = `h${level}` as const;
   return (
     <Stack as="hgroup" gap="entry-line" lang={lang}>
       <Box as={Heading} className={s.title()} dir="auto">

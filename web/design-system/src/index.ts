@@ -188,6 +188,7 @@ export { Icon, icons, type IconName, type IconPlace } from "./icons";
 export { whenIdle } from "./idle";
 export { catalogReader, type Catalog, type CatalogReader, type Loaders, type Strings } from "./locale";
 export {
+  ArticleBrief,
   ArticleCard,
   ArticleCover,
   ArticleParts,
