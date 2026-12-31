@@ -68,9 +68,9 @@ export class AnnouncementsAdmin {
     );
   }
 
-  /** The heading of an announcement's page, its title. */
+  /** The heading of an announcement's page, its title; what readers see, under it, has the title a level of its own. */
   heading(title: string): Locator {
-    return this.main.getByRole("heading", { name: title, exact: true });
+    return this.main.getByRole("heading", { level: 2, name: title, exact: true });
   }
 
   /** The link to the announcement titled `title` in the readers' list at /announcements, on a reader's `page`. */
