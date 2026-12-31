@@ -455,10 +455,10 @@ describe("a profile's card", () => {
   const of = (note: string) => ({ linked_account: { ...mika, note } });
 
   test("says the name and the whole handle, and the bio or nothing for none", () => {
-    expect(nameOf(of("<p>Radio at night.</p>"), "Profile")).toBe("Profile Mika @mika@my.example Radio at night.");
-    expect(nameOf(of(""), "Profile")).toBe("Profile Mika @mika@my.example");
-    expect(nameOf(of("<p></p>"), "Profile")).toBe("Profile Mika @mika@my.example");
-    expect(nameOf(of(""), "プロフィール", "ja")).toBe("プロフィール Mika @mika@my.example");
+    expect(nameOf(of("<p>Radio at night.</p>"), "Profile")).toBe("Profile Mika @mika Radio at night.");
+    expect(nameOf(of(""), "Profile")).toBe("Profile Mika @mika");
+    expect(nameOf(of("<p></p>"), "Profile")).toBe("Profile Mika @mika");
+    expect(nameOf(of(""), "プロフィール", "ja")).toBe("プロフィール Mika @mika");
   });
 
   test("says the bio as plain text: its links are no links, its markup draws nothing, and its escapes are characters", () => {

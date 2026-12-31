@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Starting direct messages from the Direct messages screen (FR-212, #3661, the pick dm-new-message chips): one form
-// under the back button to the list. The To field holds whom the reader picked, each a chip with its whole handle and
+// under the back button to the list. The To field holds whom the reader picked, each a chip with its handle and
 // ×, before where they type a name or a whole `user@domain`, which finds accounts as the composer's `@` does (another
 // server's too, looked up); what it found opens under it, each row added by pressing it whole, which leads to no
 // profile, or Added once picked, and the last found stay until new ones arrive. Under it the box of the message, which the app places (`compose`, the composer's

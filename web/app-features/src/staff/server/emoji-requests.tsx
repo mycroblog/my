@@ -18,7 +18,7 @@ import {
   type AdminCustomEmojiRequest,
   type CustomEmojiRequestState,
 } from "@my/app-data";
-import { sentenceHandleOf } from "@my/app-components";
+import { handleOf } from "@my/app-components";
 import {
   Pager,
   Box,
@@ -63,7 +63,7 @@ const requestStateWords = (t: T, state: CustomEmojiRequestState): string => t("s
 
 /** Who asked, as a sentence names them; the words for an account that is gone. */
 const requesterOf = (t: T, r: AdminCustomEmojiRequest): string =>
-  r.requester === undefined ? t("staff.account_gone") : sentenceHandleOf(r.requester);
+  r.requester === undefined ? t("staff.account_gone") : handleOf(r.requester);
 
 /** Where a review of a request is: open, being sent, or refused with why and whether only Reject stays. */
 type Review =

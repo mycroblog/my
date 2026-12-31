@@ -8,7 +8,7 @@
 // of the same actor and on the same target. A one-person server has one actor, so the log is not filtered by it
 // (ADR-0152).
 
-import { eventPath, moderatedAccountPath, reportPath, sentenceHandleOf } from "@my/app-components";
+import { eventPath, moderatedAccountPath, reportPath, handleOf } from "@my/app-components";
 import {
   auditActions,
   auditActionTargets,
@@ -230,7 +230,7 @@ function useActor(t: T, e: AuditEntry): ReactNode {
   const open = useStaffEntries("moderation").some((entry) => entry.path === "accounts");
   if (e.actor_kind !== "user") return t("staff_audit.actor", { kind: e.actor_kind });
   if (e.actor_account === undefined) return t("staff_audit.actor.gone");
-  const handle = sentenceHandleOf(e.actor_account);
+  const handle = handleOf(e.actor_account);
   return (
     <SentenceName>
       {open ? <TextLink href={moderatedAccountPath(e.actor_account.id)}>{handle}</TextLink> : handle}
@@ -310,7 +310,7 @@ function AuditFilters({ address, q }: { address: StaffAddress; q: AuditQuery }) 
       ? [
           {
             id: q.actor,
-            label: actor === undefined ? t("staff_audit.actor.gone") : sentenceHandleOf(actor),
+            label: actor === undefined ? t("staff_audit.actor.gone") : handleOf(actor),
             icon: "profile" as const,
           },
         ]

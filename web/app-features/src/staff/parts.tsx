@@ -5,7 +5,7 @@
 // failed, the pages of a list by the server's cursor, kept in the address with the way back along them (`useAddressPages`), and
 // the status a press says what it did in.
 
-import { sentenceHandleOf } from "@my/app-components";
+import { handleOf } from "@my/app-components";
 import type { Account, PagedList } from "@my/app-data";
 import {
   Box,
@@ -54,7 +54,7 @@ export function useMomentDay(): (iso: string) => string {
 
 /** The handle a sentence names an account by; the words for an account that is gone without one. */
 export function handleIn(t: T, account: Account | undefined): string {
-  return account === undefined ? t("staff.account_gone") : sentenceHandleOf(account);
+  return account === undefined ? t("staff.account_gone") : handleOf(account);
 }
 
 /**

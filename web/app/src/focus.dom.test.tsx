@@ -25,7 +25,7 @@ test("the main navigation moves the focus to the heading of the screen it opens"
   expect(app.path()).toBe("/notifications");
 
   await goTo(app, "Profile");
-  expect(app.focused()).toBe(await heading(/^Marco \(@marco@/));
+  expect(app.focused()).toBe(await heading(/^Marco \(@marco\)$/));
 
   await goTo(app, "Home");
   expect(app.focused()).toBe(await heading("Home"));

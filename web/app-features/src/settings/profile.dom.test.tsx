@@ -143,7 +143,7 @@ describe("the reader's profile, as others see it", () => {
     await read();
 
     const own = within(section("Your profile").getByRole("group", { name: "Yuki 雪" }));
-    expect(own.getByText("@yuki@demo.test")).not.toBeNull();
+    expect(own.getByText("@yuki")).not.toBeNull();
     expect(own.getByText("写真と散歩。週末は山にいます。")).not.toBeNull();
     // The badge the account shows, and not the one it holds without showing.
     expect(own.getByText("Moderator")).not.toBeNull();
@@ -171,7 +171,7 @@ describe("the reader's profile, as others see it", () => {
     await read({ profile: { start: "empty" } });
 
     const own = within(section("Your profile").getByRole("group", { name: "yuki" }));
-    expect(own.getByText("@yuki@demo.test")).not.toBeNull();
+    expect(own.getByText("@yuki")).not.toBeNull();
     expect(own.queryAllByRole("presentation", { hidden: true })).toHaveLength(0);
     expect(own.getAllByRole("link", { name: "Edit profile" })).toHaveLength(1);
   });

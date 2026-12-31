@@ -7,7 +7,7 @@
 // page at a time by the server's cursor: a search reads a bounded number of accounts per page, so a page may be short,
 // or empty, and still lead on.
 
-import { moderatedAccountPath, sentenceHandleOf } from "@my/app-components";
+import { moderatedAccountPath, handleOf } from "@my/app-components";
 import {
   moderatedAccountStates,
   useModeratedAccountSearch,
@@ -62,7 +62,7 @@ function AccountTable({
   ];
   const rows = accounts.map((a): RecordRow<Column> => ({
     id: a.id,
-    head: sentenceHandleOf(a.account),
+    head: handleOf(a.account),
     caption: a.account.display_name === "" ? undefined : a.account.display_name,
     href: moderatedAccountPath(a.id),
     cells: {

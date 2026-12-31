@@ -12,14 +12,7 @@
 // request only while the server may send a report's text to its providers (ADR-0148 §13), the comment as a private
 // post. What a press did is said in the screen's status, which takes the focus where the press took its button away.
 
-import {
-  AccountLine,
-  eventPath,
-  languageName,
-  Post,
-  sentenceHandleOf,
-  type TranslationFailure,
-} from "@my/app-components";
+import { AccountLine, eventPath, languageName, Post, handleOf, type TranslationFailure } from "@my/app-components";
 import {
   reportForwardLimit,
   reportNoteLimit,
@@ -427,7 +420,7 @@ function ReportFacts({ report, me }: { report: ReportDetail; me: string | undefi
             ? t("staff.report.you")
             : assignee === undefined
               ? t("staff.report.someone")
-              : sentenceHandleOf(assignee),
+              : handleOf(assignee),
     },
     ...(domain === undefined
       ? []

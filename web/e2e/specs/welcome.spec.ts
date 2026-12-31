@@ -31,5 +31,5 @@ test("a person signs up from an invite's link, gives a display name in the welco
   const frame = new Frame(page);
   await expect(frame.heading("Home")).toBeVisible();
   await frame.goTo("Profile");
-  await expect(frame.heading(new RegExp(`^${name} \\(@${who.username}@[^)]+\\)$`))).toBeVisible();
+  await expect(frame.heading(new RegExp(`^${name} \\(@${who.username}\\)$`))).toBeVisible();
 });

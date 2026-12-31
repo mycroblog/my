@@ -6,7 +6,7 @@
 // what an action is decided on and nothing else (NFR-MOD-4): the account's state and what its actions take away, its
 // registration and who invited it, the form of a new action, its newest actions and its newest reports.
 
-import { moderatedAccountPath, reportPath, sentenceHandleOf } from "@my/app-components";
+import { moderatedAccountPath, reportPath, handleOf } from "@my/app-components";
 import {
   useAccountReports,
   usePermissions,
@@ -70,7 +70,7 @@ export type AccountScreenProps = {
 /** The title of an account's screens, its handle; undefined until it is read. */
 export function useModeratedAccountTitle(id: string): string | undefined {
   const { value } = useModeratedAccount(id);
-  return value === undefined ? undefined : sentenceHandleOf(value.account);
+  return value === undefined ? undefined : handleOf(value.account);
 }
 
 /** Whether the reader has a page of Management on `account`: its local, or the reader may refetch its posts. */
@@ -119,7 +119,7 @@ export function AccountScreen(props: AccountScreenProps): ReactNode {
           </BackButton>
         }
       >
-        {sentenceHandleOf(account.account)}
+        {handleOf(account.account)}
       </ScreenTitle>
       <TabRow label={t("staff_accounts.page.tabs")} tabs={pages} current={page} onChange={props.onPage}>
         {page === "review" ? (
@@ -136,8 +136,7 @@ export function AccountScreen(props: AccountScreenProps): ReactNode {
 
 /** Who created the invite an account signed up with, in words. */
 function invitedBy(t: T, invite: NonNullable<NonNullable<ModeratedAccountDetail["registration"]>["invite"]>): string {
-  if (invite.created_by !== undefined)
-    return t("staff_accounts.invited_by", { handle: sentenceHandleOf(invite.created_by) });
+  if (invite.created_by !== undefined) return t("staff_accounts.invited_by", { handle: handleOf(invite.created_by) });
   return t(invite.created_by_deleted ? "staff_accounts.invited_by.gone" : "staff_accounts.invited_by.cli");
 }
 

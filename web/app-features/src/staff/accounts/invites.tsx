@@ -7,7 +7,7 @@
 // sign up with it and for how long, which then shows its link to pass on and its code. Who signed up with an invite is
 // on that account's screen. A one-person server has none (ADR-0152).
 
-import { sentenceHandleOf } from "@my/app-components";
+import { handleOf } from "@my/app-components";
 import {
   inviteUsesLimit,
   refusedMember,
@@ -50,7 +50,7 @@ const invitesPath = "/moderation/invites";
 /** Who created an invite, in words. */
 function creatorOf(t: T, invite: ModeratedInvite): string {
   if (invite.created_by !== undefined)
-    return t("staff_accounts.invites.by", { handle: sentenceHandleOf(invite.created_by), kind: invite.creator_kind });
+    return t("staff_accounts.invites.by", { handle: handleOf(invite.created_by), kind: invite.creator_kind });
   return t(invite.created_by_deleted ? "staff_accounts.invites.by_gone" : "staff_accounts.invites.by_cli");
 }
 

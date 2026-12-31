@@ -23,7 +23,7 @@ const isolated = (text: string) => `${FSI}?${escaped(text)}${PDI}?`;
 /** The name of the row that adds `name`, whose handle is `handle`. */
 const addRow = (name: string, handle: string) => new RegExp(`^Add ${isolated(name)}, ${isolated(handle)}$`);
 
-const sam = { query: "sam", name: "Sam Rivera", handle: "@sam@demo.test" };
+const sam = { query: "sam", name: "Sam Rivera", handle: "@sam" };
 const kobo = { query: "kobo", name: "Bakery Kobo", handle: "@kobo@bread.example" };
 
 /** The field of whom the message goes to. */
@@ -152,8 +152,7 @@ test("a press on the name of a row found adds the person, empties the To field, 
   await added(kobo);
 
   const again = await find(on, sam);
-  // The row shows the handle whole, its server too where the label leaves this server's out.
-  await on.user.click(within(again).getByText(new RegExp(`^${FSI}?${escaped(sam.handle)}(@[^\\s${PDI}]+)?${PDI}?$`)));
+  await on.user.click(within(again).getByText(new RegExp(`^${FSI}?${escaped(sam.handle)}${PDI}?$`)));
   await added(sam);
   const inOrder = `${isolated(kobo.name)}\\s+and\\s+${isolated(sam.name)}`;
   expect(screen.getByRole("form", { name: new RegExp(`^Your message to ${inOrder}$`) })).toBeDefined();

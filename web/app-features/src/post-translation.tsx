@@ -14,7 +14,7 @@
 import {
   MuteDurationItems,
   Post,
-  sentenceHandleOf,
+  handleOf,
   translateContent,
   translatePlain,
   type PostProps,
@@ -298,7 +298,7 @@ function AuthorMenu({ status, author, onMute }: { status: PostStatus; author: Po
   const { account } = status;
   return (
     <>
-      <MenuGroup title={sentenceHandleOf(account)}>
+      <MenuGroup title={handleOf(account)}>
         <MenuItem id="mute-author" icon="mute" opens="" onAction={onMute}>
           {t("profile.mute")}
         </MenuItem>
@@ -338,7 +338,7 @@ function AuthorDoneLine({ id, done, author }: { id: string; done: AuthorDone; au
       {t(done.action === "block" ? "profile.unblock" : "profile.undo")}
     </TextButton>
   );
-  const handle = sentenceHandleOf(done.account);
+  const handle = handleOf(done.account);
   // An entry still, in the post's place in its feed.
   return (
     <Entry>
@@ -395,7 +395,7 @@ export function TranslatablePost(props: PostProps) {
               title: muteFor,
               items: (
                 <MuteDurationItems
-                  title={sentenceHandleOf(shown.account)}
+                  title={handleOf(shown.account)}
                   onChoose={(duration) => {
                     author.act("mute", shown, duration);
                   }}

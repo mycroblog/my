@@ -229,7 +229,7 @@ describe("a change saved in the form", () => {
 
     // The profile: the same app, no page was loaded.
     await app.navigate("/profile");
-    await main().findByRole("heading", { level: 1, name: /^Yuki Snow \(@yuki@demo\.test\)$/ });
+    await main().findByRole("heading", { level: 1, name: /^Yuki Snow \(@yuki\)$/ });
     const after = pictures("Yuki Snow");
     expect(after).toHaveLength(2);
     // The header is the one it was, and the avatar is another picture.

@@ -237,7 +237,8 @@ describe("the invitations", () => {
           .getAllByRole("listitem")
           .find(
             (item) =>
-              words(item).includes(handle) && within(item).queryAllByRole("button", { name: "Invite" }).length > 0,
+              within(item).queryAllByText(handle).length > 0 &&
+              within(item).queryAllByRole("button", { name: "Invite" }).length > 0,
           );
         if (row === undefined) throw new Error(`test: ${handle} is not found yet`);
         return row;
@@ -255,10 +256,10 @@ describe("the invitations", () => {
   test("invite one as a listener and another as a speaker, each listed with Revoke", async () => {
     const calls = callsOnFakes();
     const { app, invite, held } = await invitations(calls);
-    await invite("mio", "@mio@");
+    await invite("mio", "@mio");
     expect(await main().findByText("You invited Mio 澪 as a listener.")).toBeDefined();
     await choose(app, "Invite as", "As a speaker, who can speak without asking");
-    await invite("sam", "@sam@");
+    await invite("sam", "@sam");
     expect(await held()).toEqual(["mio listener", "sam speaker"]);
 
     await waitFor(() => {
@@ -269,7 +270,7 @@ describe("the invitations", () => {
   test("a revoked invitation leaves the list and the server", async () => {
     const calls = callsOnFakes();
     const { app, invite, held } = await invitations(calls);
-    await invite("mio", "@mio@");
+    await invite("mio", "@mio");
     const revoke = await main().findByRole("button", { name: "Revoke" });
     await app.user.click(revoke);
 
@@ -291,10 +292,10 @@ describe("the invitations", () => {
   test("one invited before, also revoked since, is not invited again", async () => {
     const calls = callsOnFakes();
     const { app, invite, held } = await invitations(calls);
-    await invite("mio", "@mio@");
+    await invite("mio", "@mio");
     await app.user.click(await main().findByRole("button", { name: "Revoke" }));
     await main().findByText("You revoked the invitation of Mio 澪.");
-    await invite("mio", "@mio@");
+    await invite("mio", "@mio");
 
     await said("Mio 澪 was invited to this room before. A person can be invited to a room once.");
     expect(await held()).toEqual([]);
@@ -307,7 +308,7 @@ describe("the invitations", () => {
     await app.data.api.DELETE("/voice/rooms/{id}/participants/{account_id}", {
       params: { path: { id, account_id: app.fake.accountId("mio") } },
     });
-    await invite("mio", "@mio@");
+    await invite("mio", "@mio");
 
     await said("Mio 澪 cannot be invited to this room.");
     expect(await held()).toEqual([]);
@@ -319,7 +320,7 @@ describe("the invitations", () => {
     app.fake.script("POST /voice/rooms/{id}/invitations", {
       fail: { type: "about:blank", title: "Too Many Requests", status: 429 },
     });
-    await invite("mio", "@mio@");
+    await invite("mio", "@mio");
 
     await said("This room has sent as many invitations as it can for now. Try again later.");
     expect(await held()).toEqual([]);

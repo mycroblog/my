@@ -102,7 +102,7 @@ export function PostStatusCard({
   );
 }
 
-/** A profile: its avatar beside its name and its whole handle, and the start of its bio under them. */
+/** A profile: its avatar beside its name and its handle, and the start of its bio under them. */
 export function PostAccountCard({ account, kind }: { account: PostLinkedAccount; kind: string }) {
   return (
     <PageCard

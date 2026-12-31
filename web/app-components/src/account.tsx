@@ -21,18 +21,16 @@ import { accountPath } from "./paths";
 import { EmojiText } from "./post-content";
 import type { PostAccount } from "./status";
 
-/** The account's handle, `@user@domain`, whether it is local or remote; its domain alone without a confirmed one. */
-export const handleOf = (account: PostAccount) =>
-  account.username === "" ? account.domain : `@${account.username}@${account.domain}`;
-
 /**
- * The handle a sentence names an account by: `@user` for a local account and `@user@domain` for a remote one, so that
- * two accounts of one name on two servers read differently; its domain alone without a confirmed username. A
- * byline's or a profile's head shows the handle in a part of its own (`handleOf`); every message that takes an
- * account's handle takes this.
+ * The handle an account goes by wherever a screen names it: `@user` for an account of this server and `@user@domain`
+ * for one of another, so that two accounts of one name on two servers read differently; its domain alone without a
+ * confirmed username.
  */
-export const sentenceHandleOf = (account: { username: string; acct: string; domain?: string }) =>
+export const handleOf = (account: { username: string; acct: string; domain?: string }) =>
   account.username === "" ? (account.domain ?? account.acct) : `@${account.acct || account.username}`;
+
+/** The handle with its domain, whichever server the account is of: what a member enters on another server. */
+export const fullHandleOf = (account: { username: string; domain: string }) => `@${account.username}@${account.domain}`;
 
 /**
  * Whether the account is one the reader may not see that a field names all the same (the API's `unavailable`: an
@@ -177,7 +175,7 @@ export function AccountPick({
 
 /**
  * An account picked as whom a message goes to, a chip of a `RecipientField`: its face, its name with its custom emoji
- * over its whole handle (`@user@domain`, left to right, broken anywhere), and × to remove it, named `removeLabel`.
+ * over its handle (`handleOf`, left to right, broken anywhere), and × to remove it, named `removeLabel`.
  */
 export function AccountChip({
   account,

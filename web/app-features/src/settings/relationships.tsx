@@ -24,7 +24,7 @@
 // and the focus as they were; the sentence goes as the next press on that row begins. An empty list says what it
 // would hold and how something comes to be in it.
 
-import { AccountLine, sentenceHandleOf, tagPath } from "@my/app-components";
+import { AccountLine, handleOf, tagPath } from "@my/app-components";
 import {
   useBlocks,
   useChangeRelationship,
@@ -315,7 +315,7 @@ function Blocked({ items, capped, t }: SectionProps<Account>) {
       capped={capped}
       t={t}
       row={(account, state) => {
-        const name = sentenceHandleOf(account);
+        const name = handleOf(account);
         return (
           <SettingsAccountItem
             account={<AccountLine account={account} />}
@@ -371,7 +371,7 @@ function Muted({ items, capped, t }: SectionProps<MutedAccount>) {
       capped={capped}
       t={t}
       row={(mute, state) => {
-        const name = sentenceHandleOf(mute.account);
+        const name = handleOf(mute.account);
         return (
           <SettingsAccountItem
             account={<AccountLine account={mute.account} />}
