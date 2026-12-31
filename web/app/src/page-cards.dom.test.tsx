@@ -6,7 +6,7 @@
 // post draws, are the components' (app-components, post-page-cards.dom.test.tsx).
 
 import { expect, test } from "bun:test";
-import { fakeOrigin } from "@my/e2e/fake";
+import { fakeOrigin, scenario } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { main, renderApp, words, type TestApp } from "./test/app";
 import { composerHolding, replace } from "./test/composer";
@@ -14,6 +14,19 @@ import { feedOf, openMore, postOf } from "./test/posts";
 import { fakeApp, type FakeApp } from "./test/server";
 
 const text = "Look at this one.";
+
+/**
+ * A server of the scenario's people and events, and of the one post a card is of: each test draws home, the edit's
+ * again at each edit, and the scenario's posts would be most of what it draws.
+ */
+const server = () =>
+  fakeApp({
+    seed: {
+      people: scenario.people,
+      events: scenario.events,
+      posts: scenario.posts.filter((post) => post.key === "sam-bread"),
+    },
+  });
 
 /** Posts `text` and a link to `path` as the reader, past the app, before it reads its timeline. */
 async function posted(on: FakeApp, path: string) {
@@ -56,7 +69,7 @@ const pages: { kind: string; path: (on: FakeApp) => string; there: () => Promise
 
 for (const { kind, path, there } of pages)
   test(`the ${kind.toLowerCase()}'s card stands for the link of the post, and a click opens its page in one step`, async () => {
-    const on = fakeApp();
+    const on = server();
     const to = path(on);
     await posted(on, to);
     const app: TestApp = await renderApp("/", { on });
@@ -75,7 +88,7 @@ for (const { kind, path, there } of pages)
   });
 
 test("a post its author edits shows the card of the page it links to now, and none once it links to none", async () => {
-  const on = fakeApp();
+  const on = server();
   const event = `/events/${on.fake.events.id("book-swap")}`;
   await posted(on, event);
   const app = await renderApp("/", { on });
@@ -114,7 +127,7 @@ test("a post its author edits shows the card of the page it links to now, and no
 });
 
 test("a link to an event the reader may not see stays a plain link, with nothing of the event", async () => {
-  const on = fakeApp();
+  const on = server();
   const path = `/events/${on.fake.events.id("followers-brunch")}`;
   await posted(on, path);
   await renderApp("/", { on });
