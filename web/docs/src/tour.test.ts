@@ -142,7 +142,9 @@ void test("the samples are made-up people of a made-up server and of a remote on
   );
   if (talk === undefined || moderation === undefined) throw new Error("test: a scene is not drawn");
 
-  assert.match(words(talk), /@\w+@mycroblog\.example\b/);
+  // The people of the server are named without it, those of another one with theirs.
+  assert.match(words(talk), /@\w+\b(?!@)/);
+  assert.doesNotMatch(words(talk), /@\w+@/);
   assert.match(words(moderation), /@\w+@another\.example\b/);
   const drawings = elementsOf(talk, tagged("img")).map((drawing) => drawing.attributes["src"] ?? "");
   assert.ok(drawings.length > 0, "the scene draws no avatar");
