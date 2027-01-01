@@ -64,6 +64,19 @@ func TestUUIDv7Time(t *testing.T) {
 	}
 }
 
+func TestUUIDAfter(t *testing.T) {
+	for id, want := range map[string]string{
+		"01900000-0000-7000-8000-000000000001": "01900000-0000-7000-8000-000000000002",
+		"01900000-0000-7000-80ff-ffffffffffff": "01900000-0000-7000-8100-000000000000",
+		"ffffffff-ffff-ffff-ffff-ffffffffffff": "",
+		"not a uuid":                           "",
+	} {
+		if got := kernel.UUIDAfter(id); got != want {
+			t.Errorf("UUIDAfter(%q) = %q, want %q", id, got, want)
+		}
+	}
+}
+
 func TestNormalize(t *testing.T) {
 	jst := time.FixedZone("JST", 9*60*60)
 	in := time.Date(2026, 10, 16, 9, 0, 0, 123_456_789, jst)

@@ -169,6 +169,9 @@ type Window struct {
 	Languages i18n.LanguageFilter
 	// Now decides which mutes and restrictions are in force.
 	Now time.Time
+	// OneEntry says that Before and the Floor of the query leave one entry, for an adapter that
+	// plans such a read in another way than a page.
+	OneEntry bool
 }
 
 // HomeQuery selects a page of the home timeline of Window.ViewerAccountID.
@@ -176,9 +179,6 @@ type HomeQuery struct {
 	Window
 	// Floor bounds the read window: only entries with an ID at or above it; "" for no bound.
 	Floor string
-	// JustAdded says that Floor is an entry that has just been added, so that the window holds
-	// few entries: an adapter may then save the work of planning the read for the viewer.
-	JustAdded bool
 }
 
 // LocalQuery selects a page of the local timeline.

@@ -443,7 +443,7 @@ func (r *Repository) ListHome(ctx context.Context, hq apptimeline.HomeQuery) ([]
 		return nil, err
 	}
 	q := r.db.plannedReader()
-	if hq.JustAdded {
+	if hq.OneEntry {
 		q = r.db.reader()
 	}
 	rows, err := q.ListHomeEntries(ctx, timelinegen.ListHomeEntriesParams{
@@ -460,7 +460,11 @@ func (r *Repository) ListLocal(ctx context.Context, lq apptimeline.LocalQuery) (
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.reader().ListLocalEntries(ctx, timelinegen.ListLocalEntriesParams{
+	q := r.db.reader()
+	if lq.OneEntry {
+		q = r.db.plannedReader() // a generic plan reads every entry from Floor up
+	}
+	rows, err := q.ListLocalEntries(ctx, timelinegen.ListLocalEntriesParams{
 		IncludeLocal: lq.IncludeLocal, Before: postgres.ToNullString(lq.Before), WindowFloor: postgres.ToNullString(lq.Floor), Now: lq.Now, Viewer: postgres.ToNullString(lq.ViewerAccountID),
 		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 	})
@@ -474,7 +478,11 @@ func (r *Repository) ListPublic(ctx context.Context, pq apptimeline.PublicQuery)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.reader().ListPublicEntries(ctx, timelinegen.ListPublicEntriesParams{
+	q := r.db.reader()
+	if pq.OneEntry {
+		q = r.db.plannedReader() // a generic plan reads every entry from Floor up
+	}
+	rows, err := q.ListPublicEntries(ctx, timelinegen.ListPublicEntriesParams{
 		Before: postgres.ToNullString(pq.Before), WindowFloor: postgres.ToNullString(pq.Floor), Now: pq.Now, Viewer: postgres.ToNullString(pq.ViewerAccountID),
 		AllLanguages: langs.all, LanguageHeads: langs.heads, LanguageBases: langs.bases, OtherLanguageRegions: langs.otherRegions, PageLimit: limit,
 	})

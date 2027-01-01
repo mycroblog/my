@@ -72,6 +72,7 @@ func TimelineFlows(t *testing.T, newHarness TimelineFactory) {
 		{"LocalTimeline", timelineLocal},
 		{"PublicTimeline", timelinePublic},
 		{"PublicTimelineEntriesForStreams", timelinePublicEntries},
+		{"OldEntriesForStreams", timelineOldEntriesForStreams},
 		{"HashtagTimeline", timelineHashtag},
 		{"ProfileTimeline", timelineProfile},
 		{"ProfileLeavesOutRepliesAndBoosts", timelineProfileFilters},

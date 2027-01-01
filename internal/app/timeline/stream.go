@@ -5,13 +5,20 @@ package timeline
 import (
 	"context"
 	"slices"
+	"time"
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/stream"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/timeline"
 	"github.com/mycroblog/my/internal/i18n"
 )
+
+// fetchedNewFor is how long after its publication a fetched status is still a new one to the
+// streams. The activity that delivers it may come after the fetch, as when a boost brings it first,
+// and then finds it stored and signals nothing.
+const fetchedNewFor = 10 * time.Minute
 
 // RegisterCommitHooks signals every new home timeline entry to pub once the command that adds
 // it commits (FR-207): a status as posted (content.status_created) and a boost
@@ -24,14 +31,19 @@ import (
 // signals the deleted status, whose streams ask DeletedAudience, and so does an edit (content.status_revised).
 // A reaction, a favourite, or a boost, made or undone, local or remote, signals that its status
 // changed (PublishStatusChanged).
-func RegisterCommitHooks(r *uow.Projectors, pub stream.Publisher) {
+// A status that was fetched and is older than fetchedNewFor signals no timeline: taking in past
+// posts, such as those of a profile that somebody opens, announces nothing (ADR-0013 §19).
+func RegisterCommitHooks(r *uow.Projectors, pub stream.Publisher, clock kernel.Clock) {
 	r.OnCommit(appcontent.EventStatusCreated, func(_ context.Context, e uow.Event) {
-		st := e.(appcontent.StatusCreated).Status
-		pub.Publish(stream.Event{Kind: stream.KindHomeEntry, EntryID: st.ID, AuthorAccountID: st.AuthorAccountID})
-		if onLocal, onFederated := publicTimelines(st.IsLocal, st.Visibility); onLocal || onFederated {
-			pub.Publish(stream.Event{Kind: stream.KindPublicEntry, EntryID: st.ID, OnLocal: onLocal, OnFederated: onFederated})
+		ev := e.(appcontent.StatusCreated)
+		st := ev.Status
+		if !appcontent.Fetched(st, ev.Revision) || clock.Now().Sub(st.PublishedAt) <= fetchedNewFor {
+			pub.Publish(stream.Event{Kind: stream.KindHomeEntry, EntryID: st.ID, AuthorAccountID: st.AuthorAccountID})
+			if onLocal, onFederated := publicTimelines(st.IsLocal, st.Visibility); onLocal || onFederated {
+				pub.Publish(stream.Event{Kind: stream.KindPublicEntry, EntryID: st.ID, OnLocal: onLocal, OnFederated: onFederated})
+			}
 		}
-		if ev := e.(appcontent.StatusCreated); st.Visibility == appcontent.VisibilityDirect && ev.ConversationID != "" {
+		if st.Visibility == appcontent.VisibilityDirect && ev.ConversationID != "" {
 			// One signal for each party, whose streams read the conversation again (FR-212).
 			for _, id := range directParties(st.AuthorAccountID, ev.Revision.MentionedAccountIDs) {
 				pub.Publish(stream.Event{Kind: stream.KindConversation, AccountID: id, ConversationID: ev.ConversationID})
@@ -154,14 +166,13 @@ func publicTimelines(isLocal bool, v appcontent.Visibility) (onLocal, onFederate
 // HomeEntry returns the entry id when the home timeline of a logged-in viewer lists it, as Home
 // would, in the timeline languages q.Languages (q.Before and q.Limit are ignored); false when it
 // does not, because the viewer follows neither its author nor one of its hashtags, may not see
-// it, or it is in another language. It reads the entries from id up, so it is meant for an entry that has just been
-// added, as the streaming endpoint asks.
+// it, or it is in another language. It reads that entry alone, however old it is, as the streaming endpoint asks.
 func (s *Service) HomeEntry(ctx context.Context, viewer appcontent.Viewer, id string, q Query) (Entry, bool, error) {
 	if viewer.Kind != appcontent.ViewerLocal || viewer.AccountID == "" {
 		return Entry{}, false, ErrLoginRequired
 	}
-	w := s.window(viewer, Query{Languages: q.Languages, Limit: MaxLimit})
-	rows, err := s.homeRows(ctx, HomeQuery{Window: w, Floor: id, JustAdded: true})
+	w := s.entryWindow(viewer, id, q.Languages)
+	rows, err := s.homeRows(ctx, HomeQuery{Window: w, Floor: id})
 	if err != nil {
 		return Entry{}, false, err
 	}
@@ -263,13 +274,12 @@ func (s *Service) DeletedAudience(ctx context.Context, d DeletedStatus, accountI
 
 // LocalEntry returns the entry id when the local timeline of a logged-in viewer lists it, as
 // Local would, in the timeline languages q.Languages (q.Before and q.Limit are ignored); false
-// when it does not. It reads the entries from id up, so it is meant for an entry that has just
-// been added, as the streaming endpoint asks.
+// when it does not. It reads that entry alone, as HomeEntry does.
 func (s *Service) LocalEntry(ctx context.Context, viewer appcontent.Viewer, id string, q Query) (Entry, bool, error) {
 	if !loggedIn(viewer) {
 		return Entry{}, false, ErrLoginRequired
 	}
-	w := s.window(viewer, Query{Languages: q.Languages, Limit: MaxLimit})
+	w := s.entryWindow(viewer, id, q.Languages)
 	rows, err := s.d.Repository.ListLocal(ctx, LocalQuery{Window: w, IncludeLocal: true, Floor: id})
 	if err != nil {
 		return Entry{}, false, err
@@ -279,17 +289,24 @@ func (s *Service) LocalEntry(ctx context.Context, viewer appcontent.Viewer, id s
 
 // PublicEntry returns the entry id when the federated timeline of a logged-in viewer lists it,
 // as Public would, in the timeline languages q.Languages (q.Before and q.Limit are ignored);
-// false when it does not. It reads the entries from id up, as LocalEntry does.
+// false when it does not. It reads that entry alone, as HomeEntry does.
 func (s *Service) PublicEntry(ctx context.Context, viewer appcontent.Viewer, id string, q Query) (Entry, bool, error) {
 	if !loggedIn(viewer) {
 		return Entry{}, false, ErrLoginRequired
 	}
-	w := s.window(viewer, Query{Languages: q.Languages, Limit: MaxLimit})
+	w := s.entryWindow(viewer, id, q.Languages)
 	rows, err := s.d.Repository.ListPublic(ctx, PublicQuery{Window: w, Floor: id})
 	if err != nil {
 		return Entry{}, false, err
 	}
 	return s.entry(ctx, appcontent.ContextFederatedTimeline, viewer, w, id, rows)
+}
+
+// entryWindow is the window of a timeline that, with id as its floor, holds the entry id alone.
+func (s *Service) entryWindow(viewer appcontent.Viewer, id string, languages []string) Window {
+	w := s.window(viewer, Query{Before: kernel.UUIDAfter(id), Languages: languages, Limit: MaxLimit})
+	w.OneEntry = w.Before != ""
+	return w
 }
 
 // entry returns the row id of rows when CanView lets the viewer see it in vctx.
@@ -339,7 +356,7 @@ func (s *Service) entryFor(ctx context.Context, vctx appcontent.ViewContext, vie
 	if len(viewers) == 0 {
 		return out, nil
 	}
-	w := s.window(appcontent.Viewer{Kind: appcontent.ViewerAnonymous}, Query{Limit: MaxLimit})
+	w := s.entryWindow(appcontent.Viewer{Kind: appcontent.ViewerAnonymous}, id, nil)
 	var rows []Entry
 	var err error
 	if public {
@@ -352,25 +369,7 @@ func (s *Service) entryFor(ctx context.Context, vctx appcontent.ViewContext, vie
 	}
 	i := slices.IndexFunc(rows, func(e Entry) bool { return e.ID == id })
 	if i < 0 {
-		if len(rows) < w.Limit {
-			return out, nil // no viewer's timeline lists it
-		}
-		// More entries than one read came after it: a viewer's own exclusions could bring it in,
-		// so each viewer decides alone, as LocalEntry and PublicEntry do.
-		for _, v := range viewers {
-			lookup := s.LocalEntry
-			if public {
-				lookup = s.PublicEntry
-			}
-			e, ok, err := lookup(ctx, v.Viewer, id, Query{Languages: v.Languages})
-			if err != nil {
-				return nil, err
-			}
-			if ok {
-				out[v.Viewer.AccountID] = e
-			}
-		}
-		return out, nil
+		return out, nil // no viewer's timeline lists it
 	}
 	e := rows[i]
 	ids := make([]string, len(viewers))

@@ -330,8 +330,7 @@ func registerSubscriptionProjectors(r *uow.Projectors, d ProjectorDeps) {
 		if d.PostJobs == nil {
 			return nil
 		}
-		fetched := !st.IsLocal && (rev.Remote == nil || rev.Remote.ActivityURI == "")
-		if fetched {
+		if appcontent.Fetched(st, rev) {
 			return nil // an old post fetched for a thread, a search, or a quote is no new post
 		}
 		has, err := repo.HasSubscribers(ctx, tx, st.AuthorAccountID)

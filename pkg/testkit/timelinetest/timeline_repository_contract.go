@@ -14,6 +14,7 @@ import (
 	"time"
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
+	"github.com/mycroblog/my/internal/app/kernel"
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/timeline"
@@ -43,6 +44,7 @@ func TimelineContract(t *testing.T, newHarness TimelineFactory) {
 		{"CountsTagUsage", timelineRepoTagUsage},
 		{"ListsTheHomeTimeline", timelineRepoHome},
 		{"ListsTheLocalAndFederatedTimelines", timelineRepoPublic},
+		{"ReadsOneEntryAlone", timelineRepoOneEntry},
 		{"ListsTheHashtagTimeline", timelineRepoTag},
 		{"ListsTheProfileTimeline", timelineRepoProfile},
 		{"ListsTheTaggedPostsOfAProfile", timelineRepoProfileTagged},
@@ -342,6 +344,31 @@ func timelineRepoTagUsage(t *testing.T, r *timelineRepo) {
 	}
 	if got := usage(); len(got) != 0 {
 		t.Errorf("TagUsageOf after the deletions = %+v, want none", got)
+	}
+}
+
+// timelineRepoOneEntry checks that a window from an entry to the ID after it holds that entry alone
+// on the home, local, and federated timelines, with entries before and after it, however often it
+// is read: PostgreSQL may turn to a generic plan.
+func timelineRepoOneEntry(t *testing.T, r *timelineRepo) {
+	ctx := t.Context()
+	viewer, followed := r.local(), r.local()
+	r.follow(t, viewer, followed, true)
+	var posts []apptimeline.Entry
+	for range 5 {
+		posts = append(posts, r.post(t, followed, appcontent.VisibilityPublic, entryOpts{}))
+	}
+	for range 2 {
+		for _, p := range posts {
+			w := r.window(viewer)
+			w.Before, w.OneEntry = kernel.UUIDAfter(p.ID), true
+			got, err := r.repo.ListHome(ctx, apptimeline.HomeQuery{Window: w, Floor: p.ID})
+			checkTimeline(t, "ListHome(one entry)", got, err, p)
+			got, err = r.repo.ListLocal(ctx, apptimeline.LocalQuery{Window: w, IncludeLocal: true, Floor: p.ID})
+			checkTimeline(t, "ListLocal(one entry)", got, err, p)
+			got, err = r.repo.ListPublic(ctx, apptimeline.PublicQuery{Window: w, Floor: p.ID})
+			checkTimeline(t, "ListPublic(one entry)", got, err, p)
+		}
 	}
 }
 

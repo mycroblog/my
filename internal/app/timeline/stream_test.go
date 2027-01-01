@@ -5,6 +5,7 @@ package timeline_test
 import (
 	"slices"
 	"testing"
+	"time"
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/stream"
@@ -18,7 +19,7 @@ import (
 func TestCommitHooksSignalTheDeletions(t *testing.T) {
 	pub := &recordingPublisher{}
 	projectors := &uow.Projectors{}
-	apptimeline.RegisterCommitHooks(projectors, pub)
+	apptimeline.RegisterCommitHooks(projectors, pub, fixedClock{time.Now()})
 	deleted := func(id string, local bool, v appcontent.Visibility) appcontent.StatusDeleted {
 		return appcontent.StatusDeleted{Status: appcontent.Status{
 			ID: id, URI: "https://remote.example/statuses/" + id, AuthorAccountID: "author", IsLocal: local, Visibility: v,
@@ -75,7 +76,7 @@ func TestDeletedStatusOnTimeline(t *testing.T) {
 func TestCommitHooksDoNotSignalRepliesLinkedLater(t *testing.T) {
 	pub := &recordingPublisher{}
 	projectors := &uow.Projectors{}
-	apptimeline.RegisterCommitHooks(projectors, pub)
+	apptimeline.RegisterCommitHooks(projectors, pub, fixedClock{time.Now()})
 	parent := appcontent.StatusCreated{
 		Status: appcontent.Status{ID: "parent", AuthorAccountID: "author", IsLocal: true, Visibility: appcontent.VisibilityPublic},
 	}
@@ -104,9 +105,13 @@ func (p *recordingPublisher) Publish(e stream.Event) { p.events = append(p.event
 func TestCommitHooksSignalThePublicTimelines(t *testing.T) {
 	pub := &recordingPublisher{}
 	projectors := &uow.Projectors{}
-	apptimeline.RegisterCommitHooks(projectors, pub)
+	apptimeline.RegisterCommitHooks(projectors, pub, fixedClock{time.Now()})
 	created := func(id string, local bool, v appcontent.Visibility) uow.Event {
-		return appcontent.StatusCreated{Status: appcontent.Status{ID: id, IsLocal: local, Visibility: v}}
+		ev := appcontent.StatusCreated{Status: appcontent.Status{ID: id, IsLocal: local, Visibility: v}}
+		if !local {
+			ev.Revision.Remote = &appcontent.RemoteRevisionSource{ActivityURI: "https://remote.example/activities/" + id}
+		}
+		return ev
 	}
 	projectors.Committed(t.Context(), []uow.Event{
 		created("public", true, appcontent.VisibilityPublic),
@@ -129,5 +134,47 @@ func TestCommitHooksSignalThePublicTimelines(t *testing.T) {
 	}
 	if !slices.Equal(pub.events, want) {
 		t.Errorf("signals = %+v\nwant %+v", pub.events, want)
+	}
+}
+
+// TestCommitHooksDoNotSignalOldFetchedPosts checks that a post that this server fetched signals the
+// timelines only while it is new, and that one delivered to it, or posted here, always does.
+func TestCommitHooksDoNotSignalOldFetchedPosts(t *testing.T) {
+	now := time.Now()
+	for _, tc := range []struct {
+		name     string
+		local    bool
+		activity string
+		age      time.Duration
+		want     bool
+	}{
+		{"fetched long ago", false, "", 24 * time.Hour, false},
+		{"fetched just past the limit", false, "", 10*time.Minute + time.Second, false},
+		{"fetched new", false, "", 10 * time.Minute, true},
+		{"delivered late", false, "https://remote.example/activities/1", 24 * time.Hour, true},
+		{"local", true, "", 24 * time.Hour, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pub := &recordingPublisher{}
+			projectors := &uow.Projectors{}
+			apptimeline.RegisterCommitHooks(projectors, pub, fixedClock{now})
+			ev := appcontent.StatusCreated{Status: appcontent.Status{
+				ID: "post", AuthorAccountID: "author", IsLocal: tc.local, Visibility: appcontent.VisibilityPublic, PublishedAt: now.Add(-tc.age),
+			}}
+			if !tc.local {
+				ev.Revision.Remote = &appcontent.RemoteRevisionSource{ActivityURI: tc.activity}
+			}
+			projectors.Committed(t.Context(), []uow.Event{ev})
+			var want []stream.Event
+			if tc.want {
+				want = []stream.Event{
+					{Kind: stream.KindHomeEntry, EntryID: "post", AuthorAccountID: "author"},
+					{Kind: stream.KindPublicEntry, EntryID: "post", OnLocal: tc.local, OnFederated: true},
+				}
+			}
+			if !slices.Equal(pub.events, want) {
+				t.Errorf("signals = %+v, want %+v", pub.events, want)
+			}
+		})
 	}
 }

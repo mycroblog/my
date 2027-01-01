@@ -85,7 +85,7 @@ func (a *App) setUpStreams(ctx context.Context, cfg *config.Config, bus stream.B
 // registerStreamCommitHooks registers the hooks that signal the streams of the timelines, the
 // notifications, the instance, and the blocks and mutes after the commits; setUpStreams builds the broker they signal.
 func (a *App) registerStreamCommitHooks() {
-	timeline.RegisterCommitHooks(a.Projectors, a.Streams)
+	timeline.RegisterCommitHooks(a.Projectors, a.Streams, a.Clock)
 	notification.RegisterCommitHooks(a.Projectors, a.Streams)
 	instance.RegisterCommitHooks(a.Projectors, a.Streams)
 	graph.RegisterCommitHooks(a.Projectors, a.Streams)
