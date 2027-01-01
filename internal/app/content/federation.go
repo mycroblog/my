@@ -20,6 +20,8 @@ type (
 	Status = content.Status
 	// Revision is content.Revision.
 	Revision = content.Revision
+	// RemoteRevisionSource is content.RemoteRevisionSource.
+	RemoteRevisionSource = content.RemoteRevisionSource
 	// Source is content.Source.
 	Source = content.Source
 	// Attachment is content.Attachment.

@@ -11,7 +11,6 @@ import (
 	"github.com/mycroblog/my/internal/app/stream"
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/app/uow"
-	"github.com/mycroblog/my/internal/domain/content"
 )
 
 // TestCommitHooksSignalTheDeletions checks that a deletion by the author, a moderator, or a
@@ -110,7 +109,7 @@ func TestCommitHooksSignalThePublicTimelines(t *testing.T) {
 	created := func(id string, local bool, v appcontent.Visibility) uow.Event {
 		ev := appcontent.StatusCreated{Status: appcontent.Status{ID: id, IsLocal: local, Visibility: v}}
 		if !local {
-			ev.Revision.Remote = &content.RemoteRevisionSource{ActivityURI: "https://remote.example/activities/" + id}
+			ev.Revision.Remote = &appcontent.RemoteRevisionSource{ActivityURI: "https://remote.example/activities/" + id}
 		}
 		return ev
 	}
@@ -163,7 +162,7 @@ func TestCommitHooksDoNotSignalOldFetchedPosts(t *testing.T) {
 				ID: "post", AuthorAccountID: "author", IsLocal: tc.local, Visibility: appcontent.VisibilityPublic, PublishedAt: now.Add(-tc.age),
 			}}
 			if !tc.local {
-				ev.Revision.Remote = &content.RemoteRevisionSource{ActivityURI: tc.activity}
+				ev.Revision.Remote = &appcontent.RemoteRevisionSource{ActivityURI: tc.activity}
 			}
 			projectors.Committed(t.Context(), []uow.Event{ev})
 			var want []stream.Event
