@@ -8,7 +8,7 @@
 // reads them as the owner shows them to everyone, and each row's Follow leads them to sign in, coming back to the list.
 
 import { AccountFollow, AccountLine, accountPath, nameOf } from "@my/app-components";
-import { useAccount, useAccountFollows, useViewer, type Account, type FollowsList } from "@my/app-data";
+import { useAccount, useAccountFollows, type Account, type FollowsList } from "@my/app-data";
 import {
   BackButton,
   FeedNotice,
@@ -45,7 +45,6 @@ function Rows({
   const signedIn = signIn === undefined;
   const follows = useAccountFollows(account.id, list, true, signedIn);
   const added = useAddedFocus(follows.items.length);
-  const viewer = useViewer(signedIn)?.id;
   const follow = (a: Account) =>
     signIn === undefined ? (
       <FollowOf account={a} />
@@ -93,7 +92,7 @@ function Rows({
   return (
     <ScreenStack busy={follows.status === "pending"}>
       {follows.items.map((a, i) => (
-        <AccountLine key={a.id} account={a} end={a.id === viewer ? undefined : follow(a)} itemRef={added.item(i)} />
+        <AccountLine key={a.id} account={a} end={follow(a)} itemRef={added.item(i)} />
       ))}
       {end}
     </ScreenStack>
