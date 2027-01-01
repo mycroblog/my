@@ -90,10 +90,10 @@ Pessoas sem uma conta no fediverso podem seguir um perfil ou uma hashtag em um l
 
 “Oferecer um feed Atom das suas publicações públicas”, em “Perfil e privacidade” nas configurações, define se suas próprias publicações estão nos feeds. Até você mudá-lo, ele acompanha “Incluir seu perfil e suas publicações públicas na busca”: suas publicações estão nos feeds enquanto isso estiver ativado. Depois que você o muda, alterar a configuração de busca não o modifica. Quando está desativado, seu perfil não tem feed, e suas publicações não estão no feed de nenhuma hashtag. Um leitor de feeds pode levar um ou dois minutos para ver uma mudança. Contas que um moderador limitou ou suspendeu, e contas que se mudaram, não têm feed.
 
-<!-- source: lists 13e17a3ab8e9 -->
+<!-- source: lists 2d6d824e4f61 -->
 ## Listas
 
-“Listas” reúne as pessoas que você segue em uma lista, para que você leia as publicações delas separadamente da sua linha do tempo inicial. Somente você vê as suas listas, e ninguém é avisado de que você as criou. Você pode adicionar apenas pessoas que segue.
+“Listas” reúne as pessoas que você segue em uma lista, para que você leia as publicações delas separadamente da sua linha do tempo inicial. Somente você vê as suas listas, e ninguém é avisado de que você o colocou em uma. Você pode adicionar apenas as pessoas que segue e você mesmo; as suas próprias publicações aparecem nas listas em que você se adiciona.
 
 <!-- source: hiding-what-you-do-not-want-to-read 213076af0a18 -->
 ## Ocultar o que você não quer ler

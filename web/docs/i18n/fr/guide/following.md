@@ -89,10 +89,10 @@ activé. Une fois que vous l’avez modifié, changer le réglage de recherche l
 et vos publications ne figurent dans le flux d’aucun hashtag. Un lecteur de flux peut mettre une minute ou deux à voir un changement. Les comptes qu’un
 modérateur a limités ou suspendus, et les comptes qui ont déménagé, n’ont pas de flux.
 
-<!-- source: lists 13e17a3ab8e9 -->
+<!-- source: lists 2d6d824e4f61 -->
 ## Listes
 
-« Listes » place des personnes que vous suivez dans une liste, afin que vous lisiez leurs publications séparément de votre chronologie d’accueil. Vous seul voyez vos listes, et personne n’est informé que vous l’avez placé dans l’une d’elles. Vous ne pouvez ajouter que des personnes que vous suivez.
+« Listes » place des personnes que vous suivez dans une liste, afin que vous lisiez leurs publications séparément de votre chronologie d’accueil. Vous seul voyez vos listes, et personne n’est informé que vous l’avez placé dans l’une d’elles. Vous ne pouvez ajouter que les personnes que vous suivez et vous-même ; vos propres publications apparaissent dans les listes auxquelles vous vous ajoutez.
 
 <!-- source: hiding-what-you-do-not-want-to-read 213076af0a18 -->
 ## Masquer ce que vous ne voulez pas lire
