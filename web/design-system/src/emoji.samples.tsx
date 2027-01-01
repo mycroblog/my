@@ -159,8 +159,8 @@ const groups = {
 const svg = (body: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128">${body}</svg>`)}`;
 
-/** A server's custom emoji: its shortcode, its aliases and its category (none for the first ones). */
-const custom: { shortcode: string; aliases?: string[]; category?: string; body: string }[] = [
+/** A server's custom emoji: its shortcode, its aliases, its category (none for the first ones), and how it moves. */
+const custom: { shortcode: string; aliases?: string[]; category?: string; body: string; moves?: string }[] = [
   {
     shortcode: "sparkle",
     aliases: ["kirakira", "shine"],
@@ -184,6 +184,7 @@ const custom: { shortcode: string; aliases?: string[]; category?: string; body: 
   {
     shortcode: "blobwave",
     category: "Blobs",
+    moves: `<animateTransform attributeName="transform" type="rotate" values="-16 16 30;16 16 30;-16 16 30" dur="0.8s" repeatCount="indefinite"/>`,
     body: `<circle cx="16" cy="16" r="14" fill="#ffcf5a"/><path d="M9 18 Q16 25 23 18" stroke="#6b4a1f" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="11" cy="12" r="2" fill="#6b4a1f"/><circle cx="21" cy="12" r="2" fill="#6b4a1f"/>`,
   },
   {
@@ -205,8 +206,9 @@ const custom: { shortcode: string; aliases?: string[]; category?: string; body: 
 ];
 
 const customEmoji = (e: (typeof custom)[number]): PickerEmoji => {
-  const src = svg(e.body);
-  return { key: `:${e.shortcode}:`, name: `:${e.shortcode}:`, image: { url: src, staticUrl: src } };
+  const staticUrl = svg(e.body);
+  const url = e.moves === undefined ? staticUrl : svg(`<g>${e.moves}${e.body}</g>`);
+  return { key: `:${e.shortcode}:`, name: `:${e.shortcode}:`, image: { url, staticUrl } };
 };
 
 /** A custom emoji of the samples by its shortcode, as a post's reaction shows it. */

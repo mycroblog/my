@@ -11,7 +11,7 @@
 import { tooltip } from "@my/design-tokens";
 import { createContext, use, useRef, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { useFocusable } from "react-aria";
-import { Tooltip, TooltipContext, TooltipTrigger } from "react-aria-components";
+import { Tooltip, TooltipContext, TooltipTrigger, type TooltipProps } from "react-aria-components";
 import { Icon, type IconName } from "./icons";
 import { Box, Row } from "./layout";
 import { useReader } from "./locale";
@@ -38,22 +38,38 @@ export type TipProps = {
   children: ReactNode;
 };
 
-/** Names the icon in `children` in a tooltip. A story's hover or keyboard focus (`Preview`) shows it open. */
-export function Tip({ label, placement, place, children }: TipProps) {
-  const side = use(SideContext);
+/** The tooltip's surface around the name it shows, `tooltip.offset` from what it names. */
+export function TipBubble({
+  through = false,
+  className,
+  children,
+  ...rest
+}: Pick<TooltipProps, "placement" | "triggerRef"> & {
+  /** The pointer goes through it, to what it lies over: a grid's other cells. */
+  through?: boolean | undefined;
+  /** What the part of a frame that it is put in hides it by (`Tip`'s `place`). */
+  className?: string | undefined;
+  children: ReactNode;
+}) {
   const { lang, direction } = useReader(undefined);
-  const preview = usePreviewState();
-  const bubble = (
+  return (
     <Tooltip
-      placement={placement ?? side}
+      {...rest}
       offset={tooltip.offset}
-      className="rounded-control bg-text px-shell-inset py-shell-toast-inset font-sans text-caption text-surface"
+      className={`rounded-control bg-text px-shell-inset py-shell-toast-inset font-sans text-caption text-surface${through ? " pointer-events-none" : ""}${className === undefined ? "" : ` ${className}`}`}
     >
       <Box lang={lang} dir={direction} max="menu" breaks="anywhere">
-        {label}
+        {children}
       </Box>
     </Tooltip>
   );
+}
+
+/** Names the icon in `children` in a tooltip. A story's hover or keyboard focus (`Preview`) shows it open. */
+export function Tip({ label, placement, place, children }: TipProps) {
+  const side = use(SideContext);
+  const preview = usePreviewState();
+  const bubble = <TipBubble placement={placement ?? side}>{label}</TipBubble>;
   return (
     <TooltipTrigger
       delay={tooltip.delay}
