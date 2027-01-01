@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Where the tooltip that names an icon stands (tooltip.tsx): whole inside the viewport and clear of its icon, at every
-// edge and in either direction; beside the rail, toward the content; and nowhere where the sidebar shows the label.
+// edge and in either direction; over an emoji of the picker; beside the rail, toward the content; and nowhere where the sidebar shows the label.
 
 import type { Locator, Page } from "@playwright/test";
 import { boxesAtRest, viewportBox, type Box } from "../boxes";
@@ -84,4 +84,30 @@ test("a place of the tab bar is named over the bar", async ({ page, open }) => {
   const { icon, tip } = await tipOf(page, page.getByRole("link", { name: "Home", exact: true }));
   expect(tip.bottom).toBeLessThanOrEqual(icon.top);
   expect(tip.left).toBeGreaterThanOrEqual(0);
+});
+
+for (const locale of ["en", "ar-XB"] as const)
+  test(`the tooltip of the emoji picker is whole and clear of its emoji, in ${locale}`, async ({ page, open }) => {
+    await open("design-system-emoji-picker--popover", { locale });
+    const viewport = await viewportBox(page);
+    for (const name of ["eyes", ":party:", ":blobwave:", ":blobheart:"]) {
+      const { icon, tip } = await tipOf(page, page.getByRole("gridcell", { name, exact: true }));
+      expect(tip.left).toBeGreaterThanOrEqual(0);
+      expect(tip.top).toBeGreaterThanOrEqual(0);
+      expect(tip.right).toBeLessThanOrEqual(viewport.right);
+      expect(tip.bottom).toBeLessThanOrEqual(viewport.bottom);
+      expect(apart(icon, tip)).toBe(true);
+    }
+  });
+
+test("the pointer goes through the tooltip of an emoji to the emoji it lies over", async ({ page, open }) => {
+  await open("design-system-emoji-picker--popover");
+  const { tip } = await tipOf(page, page.getByRole("gridcell", { name: ":blobwave:", exact: true }));
+  const { under } = await boxesAtRest({ under: page.getByRole("gridcell", { name: ":mycro:", exact: true }) });
+  expect(apart(tip, under)).toBe(false);
+  await page.mouse.move(
+    (Math.max(tip.left, under.left) + Math.min(tip.right, under.right)) / 2,
+    (Math.max(tip.top, under.top) + Math.min(tip.bottom, under.bottom)) / 2,
+  );
+  await expect(page.getByRole("tooltip")).toHaveText(":mycro:");
 });

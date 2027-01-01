@@ -5,7 +5,7 @@
 // whole (ADR-0091 §14).
 
 import { expect, jest, test } from "bun:test";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EmojiPicker, type EmojiPickerProps, type EmojiSection, type PickerEmoji } from "./emoji-picker";
 
@@ -343,4 +343,115 @@ test("ArrowDown from a row to a shorter one under a group's heading lands on its
 
   await user.keyboard("{ArrowUp}");
   expect(document.activeElement).toBe(cell(`hand ${String(lastRow)}`));
+});
+
+const still = "https://m.example/blobcat.png";
+const moving = "https://m.example/blobcat.webp";
+const srcOf = (name: string) => cell(name).querySelector("img")?.getAttribute("src");
+
+/** What the grid asked for and showed since: every image a cell was given, and every tooltip. */
+function watched() {
+  const seen: string[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const { target, addedNodes } of records) {
+      if (target instanceof HTMLImageElement) seen.push(target.src);
+      for (const node of addedNodes)
+        if (node instanceof HTMLElement && node.querySelector("[role=tooltip]") !== null) seen.push("tooltip");
+    }
+  });
+  observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["src"] });
+  return {
+    seen,
+    end: () => {
+      observer.disconnect();
+    },
+  };
+}
+
+/** A pointer that moved on the page before, as a reader's has: React Aria takes another for none. */
+async function pointer() {
+  const user = userEvent.setup();
+  await user.hover(screen.getByRole("button", { name: "Before" }));
+  return user;
+}
+
+const tip = () => screen.findByRole("tooltip", {}, { timeout: 3000 });
+const noTip = () =>
+  waitFor(() => {
+    expect(screen.queryAllByRole("tooltip")).toHaveLength(0);
+  });
+
+test("an animated emoji moves and a tooltip says its shortcode while the pointer rests on it", async () => {
+  picker();
+  const user = await pointer();
+  expect(srcOf(":blobcat:")).toBe(still);
+
+  await user.hover(cell(":blobcat:"));
+  expect((await tip()).textContent).toBe(":blobcat:");
+  expect(srcOf(":blobcat:")).toBe(moving);
+
+  await user.hover(screen.getByRole("button", { name: "After" }));
+  await noTip();
+  expect(srcOf(":blobcat:")).toBe(still);
+});
+
+test("an animated emoji whose moving image cannot be read stands still again", async () => {
+  picker();
+  const user = await pointer();
+  await user.hover(cell(":blobcat:"));
+  await waitFor(() => {
+    expect(srcOf(":blobcat:")).toBe(moving);
+  });
+
+  const image = cell(":blobcat:").querySelector("img");
+  if (image === null) throw new Error("test: a custom emoji without an image");
+  fireEvent.error(image);
+  expect(srcOf(":blobcat:")).toBe(still);
+});
+
+test("a tooltip says a Unicode emoji's name, also of the reader's own reaction, and a press closes it", async () => {
+  picker({ current: "face3" });
+  const user = await pointer();
+  await user.hover(screen.getByRole("gridcell", { name: /^face 3, / }));
+  expect((await tip()).textContent).toBe("face 3");
+
+  await user.click(screen.getByRole("gridcell", { name: /^face 3, / }));
+  await noTip();
+});
+
+test("the keyboard's focus shows the emoji's name, which goes with the focus", async () => {
+  const user = userEvent.setup();
+  picker();
+  await tabToGrid(user);
+  await user.keyboard("{ArrowRight}");
+  expect((await tip()).textContent).toBe("face 1");
+
+  await user.tab();
+  await noTip();
+});
+
+test("a pointer that passes over the emoji, or under which the grid scrolls on, fetches and shows nothing", async () => {
+  picker();
+  const user = await pointer();
+  const { seen, end } = watched();
+
+  for (let pass = 0; pass < 5; pass++)
+    for (const name of ["hand 18", "hand 19", ":blobcat:", "face 1"]) await user.hover(cell(name));
+  await user.hover(cell(":blobcat:"));
+  const grid = screen.getByRole("grid", { name: "Emoji" });
+  for (let tick = 0; tick < 30; tick++) {
+    fireEvent.scroll(grid);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  expect(seen).toEqual([]);
+
+  // The scroll over, the emoji the pointer is on answers as any other.
+  await tip();
+  expect(seen).toEqual([moving, "tooltip"]);
+
+  // And a scroll takes both away.
+  fireEvent.scroll(grid);
+  await noTip();
+  expect(srcOf(":blobcat:")).toBe(still);
+  end();
 });

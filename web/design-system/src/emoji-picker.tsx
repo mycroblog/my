@@ -29,7 +29,8 @@
 // It stays fast with thousands of emoji: the layout is computed once per set of emoji and width, never on a scroll;
 // every row has a fixed height, so a scroll measures nothing; a cell is memoized on its own props and takes stable
 // handlers, so that a scroll draws only the rows that come in, and a move of the focus redraws only the two cells
-// whose tab stop moved; and the search runs on a deferred query, off the path of the keystroke.
+// whose tab stop moved; the search runs on a deferred query, off the path of the keystroke; and the tooltip and the
+// moving image of the emoji a pointer rests on redraw that one cell and the tooltip (emoji-rest.tsx).
 //
 // It lays itself out by its own width, never the viewport's: the cells fill the width it is given, a cell's least
 // size from the tokens (larger on a touch screen), so that the same picker sits in a popover from `tablet` and in a
@@ -49,6 +50,7 @@ import {
   memo,
   type ComponentProps,
   type CSSProperties,
+  type FocusEvent,
   type ReactNode,
   useDeferredValue,
   useEffect,
@@ -71,6 +73,7 @@ import {
 } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { heardPointerDown } from "./button";
+import { createRest, RestTip, type Rest } from "./emoji-rest";
 import { Icon, type IconName } from "./icons";
 import { Box, Column, Row } from "./layout";
 import { Placeholder } from "./placeholder";
@@ -94,6 +97,7 @@ export type PickerEmoji =
       key: string;
       /** Its name for assistive technology: `:shortcode:`. */
       name: string;
+      /** Its moving image and its still one; the same where it does not move. */
       image: { url: string; staticUrl: string };
     };
 
@@ -493,6 +497,7 @@ type CellProps = {
   /** Stable for the life of the picker, so that a cell redraws only when its own props change. */
   onPick: (id: string, event: PressEvent) => void;
   onFocusCell: (id: string) => void;
+  rest: Rest;
 };
 
 /**
@@ -509,22 +514,37 @@ const EmojiCell = memo(function EmojiCell({
   shown,
   onPick,
   onFocusCell,
+  rest,
 }: CellProps) {
+  const [moves, setMoves] = useState(false);
   // React Aria's press: Enter, Space, a click or a tap, with whether Shift was held and whether it was a touch.
   const { pressProps, isPressed } = usePress({
+    onPressStart: rest.hush,
     onPress: (e) => {
       onPick(id, e);
     },
   });
   const { focusProps, isFocusVisible } = useFocusRing();
-  const { hoverProps, isHovered } = useHover({});
+  const { hoverProps, isHovered } = useHover({
+    onHoverStart: ({ target }) => {
+      const play = "image" in emoji && emoji.image.url !== emoji.image.staticUrl ? setMoves : undefined;
+      rest.enter({ element: target, name: emoji.name, play });
+    },
+    onHoverEnd: ({ target }) => {
+      rest.leave(target);
+    },
+  });
   return (
     <Row
       as={
         <div
           {...mergeProps(pressProps, focusProps, hoverProps, {
-            onFocus: () => {
+            onFocus: ({ currentTarget }: FocusEvent<HTMLElement>) => {
               onFocusCell(id);
+              if (currentTarget.matches(":focus-visible")) rest.enter({ element: currentTarget, name: emoji.name });
+            },
+            onBlur: ({ currentTarget }: FocusEvent<HTMLElement>) => {
+              rest.leave(currentTarget);
             },
           })}
           role="gridcell"
@@ -548,7 +568,11 @@ const EmojiCell = memo(function EmojiCell({
       ) : (
         <img
           className={imageClass}
-          src={emoji.image.staticUrl}
+          // The browser shows the still image until the moving one has come.
+          src={moves ? emoji.image.url : emoji.image.staticUrl}
+          onError={() => {
+            setMoves(false);
+          }}
           alt=""
           width={imageSize}
           height={imageSize}
@@ -672,6 +696,7 @@ export function EmojiPicker({
   const [activeId, setActiveId] = useState<string | undefined>(undefined);
   const [jump, setJump] = useState<Jump | undefined>(undefined);
   const [metrics, setMetrics] = useState<Metrics>(fallbackMetrics);
+  const [rest] = useState(createRest);
   const scroller = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
   // The cell to focus once it is drawn.
@@ -934,6 +959,7 @@ export function EmojiPicker({
         aria-colcount={columns}
         className={s.grid()}
         onKeyDown={onKeyDown}
+        onScroll={rest.scrolled}
       >
         <PickerRows
           role="presentation"
@@ -996,6 +1022,7 @@ export function EmojiPicker({
                             shown={textIn(cell.emoji, tone)}
                             onPick={onPick}
                             onFocusCell={setActiveId}
+                            rest={rest}
                           />
                         );
                       })}
@@ -1007,6 +1034,7 @@ export function EmojiPicker({
           )}
         </PickerRows>
       </PickerGrid>
+      <RestTip rest={rest} />
       <div role="status" className={s.status()}>
         {searching && announced?.query === searched ? t("emoji_picker.count", { count: announced.count }) : ""}
       </div>
