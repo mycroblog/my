@@ -77,11 +77,11 @@ Menschen ohne Konto im Fediverse können einem Profil oder einem Hashtag in eine
 
 Ob deine eigenen Beiträge in Feeds stehen, bestimmt „Einen Atom-Feed deiner öffentlichen Beiträge anbieten“ unter „Profil und Privatsphäre“ in den Einstellungen. Solange du es nicht änderst, folgt es „Dein Profil und deine öffentlichen Beiträge in die Suche aufnehmen“: Deine Beiträge stehen in Feeds, solange das eingeschaltet ist. Hast du es einmal geändert, lässt eine Änderung der Sucheinstellung es unverändert. Ist es ausgeschaltet, hat dein Profil keinen Feed, und deine Beiträge stehen in keinem Hashtag-Feed. Ein Feed-Reader braucht ein bis zwei Minuten, um eine Änderung zu bemerken. Konten, die ein Moderator eingeschränkt oder gesperrt hat, und Konten, die umgezogen sind, haben keinen Feed.
 
-<!-- source: lists 13e17a3ab8e9 -->
+<!-- source: lists 2d6d824e4f61 -->
 ## Listen
 
 Mit „Listen“ legst du Personen, denen du folgst, in eine Liste, damit du ihre Beiträge getrennt von deiner Home-Timeline liest. Nur du siehst deine
-Listen, und niemand erfährt, dass du ihn in eine gesetzt hast. Du kannst nur Personen hinzufügen, denen du folgst.
+Listen, und niemand wird darüber informiert, dass du ihn in eine gesetzt hast. Du kannst nur Personen hinzufügen, denen du folgst, und dich selbst; deine eigenen Beiträge erscheinen in den Listen, zu denen du dich hinzufügst.
 
 <!-- source: hiding-what-you-do-not-want-to-read 213076af0a18 -->
 ## Ausblenden, was du nicht lesen möchtest

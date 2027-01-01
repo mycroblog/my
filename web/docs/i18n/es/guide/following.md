@@ -114,11 +114,12 @@ activado. Una vez que lo cambies, cambiar el ajuste de búsqueda lo deja como es
 y tus publicaciones no están en el feed de ninguna etiqueta. Un lector de feeds puede tardar uno o dos minutos en ver un cambio. Las cuentas que un
 moderador ha limitado o suspendido, y las cuentas que se han mudado, no tienen feed.
 
-<!-- source: lists 13e17a3ab8e9 -->
+<!-- source: lists 2d6d824e4f61 -->
 ## Listas
 
 «Listas» reúne a personas a las que sigues en una lista, para que leas sus publicaciones aparte de tu cronología de
-inicio. Solo tú ves tus listas, y nadie sabe que lo has puesto en una. Solo puedes añadir a personas a las que sigues.
+inicio. Solo tú ves tus listas, y no se avisa a nadie de que lo has puesto en una. Solo puedes añadir a personas a las que
+sigues y a ti; tus propias publicaciones aparecen en las listas a las que te añades.
 
 <!-- source: hiding-what-you-do-not-want-to-read 213076af0a18 -->
 ## Ocultar lo que no quieres leer
