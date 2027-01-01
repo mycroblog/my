@@ -121,7 +121,7 @@ func NewRemoteFollowEnv(t *testing.T, newHarness RemoteFollowFactory) *RemoteFol
 	})
 	appgraph.RegisterProjectors(projectors, h.Graph)
 	appnotification.RegisterProjectors(projectors, appnotification.ProjectorDeps{
-		Repository: h.Notifications, Accounts: ae.Accounts, Relationships: e.Graph, IDs: ae.IDs,
+		Repository: h.Notifications, Accounts: ae.Accounts, Relationships: e.Graph, IDs: ae.IDs, Clock: ae.Clock,
 	})
 	e.Notifs = appnotification.NewService(appnotification.Deps{UnitOfWork: h.UnitOfWork, Repository: h.Notifications, Clock: ae.Clock})
 	outbox := queue.AfterCommit(projectors, e.jobs, nil)

@@ -231,7 +231,7 @@ func newRemoteStatusEnv(t *testing.T, newHarness RemoteStatusFactory) *remoteSta
 	}
 	apptimeline.RegisterProjectors(captured.Projectors, h.Timeline, nil, nil)
 	appnotification.RegisterProjectors(captured.Projectors, appnotification.ProjectorDeps{
-		Repository: h.Notifications, Accounts: ae.Accounts, Relationships: e.graph, IDs: ae.IDs,
+		Repository: h.Notifications, Accounts: ae.Accounts, Relationships: e.graph, IDs: ae.IDs, Clock: ae.Clock,
 	})
 	media := appcontent.NewMediaService(appcontent.MediaDeps{
 		UnitOfWork: h.UnitOfWork, Repository: h.Media, Clock: ae.Clock, IDs: ae.IDs,

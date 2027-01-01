@@ -43,7 +43,7 @@ func (a *App) setUpNotification(cfg *config.Config, repo notification.Repository
 	}
 	deps := notification.ProjectorDeps{
 		Repository: repo, Accounts: a.Accounts, Relationships: a.Graph, Reach: a.AccountPolicy, Conversations: a.Content,
-		IDs: a.IDs, Push: pusher, PostJobs: outbox, Ages: a.Accounts, Mentions: a.Content,
+		IDs: a.IDs, Clock: a.Clock, Push: pusher, PostJobs: outbox, Ages: a.Accounts, Mentions: a.Content,
 	}
 	a.ThreadMutes = notification.NewThreadMutes(notification.ThreadMuteDeps{
 		UnitOfWork: a.UnitOfWork, Repository: repo, Conversations: a.Content, Clock: a.Clock,

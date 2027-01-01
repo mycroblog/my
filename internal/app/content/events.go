@@ -50,8 +50,8 @@ type StatusCreated struct {
 // notifications, and the federation leave it out.
 func (e StatusCreated) Unpublished() bool { return e.HeldReply && e.Status.IsLocal }
 
-// Fetched reports whether this server fetched the status st with its first revision rev, such as
-// for a profile, a thread, or a search, rather than received it in an activity: it may be of any age.
+// Fetched reports whether this server fetched the revision rev of the status st, such as for a
+// profile, a thread, or a search, rather than received it in an activity: it may be of any age.
 func Fetched(st content.Status, rev content.Revision) bool {
 	return !st.IsLocal && (rev.Remote == nil || rev.Remote.ActivityURI == "")
 }
