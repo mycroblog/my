@@ -6,17 +6,17 @@ import { useRelationship, type Account } from "./accounts";
 import type { AppData } from "./app-data";
 import {
   accountListsQuery,
-  followedSearchQuery,
   listLimitOf,
   listMembersQuery,
   listQuery,
   listsQuery,
+  memberSearchQuery,
   useAccountLists,
-  useFollowedSearch,
   useList,
   useListMembers,
   useLists,
   useListWrites,
+  useMemberSearch,
 } from "./lists";
 import { fakeData } from "./test/data";
 import { probe } from "./test/probe";
@@ -197,23 +197,29 @@ describe("a list's members", () => {
   });
 });
 
-describe("finding an account the reader follows", () => {
+describe("finding an account that may be a member", () => {
   test("nothing is asked for an empty query", () => {
     const { data, requests } = server();
-    expect(probe(data, () => useFollowedSearch("  ")).items).toBeUndefined();
+    expect(probe(data, () => useMemberSearch("  ")).items).toBeUndefined();
     expect(requests).toEqual([]);
   });
 
   test("of the accounts found, only those the reader follows, each with its relationship read", async () => {
     // The server finds sam, mio and marco for "m"; the reader does not follow marco.
     const { data, requests, id } = server();
-    await data.queryClient.query(followedSearchQuery(data, "m"));
-    const found = probe(data, () => useFollowedSearch("m"));
+    await data.queryClient.query(memberSearchQuery(data, "m"));
+    const found = probe(data, () => useMemberSearch("m"));
     expect(found.items?.map((a) => a.id)).toEqual([id("sam"), id("mio")]);
     expect(found.failed).toBe(false);
     const before = requests.length;
     expect(probe(data, () => useRelationship(id("mio")))?.following).toBe(true);
     expect(probe(data, () => useRelationship(id("marco")))?.following).toBe(false);
     expect(requests).toHaveLength(before);
+  });
+
+  test("the reader finds themselves, whom they cannot follow", async () => {
+    const { data, id } = server();
+    await data.queryClient.query(memberSearchQuery(data, "yuki"));
+    expect(probe(data, () => useMemberSearch("yuki")).items?.map((a) => a.id)).toEqual([id("yuki")]);
   });
 });

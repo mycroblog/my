@@ -1068,7 +1068,7 @@ func timelineRepoListTimeline(t *testing.T, r *timelineRepo) {
 	quiets := r.post(t, quiet, appcontent.VisibilityPublic, entryOpts{})
 	toOwner := r.post(t, member, appcontent.VisibilityDirect, entryOpts{direct: []string{owner.id}})
 	r.post(t, member, appcontent.VisibilityDirect, entryOpts{direct: []string{outsider.id}})
-	r.post(t, owner, appcontent.VisibilityPublic, entryOpts{})
+	owners := r.post(t, owner, appcontent.VisibilityPublic, entryOpts{})
 
 	list := func(v timelineAuthor, floor string) ([]apptimeline.Entry, error) {
 		return r.repo.ListListEntries(ctx, apptimeline.ListTimelineQuery{Window: r.window(v), ListID: l.ID, Floor: floor})
@@ -1085,6 +1085,20 @@ func timelineRepoListTimeline(t *testing.T, r *timelineRepo) {
 	})
 	got, err = list(owner, "")
 	checkTimeline(t, "ListListEntries(unfollowed)", got, err, quiets)
+
+	// The owner as a member: their posts, a direct one too, and their boosts; a rebuild keeps them in.
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		if _, err := r.repo.InsertListMember(ctx, tx, apptimeline.ListMember{
+			ListID: l.ID, MemberAccountID: owner.id, OwnerAccountID: owner.id, AddedAt: r.clock.Now(),
+		}); err != nil {
+			return err
+		}
+		return r.repo.DeleteListMembersWithoutFollow(ctx, tx)
+	})
+	ownDirect := r.post(t, owner, appcontent.VisibilityDirect, entryOpts{direct: []string{outsider.id}})
+	ownBoost := r.boost(t, owner, outsiders)
+	got, err = list(owner, "")
+	checkTimeline(t, "ListListEntries(with the owner)", got, err, quiets, owners, ownDirect, ownBoost)
 }
 
 func timelineRepoRebuild(t *testing.T, r *timelineRepo) {

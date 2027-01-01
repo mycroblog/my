@@ -236,8 +236,8 @@
     "description": "The button of the confirmation that deletes the list."
   },
   "timeline.list_add": {
-    "defaultMessage": "フォロー中のアカウントを追加",
-    "description": "The label of the field on a list's members that finds an account the reader follows by its name or handle."
+    "defaultMessage": "自分やフォロー中のアカウントを追加",
+    "description": "The label of the field on a list's members that finds the reader themselves or an account the reader follows, by its name or handle."
   },
   "timeline.list_add_button": {
     "defaultMessage": "追加",

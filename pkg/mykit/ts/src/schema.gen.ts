@@ -2513,8 +2513,8 @@ export interface paths {
         put?: never;
         /**
          * Add an account to a list
-         * @description Adds an account that the user follows to the list. Adding a member again changes
-         *     nothing. An account that the user does not follow, or whose follow request is still
+         * @description Adds an account that the user follows, or the user's own, to the list. Adding a member again changes
+         *     nothing. Another account that the user does not follow, or whose follow request is still
          *     pending, is a 422 `/api/v1/problems/not-followed`. A list has at most 1000 members; one
          *     more is a 422 `/api/v1/problems/too-many-list-members`. When the user stops following an
          *     account, for any reason, it leaves every list of the user, and following it again does not
@@ -17085,7 +17085,7 @@ export interface components {
             providers: components["schemas"]["LinkableLoginProvider"][];
         };
         /**
-         * @description A list of accounts that the user follows, which only the user sees. Its timeline shows the
+         * @description A list of accounts that the user follows, and the user if added, which only the user sees. Its timeline shows the
          *     posts and boosts of its members.
          */
         List: {
@@ -18747,8 +18747,8 @@ export interface components {
          *       Delete one first.
          *     - `/api/v1/problems/too-many-list-members` (422): the list already has the most members
          *       allowed. Remove one first.
-         *     - `/api/v1/problems/not-followed` (422): only an account that the user follows (whose
-         *       follow request was accepted) can be added to a list.
+         *     - `/api/v1/problems/not-followed` (422): only the user and an account that the user
+         *       follows (whose follow request was accepted) can be added to a list.
          *     - `/api/v1/problems/follows-hidden` (403): the account's `follows_visibility` keeps its
          *       follows and followers lists from the viewer (`/accounts/{id}/following`,
          *       `/accounts/{id}/followers`). Its counts stay on the account.

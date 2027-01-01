@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // A list's members (ADR-0013 §11, §14, §15), a screen of their own under a back button named by the list: its title
-// with how many, the field that finds an account the reader follows (the only ones a list may hold), what it found on
+// with how many, the field that finds the reader or an account they follow (the only ones a list may hold), what it found on
 // the raised surface (Add, or Added once in the list), then the members as a list, each with Remove, named by whom it
 // takes out. Adding puts the account at
 // the top of the members and in the count at once; the server's refusal at 1,000 members, or any failure, is said
 // under the field, Add dimmed at the limit. The members load a page at a time, with a fold that shows more.
 
 import { AccountLine, nameOf } from "@my/app-components";
-import { listLimitOf, useFollowedSearch, useList, useListMembers, useListWrites, type Account } from "@my/app-data";
+import { listLimitOf, useList, useListMembers, useListWrites, useMemberSearch, type Account } from "@my/app-data";
 import {
   BackButton,
   Button,
@@ -43,7 +43,7 @@ export function ListMembers({ id, onBack }: { id: string; onBack: () => void }) 
   const [q, setQ] = useState("");
   const [refused, setRefused] = useState<Refusal | undefined>(undefined);
   const sending = useRef(false);
-  const found = useFollowedSearch(q);
+  const found = useMemberSearch(q);
   // Named by the list it goes back to, once it is known.
   const back = <BackButton onPress={onBack}>{list?.name ?? t("timeline.list_back")}</BackButton>;
   // A press while the server answers another does nothing. No button shows itself busy: React Aria announces a pending

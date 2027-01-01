@@ -497,9 +497,9 @@ SELECT list_id FROM list_members WHERE owner_account_id = $1 AND member_account_
 DELETE FROM list_members WHERE owner_account_id = $1 AND member_account_id = $2;
 
 -- DeleteListMembersWithoutFollow takes out of the lists every member whose owner no longer
--- actively follows it, after a rebuild of feed_follow_edges.
+-- actively follows it, but the owner, after a rebuild of feed_follow_edges.
 -- name: DeleteListMembersWithoutFollow :exec
-DELETE FROM list_members WHERE NOT EXISTS (
+DELETE FROM list_members WHERE member_account_id <> owner_account_id AND NOT EXISTS (
   SELECT 1 FROM feed_follow_edges f
   WHERE f.follower_account_id = list_members.owner_account_id AND f.followee_account_id = list_members.member_account_id);
 
@@ -507,7 +507,7 @@ DELETE FROM list_members WHERE NOT EXISTS (
 SELECT list_id, member_account_id, owner_account_id, added_at FROM list_members ORDER BY list_id, member_account_id;
 
 -- ListListEntries is the timeline of a list: ListHomeEntries with the authors (posters and
--- boosters) limited to the members of the list, which never include the viewer, and the replies
+-- boosters) limited to the members of the list, the viewer only when they are one, and the replies
 -- limited as ListHomeEntries limits them.
 -- name: ListListEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
@@ -517,17 +517,18 @@ FROM feed_entries e
 WHERE e.author_account_id IN (
     SELECT m.member_account_id FROM list_members m
     JOIN feed_follow_edges f ON f.follower_account_id = m.owner_account_id AND f.followee_account_id = m.member_account_id
-    WHERE m.list_id = sqlc.arg(list_id) AND m.owner_account_id = sqlc.arg(viewer))
-  AND e.author_account_id <> sqlc.arg(viewer)
+    WHERE m.list_id = sqlc.arg(list_id) AND m.owner_account_id = sqlc.arg(viewer)
+    UNION ALL SELECT m.member_account_id FROM list_members m
+    WHERE m.list_id = sqlc.arg(list_id) AND m.owner_account_id = sqlc.arg(viewer) AND m.member_account_id = sqlc.arg(viewer))
   AND (sqlc.narg(before)::uuid IS NULL OR e.id < sqlc.narg(before)::uuid)
   AND e.id >= COALESCE(sqlc.narg(window_floor)::uuid, '00000000-0000-0000-0000-000000000000')
-  AND (e.kind = 'post' OR EXISTS (
+  AND (e.kind = 'post' OR e.author_account_id = sqlc.arg(viewer) OR EXISTS (
     SELECT 1 FROM feed_follow_edges f
     WHERE f.follower_account_id = sqlc.arg(viewer) AND f.followee_account_id = e.author_account_id AND f.show_boosts))
   AND (NOT e.is_reply OR e.in_reply_to_account_id IN (sqlc.arg(viewer), e.author_account_id) OR EXISTS (
     SELECT 1 FROM feed_follow_edges f
     WHERE f.follower_account_id = sqlc.arg(viewer) AND f.followee_account_id = e.in_reply_to_account_id))
-  AND (e.visibility <> 'direct' OR EXISTS (
+  AND (e.visibility <> 'direct' OR e.author_account_id = sqlc.arg(viewer) OR EXISTS (
     SELECT 1 FROM feed_direct_recipients d WHERE d.recipient_account_id = sqlc.arg(viewer) AND d.entry_id = e.id))
   AND NOT EXISTS (
     SELECT 1 FROM feed_exclusions x
@@ -547,7 +548,7 @@ WHERE e.author_account_id IN (
         OR right(e.original_author_domain, length(dr.domain) + 1) = '.' || dr.domain))
   AND NOT EXISTS (
     SELECT 1 FROM feed_domain_mutes dm
-    WHERE dm.viewer_account_id = sqlc.arg(viewer) AND e.kind = 'boost'
+    WHERE dm.viewer_account_id = sqlc.arg(viewer) AND e.kind = 'boost' AND e.author_account_id <> sqlc.arg(viewer)
       AND (dm.domain = e.original_author_domain OR right(e.original_author_domain, length(dm.domain) + 1) = '.' || dm.domain))
   AND (sqlc.arg(all_languages)::boolean OR e.language = 'und'
     OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY(sqlc.arg(language_heads)::text[])

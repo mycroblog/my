@@ -81,7 +81,7 @@ tags:
   - name: timelines
     description: The home, local, hashtag, list, and account timelines.
   - name: lists
-    description: The authenticated user's lists of the accounts the user follows, which only the user sees.
+    description: The authenticated user's lists of accounts the user follows, and the user if added, which only the user sees.
   - name: filters
     description: The authenticated user's keyword filters, which fold or leave out the posts that match them.
   - name: conversations

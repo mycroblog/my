@@ -114,7 +114,8 @@ moderator has limited or suspended, and accounts that moved, have no feed.
 ## Lists
 
 "Lists" puts people you follow in a list, so that you read their posts apart from your home timeline. Only you see your
-lists, and nobody is told that you put them in one. You can add only the people you follow.
+lists, and nobody is told that you put them in one. You can add only the people you follow and
+yourself; your own posts show in the lists you add yourself to.
 
 ## Hiding what you do not want to read
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // A list's members as a feature (ADR-0013 §13–§15): the members, each with the Remove that takes it out, under the
-// field that finds an account the reader follows to add; an account added, refused at the server's limit of members,
+// field that finds the reader or an account they follow to add; an account added, refused at the server's limit of members,
 // and removed. That the list then reads the member's posts is the E2E tests' (web/e2e/specs/list-management.spec.ts).
 
 import { expect, test } from "bun:test";
@@ -40,8 +40,8 @@ const title = () => screen.getByRole("heading", { level: 2 }).textContent;
 
 /** Finds `q` among the accounts the reader follows: what was found, under the field. */
 async function find(user: Awaited<ReturnType<typeof shown>>["user"], q: string) {
-  await user.type(screen.getByRole("searchbox", { name: "Add an account you follow" }), q);
-  return within(await screen.findByRole("group", { name: "Add an account you follow" }));
+  await user.type(screen.getByRole("searchbox", { name: "Add yourself or an account you follow" }), q);
+  return within(await screen.findByRole("group", { name: "Add yourself or an account you follow" }));
 }
 
 test("the members stand under the field that adds, each with a Remove named by whom it takes out", async () => {
@@ -70,6 +70,18 @@ test("an account found among those the reader follows is added: the server has i
     if (members().length !== 3) throw new Error(`the list shows ${String(members().length)} members`);
   });
   expect(members()).toEqual(["ليلى Layla", "Hana 花", "Sam Rivera"]);
+  expect(title()).toMatch(/^Members\s*3 members$/);
+});
+
+test("the reader finds themselves and is added as any other account", async () => {
+  const { fake, user, id } = await shown();
+  const sent = fake.script("POST /lists/{id}/accounts/{account_id}");
+  const found = await find(user, "yuki");
+
+  await user.click(await found.findByRole("button", { name: "Add" }));
+
+  expect((await sent.arrived()).url.pathname).toEndWith(`/lists/${id}/accounts/${fake.accountId("yuki")}`);
+  expect(await found.findByText("Added")).not.toBeNull();
   expect(title()).toMatch(/^Members\s*3 members$/);
 });
 

@@ -106,6 +106,16 @@ test("on a server that suggests no one, the search before anything is written is
   expect(requests.filter((request) => request.startsWith("GET /accounts/relationships"))).toEqual([]);
 });
 
+test("the reader found among the people has no follow on their own row, the others keep theirs", async () => {
+  searching("i");
+
+  const buttonsOf = async (to: string) => (await rows("People")).find((row) => row.to === to)?.buttons;
+  await waitFor(async () => {
+    if ((await buttonsOf("/@mio")) !== 1) throw new Error("test: mio's row has no follow yet");
+  });
+  expect(await buttonsOf("/@yuki")).toBe(0);
+});
+
 test("on a server without a search engine, the search finds people and hashtags and offers nothing of posts", async () => {
   const { requests } = searching("sa");
 

@@ -150,10 +150,10 @@ func timelineListMembers(t *testing.T, e *timelineEnv) {
 	e.follow(t, alice, locked) // pending until locked accepts
 	friends, others := e.createList(t, alice, "friends"), e.createList(t, alice, "others")
 
-	// Only the accounts that alice actively follows, local or remote, can join: not one she does
-	// not follow, nor one whose follow is pending (a locked account, a remote one that has not
-	// accepted yet), nor herself.
-	for _, who := range []string{stranger, locked, carol, alice} {
+	// Only alice and the accounts that she actively follows, local or remote, can join: not one she
+	// does not follow, nor one whose follow is pending (a locked account, a remote one that has not
+	// accepted yet).
+	for _, who := range []string{stranger, locked, carol} {
 		if err := e.svc.AddListMember(ctx, alice, friends.ID, who); !errors.Is(err, timeline.ErrNotFollowed) {
 			t.Errorf("AddListMember(not actively followed) = %v, want ErrNotFollowed", err)
 		}
@@ -178,6 +178,18 @@ func timelineListMembers(t *testing.T, e *timelineEnv) {
 	if ls, err := e.svc.ListsWithMember(ctx, alice, bob); err != nil || !slices.Equal(listIDs(ls), []string{friends.ID, others.ID}) {
 		t.Errorf("ListsWithMember(bob) = %+v, %v; want both lists", ls, err)
 	}
+	// alice joins only the list she adds herself to, and leaves it when she takes herself out.
+	own := e.createList(t, alice, "own")
+	e.members(t, alice, own.ID)
+	e.addMember(t, alice, own.ID, alice)
+	e.members(t, alice, own.ID, alice)
+	if ls, err := e.svc.ListsWithMember(ctx, alice, alice); err != nil || !slices.Equal(listIDs(ls), []string{own.ID}) {
+		t.Errorf("ListsWithMember(alice) = %+v, %v; want her own list", ls, err)
+	}
+	if err := e.svc.RemoveListMember(ctx, alice, own.ID, alice); err != nil {
+		t.Fatalf("RemoveListMember(the owner): %v", err)
+	}
+	e.members(t, alice, own.ID)
 	// Pages of members, in the order of their IDs.
 	first, err := e.svc.ListMembers(ctx, alice, friends.ID, "", 1)
 	if err != nil || len(first) != 1 {
@@ -284,7 +296,7 @@ func timelineListTimeline(t *testing.T, e *timelineEnv) {
 	if err != nil {
 		t.Fatalf("ListTimeline: %v", err)
 	}
-	// The list never shows alice's own posts, but a member's boost of one is the member's entry.
+	// A list without alice shows none of her own posts, but a member's boost of one is the member's entry.
 	var boostOfOwn string
 	for _, en := range page.Entries {
 		if en.Kind == timeline.KindBoost && en.StatusID == own.ID {
@@ -351,7 +363,31 @@ func timelineListTimeline(t *testing.T, e *timelineEnv) {
 	}
 }
 
-// timelineListRebuild checks that a rebuild of the projections keeps the lists and their members
+// timelineListOfOwner checks a list that has its owner: its timeline lists the owner's own posts
+// of every visibility, replies, and boosts by the rules of home, the streams agree, and another
+// list of the owner lists none of them.
+func timelineListOfOwner(t *testing.T, e *timelineEnv) {
+	alice, bob, stranger := e.account(true), e.account(true), e.account(true)
+	e.follow(t, alice, bob)
+	with, without := e.createList(t, alice, "with me"), e.createList(t, alice, "without me")
+	e.addMember(t, alice, with.ID, alice)
+	e.addMember(t, alice, with.ID, bob)
+	e.addMember(t, alice, without.ID, bob)
+
+	bobs, strangers := e.public(t, bob), e.public(t, stranger)
+	want := []string{bobs.ID}
+	for _, v := range []content.Visibility{content.VisibilityPublic, content.VisibilityLocal, content.VisibilityUnlisted, content.VisibilityPrivate} {
+		want = append(want, e.post(t, alice, v, postOpts{}).ID)
+	}
+	want = append(want,
+		e.post(t, alice, content.VisibilityDirect, postOpts{mentions: []string{stranger}}).ID,
+		e.boost(t, alice, strangers).ID)
+	e.listTimeline(t, alice, with.ID, want...)
+	e.listTimeline(t, alice, without.ID, bobs.ID)
+	e.streamsAgree(t, "a list with its owner", alice, []string{with.ID, without.ID}, append(want, strangers.ID))
+}
+
+// timelineListRebuild checks that a rebuild of the projections keeps the lists, their owners in them, and the members
 // whose follows stay, and takes out a member whose follow the events no longer hold.
 func timelineListRebuild(t *testing.T, e *timelineEnv) {
 	ctx := t.Context()
@@ -361,6 +397,7 @@ func timelineListRebuild(t *testing.T, e *timelineEnv) {
 	l := e.createList(t, alice, "friends")
 	e.addMember(t, alice, l.ID, bob)
 	e.addMember(t, alice, l.ID, carol)
+	e.addMember(t, alice, l.ID, alice)
 	// A member row without a follow, as a projection that drifted would leave.
 	err := e.h.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 		_, err := e.h.Timeline.InsertListMember(ctx, tx, apptimeline.ListMember{
@@ -375,9 +412,9 @@ func timelineListRebuild(t *testing.T, e *timelineEnv) {
 		apptimeline.ContentSource(e.h.Statuses, e.h.Interactions), apptimeline.GraphSource(e.h.Graph)); err != nil {
 		t.Fatalf("RebuildProjections: %v", err)
 	}
-	e.members(t, alice, l.ID, bob, carol)
+	e.members(t, alice, l.ID, alice, bob, carol)
 	all, err := e.h.Timeline.AllListMembers(ctx)
-	if err != nil || len(all) != 2 {
-		t.Errorf("AllListMembers = %+v, %v; want bob and carol", all, err)
+	if err != nil || len(all) != 3 {
+		t.Errorf("AllListMembers = %+v, %v; want alice, bob, and carol", all, err)
 	}
 }

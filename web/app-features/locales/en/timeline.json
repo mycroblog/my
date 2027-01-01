@@ -236,8 +236,8 @@
     "description": "The button of the confirmation that deletes the list."
   },
   "timeline.list_add": {
-    "defaultMessage": "Add an account you follow",
-    "description": "The label of the field on a list's members that finds an account the reader follows by its name or handle."
+    "defaultMessage": "Add yourself or an account you follow",
+    "description": "The label of the field on a list's members that finds the reader themselves or an account the reader follows, by its name or handle."
   },
   "timeline.list_add_button": {
     "defaultMessage": "Add",

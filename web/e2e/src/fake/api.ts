@@ -3404,7 +3404,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     "GET /timelines/local": ({ query }) => publicTimeline("local", query),
     "GET /timelines/federated": ({ query }) => publicTimeline("federated", query),
     "GET /timelines/list/{id}": ({ params, query }) => {
-      // The home timeline's entries by the list's members, never the reader's own (ADR-0013 §13).
+      // The home timeline's entries by the list's members, the reader's own when they are one (ADR-0013 §13).
       const found = lists.find((l) => l.id === params.id);
       if (found === undefined) return notFound();
       return statusPage(
@@ -3518,7 +3518,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       const username = usernameOf.get(params.account_id);
       if (found === undefined || username === undefined) return notFound();
       if (found.members.includes(username)) return { status: 204 };
-      if (!follows_(viewer, username))
+      if (username !== viewer && !follows_(viewer, username))
         return problem(422, "You can add only accounts you follow", { type: "/api/v1/problems/not-followed" });
       if (found.members.length >= memberLimit)
         return problem(422, "The list has as many members as it may", {

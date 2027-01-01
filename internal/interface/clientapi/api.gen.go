@@ -14675,7 +14675,7 @@ type LinkedIdentityList struct {
 	Providers []LinkableLoginProvider `json:"providers"`
 }
 
-// List A list of accounts that the user follows, which only the user sees. Its timeline shows the
+// List A list of accounts that the user follows, and the user if added, which only the user sees. Its timeline shows the
 // posts and boosts of its members.
 type List struct {
 	// CreatedAt When the user created the list.
@@ -16715,8 +16715,8 @@ type PreviewDomainBlockImportRequest struct {
 //     Delete one first.
 //   - `/api/v1/problems/too-many-list-members` (422): the list already has the most members
 //     allowed. Remove one first.
-//   - `/api/v1/problems/not-followed` (422): only an account that the user follows (whose
-//     follow request was accepted) can be added to a list.
+//   - `/api/v1/problems/not-followed` (422): only the user and an account that the user
+//     follows (whose follow request was accepted) can be added to a list.
 //   - `/api/v1/problems/follows-hidden` (403): the account's `follows_visibility` keeps its
 //     follows and followers lists from the viewer (`/accounts/{id}/following`,
 //     `/accounts/{id}/followers`). Its counts stay on the account.
