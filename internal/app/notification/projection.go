@@ -66,6 +66,8 @@ type ProjectorDeps struct {
 	Ages     AccountAges
 	Mentions PrivateMentions
 	IDs      kernel.IDGenerator
+	// Clock tells how old a fetched post is.
+	Clock kernel.Clock
 	// Push enqueues the Web Push messages of the new notifications; nil pushes none.
 	Push *Pusher
 	// Email enqueues the emails of the new notifications whose recipients get them by email;
@@ -83,7 +85,8 @@ type ProjectorDeps struct {
 //   - graph.follow_requested: follow_request, to the followee.
 //   - graph.follow_accepted: follow_accepted, to the follower.
 //   - content.status_created and content.status_revised: mention, to each account the revision
-//     mentions; an edit notifies only the accounts it newly mentions.
+//     mentions; an edit notifies only the accounts it newly mentions. A post that was fetched, and
+//     not delivered, notifies only within fetchedMentionFor of its publication (ADR-0006 §11).
 //   - content.boosted: boost, to the status's author.
 //   - content.favourited: favourite, to the status's author.
 //   - content.reacted: reaction, to the status's author, with the reaction's emoji. Its dedupe
@@ -227,14 +230,14 @@ func RegisterProjectors(r *uow.Projectors, d ProjectorDeps) {
 	// A reply held out of its thread mentions no one (ADR-0155 §6).
 	r.Register(appcontent.EventStatusCreated, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		ev := e.(appcontent.StatusCreated)
-		if ev.HeldReply {
+		if ev.HeldReply || p.pastFetched(ev.Status, ev.Revision) {
 			return nil
 		}
 		return p.mentions(ctx, tx, ev.Status.ID, ev.Status.AuthorAccountID, ev.Revision.MentionedAccountIDs, ev.Revision.RevisedAt)
 	})
 	r.Register(appcontent.EventStatusRevised, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		ev := e.(appcontent.StatusRevised)
-		if ev.HeldReply {
+		if ev.HeldReply || p.pastFetched(ev.Status, ev.Revision) {
 			return nil
 		}
 		return p.mentions(ctx, tx, ev.Status.ID, ev.Status.AuthorAccountID, ev.Revision.MentionedAccountIDs, ev.Revision.RevisedAt)
@@ -518,6 +521,17 @@ func blockExclusions(blocker, blocked string) []notification.Exclusion {
 
 type projector struct {
 	d ProjectorDeps
+}
+
+// fetchedMentionFor is how long after its publication a fetched post still notifies the accounts it
+// mentions. The activity that delivers it may come after the fetch, and then finds it stored and
+// notifies nobody.
+const fetchedMentionFor = time.Hour
+
+// pastFetched reports whether the revision rev of st came from a fetch, such as of a profile or a
+// thread, too long after the post's publication for its mentions to be news.
+func (p *projector) pastFetched(st appcontent.Status, rev appcontent.Revision) bool {
+	return appcontent.Fetched(st, rev) && p.d.Clock.Now().Sub(st.PublishedAt) > fetchedMentionFor
 }
 
 func (p *projector) mentions(ctx context.Context, tx uow.Tx, statusID, authorID string, mentioned []string, at time.Time) error {

@@ -49,7 +49,7 @@ type NotificationFactory func(t *testing.T, opts uow.Options) NotificationHarnes
 // NotificationContract checks the repository's methods on every adapter. The flows are driven by
 // the real follow, posting,
 // and interaction use cases: follow, follow request, and follow acceptance notifications;
-// mentions, also those an edit adds; boosts and favourites; never notifying an account of its
+// mentions, also those an edit adds, but not those of a past post that was fetched; boosts and favourites; never notifying an account of its
 // own actions or a remote recipient; the first resolution of a local reporter's report only;
 // projecting an event again, also concurrently, without
 // duplicates; hiding notifications across blocks and from accounts muted with
@@ -76,6 +76,7 @@ func NotificationFlows(t *testing.T, newHarness NotificationFactory) {
 	}{
 		{"NotifiesFollows", notificationFollows},
 		{"NotifiesMentions", notificationMentions},
+		{"LeavesOutMentionsOfPastFetchedPosts", notificationFetchedMentions},
 		{"NotifiesBoostsAndFavouritesOnce", notificationInteractions},
 		{"NotifiesLocalRecipientsOnly", notificationLocalOnly},
 		{"NotifiesAResolvedReportOnce", notificationReportResolved},
@@ -168,7 +169,7 @@ func newNotificationEnv(t *testing.T, newHarness NotificationFactory) *notificat
 	})
 	deps := appnotification.ProjectorDeps{
 		Repository: nh.Notifications, Accounts: ae.Accounts, Relationships: e.graph, Reach: e.reach, Conversations: e.content,
-		IDs: ae.IDs, Email: &appnotification.EmailScheduler{Outbox: e.outbox, Clock: ae.Clock}, PostJobs: e.postJobs,
+		IDs: ae.IDs, Clock: ae.Clock, Email: &appnotification.EmailScheduler{Outbox: e.outbox, Clock: ae.Clock}, PostJobs: e.postJobs,
 		Ages: ae.Accounts, Mentions: e.content,
 	}
 	e.deps = deps
@@ -368,6 +369,49 @@ func notificationMentions(t *testing.T, e *notificationEnv) {
 	checkSummaries(t, e, bob, mention(alice))
 	checkSummaries(t, e, dave, mention(alice))
 	checkSummaries(t, e, carol, mention(alice))
+}
+
+// notificationFetchedMentions checks that a remote post that was fetched, or an edit of it that was,
+// notifies its mentions only within an hour of the post's publication, and that a delivered post and
+// a local one always do.
+func notificationFetchedMentions(t *testing.T, e *notificationEnv) {
+	alice, bob := e.user(t, "alice"), e.user(t, "bob")
+	var want []summary
+	for _, tc := range []struct {
+		name    string
+		local   bool
+		revised bool
+		// activity is the activity that delivered the revision, "" for a fetched one.
+		activity string
+		age      time.Duration
+		want     bool
+	}{
+		{name: "fetched past the hour", age: time.Hour + time.Second},
+		{name: "fetched edit of a past post", revised: true, age: 24 * time.Hour},
+		{name: "fetched within the hour", age: time.Hour, want: true},
+		{name: "delivered late", activity: "https://remote.example/creates/1", age: 24 * time.Hour, want: true},
+		{name: "delivered edit of a past post", revised: true, activity: "https://remote.example/updates/1", age: 24 * time.Hour, want: true},
+		{name: "local", local: true, age: 24 * time.Hour, want: true},
+	} {
+		e.Clock.Advance(time.Second)
+		p := e.post(t, alice, "hello")
+		now := e.Clock.Now()
+		st, rev := p.Status, appcontent.Revision{StatusID: p.Status.ID, MentionedAccountIDs: []string{bob}, RevisedAt: now}
+		st.PublishedAt = now.Add(-tc.age)
+		if st.IsLocal = tc.local; !tc.local {
+			rev.Remote = &content.RemoteRevisionSource{ActivityURI: tc.activity}
+		}
+		if tc.revised {
+			e.project(t, appcontent.StatusRevised{Status: st, Revision: rev})
+		} else {
+			e.project(t, appcontent.StatusCreated{Status: st, Revision: rev})
+		}
+		if tc.want {
+			want = append([]summary{{Type: notification.TypeMention, Source: alice, StatusID: st.ID}}, want...)
+		}
+		t.Log(tc.name)
+		checkSummaries(t, e, bob, want...)
+	}
 }
 
 func notificationInteractions(t *testing.T, e *notificationEnv) {
