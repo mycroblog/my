@@ -135,7 +135,7 @@ CREATE TABLE feed_domain_restrictions (
 -- list_members, and only the owner reads them.
 -- ---------------------------------------------------------------------------------------------
 
--- Resource: a list of the accounts that its owner follows, which only the owner sees.
+-- Resource: a list of accounts that its owner follows, or the owner, which only the owner sees.
 CREATE TABLE lists (
   id TEXT NOT NULL PRIMARY KEY,
   owner_account_id TEXT NOT NULL,
@@ -149,8 +149,8 @@ CREATE TABLE list_names (
   name TEXT NOT NULL
 ) STRICT;
 
--- Current value: the members of a list, each an account that the owner actively follows
--- (feed_follow_edges). owner_account_id copies the list's immutable owner, so that the end of a
+-- Current value: the members of a list, each the owner or an account that the owner actively
+-- follows (feed_follow_edges). owner_account_id copies the list's immutable owner, so that the end of a
 -- follow removes its followee from every list of the follower in one statement.
 CREATE TABLE list_members (
   list_id TEXT NOT NULL,

@@ -42,7 +42,7 @@ func decodeJSON[T any](t *testing.T, res *http.Response) T {
 }
 
 // TestListsAPI drives the lists on the real database: creating and renaming one, adding only
-// the accounts the owner follows, the list timeline, the limit of lists, and that another user
+// the owner and the accounts the owner follows, the list timeline, the limit of lists, and that another user
 // gets a 404 for the list, its members, and its timeline.
 func TestListsAPI(t *testing.T) {
 	t.Parallel()
@@ -67,11 +67,16 @@ func TestListsAPI(t *testing.T) {
 		t.Errorf("POST /lists with a blank name = %d, want 422", res.StatusCode)
 	}
 
-	// Only the accounts that alice follows join.
+	// Only alice and the accounts that she follows join.
 	member := "/lists/" + list.Id + "/accounts/"
 	res = e.listCall(t, alice, http.MethodPost, member+carol.accountID, "")
 	if p := decodeJSON[clientapi.Problem](t, res); res.StatusCode != http.StatusUnprocessableEntity || p.Type != clientapi.ProblemTypeNotFollowed {
 		t.Errorf("adding an account alice does not follow = %d %+v, want 422 not-followed", res.StatusCode, p)
+	}
+	for _, method := range []string{http.MethodPost, http.MethodDelete} {
+		if res := e.listCall(t, alice, method, member+alice.accountID, ""); res.StatusCode != http.StatusNoContent {
+			t.Errorf("%s of the owner = %d, want 204", method, res.StatusCode)
+		}
 	}
 	if res := e.listCall(t, alice, http.MethodPost, member+bob.accountID, ""); res.StatusCode != http.StatusNoContent {
 		t.Fatalf("adding bob = %d, want 204", res.StatusCode)

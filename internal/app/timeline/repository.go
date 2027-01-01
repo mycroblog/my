@@ -356,8 +356,8 @@ type Repository interface {
 	// DeleteListMembersOfFollows is DeleteListMembersOfFollow of the pairs (followerIDs[i],
 	// followeeIDs[i]).
 	DeleteListMembersOfFollows(ctx context.Context, tx uow.Tx, followerIDs, followeeIDs []string) error
-	// DeleteListMembersWithoutFollow takes out of every list each member that its owner does not
-	// actively follow (feed_follow_edges), for a rebuild.
+	// DeleteListMembersWithoutFollow takes out of every list each member but its owner that the owner
+	// does not actively follow (feed_follow_edges), for a rebuild.
 	DeleteListMembersWithoutFollow(ctx context.Context, tx uow.Tx) error
 	// List returns the list id.
 	List(ctx context.Context, id string) (List, error)

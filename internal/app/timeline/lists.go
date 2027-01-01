@@ -16,7 +16,7 @@ import (
 	"github.com/mycroblog/my/internal/domain/timeline"
 )
 
-// Lists (ADR-0013): an account groups the accounts it actively follows into
+// Lists (ADR-0013): an account groups the accounts it actively follows, and itself, into
 // lists that only it sees, and reads a timeline of each. The timeline module owns them: the
 // owner's commands write lists, list_names, and list_members, the projector of
 // graph.follow_terminated takes an ended follow's followee out of every list of the follower, and
@@ -32,7 +32,8 @@ type List struct {
 	MembersCount   int
 }
 
-// ListMember is a member of a list (list_members): an account that the owner actively follows.
+// ListMember is a member of a list (list_members): the owner or an account that the owner
+// actively follows.
 type ListMember struct {
 	ListID          string
 	MemberAccountID string
@@ -167,19 +168,21 @@ func (s *Service) ListsWithMember(ctx context.Context, owner, member string) ([]
 
 // AddListMember adds member to the list id of owner; adding a member again changes nothing. It
 // fails with ErrNotFound for a list that owner does not own, timeline.ErrNotFollowed for an
-// account that owner does not actively follow (a pending follow request is not enough), and
+// account other than owner that owner does not actively follow (a pending follow request is not enough), and
 // timeline.ErrTooManyListMembers when the list has timeline.MaxListMembers members.
 func (s *Service) AddListMember(ctx context.Context, owner, id, member string) error {
 	return s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 		if _, err := s.owned(ctx, tx, owner, id); err != nil {
 			return err
 		}
-		following, err := s.d.Repository.Following(ctx, tx, owner, member)
-		if err != nil {
-			return err
-		}
-		if !following {
-			return timeline.ErrNotFollowed
+		if member != owner {
+			following, err := s.d.Repository.Following(ctx, tx, owner, member)
+			if err != nil {
+				return err
+			}
+			if !following {
+				return timeline.ErrNotFollowed
+			}
 		}
 		inserted, err := s.d.Repository.InsertListMember(ctx, tx, ListMember{
 			ListID: id, MemberAccountID: member, OwnerAccountID: owner, AddedAt: kernel.Normalize(s.d.Clock.Now()),
@@ -219,8 +222,8 @@ func (s *Service) ListMembers(ctx context.Context, owner, id, after string, limi
 }
 
 // ListTimeline returns the timeline of the list id of a logged-in viewer (ADR-0013 §13): the rules
-// of Home with the authors (posters and boosters) limited to the members of the list, so never the
-// viewer's own posts. It reads in the widening windows of Home. It fails with ErrNotFound for a
+// of Home with the authors (posters and boosters) limited to the members of the list, so the
+// viewer's own posts only when the viewer is one. It reads in the widening windows of Home. It fails with ErrNotFound for a
 // list that the viewer does not own.
 func (s *Service) ListTimeline(ctx context.Context, viewer appcontent.Viewer, id string, q Query) (Page, error) {
 	if !loggedIn(viewer) {
@@ -262,7 +265,7 @@ func (s *Service) EntryLists(ctx context.Context, viewer appcontent.Viewer, e En
 	if !loggedIn(viewer) {
 		return nil, ErrLoginRequired
 	}
-	if e.AuthorAccountID == viewer.AccountID || len(e.FollowedTagIDs) > 0 {
+	if len(e.FollowedTagIDs) > 0 {
 		return nil, nil
 	}
 	return s.d.Repository.ListIDsWithMember(ctx, viewer.AccountID, e.AuthorAccountID)

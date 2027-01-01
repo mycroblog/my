@@ -31,8 +31,8 @@ var (
 	ErrTooManyLists = errors.New("timeline: too many lists")
 	// ErrTooManyListMembers reports a member beyond MaxListMembers.
 	ErrTooManyListMembers = errors.New("timeline: too many list members")
-	// ErrNotFollowed reports a member that the owner does not actively follow: only accounts
-	// whose follow the owner has and they accepted can join the owner's lists (ADR-0013 §11).
+	// ErrNotFollowed reports a member that the owner does not actively follow: only the
+	// owner and accounts whose follow the owner has and they accepted can join the owner's lists (ADR-0013 §11).
 	ErrNotFollowed = errors.New("timeline: the owner does not follow the account")
 )
 

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The reader's lists (FR-211, ADR-0013 §10–§15): the lists they made, oldest first, and one of them; a list's members,
-// a page at a time; the lists that hold an account; and the accounts the reader follows that a search finds, which
-// alone may be members (§11). The writes make, rename and delete a list and put an account in it or take it out; each
+// a page at a time; the lists that hold an account; and the accounts a search finds that may be members (§11):
+// those the reader follows, and the reader. The writes make, rename and delete a list and put an account in it or take it out; each
 // changes the cache at once (a list's name, its count, its members, the lists of the account), and the server's
 // refusal at its limits (§14: 50 lists, 1,000 members) is told apart from other failures.
 import { ProblemError, type components } from "@mycroblog/mykit";
 import { useQuery } from "@tanstack/react-query";
-import { relationshipQuery, type Account } from "./accounts";
+import { relationshipQuery, viewerQuery, type Account } from "./accounts";
 import type { AppData } from "./app-data";
 import { pagedQuery, usePagedList, type PagedList, type Pages } from "./paged";
 import { useAppData } from "./provider";
@@ -78,13 +78,16 @@ export function useAccountLists(id: string, enabled: boolean): ReadonlySet<strin
   return query.data === undefined ? undefined : new Set(query.data.items.map((l) => l.id));
 }
 
-/** How many accounts a search for a list's members finds at most, before those the reader does not follow go. */
+/** How many accounts a search for a list's members finds at most, before those that may not be members go. */
 const findLimit = 20;
 
-/** The accounts the reader follows among those a search for `q` finds, best match first. */
-export function followedSearchQuery(data: AppData, q: string) {
+/**
+ * The accounts that may be a list's members among those a search for `q` finds, best match first: those the reader
+ * follows, and the reader.
+ */
+export function memberSearchQuery(data: AppData, q: string) {
   return {
-    queryKey: ["app-data", "followed-search", q] as const,
+    queryKey: ["app-data", "member-search", q] as const,
     queryFn: async ({ signal }: { signal: AbortSignal }): Promise<readonly Account[]> => {
       const { data: found } = await data.api.GET("/accounts/search", {
         params: { query: { q, limit: findLimit } },
@@ -98,20 +101,21 @@ export function followedSearchQuery(data: AppData, q: string) {
       });
       for (const r of relations?.items ?? [])
         data.queryClient.setQueryData(relationshipQuery(data, r.id).queryKey, { items: [r] });
-      const followed = new Set((relations?.items ?? []).filter((r) => r.following).map((r) => r.id));
-      return accounts.filter((a) => followed.has(a.id));
+      const viewer = await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity });
+      const members = new Set((relations?.items ?? []).filter((r) => r.following).map((r) => r.id)).add(viewer.id);
+      return accounts.filter((a) => members.has(a.id));
     },
     staleTime: 60_000,
     retry: false,
   };
 }
 
-/** What a search of the accounts the reader follows answered: undefined until it did (or unasked), and whether it failed. */
-export type FollowedSearch = { readonly items: readonly Account[] | undefined; readonly failed: boolean };
+/** What a search of the accounts that may be members answered: undefined until it did (or unasked), and whether it failed. */
+export type MemberSearch = { readonly items: readonly Account[] | undefined; readonly failed: boolean };
 
-/** The accounts the reader follows that `q` finds; nothing is asked for an empty `q`. */
-export function useFollowedSearch(q: string): FollowedSearch {
-  const query = useQuery({ ...followedSearchQuery(useAppData(), q), enabled: q.trim() !== "" });
+/** The accounts that may be a list's members that `q` finds; nothing is asked for an empty `q`. */
+export function useMemberSearch(q: string): MemberSearch {
+  const query = useQuery({ ...memberSearchQuery(useAppData(), q), enabled: q.trim() !== "" });
   return { items: q.trim() === "" ? undefined : query.data, failed: query.isError };
 }
 

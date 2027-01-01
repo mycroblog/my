@@ -91,6 +91,7 @@ func TimelineFlows(t *testing.T, newHarness TimelineFactory) {
 		{"ListMembersAreActiveFollows", timelineListMembers},
 		{"ListLimits", timelineListLimits},
 		{"ListTimeline", timelineListTimeline},
+		{"ListOfItsOwner", timelineListOfOwner},
 		{"RebuildKeepsListsOfFollows", timelineListRebuild},
 		{"ConversationsOfSentAndReceivedDirectPosts", conversationsList},
 		{"ConversationsPageByLastEntry", conversationsPaging},

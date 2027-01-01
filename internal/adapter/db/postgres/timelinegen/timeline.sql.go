@@ -363,13 +363,13 @@ func (q *Queries) DeleteListMembersOfList(ctx context.Context, listID string) er
 }
 
 const deleteListMembersWithoutFollow = `-- name: DeleteListMembersWithoutFollow :exec
-DELETE FROM list_members WHERE NOT EXISTS (
+DELETE FROM list_members WHERE member_account_id <> owner_account_id AND NOT EXISTS (
   SELECT 1 FROM feed_follow_edges f
   WHERE f.follower_account_id = list_members.owner_account_id AND f.followee_account_id = list_members.member_account_id)
 `
 
 // DeleteListMembersWithoutFollow takes out of the lists every member whose owner no longer
-// actively follows it, after a rebuild of feed_follow_edges.
+// actively follows it, but the owner, after a rebuild of feed_follow_edges.
 func (q *Queries) DeleteListMembersWithoutFollow(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, deleteListMembersWithoutFollow)
 	return err
@@ -1525,17 +1525,18 @@ FROM feed_entries e
 WHERE e.author_account_id IN (
     SELECT m.member_account_id FROM list_members m
     JOIN feed_follow_edges f ON f.follower_account_id = m.owner_account_id AND f.followee_account_id = m.member_account_id
-    WHERE m.list_id = $1 AND m.owner_account_id = $2)
-  AND e.author_account_id <> $2
+    WHERE m.list_id = $1 AND m.owner_account_id = $2
+    UNION ALL SELECT m.member_account_id FROM list_members m
+    WHERE m.list_id = $1 AND m.owner_account_id = $2 AND m.member_account_id = $2)
   AND ($3::uuid IS NULL OR e.id < $3::uuid)
   AND e.id >= COALESCE($4::uuid, '00000000-0000-0000-0000-000000000000')
-  AND (e.kind = 'post' OR EXISTS (
+  AND (e.kind = 'post' OR e.author_account_id = $2 OR EXISTS (
     SELECT 1 FROM feed_follow_edges f
     WHERE f.follower_account_id = $2 AND f.followee_account_id = e.author_account_id AND f.show_boosts))
   AND (NOT e.is_reply OR e.in_reply_to_account_id IN ($2, e.author_account_id) OR EXISTS (
     SELECT 1 FROM feed_follow_edges f
     WHERE f.follower_account_id = $2 AND f.followee_account_id = e.in_reply_to_account_id))
-  AND (e.visibility <> 'direct' OR EXISTS (
+  AND (e.visibility <> 'direct' OR e.author_account_id = $2 OR EXISTS (
     SELECT 1 FROM feed_direct_recipients d WHERE d.recipient_account_id = $2 AND d.entry_id = e.id))
   AND NOT EXISTS (
     SELECT 1 FROM feed_exclusions x
@@ -1555,7 +1556,7 @@ WHERE e.author_account_id IN (
         OR right(e.original_author_domain, length(dr.domain) + 1) = '.' || dr.domain))
   AND NOT EXISTS (
     SELECT 1 FROM feed_domain_mutes dm
-    WHERE dm.viewer_account_id = $2 AND e.kind = 'boost'
+    WHERE dm.viewer_account_id = $2 AND e.kind = 'boost' AND e.author_account_id <> $2
       AND (dm.domain = e.original_author_domain OR right(e.original_author_domain, length(dm.domain) + 1) = '.' || dm.domain))
   AND ($6::boolean OR e.language = 'und'
     OR split_part(e.language, '-', 1) || '-' || split_part(e.language, '-', 2) = ANY($7::text[])
@@ -1580,7 +1581,7 @@ type ListListEntriesParams struct {
 }
 
 // ListListEntries is the timeline of a list: ListHomeEntries with the authors (posters and
-// boosters) limited to the members of the list, which never include the viewer, and the replies
+// boosters) limited to the members of the list, the viewer only when they are one, and the replies
 // limited as ListHomeEntries limits them.
 func (q *Queries) ListListEntries(ctx context.Context, arg ListListEntriesParams) ([]FeedEntry, error) {
 	rows, err := q.db.Query(ctx, listListEntries,
