@@ -182,6 +182,7 @@ func (m *misskeyAPI) relationship(ctx context.Context, id string) (relationship,
 		IsFollowing                    bool `json:"isFollowing"`
 		IsFollowed                     bool `json:"isFollowed"`
 		HasPendingFollowRequestFromYou bool `json:"hasPendingFollowRequestFromYou"`
+		IsBlocked                      bool `json:"isBlocked"`
 	}
 	if err := m.call(ctx, "users/relation", map[string]any{"userId": []string{id}}, &rs); err != nil {
 		return relationship{}, err
@@ -190,7 +191,7 @@ func (m *misskeyAPI) relationship(ctx context.Context, id string) (relationship,
 		return relationship{}, fmt.Errorf("%d relationships with %s", len(rs), id)
 	}
 	r := rs[0]
-	return relationship{ID: id, Following: r.IsFollowing, Requested: r.HasPendingFollowRequestFromYou, FollowedBy: r.IsFollowed}, nil
+	return relationship{ID: id, Following: r.IsFollowing, Requested: r.HasPendingFollowRequestFromYou, FollowedBy: r.IsFollowed, BlockedBy: r.IsBlocked}, nil
 }
 
 func (m *misskeyAPI) setLocked(ctx context.Context, locked bool) error {
