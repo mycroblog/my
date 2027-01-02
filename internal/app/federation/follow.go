@@ -288,8 +288,8 @@ func (f *FanOut) followSubject(ctx context.Context, s subject) (subject, error) 
 	return s, nil
 }
 
-// counterpartTargets returns the inbox of the other account of a follow: its own inbox, which
-// every implementation accepts follow activities at, or its shared inbox without one.
+// counterpartTargets returns the inbox of the other account of a follow: its shared inbox, or its
+// own inbox without one. misskey.io answers 202 to follow activities at the own inbox and drops them.
 func (f *FanOut) counterpartTargets(ctx context.Context, s subject) ([]target, error) {
 	inbox, err := f.d.Accounts.RemoteInbox(ctx, s.counterpart)
 	if errors.Is(err, appaccount.ErrNotFound) {
@@ -298,11 +298,7 @@ func (f *FanOut) counterpartTargets(ctx context.Context, s subject) ([]target, e
 	if err != nil {
 		return nil, err
 	}
-	iri := federation.IRI(inbox.InboxURL)
-	if iri == "" {
-		iri = federation.IRI(inbox.SharedInboxURL)
-	}
-	if t, ok := targetOf(iri); ok {
+	if t, ok := targetOf(federation.InboxFor(federation.IRI(inbox.InboxURL), federation.IRI(inbox.SharedInboxURL))); ok {
 		return []target{t}, nil
 	}
 	return nil, nil

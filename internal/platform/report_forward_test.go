@@ -117,8 +117,8 @@ func TestReportForwarding(t *testing.T) {
 	}
 	file(bobID, true, statusID)
 	posts := network.taken()
-	if len(posts) != 1 || posts[0].url != bob+"/inbox" {
-		t.Fatalf("POSTs = %+v, want one to bob's own inbox", posts)
+	if len(posts) != 1 || posts[0].url != "https://remote.example/inbox" {
+		t.Fatalf("POSTs = %+v, want one to the shared inbox", posts)
 	}
 	var flag map[string]any
 	if err := json.Unmarshal(posts[0].body, &flag); err != nil {
@@ -166,8 +166,8 @@ func TestReportForwarding(t *testing.T) {
 		}
 	}
 	posts = network.taken()
-	if len(posts) != 1 || posts[0].url != bob+"/inbox" {
-		t.Fatalf("POSTs after the forward = %+v, want one to bob's own inbox", posts)
+	if len(posts) != 1 || posts[0].url != "https://remote.example/inbox" {
+		t.Fatalf("POSTs after the forward = %+v, want one to the shared inbox", posts)
 	}
 	flag = nil
 	if err := json.Unmarshal(posts[0].body, &flag); err != nil {

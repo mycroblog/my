@@ -113,8 +113,8 @@ func (f *FanOut) blockSubject(ctx context.Context, s subject) (subject, error) {
 	return s, nil
 }
 
-// blockedInbox returns the inbox of the blocked account: its own inbox, which a server reads the
-// block from as Mastodon delivers it, not its shared inbox.
+// blockedInbox returns the inbox of the blocked account: its shared inbox, or its own inbox
+// without one, as counterpartTargets does for a follow.
 func (f *FanOut) blockedInbox(ctx context.Context, s subject) ([]target, error) {
 	inbox, err := f.d.Accounts.RemoteInbox(ctx, s.block.BlockedAccountID)
 	if errors.Is(err, appaccount.ErrNotFound) {
@@ -123,7 +123,7 @@ func (f *FanOut) blockedInbox(ctx context.Context, s subject) ([]target, error) 
 	if err != nil {
 		return nil, err
 	}
-	t, ok := targetOf(federation.InboxFor(federation.IRI(inbox.InboxURL), ""))
+	t, ok := targetOf(federation.InboxFor(federation.IRI(inbox.InboxURL), federation.IRI(inbox.SharedInboxURL)))
 	if !ok {
 		return nil, nil
 	}

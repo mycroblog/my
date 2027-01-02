@@ -15,7 +15,7 @@ import (
 )
 
 // The forwarding of reports to the server of the reported account (FR-709,
-// ADR-0058): a Flag of the instance actor, delivered to the reported account's own inbox.
+// ADR-0058): a Flag of the instance actor, delivered to the inbox of the reported account's server.
 
 // ReportReader reads the reports that Flags forward; *appmoderation.Service implements it.
 type ReportReader interface {
@@ -109,7 +109,8 @@ func (f *FanOut) reportSubject(ctx context.Context, s subject) (subject, error) 
 	return s, nil
 }
 
-// reportedInbox returns the own inbox of the reported account, as Mastodon forwards reports.
+// reportedInbox returns the inbox of the reported account: its shared inbox, or its own inbox
+// without one.
 func (f *FanOut) reportedInbox(ctx context.Context, s subject) ([]target, error) {
 	inbox, err := f.d.Accounts.RemoteInbox(ctx, s.report.TargetAccountID)
 	if errors.Is(err, appaccount.ErrNotFound) {
@@ -118,7 +119,7 @@ func (f *FanOut) reportedInbox(ctx context.Context, s subject) ([]target, error)
 	if err != nil {
 		return nil, err
 	}
-	t, ok := targetOf(federation.InboxFor(federation.IRI(inbox.InboxURL), ""))
+	t, ok := targetOf(federation.InboxFor(federation.IRI(inbox.InboxURL), federation.IRI(inbox.SharedInboxURL)))
 	if !ok {
 		return nil, nil
 	}

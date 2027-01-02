@@ -481,6 +481,7 @@ type relationship struct {
 	Following  bool   `json:"following"`
 	Requested  bool   `json:"requested"`
 	FollowedBy bool   `json:"followed_by"`
+	BlockedBy  bool   `json:"blocked_by"`
 }
 
 // status is the part of a status that the scenarios read (both APIs; the boost count is
@@ -611,6 +612,14 @@ func (l *localClient) relationship(ctx context.Context, id string) (relationship
 
 func (l *localClient) unfollow(ctx context.Context, id string) error {
 	return l.api(ctx, http.MethodDelete, "/accounts/"+url.PathEscape(id)+"/follow", nil, nil)
+}
+
+func (l *localClient) block(ctx context.Context, id string) error {
+	return l.api(ctx, http.MethodPost, "/accounts/"+url.PathEscape(id)+"/block", nil, nil)
+}
+
+func (l *localClient) unblock(ctx context.Context, id string) error {
+	return l.api(ctx, http.MethodDelete, "/accounts/"+url.PathEscape(id)+"/block", nil, nil)
 }
 
 // setLocked turns the approval of follow requests on or off (update_credentials).

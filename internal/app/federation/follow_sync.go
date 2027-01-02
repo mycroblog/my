@@ -390,11 +390,15 @@ func (s *FollowSync) undo(ctx context.Context, actor appaccount.Actor, uris []st
 		return nil
 	}
 	inbox, err := s.d.Accounts.RemoteInbox(ctx, actor.Account.ID)
-	if errors.Is(err, appaccount.ErrNotFound) || err == nil && inbox.InboxURL == "" {
+	if errors.Is(err, appaccount.ErrNotFound) {
 		return nil
 	}
 	if err != nil {
 		return err
+	}
+	target := federation.InboxFor(federation.IRI(inbox.InboxURL), federation.IRI(inbox.SharedInboxURL))
+	if target == "" {
+		return nil
 	}
 	sent := 0
 	for len(uris) > 0 && sent < FollowSyncMaxUndos {
@@ -411,7 +415,7 @@ func (s *FollowSync) undo(ctx context.Context, actor appaccount.Actor, uris []st
 			if !follower.Account.IsLocal() || follower.IsInstanceActor() || follower.Deleted() {
 				continue
 			}
-			if err := s.sendUndo(ctx, follower, actor, inbox.InboxURL); err != nil {
+			if err := s.sendUndo(ctx, follower, actor, string(target)); err != nil {
 				return err
 			}
 			s.repairs.Add(ctx, 1, kernel.NewLabels(LabelOutcome, FollowSyncUndone))

@@ -842,6 +842,33 @@ func TestReportForwarding(t *testing.T) {
 	}
 }
 
+// TestBlockFromLocal: alice's block of the peer user (Block) ends the follows and shows on the peer,
+// and its lift (Undo Block) lets them follow each other again.
+func TestBlockFromLocal(t *testing.T) {
+	e := stack(t)
+	for _, p := range e.peers {
+		t.Run(p.name, func(t *testing.T) {
+			ctx := t.Context()
+			actor, alice := mutual(t, e, p)
+			if err := e.local.block(ctx, actor.ID); err != nil {
+				t.Fatal(err)
+			}
+			eventually(t, deliveryTimeout, p.handle()+" is blocked by "+localHandle, func() (bool, string) {
+				r, err := p.relationship(ctx, alice.ID)
+				return err == nil && r.BlockedBy && !r.Following && !r.FollowedBy, fmt.Sprintf("%+v %v", r, err)
+			})
+			if err := e.local.unblock(ctx, actor.ID); err != nil {
+				t.Fatal(err)
+			}
+			eventually(t, deliveryTimeout, p.handle()+" is no longer blocked by "+localHandle, func() (bool, string) {
+				r, err := p.relationship(ctx, alice.ID)
+				return err == nil && !r.BlockedBy, fmt.Sprintf("%+v %v", r, err)
+			})
+			mutual(t, e, p)
+		})
+	}
+}
+
 // TestSignatureProfile checks the rows of ADR-0006 that only a real server shows:
 //
 //   - every peer signs its deliveries with draft-cavage first, and this server verifies them;
