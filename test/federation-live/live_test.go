@@ -51,9 +51,9 @@ const (
 	mastodonStranger = "dave"
 	gtsStranger      = "erin"
 	misskeyStranger  = "heidi"
-	// mastodonSigner is the user of TestSignatureProfile, whose draft-cavage requests the proxy
-	// refuses in both directions (Caddyfile).
+	// The users of TestSignatureProfile, whose draft-cavage requests the proxy refuses (Caddyfile).
 	mastodonSigner = "eve"
+	localSigner    = "peggy"
 
 	// deliveryTimeout bounds the wait for an asynchronous delivery (queues, retries) to land.
 	deliveryTimeout = 90 * time.Second

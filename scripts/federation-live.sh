@@ -163,21 +163,22 @@ wait_ready bonfire.test /readyz
 
 # --- Users --------------------------------------------------------------------------------------
 # alice@my.test, frank@my.test (the user that the suspension scenario suspends), and otto@my.test (the
-# federation mode scenario's user, whom no peer knows before it). On Mastodon: bob
+# federation mode scenario's user, whom no peer knows before it), and peggy@my.test (the signature
+# scenario). On Mastodon: bob
 # (alice's follower), dave (never follows alice: the mentioned non-follower of the visibility scenario),
 # eve (the signature scenario), judy (the relay scenario: nobody on my.test follows her), and the
 # administrator mod. ivan@my.test is the relay scenario's user, whom nobody on Mastodon follows. On GoToSocial: carol (alice's follower) and
 # erin (never follows alice). On Misskey: grace (alice's follower) and heidi (never follows alice), made
 # by its administrator mkadmin. The move scenario (TestMove) has arrive and leave on every server, and
 # leavemastodon, leavegotosocial, and leavemisskey on my.test: each of them moves once.
-log "creating alice, frank, ivan, otto, arrive, and leave<peer> @my.test, bob, dave, eve, judy, mod, arrive, and leave @mastodon.test, carol, erin, arrive, and leave @gts.test, and grace, heidi, arrive, and leave @misskey.test"
+log "creating alice, frank, ivan, otto, peggy, arrive, and leave<peer> @my.test, bob, dave, eve, judy, mod, arrive, and leave @mastodon.test, carol, erin, arrive, and leave @gts.test, and grace, heidi, arrive, and leave @misskey.test"
 printf '%s\n' "$my_password" | "${compose[@]}" exec -T my my admin create -username alice -email alice@my.test >/dev/null
 printf '%s\n' "$my_password" | "${compose[@]}" exec -T my my admin create -username frank -email frank@my.test >/dev/null
 # alice cannot suspend an account of her own rank, so frank is an ordinary user.
 "${compose[@]}" exec -T my my admin role revoke frank admin >/dev/null
 printf '%s\n' "$my_password" | "${compose[@]}" exec -T my my admin create -username ivan -email ivan@my.test >/dev/null
 printf '%s\n' "$my_password" | "${compose[@]}" exec -T my my admin create -username otto -email otto@my.test >/dev/null
-for user in arrive leavemastodon leavegotosocial leavemisskey; do
+for user in peggy arrive leavemastodon leavegotosocial leavemisskey; do
 	printf '%s\n' "$my_password" | "${compose[@]}" exec -T my my admin create -username "$user" -email "$user@my.test" >/dev/null
 done
 
@@ -207,12 +208,14 @@ mastodon_token_judy="$(mastodon_token judy)"
 [[ -n "$mastodon_token_bob" && -n "$mastodon_token_dave" && -n "$mastodon_token_eve" && -n "$mastodon_token_mod" && -n "$mastodon_token_judy" ]] ||
 	fail "could not issue the access tokens of the Mastodon users"
 
-# The proxy refuses eve's draft-cavage POSTs in both directions (Caddyfile, TestSignatureProfile); it
-# learns her actor URI, which Mastodon numbers when it creates her, by being recreated with it.
+# The proxy refuses the draft-cavage POSTs of eve and peggy (Caddyfile, TestSignatureProfile); it learns
+# their actor URIs, which their servers number when they create them, by being recreated with them.
 FEDERATION_LIVE_SIGNER_ACTOR="$(sed -n 's/^uri_eve=//p' <<<"$mastodon_tokens")"
 [[ "$FEDERATION_LIVE_SIGNER_ACTOR" == https://mastodon.test/* ]] || fail "could not read the actor URI of eve@mastodon.test"
-FEDERATION_LIVE_SIGNER_INBOX="${FEDERATION_LIVE_SIGNER_ACTOR#https://mastodon.test}/inbox"
-export FEDERATION_LIVE_SIGNER_ACTOR FEDERATION_LIVE_SIGNER_INBOX
+FEDERATION_LIVE_LOCAL_SIGNER_ACTOR="$(https my.test '/.well-known/webfinger?resource=acct:peggy@my.test' |
+	jq -r '.links[] | select(.rel == "self") | .href')"
+[[ "$FEDERATION_LIVE_LOCAL_SIGNER_ACTOR" == https://my.test/* ]] || fail "could not read the actor URI of peggy@my.test"
+export FEDERATION_LIVE_SIGNER_ACTOR FEDERATION_LIVE_LOCAL_SIGNER_ACTOR
 "${compose[@]}" up -d --no-deps --quiet-pull proxy
 wait_ready my.test /readyz
 wait_ready mastodon.test /health

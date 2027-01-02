@@ -8,7 +8,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -144,16 +143,22 @@ func followLocalToPeer(t *testing.T, e *env, p *peerClient) account {
 // followPeerToLocal makes the peer user follow alice and waits until the peer shows the follow.
 func followPeerToLocal(t *testing.T, p *peerClient) {
 	t.Helper()
+	followPeerTo(t, p, localHandle)
+}
+
+// followPeerTo is followPeerToLocal for the local user handle.
+func followPeerTo(t *testing.T, p *peerClient, handle string) {
+	t.Helper()
 	ctx := t.Context()
-	alice, err := p.resolve(ctx, localHandle)
+	user, err := p.resolve(ctx, handle)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.follow(ctx, alice.ID); err != nil {
+	if _, err := p.follow(ctx, user.ID); err != nil {
 		t.Fatal(err)
 	}
-	eventually(t, deliveryTimeout, p.handle()+" follows "+localHandle, func() (bool, string) {
-		r, err := p.relationship(ctx, alice.ID)
+	eventually(t, deliveryTimeout, p.handle()+" follows "+handle, func() (bool, string) {
+		r, err := p.relationship(ctx, user.ID)
 		return err == nil && r.Following, fmt.Sprintf("%+v %v", r, err)
 	})
 }
@@ -875,7 +880,7 @@ func TestBlockFromLocal(t *testing.T) {
 //   - a Mastodon delivery that the inbox refuses with 401 comes back signed with RFC 9421, which
 //     this server verifies (the proxy refuses eve's draft-cavage POSTs, Caddyfile);
 //   - this server's delivery that the inbox refuses with 401 is resent with RFC 9421 and
-//     Mastodon accepts it (double-knocking; the proxy refuses draft-cavage POSTs to eve's inbox);
+//     Mastodon accepts it (double-knocking; the proxy refuses peggy's draft-cavage POSTs);
 //   - an unsigned POST to the inbox is a 401 with Accept-Signature.
 //
 // It runs last: from here on this server remembers to sign for mastodon.test with RFC 9421 first.
@@ -907,9 +912,9 @@ func TestSignatureProfile(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// eve's Follow reaches this server with RFC 9421; this server's Accept reaches eve's
-		// inbox with RFC 9421 after the 401.
-		followPeerToLocal(t, m)
+		// eve's Follow of peggy reaches this server with RFC 9421; peggy's Accept reaches
+		// Mastodon's shared inbox with RFC 9421 after the 401.
+		followPeerTo(t, m, localSigner+"@"+localHost)
 		got := e.receivedActivities(t, actor.URI)
 		if len(got) == 0 {
 			t.Fatalf("nothing received from %s", actor.URI)
@@ -919,7 +924,7 @@ func TestSignatureProfile(t *testing.T) {
 				t.Errorf("%s %s: %s / %s, want signed / rfc9421", a.Type, a.URI, a.Trust, a.SignatureScheme)
 			}
 		}
-		inbox := "https://" + mastodonHost + os.Getenv("FEDERATION_LIVE_SIGNER_INBOX")
+		inbox := "https://" + mastodonHost + "/inbox"
 		attempts := e.deliveryAttempts(t, inbox)
 		ok := false
 		for _, a := range attempts {
