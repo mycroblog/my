@@ -1403,6 +1403,42 @@
     "defaultMessage": "Seguir escribiendo",
     "description": "The button of the confirmation that stays on the page of a moderators' action, with the appeal as the reader wrote it."
   },
+  "settings.account.refused_post.title": {
+    "defaultMessage": "Publicación rechazada",
+    "description": "The title of the screen at /settings/account/status/refused-posts/<decision>, where the author of a post that this server's automated review refused, sent from any app, appeals the refusal and sees what became of the appeal. An app of another maker opens it."
+  },
+  "settings.account.refused_post.about": {
+    "defaultMessage": "La revisión automática de este servidor no aceptó tu publicación. Puedes apelar este rechazo una vez y no puedes cambiar la apelación después de enviarla. Un moderador la lee y decide.",
+    "description": "Under the heading Appeal (settings.account.appeal) of the screen of a refused post, over the form: what happened, that a refusal is appealed once, and who decides."
+  },
+  "settings.account.refused_post.text": {
+    "defaultMessage": "Texto de la publicación",
+    "description": "The label of the required field of the form that appeals a refused post: the text of the post the reader tried to send."
+  },
+  "settings.account.refused_post.text.hint": {
+    "defaultMessage": "Pega el texto que intentaste publicar, porque este servidor no lo guardó. Si es un artículo, pega el cuerpo.",
+    "description": "The hint of the field settings.account.refused_post.text: the server keeps no refused post, so the reader gives its text; the review judged an article by its body, not its title or summary."
+  },
+  "settings.account.refused_post.text.missing": {
+    "defaultMessage": "Escribe el texto de la publicación antes de enviar la apelación.",
+    "description": "The error under the field settings.account.refused_post.text when it is empty as the reader presses Send appeal: nothing is sent."
+  },
+  "settings.account.refused_post.state": {
+    "defaultMessage": "{state, select, pending {Tu apelación espera la revisión de un moderador. Recibirás una notificación con el resultado. Este servidor no guardó la publicación, así que, si se revoca el rechazo, publícala de nuevo.} upheld {Un moderador revisó tu apelación y confirmó el rechazo. La publicación no se publicó.} overturned {Un moderador revisó tu apelación y revocó el rechazo. Puedes publicarla de nuevo.} other {Apelaste este rechazo.}}",
+    "description": "On the screen of a refused post, once its refusal was appealed: where the appeal stands. state is pending (waiting for the moderators), upheld (the refusal stays), or overturned (the moderators cancelled the refusal; the post is not restored, the reader posts it again)."
+  },
+  "settings.account.refused_post.refused": {
+    "defaultMessage": "{reason, select, appealed {Ya apelaste este rechazo, y un rechazo solo se puede apelar una vez. Aquí se muestra el estado de tu apelación anterior.} closed {El plazo para apelar este rechazo ya pasó, así que tu apelación no se envió. Cambia la publicación e intenta publicarla de nuevo.} not_appealable {Este rechazo no se puede apelar, así que tu apelación no se envió. Cambia la publicación e intenta publicarla de nuevo.} other {No se encontró este rechazo en tu cuenta, así que tu apelación no se envió. Comprueba que iniciaste sesión en la cuenta que envió la publicación.}}",
+    "description": "On the screen of a refused post, in place of the form, when the server did not take the appeal. reason is appealed (appealed already, from elsewhere), closed (the last moment to appeal has passed), not_appealable (the decision is not a refusal that can be appealed), or other (the decision is not about a post of this account, as when the browser is signed in to another account, or is no longer kept)."
+  },
+  "settings.account.refused_post.loading": {
+    "defaultMessage": "Cargando tu apelación…",
+    "description": "In place of the screen of a refused post while the server is asked whether the reader appealed the refusal."
+  },
+  "settings.account.refused_post.failed": {
+    "defaultMessage": "No se pudo cargar tu apelación.",
+    "description": "In place of the screen of a refused post when it could not be read whether the reader appealed the refusal; Try again follows it."
+  },
   "settings.account.data": {
     "defaultMessage": "Datos y publicaciones",
     "description": "A heading on the settings page Account and data, over the rows that lead to Export, Import and Delete old posts automatically. A heading: no full stop."

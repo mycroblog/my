@@ -1403,6 +1403,42 @@
     "defaultMessage": "Weiterschreiben",
     "description": "The button of the confirmation that stays on the page of a moderators' action, with the appeal as the reader wrote it."
   },
+  "settings.account.refused_post.title": {
+    "defaultMessage": "Abgelehnter Beitrag",
+    "description": "The title of the screen at /settings/account/status/refused-posts/<decision>, where the author of a post that this server's automated review refused, sent from any app, appeals the refusal and sees what became of the appeal. An app of another maker opens it."
+  },
+  "settings.account.refused_post.about": {
+    "defaultMessage": "Die automatische Prüfung dieses Servers hat deinen Beitrag nicht angenommen. Du kannst gegen diese Ablehnung einmal Einspruch einlegen und ihn nach dem Senden nicht mehr ändern. Ein Moderator liest ihn und entscheidet.",
+    "description": "Under the heading Appeal (settings.account.appeal) of the screen of a refused post, over the form: what happened, that a refusal is appealed once, and who decides."
+  },
+  "settings.account.refused_post.text": {
+    "defaultMessage": "Text des Beitrags",
+    "description": "The label of the required field of the form that appeals a refused post: the text of the post the reader tried to send."
+  },
+  "settings.account.refused_post.text.hint": {
+    "defaultMessage": "Füge den Text ein, den du veröffentlichen wolltest, denn dieser Server hat ihn nicht gespeichert. Bei einem Artikel füge den Haupttext ein.",
+    "description": "The hint of the field settings.account.refused_post.text: the server keeps no refused post, so the reader gives its text; the review judged an article by its body, not its title or summary."
+  },
+  "settings.account.refused_post.text.missing": {
+    "defaultMessage": "Gib den Text des Beitrags ein, bevor du den Einspruch sendest.",
+    "description": "The error under the field settings.account.refused_post.text when it is empty as the reader presses Send appeal: nothing is sent."
+  },
+  "settings.account.refused_post.state": {
+    "defaultMessage": "{state, select, pending {Dein Einspruch wartet auf die Prüfung durch einen Moderator. Du wirst über das Ergebnis benachrichtigt. Dieser Server hat den Beitrag nicht gespeichert. Wenn die Ablehnung aufgehoben wird, veröffentliche ihn erneut.} upheld {Ein Moderator hat deinen Einspruch geprüft und die Ablehnung bestätigt. Der Beitrag wurde nicht veröffentlicht.} overturned {Ein Moderator hat deinen Einspruch geprüft und die Ablehnung aufgehoben. Du kannst den Beitrag erneut veröffentlichen.} other {Du hast gegen diese Ablehnung Einspruch eingelegt.}}",
+    "description": "On the screen of a refused post, once its refusal was appealed: where the appeal stands. state is pending (waiting for the moderators), upheld (the refusal stays), or overturned (the moderators cancelled the refusal; the post is not restored, the reader posts it again)."
+  },
+  "settings.account.refused_post.refused": {
+    "defaultMessage": "{reason, select, appealed {Du hast gegen diese Ablehnung bereits Einspruch eingelegt, und das ist nur einmal möglich. Hier siehst du den Stand deines früheren Einspruchs.} closed {Die Frist für einen Einspruch gegen diese Ablehnung ist abgelaufen, daher wurde dein Einspruch nicht gesendet. Ändere den Beitrag und versuche, ihn erneut zu veröffentlichen.} not_appealable {Gegen diese Ablehnung ist kein Einspruch möglich, daher wurde dein Einspruch nicht gesendet. Ändere den Beitrag und versuche, ihn erneut zu veröffentlichen.} other {Diese Ablehnung wurde für dein Konto nicht gefunden, daher wurde dein Einspruch nicht gesendet. Prüfe, ob du mit dem Konto angemeldet bist, das den Beitrag gesendet hat.}}",
+    "description": "On the screen of a refused post, in place of the form, when the server did not take the appeal. reason is appealed (appealed already, from elsewhere), closed (the last moment to appeal has passed), not_appealable (the decision is not a refusal that can be appealed), or other (the decision is not about a post of this account, as when the browser is signed in to another account, or is no longer kept)."
+  },
+  "settings.account.refused_post.loading": {
+    "defaultMessage": "Dein Einspruch wird geladen …",
+    "description": "In place of the screen of a refused post while the server is asked whether the reader appealed the refusal."
+  },
+  "settings.account.refused_post.failed": {
+    "defaultMessage": "Dein Einspruch konnte nicht geladen werden.",
+    "description": "In place of the screen of a refused post when it could not be read whether the reader appealed the refusal; Try again follows it."
+  },
   "settings.account.data": {
     "defaultMessage": "Daten und Beiträge",
     "description": "A heading on the settings page Account and data, over the rows that lead to Export, Import and Delete old posts automatically. A heading: no full stop."

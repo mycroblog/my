@@ -1403,6 +1403,42 @@
     "defaultMessage": "繼續撰寫",
     "description": "The button of the confirmation that stays on the page of a moderators' action, with the appeal as the reader wrote it."
   },
+  "settings.account.refused_post.title": {
+    "defaultMessage": "被拒絕的貼文",
+    "description": "The title of the screen at /settings/account/status/refused-posts/<decision>, where the author of a post that this server's automated review refused, sent from any app, appeals the refusal and sees what became of the appeal. An app of another maker opens it."
+  },
+  "settings.account.refused_post.about": {
+    "defaultMessage": "此伺服器的自動審查沒有接受你的貼文。你可以對這項拒絕申訴一次，送出後無法修改。版主會閱讀申訴並作出決定。",
+    "description": "Under the heading Appeal (settings.account.appeal) of the screen of a refused post, over the form: what happened, that a refusal is appealed once, and who decides."
+  },
+  "settings.account.refused_post.text": {
+    "defaultMessage": "貼文內容",
+    "description": "The label of the required field of the form that appeals a refused post: the text of the post the reader tried to send."
+  },
+  "settings.account.refused_post.text.hint": {
+    "defaultMessage": "請貼上你嘗試發出的內容，因為此伺服器沒有保留。如果是文章，請貼上內文。",
+    "description": "The hint of the field settings.account.refused_post.text: the server keeps no refused post, so the reader gives its text; the review judged an article by its body, not its title or summary."
+  },
+  "settings.account.refused_post.text.missing": {
+    "defaultMessage": "請先輸入貼文內容，再送出申訴。",
+    "description": "The error under the field settings.account.refused_post.text when it is empty as the reader presses Send appeal: nothing is sent."
+  },
+  "settings.account.refused_post.state": {
+    "defaultMessage": "{state, select, pending {你的申訴正在等待版主審查。結果會以通知告訴你。此伺服器沒有保留這則貼文，如果拒絕被撤銷，請重新發出。} upheld {版主審查了你的申訴，並維持拒絕。貼文沒有發布。} overturned {版主審查了你的申訴，並撤銷拒絕。你可以重新發出這則貼文。} other {你已對這項拒絕提出申訴。}}",
+    "description": "On the screen of a refused post, once its refusal was appealed: where the appeal stands. state is pending (waiting for the moderators), upheld (the refusal stays), or overturned (the moderators cancelled the refusal; the post is not restored, the reader posts it again)."
+  },
+  "settings.account.refused_post.refused": {
+    "defaultMessage": "{reason, select, appealed {你已對這項拒絕提出過申訴，每項拒絕只能申訴一次。這裡會顯示先前申訴的進度。} closed {對這項拒絕提出申訴的期限已過，因此申訴沒有送出。請修改貼文後重新發出。} not_appealable {這項拒絕無法申訴，因此申訴沒有送出。請修改貼文後重新發出。} other {在你的帳號中找不到這項拒絕，因此申訴沒有送出。請確認你登入的是發出這則貼文的帳號。}}",
+    "description": "On the screen of a refused post, in place of the form, when the server did not take the appeal. reason is appealed (appealed already, from elsewhere), closed (the last moment to appeal has passed), not_appealable (the decision is not a refusal that can be appealed), or other (the decision is not about a post of this account, as when the browser is signed in to another account, or is no longer kept)."
+  },
+  "settings.account.refused_post.loading": {
+    "defaultMessage": "正在載入你的申訴…",
+    "description": "In place of the screen of a refused post while the server is asked whether the reader appealed the refusal."
+  },
+  "settings.account.refused_post.failed": {
+    "defaultMessage": "無法載入你的申訴。",
+    "description": "In place of the screen of a refused post when it could not be read whether the reader appealed the refusal; Try again follows it."
+  },
   "settings.account.data": {
     "defaultMessage": "資料與貼文",
     "description": "A heading on the settings page Account and data, over the rows that lead to Export, Import and Delete old posts automatically. A heading: no full stop."
