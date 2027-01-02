@@ -228,8 +228,8 @@ func (h *QuoteHandlers) recordRevocation(ctx context.Context, tx uow.Tx, ev appc
 	return h.store(ctx, tx, act, doc, inbox)
 }
 
-// remoteInbox returns the inbox of the remote account accountID, its own inbox before its
-// shared one, with its actor IRI; ok is false for a local account or one never fetched. It reads
+// remoteInbox returns the inbox of the remote account accountID, its shared inbox before its
+// own one, with its actor IRI; ok is false for a local account or one never fetched. It reads
 // inside tx, or outside any transaction when tx is nil.
 func (h *QuoteHandlers) remoteInbox(ctx context.Context, tx uow.Tx, accountID string) (federation.IRI, federation.IRI, bool, error) {
 	findActor, findInbox := h.d.Accounts.FindByID, h.d.Accounts.RemoteInbox
@@ -255,10 +255,7 @@ func (h *QuoteHandlers) remoteInbox(ctx context.Context, tx uow.Tx, accountID st
 	if err != nil {
 		return "", "", false, err
 	}
-	target := federation.IRI(inbox.InboxURL)
-	if target == "" {
-		target = federation.IRI(inbox.SharedInboxURL)
-	}
+	target := federation.InboxFor(federation.IRI(inbox.InboxURL), federation.IRI(inbox.SharedInboxURL))
 	return target, federation.IRI(a.Account.URI), target != "", nil
 }
 

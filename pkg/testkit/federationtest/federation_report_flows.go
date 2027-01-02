@@ -99,14 +99,14 @@ func fedForwardsReports(t *testing.T, e *fedEnv) {
 	bob := e.remote("b.example", true)
 	spam := e.remoteStatus(bob)
 
-	// A forwarded report is a Flag of the instance actor, delivered to the reported actor's own
-	// inbox (not the shared one), about the actor and the statuses that still exist.
+	// A forwarded report is a Flag of the instance actor, delivered to the shared inbox of the
+	// reported actor's server, about the actor and the statuses that still exist.
 	r := e.report(t, alice, bob, true, spam.ID, e.ids.NewID())
 	act := e.activity(t, federation.OutboundReport, r.ID, federation.ActivityFlag)
 	if act.ActorAccountID != instance || !strings.HasPrefix(string(act.ActivityURI), "https://"+testkit.ContractHost+"/ap/activities/") {
 		t.Errorf("Flag = %+v, want the instance actor's under /ap/activities/", act)
 	}
-	if got, want := e.inboxes(t, act.ID), []string{e.uri(bob) + "/inbox"}; !slices.Equal(got, want) {
+	if got, want := e.inboxes(t, act.ID), []string{"https://b.example/inbox"}; !slices.Equal(got, want) {
 		t.Errorf("Flag inboxes = %v, want %v", got, want)
 	}
 	doc := e.document(t, act.ID)
@@ -154,7 +154,7 @@ func fedForwardsReports(t *testing.T, e *fedEnv) {
 	if act.ActorAccountID != instance {
 		t.Errorf("Flag of a forward = %+v, want the instance actor's", act)
 	}
-	if got, want := e.inboxes(t, act.ID), []string{e.uri(bob) + "/inbox"}; !slices.Equal(got, want) {
+	if got, want := e.inboxes(t, act.ID), []string{"https://b.example/inbox"}; !slices.Equal(got, want) {
 		t.Errorf("Flag inboxes of a forward = %v, want %v", got, want)
 	}
 	doc = e.document(t, act.ID)
