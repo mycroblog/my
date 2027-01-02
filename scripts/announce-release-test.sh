@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 
 node - <<'JS'
 const assert = require("node:assert/strict");
-const { announce, articleText } = require("./scripts/announce-release.cjs");
+const { announce, articleSummary, articleText } = require("./scripts/announce-release.cjs");
 
 const url = "https://github.com/mycroblog/my/releases/tag/v1.2.3";
 const release = {
@@ -26,6 +26,18 @@ assert.equal(
   `Since v1.2.2.\n\n# Main changes\n\n- One. (${issue(12)})\n- \`#13\` stays. (${issue(14)}, ${issue(15)})\n\n## Detail\n\n` +
     `\`\`\`\n## code #16\n\`\`\`\n\n[mycroblog v1.2.3 on GitHub](${url})\n`,
 );
+
+const summaryOf = (...lines) => articleSummary({ body: ["Since v1.2.2.", "", ...lines].join("\r\n") });
+assert.equal(articleSummary(release), "One. #13 stays.");
+assert.equal(
+  summaryOf("## Main changes", "", "**Group**", "", "- **Bold** and [a link](https://my.example) (#1).", "  - Nested.", "", "## For operators", "", "- Other."),
+  "Bold and a link.",
+);
+assert.equal(summaryOf("## Main changes", "", `- ${"a".repeat(200)}`, `- ${"b".repeat(200)}`), `${"a".repeat(200)} …`);
+const long = summaryOf("## Main changes", "", `- ${"word ".repeat(200)}`);
+assert.ok(long.length <= 500 && long.endsWith("word…"), long);
+assert.equal(summaryOf("## Main changes", "", "None.", "", "## For operators", "", "- Other."), undefined);
+assert.equal(summaryOf("## For operators", "", "- Other."), undefined);
 
 // A server whose account has the articles of these titles, two a page.
 function server(titles) {
@@ -63,7 +75,13 @@ function server(titles) {
   const fresh = server(["mycroblog v1.2.2", "mycroblog v1.2.3-rc.1", "Hello"]);
   assert.equal(await announce({ ...fresh, release }), "https://my.example/1");
   assert.deepEqual(fresh.posted, [
-    { title: "mycroblog v1.2.3", text: articleText(release), language: "en", visibility: "public" },
+    {
+      title: "mycroblog v1.2.3",
+      summary: "One. #13 stays.",
+      text: articleText(release),
+      language: "en",
+      visibility: "public",
+    },
   ]);
 
   const again = server(["Hello", "mycroblog v1.3.0", "mycroblog v1.2.3"]);
