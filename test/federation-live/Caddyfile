@@ -33,15 +33,16 @@ https://my.test {
 
 https://mastodon.test {
 	import site
-	# The signature scenario: a draft-cavage POST to eve's inbox (FEDERATION_LIVE_SIGNER_INBOX) is
-	# refused with 401, so this server resends it with RFC 9421, double-knocking (ADR-0006), and
-	# Mastodon verifies that.
-	@cavage_to_eve {
+	# The signature scenario: a draft-cavage POST signed by peggy@my.test
+	# (FEDERATION_LIVE_LOCAL_SIGNER_ACTOR) is refused with 401, so this server resends it with
+	# RFC 9421, double-knocking (ADR-0006), and Mastodon verifies that. The inbox is the shared one of
+	# every delivery to Mastodon, so only the signer tells hers apart.
+	@cavage_from_peggy {
 		method POST
-		path {$FEDERATION_LIVE_SIGNER_INBOX}
+		header Signature `*keyId="{$FEDERATION_LIVE_LOCAL_SIGNER_ACTOR}#*`
 		not header Signature-Input *
 	}
-	respond @cavage_to_eve 401
+	respond @cavage_from_peggy 401
 	reverse_proxy mastodon-web:3000
 }
 

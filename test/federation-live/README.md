@@ -35,7 +35,7 @@ between this server and Mastodon and Akkoma's LitePub relay, for the live test o
   | `frank@my.test` | `TestSuspension`: alice suspends him and lifts it |
   | `bob@mastodon.test`, `carol@gts.test`, `grace@misskey.test` | The peer users that alice follows and that follow her |
   | `dave@mastodon.test`, `erin@gts.test`, `heidi@misskey.test` | Never follow alice: the mentioned non-followers of `TestVisibilityAudiences` |
-  | `eve@mastodon.test` | `TestSignatureProfile`: the proxy refuses her draft-cavage POSTs in both directions |
+  | `eve@mastodon.test`, `peggy@my.test` | `TestSignatureProfile`: eve follows peggy, and the proxy refuses the draft-cavage POSTs of both |
   | `mod@mastodon.test`, `mkadmin@misskey.test` | The administrators whose tokens read the moderators' reports in `TestReportForwarding` |
   | `ivan@my.test`, `judy@mastodon.test` | `TestRelay`: nobody follows them, so their posts reach the other server only through the relay; `TestFetchesAnUndeliveredPost`: judy fetches an unlisted post of ivan that was delivered to no one |
   | `ivan@my.test`, `kate@akkoma.test` | `TestRelayLitePub`: nobody follows them, so their posts reach the other server only through Akkoma's relay |
@@ -47,9 +47,9 @@ between this server and Mastodon and Akkoma's LitePub relay, for the live test o
   | `arrive@`, `leave@` `mastodon.test`, `gts.test`, `misskey.test` | `TestMove`: `leave` moves to `arrive@my.test`, and `leave<peer>@my.test` moves to `arrive`. Mastodon moves once every 30 days and takes one `Move` of an account every 7 days, so every move of a run has accounts of its own |
 
 - **Signatures**: to exercise RFC 9421, which Mastodon and this server only use after a 401, the proxy answers 401
-  to a draft-cavage POST signed by eve (to this server) or addressed to eve's inbox (to Mastodon). The script
-  recreates the proxy with eve's actor URI once Mastodon has numbered her (`FEDERATION_LIVE_SIGNER_ACTOR`,
-  `FEDERATION_LIVE_SIGNER_INBOX`).
+  to a draft-cavage POST signed by eve (to this server) or by peggy (to Mastodon). The script recreates the
+  proxy with their actor URIs once their servers have numbered them (`FEDERATION_LIVE_SIGNER_ACTOR`,
+  `FEDERATION_LIVE_LOCAL_SIGNER_ACTOR`).
 - **Mastodon** runs in secure mode (`AUTHORIZED_FETCH`), so every fetch this server makes from it must be signed.
 - **The relay** is [Activity-Relay](https://github.com/yukimochi/Activity-Relay) (AGPL-3.0), configured by environment
   variables (no `config.yml`) with an actor key that the script generates, accepting every subscription. The script
