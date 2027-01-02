@@ -1403,6 +1403,42 @@
     "defaultMessage": "继续写",
     "description": "The button of the confirmation that stays on the page of a moderators' action, with the appeal as the reader wrote it."
   },
+  "settings.account.refused_post.title": {
+    "defaultMessage": "被拒绝的帖子",
+    "description": "The title of the screen at /settings/account/status/refused-posts/<decision>, where the author of a post that this server's automated review refused, sent from any app, appeals the refusal and sees what became of the appeal. An app of another maker opens it."
+  },
+  "settings.account.refused_post.about": {
+    "defaultMessage": "此服务器的自动审核没有接受你的帖子。你可以对此次拒绝申诉一次，提交后无法修改。管理员会阅读申诉并作出决定。",
+    "description": "Under the heading Appeal (settings.account.appeal) of the screen of a refused post, over the form: what happened, that a refusal is appealed once, and who decides."
+  },
+  "settings.account.refused_post.text": {
+    "defaultMessage": "帖子文字",
+    "description": "The label of the required field of the form that appeals a refused post: the text of the post the reader tried to send."
+  },
+  "settings.account.refused_post.text.hint": {
+    "defaultMessage": "请粘贴你试图发布的文字，因为此服务器没有保留它。如果是文章，请粘贴正文。",
+    "description": "The hint of the field settings.account.refused_post.text: the server keeps no refused post, so the reader gives its text; the review judged an article by its body, not its title or summary."
+  },
+  "settings.account.refused_post.text.missing": {
+    "defaultMessage": "请先输入帖子文字，再提交申诉。",
+    "description": "The error under the field settings.account.refused_post.text when it is empty as the reader presses Send appeal: nothing is sent."
+  },
+  "settings.account.refused_post.state": {
+    "defaultMessage": "{state, select, pending {你的申诉正在等待管理员审核。结果会通过通知告诉你。此服务器没有保留该帖子，如果拒绝被撤销，请重新发布。} upheld {管理员审核了你的申诉，维持拒绝决定。帖子没有发布。} overturned {管理员审核了你的申诉，撤销了拒绝决定。你可以重新发布该帖子。} other {你已对此次拒绝提出申诉。}}",
+    "description": "On the screen of a refused post, once its refusal was appealed: where the appeal stands. state is pending (waiting for the moderators), upheld (the refusal stays), or overturned (the moderators cancelled the refusal; the post is not restored, the reader posts it again)."
+  },
+  "settings.account.refused_post.refused": {
+    "defaultMessage": "{reason, select, appealed {你已对此次拒绝提出过申诉，每次拒绝只能申诉一次。这里会显示之前申诉的进展。} closed {对此次拒绝提出申诉的期限已过，因此申诉没有提交。请修改帖子后重新发布。} not_appealable {此次拒绝不能申诉，因此申诉没有提交。请修改帖子后重新发布。} other {在你的账号中找不到此次拒绝，因此申诉没有提交。请确认你登录的是发送该帖子的账号。}}",
+    "description": "On the screen of a refused post, in place of the form, when the server did not take the appeal. reason is appealed (appealed already, from elsewhere), closed (the last moment to appeal has passed), not_appealable (the decision is not a refusal that can be appealed), or other (the decision is not about a post of this account, as when the browser is signed in to another account, or is no longer kept)."
+  },
+  "settings.account.refused_post.loading": {
+    "defaultMessage": "正在加载你的申诉…",
+    "description": "In place of the screen of a refused post while the server is asked whether the reader appealed the refusal."
+  },
+  "settings.account.refused_post.failed": {
+    "defaultMessage": "无法加载你的申诉。",
+    "description": "In place of the screen of a refused post when it could not be read whether the reader appealed the refusal; Try again follows it."
+  },
   "settings.account.data": {
     "defaultMessage": "数据和帖子",
     "description": "A heading on the settings page Account and data, over the rows that lead to Export, Import and Delete old posts automatically. A heading: no full stop."

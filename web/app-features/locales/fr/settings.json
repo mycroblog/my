@@ -1403,6 +1403,42 @@
     "defaultMessage": "Continuer à écrire",
     "description": "The button of the confirmation that stays on the page of a moderators' action, with the appeal as the reader wrote it."
   },
+  "settings.account.refused_post.title": {
+    "defaultMessage": "Publication refusée",
+    "description": "The title of the screen at /settings/account/status/refused-posts/<decision>, where the author of a post that this server's automated review refused, sent from any app, appeals the refusal and sees what became of the appeal. An app of another maker opens it."
+  },
+  "settings.account.refused_post.about": {
+    "defaultMessage": "L’examen automatique de ce serveur n’a pas accepté votre publication. Vous pouvez contester ce refus une seule fois et ne pouvez plus modifier la contestation après l’envoi. Un modérateur la lit et décide.",
+    "description": "Under the heading Appeal (settings.account.appeal) of the screen of a refused post, over the form: what happened, that a refusal is appealed once, and who decides."
+  },
+  "settings.account.refused_post.text": {
+    "defaultMessage": "Texte de la publication",
+    "description": "The label of the required field of the form that appeals a refused post: the text of the post the reader tried to send."
+  },
+  "settings.account.refused_post.text.hint": {
+    "defaultMessage": "Collez le texte que vous avez tenté de publier, car ce serveur ne l’a pas conservé. Pour un article, collez le corps du texte.",
+    "description": "The hint of the field settings.account.refused_post.text: the server keeps no refused post, so the reader gives its text; the review judged an article by its body, not its title or summary."
+  },
+  "settings.account.refused_post.text.missing": {
+    "defaultMessage": "Saisissez le texte de la publication avant d’envoyer la contestation.",
+    "description": "The error under the field settings.account.refused_post.text when it is empty as the reader presses Send appeal: nothing is sent."
+  },
+  "settings.account.refused_post.state": {
+    "defaultMessage": "{state, select, pending {Votre contestation attend l’examen d’un modérateur. Vous recevrez une notification du résultat. Ce serveur n’a pas conservé la publication. Si le refus est annulé, publiez-la de nouveau.} upheld {Un modérateur a examiné votre contestation et confirmé le refus. La publication n’a pas été publiée.} overturned {Un modérateur a examiné votre contestation et annulé le refus. Vous pouvez publier de nouveau votre texte.} other {Vous avez contesté ce refus.}}",
+    "description": "On the screen of a refused post, once its refusal was appealed: where the appeal stands. state is pending (waiting for the moderators), upheld (the refusal stays), or overturned (the moderators cancelled the refusal; the post is not restored, the reader posts it again)."
+  },
+  "settings.account.refused_post.refused": {
+    "defaultMessage": "{reason, select, appealed {Vous avez déjà contesté ce refus, et un refus ne peut être contesté qu’une seule fois. L’état de votre contestation précédente est affiché ici.} closed {Le délai pour contester ce refus est dépassé, votre contestation n’a donc pas été envoyée. Modifiez la publication et essayez de la publier de nouveau.} not_appealable {Ce refus ne peut pas être contesté, votre contestation n’a donc pas été envoyée. Modifiez la publication et essayez de la publier de nouveau.} other {Ce refus est introuvable pour votre compte, votre contestation n’a donc pas été envoyée. Vérifiez que vous êtes connecté au compte qui a envoyé la publication.}}",
+    "description": "On the screen of a refused post, in place of the form, when the server did not take the appeal. reason is appealed (appealed already, from elsewhere), closed (the last moment to appeal has passed), not_appealable (the decision is not a refusal that can be appealed), or other (the decision is not about a post of this account, as when the browser is signed in to another account, or is no longer kept)."
+  },
+  "settings.account.refused_post.loading": {
+    "defaultMessage": "Chargement de votre contestation…",
+    "description": "In place of the screen of a refused post while the server is asked whether the reader appealed the refusal."
+  },
+  "settings.account.refused_post.failed": {
+    "defaultMessage": "Votre contestation n’a pas pu être chargée.",
+    "description": "In place of the screen of a refused post when it could not be read whether the reader appealed the refusal; Try again follows it."
+  },
   "settings.account.data": {
     "defaultMessage": "Données et publications",
     "description": "A heading on the settings page Account and data, over the rows that lead to Export, Import and Delete old posts automatically. A heading: no full stop."
