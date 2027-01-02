@@ -280,6 +280,42 @@ for (const at of [entry, status, `${status}/anything`])
     expect(main().queryAllByRole("link", { name: "See account status" })).toHaveLength(0);
   });
 
+describe("a post the automated review refused", () => {
+  const refused = `${status}/refused-posts/01JREVIEWDECISION000000000`;
+
+  test("opens at its address as the app's first screen, and its way back leads to Account status", async () => {
+    const app = await renderApp(refused, acted(noPosting));
+
+    await main().findByRole("textbox", { name: "Text of the post" });
+    expect(heading()).toBe("Refused post");
+    expect(marked()).toEqual(["Account and data"]);
+
+    await app.user.click(main().getByRole("button", { name: "Account status" }));
+
+    await listRead();
+    expect(app.path()).toBe(status);
+  });
+
+  test("leaving an appeal written and not sent asks first", async () => {
+    const app = await renderApp(refused, acted(noPosting));
+    await app.user.click(await main().findByRole("textbox", { name: "Text of the post" }));
+    await app.user.paste("Just a recipe.");
+
+    await app.user.click(main().getByRole("button", { name: "Account status" }));
+
+    await asked();
+    expect(app.path()).toBe(refused);
+  });
+
+  test("asks a reader without a session to sign in, and comes back to it", async () => {
+    await renderApp(refused, { visitor: true });
+
+    expect(main().getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe(
+      `/login?return_to=${encodeURIComponent(refused)}`,
+    );
+  });
+});
+
 describe("the count on Account and data in the menu", () => {
   test("is there while the reader can appeal an action in effect, and gone once their appeal is sent; Account status then says the appeal is under review", async () => {
     const app = await atAction();

@@ -1403,6 +1403,42 @@
     "defaultMessage": "書き続ける",
     "description": "The button of the confirmation that stays on the page of a moderators' action, with the appeal as the reader wrote it."
   },
+  "settings.account.refused_post.title": {
+    "defaultMessage": "受け付けられなかった投稿",
+    "description": "The title of the screen at /settings/account/status/refused-posts/<decision>, where the author of a post that this server's automated review refused, sent from any app, appeals the refusal and sees what became of the appeal. An app of another maker opens it."
+  },
+  "settings.account.refused_post.about": {
+    "defaultMessage": "このサーバーの自動審査で、投稿が受け付けられませんでした。異議申し立ては 1 回だけできます。送ったあとは内容を変更できません。モデレーターが内容を読んで審査します。",
+    "description": "Under the heading Appeal (settings.account.appeal) of the screen of a refused post, over the form: what happened, that a refusal is appealed once, and who decides."
+  },
+  "settings.account.refused_post.text": {
+    "defaultMessage": "投稿の本文",
+    "description": "The label of the required field of the form that appeals a refused post: the text of the post the reader tried to send."
+  },
+  "settings.account.refused_post.text.hint": {
+    "defaultMessage": "投稿しようとした本文を貼り付けてください。このサーバーには残っていません。記事の場合は、記事の本文を貼り付けてください。",
+    "description": "The hint of the field settings.account.refused_post.text: the server keeps no refused post, so the reader gives its text; the review judged an article by its body, not its title or summary."
+  },
+  "settings.account.refused_post.text.missing": {
+    "defaultMessage": "投稿の本文を入力してから送ってください。",
+    "description": "The error under the field settings.account.refused_post.text when it is empty as the reader presses Send appeal: nothing is sent."
+  },
+  "settings.account.refused_post.state": {
+    "defaultMessage": "{state, select, pending {異議申し立てはモデレーターの審査待ちです。結果は通知でお知らせします。投稿はこのサーバーに残っていないため、判定が取り消されたら、もう一度投稿してください。} upheld {モデレーターが異議申し立てを審査し、判定を維持しました。投稿は公開されていません。} overturned {モデレーターが異議申し立てを審査し、判定を取り消しました。もう一度投稿できます。} other {この判定に異議を申し立てました。}}",
+    "description": "On the screen of a refused post, once its refusal was appealed: where the appeal stands. state is pending (waiting for the moderators), upheld (the refusal stays), or overturned (the moderators cancelled the refusal; the post is not restored, the reader posts it again)."
+  },
+  "settings.account.refused_post.refused": {
+    "defaultMessage": "{reason, select, appealed {この判定にはすでに異議を申し立てています。異議申し立ては判定 1 件につき 1 回だけです。前に送った異議申し立ての状況はここで確認できます。} closed {この判定に異議を申し立てられる期間が過ぎているため、送れませんでした。投稿の内容を変えて、もう一度投稿してください。} not_appealable {この判定には異議を申し立てられないため、送れませんでした。投稿の内容を変えて、もう一度投稿してください。} other {このアカウントにはこの判定が見つからないため、送れませんでした。投稿したアカウントでログインしているか確認してください。}}",
+    "description": "On the screen of a refused post, in place of the form, when the server did not take the appeal. reason is appealed (appealed already, from elsewhere), closed (the last moment to appeal has passed), not_appealable (the decision is not a refusal that can be appealed), or other (the decision is not about a post of this account, as when the browser is signed in to another account, or is no longer kept)."
+  },
+  "settings.account.refused_post.loading": {
+    "defaultMessage": "異議申し立てを読み込んでいます…",
+    "description": "In place of the screen of a refused post while the server is asked whether the reader appealed the refusal."
+  },
+  "settings.account.refused_post.failed": {
+    "defaultMessage": "異議申し立てを読み込めませんでした。",
+    "description": "In place of the screen of a refused post when it could not be read whether the reader appealed the refusal; Try again follows it."
+  },
   "settings.account.data": {
     "defaultMessage": "データと投稿",
     "description": "A heading on the settings page Account and data, over the rows that lead to Export, Import and Delete old posts automatically. A heading: no full stop."

@@ -231,6 +231,27 @@ export function useHookAppeal(id: string, enabled = true): HookAppeal | null | u
 }
 
 /**
+ * The viewer's appeal of the hook decision of `id`, for a screen that stands on it: `pending` until the server
+ * answered, `error` when it could not be read (`reread` reads it again), and `success` with the appeal, null for none:
+ * the server does not tell a decision the viewer has not appealed from one that is not theirs.
+ */
+export function useHookAppealRead(id: string): {
+  readonly appeal: HookAppeal | null | undefined;
+  readonly status: "pending" | "error" | "success";
+  readonly reread: () => void;
+} {
+  const { data, status, refetch } = useQuery(hookAppealQuery(useAppData(), id));
+  return {
+    appeal: data,
+    // One that was read stays while a later read of it fails.
+    status: data === undefined ? status : "success",
+    reread: () => {
+      void refetch();
+    },
+  };
+}
+
+/**
  * Appeals the refusal of the hook decision of `id`, and resolves with the appeal once the cache holds it. It rejects
  * with the server's problem (an appeal already made, a decision that is not the viewer's).
  */

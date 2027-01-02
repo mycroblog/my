@@ -13,6 +13,7 @@ import {
   domainMutesQuery,
   eventRemindersQuery,
   followedHashtagsQuery,
+  hookAppealQuery,
   instanceQuery,
   keywordFilterQuery,
   keywordFiltersQuery,
@@ -41,6 +42,11 @@ export async function loadModerationAction(data: AppData): Promise<void> {
   await data.queryClient
     .infiniteQuery({ ...ownModerationActionsQuery(data), staleTime: Infinity })
     .catch(() => undefined);
+}
+
+/** What the route's loader reads: the appeal of the refusal of the decision of `id`, from the cache when it has it. */
+export async function loadRefusedPost(data: AppData, id: string): Promise<void> {
+  await data.queryClient.query({ ...hookAppealQuery(data, id), staleTime: Infinity }).catch(() => undefined);
 }
 
 /** What the route's loader reads: the reader's aliases, from the cache when it has them. */
