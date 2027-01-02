@@ -1,0 +1,70 @@
+name: Announce release
+
+# Posts the notes of a published release as an article of @mycroblog@mycroblog.com (scripts/announce-release.cjs). Run it
+# by hand for a release that was not announced, such as a prerelease; one that was is not posted again:
+#
+#   gh workflow run announce-release.yml --ref main -f version=v0.5.5
+#
+# No credential is stored: mycroblog.com gives a token for an hour to the jobs that a trust policy names. Set up once by
+# the decider; until the last step a release skips the announcement.
+#
+# 1. In this repository's settings, add the environment `release-announcement` with the deployment refs main and the
+#    tags v*: a job of the event `release` runs for the tag.
+# 2. On https://mycroblog.com, signed in as @mycroblog, register under Settings > Apps a public app (no secret) with the
+#    scopes read:accounts, read:statuses and write:statuses.
+# 3. On the app's page, add a trust policy for GitHub Actions with these scopes: the repository mycroblog/my (owner ID
+#    346242925, repository ID 1421587381) and the environment release-announcement.
+# 4. Set the repository variable RELEASE_ANNOUNCEMENT_CLIENT_ID to the app's client ID, which is not a secret.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The published release to announce: vX.Y.Z or vX.Y.Z-<pre-release>."
+        type: string
+        required: true
+
+permissions: {}
+
+# One at a time: each run looks for the article of an earlier one before it posts.
+concurrency:
+  group: announce-release
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    # A prerelease is announced only by hand.
+    if: vars.RELEASE_ANNOUNCEMENT_CLIENT_ID != '' && (github.event_name != 'release' || !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release-announcement
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Read the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version || github.event.release.tag_name }}
+        run: gh release view "$VERSION" --json tagName,isDraft,body,url > "$RUNNER_TEMP/release.json"
+      - name: Get a token of mycroblog.com
+        id: auth
+        uses: mycroblog/auth-action@7c2a2cbb9180e05ea29cce6fe712a50c72fb06c1 # v1.0.0
+        with:
+          server: https://mycroblog.com
+          client-id: ${{ vars.RELEASE_ANNOUNCEMENT_CLIENT_ID }}
+      - name: Post the article
+        uses: mycroblog/script-action@100c6fe667753565316d5ca99baee7203ae7ea2f # v0.5.5
+        with:
+          server: https://mycroblog.com
+          access-token: ${{ steps.auth.outputs.access-token }}
+          script: |
+            const release = require(`${process.env.RUNNER_TEMP}/release.json`);
+            return await require("./scripts/announce-release.cjs").announce({ my, mykit, release });

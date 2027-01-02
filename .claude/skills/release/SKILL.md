@@ -56,7 +56,8 @@ tested and tagged.
    whose only script of another site is `https://js.pay.jp/v2/pay.js`; without it `release-image.yml` refuses to tag,
    so rerun the `payment-scripts` job first.
 4. Publish the draft. Check that the runs of `release-image.yml` and, for a stable version, `docs-site-deploy.yml`
-   that it starts pass.
+   that it starts pass. `announce-release.yml` posts the notes of a stable version as an article of
+   `@mycroblog@mycroblog.com`; after a failure, run it again with `-f version=vX.Y.Z`.
 
 ## Afterwards
 

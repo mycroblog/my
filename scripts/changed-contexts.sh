@@ -386,7 +386,7 @@ classify() {
       ;;
   esac
   case "$path" in
-    scripts/*.sh)
+    scripts/*.sh | scripts/announce-release.cjs)
       select_contexts shell
       known=1
       ;;
