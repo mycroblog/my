@@ -1408,7 +1408,7 @@
     "description": "The title of the screen at /settings/account/status/refused-posts/<decision>, where the author of a post that this server's automated review refused, sent from any app, appeals the refusal and sees what became of the appeal. An app of another maker opens it."
   },
   "settings.account.refused_post.about": {
-    "defaultMessage": "このサーバーの自動審査で、投稿が受け付けられませんでした。異議申し立ては 1 回だけできます。送ったあとは内容を変更できません。モデレーターが内容を読んで審査します。",
+    "defaultMessage": "このサーバーの自動審査で、投稿が受け付けられませんでした。この判定への異議申し立ては 1 回だけできます。送ったあとは内容を変更できません。モデレーターが内容を読んで審査します。",
     "description": "Under the heading Appeal (settings.account.appeal) of the screen of a refused post, over the form: what happened, that a refusal is appealed once, and who decides."
   },
   "settings.account.refused_post.text": {

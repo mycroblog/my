@@ -1408,7 +1408,7 @@
     "description": "The title of the screen at /settings/account/status/refused-posts/<decision>, where the author of a post that this server's automated review refused, sent from any app, appeals the refusal and sees what became of the appeal. An app of another maker opens it."
   },
   "settings.account.refused_post.about": {
-    "defaultMessage": "This server's automated review did not accept your post. You can appeal this once, and you cannot change your appeal after you send it. A moderator reads it and decides.",
+    "defaultMessage": "This server's automated review did not accept your post. You can appeal this refusal once, and you cannot change your appeal after you send it. A moderator reads it and decides.",
     "description": "Under the heading Appeal (settings.account.appeal) of the screen of a refused post, over the form: what happened, that a refusal is appealed once, and who decides."
   },
   "settings.account.refused_post.text": {
@@ -1424,7 +1424,7 @@
     "description": "The error under the field settings.account.refused_post.text when it is empty as the reader presses Send appeal: nothing is sent."
   },
   "settings.account.refused_post.state": {
-    "defaultMessage": "{state, select, pending {Your appeal is waiting for a moderator's review. You will be notified of the result. If the refusal is lifted, post it again: this server did not keep the post.} upheld {A moderator reviewed your appeal and kept the refusal. The post was not published.} overturned {A moderator reviewed your appeal and lifted the refusal. You can post it again.} other {You appealed this refusal.}}",
+    "defaultMessage": "{state, select, pending {Your appeal is waiting for a moderator's review. You will be notified of the result. This server did not keep the post, so if the refusal is lifted, post it again.} upheld {A moderator reviewed your appeal and kept the refusal. The post was not published.} overturned {A moderator reviewed your appeal and lifted the refusal. You can post it again.} other {You appealed this refusal.}}",
     "description": "On the screen of a refused post, once its refusal was appealed: where the appeal stands. state is pending (waiting for the moderators), upheld (the refusal stays), or overturned (the moderators cancelled the refusal; the post is not restored, the reader posts it again)."
   },
   "settings.account.refused_post.refused": {

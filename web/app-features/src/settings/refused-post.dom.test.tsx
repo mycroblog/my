@@ -31,7 +31,7 @@ describe("a refusal that is not appealed", () => {
     const on = await drawnRefused();
     await postField();
     expect(linesOf(section("Appeal"))[0]).toBe(
-      "This server's automated review did not accept your post. You can appeal this once, and you cannot change your appeal after you send it. A moderator reads it and decides.",
+      "This server's automated review did not accept your post. You can appeal this refusal once, and you cannot change your appeal after you send it. A moderator reads it and decides.",
     );
     const sends = on.fake.script(route);
     await writeIn(on.user, await postField(), "Just a recipe.");
