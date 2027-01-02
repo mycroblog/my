@@ -126,10 +126,10 @@ busybox() {
 	docker run --rm -v "$volume:/data" -v "$backup:/backup" "$busybox_image" "$@"
 }
 
-# signed_inbox_posts prints, one JSON object per line, the POSTs to carol's inbox that remote.test logged.
+# signed_inbox_posts prints, one JSON object per line, the POSTs to carol's shared inbox that remote.test logged.
 signed_inbox_posts() {
 	"${compose[@]}" logs --no-color --no-log-prefix remote 2>/dev/null |
-		jq -c 'select(.request.method? == "POST" and .request.uri? == "/users/carol/inbox")' 2>/dev/null || true
+		jq -c 'select(.request.method? == "POST" and .request.uri? == "/inbox")' 2>/dev/null || true
 }
 
 # verify_signature POST_JSON PEM checks the draft-cavage Signature of a logged POST against PEM: it rebuilds the
@@ -154,7 +154,7 @@ verify_signature() {
 		fail "the signature does not verify with the Actor's key: $sig"
 }
 
-# wait_for_inbox_post KEY_ID waits for a POST to carol's inbox signed with KEY_ID and prints it.
+# wait_for_inbox_post KEY_ID waits for a POST to carol's shared inbox signed with KEY_ID and prints it.
 wait_for_inbox_post() {
 	local post
 	for i in $(seq 60); do
@@ -163,7 +163,7 @@ wait_for_inbox_post() {
 			echo "$post"
 			return 0
 		fi
-		[[ $i -eq 60 ]] && fail "no POST to carol's inbox signed with $1 within 60 s"
+		[[ $i -eq 60 ]] && fail "no POST to carol's shared inbox signed with $1 within 60 s"
 		sleep 1
 	done
 }
