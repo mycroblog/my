@@ -168,7 +168,7 @@ describe("an appeal the server refuses", () => {
 });
 
 test("a screen that could not be read says so, and Try again reads it", async () => {
-  let recover = () => undefined as void;
+  let recover = (): void => undefined;
   const on = await drawnRefused({}, (fake) => {
     const failing = fake.script("GET /hook_decisions/{id}/appeal", { fail: 500 });
     recover = () => {
