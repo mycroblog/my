@@ -65,6 +65,7 @@ func RemoteFollowFlows(t *testing.T, newHarness RemoteFollowFactory) {
 		{"AcceptsAFollowSentAgain", remoteFollowsResent},
 		{"DropsAFollowAfterAnEarlyUndo", remoteFollowsEarlyUndo},
 		{"MatchesAnAnswerByTheEmbeddedPair", remoteFollowsAnswerByPair},
+		{"DeliversToTheSharedInbox", remoteFollowsSharedInbox},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) { tc.run(t, NewRemoteFollowEnv(t, newHarness)) })
@@ -161,6 +162,12 @@ func (s storedActors) Resolve(ctx context.Context, uri string) (appaccount.Actor
 // Remote stores the remote actor uri, with its inbox at uri/inbox, and returns its account ID.
 func (e *RemoteFollowEnv) Remote(t *testing.T, uri string) string {
 	t.Helper()
+	return e.remoteShared(t, uri, "")
+}
+
+// remoteShared is Remote for an actor that declares the shared inbox shared, "" for none.
+func (e *RemoteFollowEnv) remoteShared(t *testing.T, uri, shared string) string {
+	t.Helper()
 	ctx := t.Context()
 	iri := federation.IRI(uri)
 	var a account.Account
@@ -168,7 +175,7 @@ func (e *RemoteFollowEnv) Remote(t *testing.T, uri string) string {
 		var err error
 		a, err = e.remotes.UpsertRemoteActor(ctx, tx, appaccount.RemoteActorInput{
 			URI: uri, Domain: iri.Host(), Type: "Person", PreferredUsername: uri[strings.LastIndex(uri, "/")+1:],
-			InboxURL: uri + "/inbox", Document: []byte(`{"id":"` + uri + `"}`),
+			InboxURL: uri + "/inbox", SharedInboxURL: shared, Document: []byte(`{"id":"` + uri + `"}`),
 		})
 		return err
 	})
@@ -684,6 +691,48 @@ func remoteFollowsAnswerByPair(t *testing.T, e *RemoteFollowEnv) {
 	if r := e.Relationship(t, alice, peer); r.Following != graph.StateActive {
 		t.Errorf("Following = %q after the Accept of the pair, want active", r.Following)
 	}
+}
+
+// remoteFollowsSharedInbox checks that the activities of a follow go to the shared inbox of a peer
+// that declares one, and to it alone: the Accept and the Reject of the peer's follow, and the
+// Follow and the Undo of a local one.
+func remoteFollowsSharedInbox(t *testing.T, e *RemoteFollowEnv) {
+	ctx := t.Context()
+	alice := e.Register(t, "alice").AccountID
+	misskey := remotePeers[1]
+	shared := misskey.hostTo + "/inbox"
+	peer := e.remoteShared(t, misskey.actor, shared)
+	check := func(followID string, want ...federation.ActivityType) {
+		t.Helper()
+		sent := e.Sent(t, followID)
+		if !reflect.DeepEqual(types(sent), want) {
+			t.Fatalf("sent %v, want %v", types(sent), want)
+		}
+		for _, s := range sent {
+			if !reflect.DeepEqual(s.Inboxes, []string{shared}) {
+				t.Errorf("%s to %v, want to %s alone", s.Type, s.Inboxes, shared)
+			}
+		}
+	}
+
+	follow := misskey.fixture(t, "follow", e.actorURI(alice), "")
+	e.receive(t, follow)
+	incoming := e.followOf(t, activityID(t, follow))
+	check(incoming.ID, federation.ActivityAccept)
+	if _, err := e.Graph.RemoveFollower(ctx, alice, peer); err != nil {
+		t.Fatal(err)
+	}
+	check(incoming.ID, federation.ActivityAccept, federation.ActivityReject)
+
+	if _, err := e.Graph.Follow(ctx, alice, peer); err != nil {
+		t.Fatal(err)
+	}
+	outgoing := e.LiveFollow(t, alice, peer)
+	check(outgoing.ID, federation.ActivityFollow)
+	if _, err := e.Graph.Unfollow(ctx, alice, peer); err != nil {
+		t.Fatal(err)
+	}
+	check(outgoing.ID, federation.ActivityFollow, federation.ActivityUndo)
 }
 
 func remoteFollowsBlocked(t *testing.T, e *RemoteFollowEnv) {

@@ -209,7 +209,7 @@ func movesRefuseAndCancelLocal(t *testing.T, e *moveEnv) {
 	}
 
 	// A Follow of the moved account gets a Reject, and no follow.
-	carol := e.Remote(t, "https://remote.example/users/carol")
+	carol := e.remoteShared(t, "https://remote.example/users/carol", "https://remote.example/inbox")
 	follow := fmt.Appendf(nil, `{"@context":"https://www.w3.org/ns/activitystreams","id":"https://remote.example/follows/carol","type":"Follow",`+
 		`"actor":"https://remote.example/users/carol","object":"%s"}`, aliceURI)
 	if got := e.receive(t, follow); got != appfederation.InboxHandled {
@@ -218,8 +218,9 @@ func movesRefuseAndCancelLocal(t *testing.T, e *moveEnv) {
 	if r := e.Relationship(t, carol, alice); r.Following != graph.StateNone {
 		t.Errorf("carol → alice = %q, want none", r.Following)
 	}
-	if sent := e.sentOf(t, federation.OutboundRefusal, carol); len(sent) != 1 || sent[0].Type != federation.ActivityReject {
-		t.Errorf("answers to carol = %+v, want one Reject", sent)
+	if sent := e.sentOf(t, federation.OutboundRefusal, carol); len(sent) != 1 || sent[0].Type != federation.ActivityReject ||
+		!slices.Equal(sent[0].Inboxes, []string{"https://remote.example/inbox"}) {
+		t.Errorf("answers to carol = %+v, want one Reject to the shared inbox", sent)
 	}
 
 	// The cancellation sends the Update without movedTo, and the wait still counts from the

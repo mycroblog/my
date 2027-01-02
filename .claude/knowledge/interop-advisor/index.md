@@ -10,6 +10,7 @@ How other servers behave and how `my` adapts. Read this file, then the files of 
 | `misskey.md` | Misskey: follows, reactions, quotes, articles, limits, migration |
 | `gotosocial.md` | GoToSocial: signatures, interaction policy and requests, articles, closure |
 | `pleroma.md` | Pleroma and Akkoma: relay actor, articles, limits |
+| `shared-inbox.md` | Whether each peer handles follows and blocks alike on its shared inbox |
 | `others.md` | Bonfire, Activity-Relay, Fedibird, and behaviour shared by several servers |
 | `fep.md` | The FEPs `my` implements or reads, and how |
 | `fep-catalog-trust.md` | Catalog (status, purpose, peers, `my`): proofs, keys, fe34, discovery (d556, 844e), synchronization (8fcf, 070c), consent, 2345 |

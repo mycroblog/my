@@ -60,13 +60,14 @@ func fedDeliversBlocks(t *testing.T, e *fedEnv) {
 	alice, carol := e.local(), e.local()
 	bob := e.remote("b.example", true)
 
-	// A local block of a remote account is a Block delivered to the blocked actor's own inbox.
+	// A local block of a remote account is a Block delivered to the shared inbox of the
+	// blocked actor's server.
 	b := e.block(t, alice, bob)
 	act := e.activity(t, federation.OutboundBlock, b.ID, federation.ActivityBlock)
 	if act.ActivityURI != federation.IRI(b.URI) || act.ActorAccountID != alice {
 		t.Errorf("Block = %+v, want alice's with the block's URI %s", act, b.URI)
 	}
-	if got, want := e.inboxes(t, act.ID), []string{e.uri(bob) + "/inbox"}; !slices.Equal(got, want) {
+	if got, want := e.inboxes(t, act.ID), []string{"https://b.example/inbox"}; !slices.Equal(got, want) {
 		t.Errorf("Block inboxes = %v, want %v", got, want)
 	}
 	doc := e.document(t, act.ID)
@@ -82,7 +83,7 @@ func fedDeliversBlocks(t *testing.T, e *fedEnv) {
 	e.emit(t, appgraph.Unblocked{Block: b, Retraction: graph.BlockRetraction{BlockID: b.ID, RetractedAt: e.clock.Now()}})
 	e.drain(t)
 	undo := e.activity(t, federation.OutboundBlock, b.ID, federation.ActivityUndo)
-	if got, want := e.inboxes(t, undo.ID), []string{e.uri(bob) + "/inbox"}; !slices.Equal(got, want) {
+	if got, want := e.inboxes(t, undo.ID), []string{"https://b.example/inbox"}; !slices.Equal(got, want) {
 		t.Errorf("Undo inboxes = %v, want %v", got, want)
 	}
 	doc = e.document(t, undo.ID)
@@ -97,6 +98,13 @@ func fedDeliversBlocks(t *testing.T, e *fedEnv) {
 		if got, err := e.h.Federation.ListOutboundActivitiesOf(ctx, federation.OutboundBlock, other.ID); err != nil || len(got) != 0 {
 			t.Errorf("activities about the block %s -> %s = %+v, %v; want none", pair[0], pair[1], got, err)
 		}
+	}
+
+	// An actor without a shared inbox gets it at its own.
+	erin := e.remote("e.example", false)
+	act = e.activity(t, federation.OutboundBlock, e.block(t, alice, erin).ID, federation.ActivityBlock)
+	if got, want := e.inboxes(t, act.ID), []string{e.uri(erin) + "/inbox"}; !slices.Equal(got, want) {
+		t.Errorf("Block inboxes without a shared inbox = %v, want %v", got, want)
 	}
 
 	// A suspended server gets no Block.

@@ -713,10 +713,7 @@ func (r *Relays) ReceiveFollow(ctx context.Context, in *InboxActivity, instance 
 	if err != nil {
 		return err
 	}
-	target := federation.IRI(inbox.InboxURL)
-	if target == "" {
-		target = federation.IRI(inbox.SharedInboxURL)
-	}
+	target := federation.InboxFor(federation.IRI(inbox.InboxURL), federation.IRI(inbox.SharedInboxURL))
 	follow := in.Activity.ID
 	if follow == "" {
 		follow = in.Received.ActivityURI
