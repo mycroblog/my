@@ -18056,7 +18056,9 @@ type StatusReactor struct {
 // `/api/v1/problems/status-rejected`). Nothing was posted. `title` and `detail` are fixed text
 // that holds nothing of the review's answer. The author may appeal the decision with
 // `POST /hook_decisions/{hook_decision_id}/appeal` until `appeal_deadline`, sending the text
-// of the post. Another 422 (a malformed request) has neither member.
+// of the post. An app that is not first-party, which may not call that operation, opens the page
+// `/settings/account/status/refused-posts/{hook_decision_id}` of the instance in the browser
+// instead, where the author appeals and sees what became of it. Another 422 (a malformed request) has neither member.
 type StatusRejectedProblem struct {
 	// AppealDeadline The last moment the author can appeal the decision.
 	AppealDeadline *time.Time `json:"appeal_deadline,omitempty"`

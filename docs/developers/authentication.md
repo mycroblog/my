@@ -303,7 +303,7 @@ A request without enough scope gets `403` with `WWW-Authenticate: Bearer error="
   - Changing and previewing the automatic deletion of posts. Reading the policy stays under `read:accounts`.
   - Adding and removing aliases, which consent to another account moving its followers here. Reading them stays under `read:accounts`.
   - Listing, creating, and revoking the user's own invites (`listOwnInvites`, `createOwnInvite`, `revokeOwnInvite`). The staff's invites are administration operations.
-  - The user's list of moderation actions, and appeals.
+  - The user's list of moderation actions, and appeals. For a post that the automated review refused, open [the page where the user appeals it](errors.md#a-post-refused-by-the-automated-review).
 - **Moderator notifications:** a third-party token never gets the moderator notifications (`admin_report`, `admin_appeal`, `admin_sign_up`, and the like), whatever the user's roles. They are left out of the notification list, the stream, and the unread count of the marker, and they are dropped from the alerts of the app's Web Push subscription.
 - **Relationships:** a `Relationship` holds only the fields of the lists the token's scopes cover, and the others are absent. `following`, `requested`, `followed_by`, `requested_by`, `show_boosts`, and `notify` need `read:follows` or `write:follows`; `blocking` needs `read:blocks` or `write:blocks`; `muting`, `muting_notifications`, and `muting_expires_at` need `read:mutes` or `write:mutes`. An absent field says nothing about the state, so do not read it as false.
 

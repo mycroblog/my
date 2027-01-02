@@ -200,10 +200,12 @@ export type FakeSettings = {
   /** The actions of the moderators on the reader's account, newest first, with the appeals made. */
   moderation: readonly FakeAction[];
   /**
-   * How an appeal of an action is answered, where not as the server would: `closed` refuses every one because the
-   * time to appeal has passed, `waits` never answers.
+   * How an appeal is answered, where not as the server would: `closed` refuses every one because the time to appeal
+   * has passed, `waits` never answers one of an action.
    */
   appealSave?: "closed" | "waits" | undefined;
+  /** The reader's appeals of posts the automated review refused, by the ID of the decision each appeals. */
+  hookAppeals?: Readonly<Record<string, Omit<OwnHookAppeal, "id" | "hook_decision_id">>> | undefined;
 };
 
 /**
@@ -854,7 +856,12 @@ export function createSettings(env: SettingsEnv): SettingsState {
       status_ids: [...own.map((s) => s.id), ...action.status_ids],
     };
   };
-  const hookAppeals = new Map<string, OwnHookAppeal>();
+  const hookAppeals = new Map<string, OwnHookAppeal>(
+    Object.entries(settings.hookAppeals ?? {}).map(([decision, made], i) => [
+      decision,
+      { ...made, id: idAt(Date.parse(made.submitted_at), 149_000 + i), hook_decision_id: decision },
+    ]),
+  );
 
   const pageOf = <T extends { id: string }>(items: readonly T[], query: PageQuery) => page(items, query).body;
 
@@ -1111,6 +1118,8 @@ export function createSettings(env: SettingsEnv): SettingsState {
       return found === undefined ? notFound() : { status: 200, body: found };
     },
     "POST /hook_decisions/{id}/appeal": ({ params, body }) => {
+      if (settings.appealSave === "closed")
+        return refused("The time to appeal this refusal has passed.", "appeal-window-closed", 422);
       if (hookAppeals.has(params.id)) return refused("The decision is appealed already", "already-appealed", 409);
       if (body.status_text.trim() === "") return problem(422, "Say what the post said");
       appealCount += 1;

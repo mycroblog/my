@@ -1439,6 +1439,7 @@ export {
   useActionStatuses,
   useAppeals,
   useHookAppeal,
+  useHookAppealRead,
   useOwnModerationAction,
   useOwnModerationActions,
   type AppealRefusal,

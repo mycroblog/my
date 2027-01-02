@@ -11,7 +11,8 @@
 // whose time to appeal has passed; one about posts, two that open and one that is gone; on a server that refuses the
 // appeal because the time has passed, where Send appeal ends the form: the appeal's status says so with the way to the
 // moderators, and what was written stays to be copied; on one that never answers, where Send appeal stays busy; and an
-// address that names no action.
+// address that names no action. A post the automated review refused, as an app opens its address: the form, the appeal
+// in each of its states, and the refusal of one whose time has passed.
 // More of the past actions than a page holds, before and after Show more (pages.samples.ts, `more`).
 
 import type { FakeOptions } from "@my/e2e/fake";
@@ -131,6 +132,13 @@ const manyPast = {
   },
 };
 
+/** The address of a refused post, by its decision, and a server that has its appeal. */
+const refused = `${status}/refused-posts/01JREVIEWDECISION000000000`;
+type HookAppeals = NonNullable<NonNullable<FakeOptions["settings"]>["hookAppeals"]>;
+const appealed = (appeal: HookAppeals[string]) => ({
+  settings: { hookAppeals: { "01JREVIEWDECISION000000000": appeal } },
+});
+
 const only = (action: Seed) => ({ settings: { moderation: [action] } });
 
 const meta = {
@@ -197,3 +205,38 @@ export const ActionSending: Story = {
 };
 /** An address that names no action of the reader's: it says so, with the way to Account status. */
 export const ActionNotFound: Story = { parameters: screen({ at: `${status}/nothing` }) };
+
+/** A refused post that is not appealed: the form, with the text of the post and what the moderators should know. */
+export const RefusedPost: Story = { parameters: screen({ at: refused }) };
+/** A refused post whose appeal waits for the moderators. */
+export const RefusedPostWaiting: Story = {
+  parameters: screen({ at: refused, server: appealed({ state: "pending", submitted_at: "2026-10-02T09:00:00.000Z" }) }),
+};
+/** A refused post whose refusal the moderators kept. */
+export const RefusedPostUpheld: Story = {
+  parameters: screen({
+    at: refused,
+    server: appealed({
+      state: "upheld",
+      submitted_at: "2026-10-02T09:00:00.000Z",
+      decided_at: "2026-10-03T15:00:00.000Z",
+    }),
+  }),
+};
+/** A refused post whose refusal the moderators lifted. */
+export const RefusedPostOverturned: Story = {
+  parameters: screen({
+    at: refused,
+    server: appealed({
+      state: "overturned",
+      submitted_at: "2026-10-02T09:00:00.000Z",
+      decided_at: "2026-10-03T15:00:00.000Z",
+    }),
+  }),
+};
+/** On a server that refuses the appeal because its time has passed, after Send appeal. */
+export const RefusedPostClosed: Story = {
+  parameters: screen({ at: refused, server: { settings: { appealSave: "closed" } } }),
+};
+/** A refused post when the server could not say whether it is appealed. */
+export const RefusedPostFailed: Story = { parameters: screen({ at: refused, state: "error" }) };

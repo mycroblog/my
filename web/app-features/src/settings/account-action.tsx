@@ -46,15 +46,12 @@ import {
   BackButton,
   Box,
   Button,
-  ConfirmDialog,
   FeedNotice,
   focusRefusedField,
   FormAlert,
-  ModalPresence,
   Placeholder,
   SettingsList,
   SettingsListRow,
-  SettingsResult,
   SettingsScreen,
   SettingsSection,
   Stack,
@@ -63,18 +60,16 @@ import {
   TextLink,
   useLocale,
 } from "@my/design-system";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { excerptOf } from "../excerpt";
 import { stringsIn } from "../locale";
 import { LimitCount } from "../profile-identity";
 import { formatParts } from "../slots";
 import { appealPassed, endsLine, useStatusWords } from "./account-status";
-import { ReadingNotice, useFocusOnArrival, useMoment } from "./parts";
+import { aboutPath, AppealResult, LeaveAppeal, Unsent, Written, type Leaving } from "./appeal-parts";
+import { ReadingNotice, useMoment } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** The address of the server's About page, where its contact is: the one the frame's footer leads to. */
-const aboutPath = "/about";
 
 /** The title of the screen. */
 export function useModerationActionTitle(): string {
@@ -92,7 +87,7 @@ export type ModerationActionProps = {
    * The reader is leaving with an appeal written and not sent, and is held back: the screen asks whether to leave
    * (`onLeave`, what was written lost) or stay (`onStay`).
    */
-  leaving?: { onStay: () => void; onLeave: () => void } | undefined;
+  leaving?: Leaving | undefined;
 };
 
 /**
@@ -133,38 +128,6 @@ function Posts({ ids, t }: { ids: readonly string[]; t: T }) {
         </Box>
       )}
     </SettingsSection>
-  );
-}
-
-/** A text someone wrote under what names it: the reader's appeal, the moderators' answer. */
-function Written({ label, children }: { label: string; children: string }) {
-  return (
-    <Stack gap="hair">
-      <Box as="p" text="caption" tone="muted">
-        {label}
-      </Box>
-      <Box as="p" dir="auto" keeps="lines" breaks="anywhere">
-        {children}
-      </Box>
-    </Stack>
-  );
-}
-
-/**
- * What came of sending the appeal (that it was sent, or why the server refused it): a status that comes with its
- * words and takes the focus the form's button left, as the settings' other results that take the focus do
- * (`SettingsResult`). It is read as the focus reaches it, once: words put into a live region that was there, which
- * then takes the focus, may be read twice.
- */
-function AppealResult({ children }: { children: ReactNode }) {
-  const said = useRef<HTMLParagraphElement>(null);
-  useFocusOnArrival(said);
-  return (
-    <SettingsResult ref={said}>
-      <Box as="span" breaks="phrase">
-        {children}
-      </Box>
-    </SettingsResult>
   );
 }
 
@@ -388,31 +351,11 @@ function ActionView({
                 </Box>
               )
             )}
-            {unsent !== "" && (
-              <Stack gap="hair">
-                <Written label={t("settings.account.appeal.unsent")}>{unsent}</Written>
-                <Box as="p" text="caption" tone="muted" breaks="phrase">
-                  {t("settings.account.appeal.unsent.about")}
-                </Box>
-              </Stack>
-            )}
+            {unsent !== "" && <Unsent>{unsent}</Unsent>}
           </Stack>
         </SettingsSection>
       </SettingsScreen>
-      <ModalPresence>
-        {leaving !== undefined && (
-          <ConfirmDialog
-            key="leave"
-            title={t("settings.account.appeal.leave.title")}
-            cancel={t("settings.account.appeal.leave.cancel")}
-            confirm={t("settings.account.appeal.leave.confirm")}
-            onCancel={leaving.onStay}
-            onConfirm={leaving.onLeave}
-          >
-            {t("settings.account.appeal.leave.text")}
-          </ConfirmDialog>
-        )}
-      </ModalPresence>
+      <LeaveAppeal leaving={leaving} />
     </>
   );
 }

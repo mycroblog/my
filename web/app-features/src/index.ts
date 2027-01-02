@@ -195,6 +195,7 @@ export { SupporterTip, useSupporterTipTitle } from "./settings/supporter-tip";
 export {
   loadSupporterTip,
   loadModerationAction,
+  loadRefusedPost,
   loadAccountStatus,
   loadAccountExport,
   loadAccountImport,
@@ -216,6 +217,7 @@ export {
   useModerationActionTitle,
   type ModerationActionProps,
 } from "./settings/account-action";
+export { RefusedPostScreen, useRefusedPostTitle, type RefusedPostProps } from "./settings/refused-post";
 export { AccountStatusScreen, useAccountStatusTitle } from "./settings/account-status";
 export { AccountExportScreen, useAccountExportTitle } from "./settings/account-export";
 export { AccountImportScreen, useAccountImportTitle } from "./settings/account-import";
